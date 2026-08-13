@@ -1,0 +1,14 @@
+{
+  "rewrites": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin.ramalok.kr"
+        }
+      ],
+      "destination": "/admin.html"
+    }
+  ]
+}
