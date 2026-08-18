@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PaL Co. 서비스 점검 및 도메인 이전 안내</title>
+    <!-- PaL Cooperation 파비콘 적용 -->
+    <link rel="icon" type="image/png" href="./favicon.png">
+    <link rel="apple-touch-icon" href="./favicon.png">
     <script>
         const TARGET_YEAR   = 2026;  //[cite: 1]
         const TARGET_MONTH  = 8;     //[cite: 1]
@@ -56,6 +59,13 @@
             color: #ffffff; /*[cite: 1] */
             padding: 24px 20px; /*[cite: 1] */
             text-align: center; /*[cite: 1] */
+        }
+
+        .header-logo {
+            width: 90px;
+            height: auto;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
         }
 
         .header h1 {
@@ -191,6 +201,7 @@
 <body>
     <div class="container">
         <div class="header">
+            <div><img src="./favicon.png" alt="PaL Logo" class="header-logo"></div>
             <span class="badge" id="edit-badge">Notice & Maintenance</span> <!--[cite: 1] -->
             <h1 id="edit-h1">PaL Co. 홈페이지 서비스 점검 및 이관 안내</h1> <!--[cite: 1] -->
             <p id="edit-desc1">현재 페이지는 Github와 Vercel로 빌드된 홈페이지입니다. 현재 페이지가 보이신다면 정상적으로 사이트 이관 반영이 된 것입니다. 빌드를 위한 임시 홈페이지로 정식 코드 업로드 전까지 기다려 주시기 바랍니다. 감사합니다.</p> <!--[cite: 1] -->
@@ -237,7 +248,7 @@
         </div>
     </div>
 
-    <!-- 타이머 스크립트 -->
+    <!-- 카운트다운 타이머 -->
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             let hour24 = TARGET_HOUR; //[cite: 1]
@@ -294,7 +305,7 @@
         });
     </script>
 
-    <!-- Firebase RTDB 실시간 동기화 리스너 -->
+    <!-- Firebase RTDB 실시간 리스너 -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
@@ -305,7 +316,6 @@
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
 
-        // 관리자가 admin.ramalok.kr에서 수정한 텍스트 실시간 반영
         onValue(ref(db, 'page_data'), (snapshot) => {
             if (snapshot.exists()) {
                 const d = snapshot.val();
