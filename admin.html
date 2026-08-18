@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PaL Co. 관리자 모드 - 실시간 UI 편집</title>
+    <!-- PaL Cooperation 파비콘 적용 -->
+    <link rel="icon" type="image/png" href="./favicon.png">
+    <link rel="apple-touch-icon" href="./favicon.png">
     <style>
         :root {
             --primary-purple: #6c5ce7; /*[cite: 1] */
@@ -16,11 +19,11 @@
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; } /*[cite: 1] */
-        body { background-color: var(--bg-purple); color: var(--text-dark); display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; padding: 70px 15px 15px; line-height: 1.5; } /*[cite: 1] */
+        body { background-color: var(--bg-purple); color: var(--text-dark); display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; padding: 75px 15px 15px; line-height: 1.5; } /*[cite: 1] */
 
         /* 상단 보라색 관리자 툴바 */
         .admin-bar { position: fixed; top: 0; left: 0; right: 0; height: 55px; background: #221a36; color: white; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 999; box-shadow: 0 2px 10px rgba(0,0,0,0.25); border-bottom: 2px solid var(--primary-purple); }
-        .admin-bar .title { font-weight: 700; font-size: 13.5px; color: #dcd6f7; display: flex; align-items: center; gap: 6px; }
+        .admin-bar .title { font-weight: 700; font-size: 13.5px; color: #dcd6f7; display: flex; align-items: center; gap: 8px; }
         .admin-bar .actions { display: flex; gap: 8px; }
         .btn-save { background: var(--primary-purple); color: white; border: none; padding: 7px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; transition: 0.2s; } /*[cite: 1] */
         .btn-save:hover { background: var(--accent-purple); } /*[cite: 1] */
@@ -33,6 +36,7 @@
 
         .container { background: var(--card-bg); max-width: 680px; width: 100%; border-radius: 16px; box-shadow: 0 10px 30px rgba(108, 92, 231, 0.12); border: 1px solid var(--border-color); overflow: hidden; } /*[cite: 1] */
         .header { background: linear-gradient(135deg, var(--primary-purple), var(--accent-purple)); color: #ffffff; padding: 24px 20px; text-align: center; } /*[cite: 1] */
+        .header-logo { width: 90px; height: auto; margin-bottom: 10px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15)); }
         .header h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; } /*[cite: 1] */
         .badge { display: inline-block; background: rgba(255, 255, 255, 0.2); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; } /*[cite: 1] */
         .content { padding: 24px 20px; } /*[cite: 1] */
@@ -61,17 +65,17 @@
 </head>
 <body>
 
-    <!-- 초기 비밀번호 인증 모달 (초기값: 1111) -->
+    <!-- 초기 비밀번호 모달 (초기값: 1111) -->
     <div id="loginModal" class="login-overlay">
         <div class="login-box">
             <h3>관리자 모드 접속</h3>
-            <p style="font-size: 12px; color: var(--text-muted);">터치하여 실시간으로 내용을 수정합니다.</p>
+            <p style="font-size: 12px; color: var(--text-muted);">글자를 터치해 실시간으로 수정합니다.</p>
             <input type="password" id="pwInput" placeholder="비밀번호 (초기: 1111)" onkeydown="if(event.key==='Enter') verifyAdmin()">
             <button class="btn-save" style="width:100%; padding: 10px;" onclick="verifyAdmin()">편집 모드 진입</button>
         </div>
     </div>
 
-    <!-- 상단 고정 관리자 툴바 -->
+    <!-- 상단 관리자 툴바 -->
     <div class="admin-bar">
         <span class="title">🔮 글자를 터치(클릭)하여 수정하세요</span>
         <div class="actions">
@@ -82,6 +86,7 @@
 
     <div class="container">
         <div class="header">
+            <div><img src="./favicon.png" alt="PaL Logo" class="header-logo"></div>
             <span class="badge" contenteditable="true" id="edit-badge">Notice & Maintenance</span> <!--[cite: 1] -->
             <h1 contenteditable="true" id="edit-h1">PaL Co. 홈페이지 서비스 점검 및 이관 안내</h1> <!--[cite: 1] -->
             <p contenteditable="true" id="edit-desc1">현재 페이지는 Github와 Vercel로 빌드된 홈페이지입니다. 현재 페이지가 보이신다면 정상적으로 사이트 이관 반영이 된 것입니다. 빌드를 위한 임시 홈페이지로 정식 코드 업로드 전까지 기다려 주시기 바랍니다. 감사합니다.</p> <!--[cite: 1] -->
@@ -133,7 +138,6 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-        // 지정된 RTDB 주소 적용
         const firebaseConfig = {
             databaseURL: "https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/"
         };
@@ -141,7 +145,7 @@
         const db = getDatabase(app);
         const dbRef = ref(db, 'page_data');
 
-        // 비밀번호 확인 로직
+        // 비밀번호 체크
         window.verifyAdmin = function() {
             const pw = document.getElementById('pwInput').value;
             const savedPw = localStorage.getItem('adminPw') || '1111';
@@ -162,7 +166,7 @@
             }
         };
 
-        // RTDB에 저장된 데이터 로드
+        // RTDB 데이터 불러오기
         async function loadSavedData() {
             try {
                 const snap = await get(dbRef);
@@ -176,7 +180,7 @@
             } catch(e) { console.error("로드 실패:", e); }
         }
 
-        // 모든 편집 영역을 RTDB에 저장
+        // RTDB에 일괄 저장
         window.saveAllChanges = async function() {
             const editableElements = document.querySelectorAll('[contenteditable="true"]');
             const dataToSave = {};
@@ -189,11 +193,11 @@
                 await set(dbRef, dataToSave);
                 alert('✅ 실시간 저장 완료! www.ramalok.kr에 즉시 반영되었습니다.');
             } catch (e) {
-                alert('저장 실패: Firebase 권한 또는 연결을 확인하세요.');
+                alert('저장 실패: Firebase 연결을 확인하세요.');
             }
         };
 
-        // 카운트다운 타이머 동작 (2026년 8월 8일 오후 7시 기준)
+        // 타이머 동작
         const targetDate = new Date(2026, 7, 8, 19, 0, 0); //[cite: 1]
         document.getElementById("text-target-datetime").textContent = "2026년 8월 8일 토요일 오후 7시"; //[cite: 1]
         document.getElementById("text-target-datetime-detail").textContent = "2026년 8월 8일 토요일 오후 7시"; //[cite: 1]
