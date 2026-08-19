@@ -3,79 +3,62 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- 서브도메인(admin.ramalok.kr) 감지 시 주소창 변경 없이 admin.html 렌더링 -->
-    <script>
-        if (window.location.hostname === 'admin.ramalok.kr') {
-            // 주소창에 /admin 등이 남아있다면 강제로 루트('/')로 주소창 정리
-            if (window.location.pathname !== '/') {
-                window.history.replaceState({}, '', '/');
-            }
-            
-            fetch('/admin.html')
-                .then(res => res.text())
-                .then(html => {
-                    document.open();
-                    document.write(html);
-                    document.close();
-                });
-        }
-    </script>
     <title>PaL Co. 서비스 점검 및 도메인 이전 안내</title>
     <!-- PaL Cooperation 파비콘 적용 -->
     <link rel="icon" type="image/png" href="./favicon.png">
     <link rel="apple-touch-icon" href="./favicon.png">
     <script>
-        const TARGET_YEAR   = 2026;  //[cite: 1]
-        const TARGET_MONTH  = 8;     //[cite: 1]
-        const TARGET_DAY    = 8;     //[cite: 1]
-        const TARGET_PERIOD = "PM";  //[cite: 1]
-        const TARGET_HOUR   = 7;     //[cite: 1]
-        const TARGET_MINUTE = 0;     //[cite: 1]
+        const TARGET_YEAR   = 2026;  //
+        const TARGET_MONTH  = 8;     //
+        const TARGET_DAY    = 8;     //
+        const TARGET_PERIOD = "PM";  //
+        const TARGET_HOUR   = 7;     //
+        const TARGET_MINUTE = 0;     //
     </script>
     <style>
         :root {
-            --primary-purple: #6c5ce7; /*[cite: 1] */
-            --accent-purple: #8e44ad; /*[cite: 1] */
-            --bg-purple: #f3f0ff; /*[cite: 1] */
-            --card-bg: #ffffff; /*[cite: 1] */
-            --text-dark: #2d3436; /*[cite: 1] */
-            --text-muted: #636e72; /*[cite: 1] */
-            --border-color: #e2d9f3; /*[cite: 1] */
+            --primary-purple: #6c5ce7; /* */
+            --accent-purple: #8e44ad; /* */
+            --bg-purple: #f3f0ff; /* */
+            --card-bg: #ffffff; /* */
+            --text-dark: #2d3436; /* */
+            --text-muted: #636e72; /* */
+            --border-color: #e2d9f3; /* */
         }
 
         * {
-            box-sizing: border-box; /*[cite: 1] */
-            margin: 0; /*[cite: 1] */
-            padding: 0; /*[cite: 1] */
-            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; /*[cite: 1] */
+            box-sizing: border-box; /* */
+            margin: 0; /* */
+            padding: 0; /* */
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; /* */
         }
 
         body {
-            background-color: var(--bg-purple); /*[cite: 1] */
-            color: var(--text-dark); /*[cite: 1] */
-            display: flex; /*[cite: 1] */
-            justify-content: center; /*[cite: 1] */
-            align-items: center; /*[cite: 1] */
-            min-height: 100vh; /*[cite: 1] */
-            padding: 15px; /*[cite: 1] */
-            line-height: 1.5; /*[cite: 1] */
+            background-color: var(--bg-purple); /* */
+            color: var(--text-dark); /* */
+            display: flex; /* */
+            justify-content: center; /* */
+            align-items: center; /* */
+            min-height: 100vh; /* */
+            padding: 15px; /* */
+            line-height: 1.5; /* */
         }
 
         .container {
-            background: var(--card-bg); /*[cite: 1] */
-            max-width: 680px; /*[cite: 1] */
-            width: 100%; /*[cite: 1] */
-            border-radius: 16px; /*[cite: 1] */
-            box-shadow: 0 10px 30px rgba(108, 92, 231, 0.12); /*[cite: 1] */
-            border: 1px solid var(--border-color); /*[cite: 1] */
-            overflow: hidden; /*[cite: 1] */
+            background: var(--card-bg); /* */
+            max-width: 680px; /* */
+            width: 100%; /* */
+            border-radius: 16px; /* */
+            box-shadow: 0 10px 30px rgba(108, 92, 231, 0.12); /* */
+            border: 1px solid var(--border-color); /* */
+            overflow: hidden; /* */
         }
 
         .header {
-            background: linear-gradient(135deg, var(--primary-purple), var(--accent-purple)); /*[cite: 1] */
-            color: #ffffff; /*[cite: 1] */
-            padding: 24px 20px; /*[cite: 1] */
-            text-align: center; /*[cite: 1] */
+            background: linear-gradient(135deg, var(--primary-purple), var(--accent-purple)); /* */
+            color: #ffffff; /* */
+            padding: 24px 20px; /* */
+            text-align: center; /* */
         }
 
         .header-logo {
@@ -86,132 +69,132 @@
         }
 
         .header h1 {
-            font-size: 22px; /*[cite: 1] */
-            font-weight: 700; /*[cite: 1] */
-            margin-bottom: 6px; /*[cite: 1] */
+            font-size: 22px; /* */
+            font-weight: 700; /* */
+            margin-bottom: 6px; /* */
         }
 
         .badge {
-            display: inline-block; /*[cite: 1] */
-            background: rgba(255, 255, 255, 0.2); /*[cite: 1] */
-            padding: 3px 10px; /*[cite: 1] */
-            border-radius: 20px; /*[cite: 1] */
-            font-size: 11px; /*[cite: 1] */
-            font-weight: 600; /*[cite: 1] */
-            margin-bottom: 8px; /*[cite: 1] */
-            text-transform: uppercase; /*[cite: 1] */
+            display: inline-block; /* */
+            background: rgba(255, 255, 255, 0.2); /* */
+            padding: 3px 10px; /* */
+            border-radius: 20px; /* */
+            font-size: 11px; /* */
+            font-weight: 600; /* */
+            margin-bottom: 8px; /* */
+            text-transform: uppercase; /* */
         }
 
         .content {
-            padding: 24px 20px; /*[cite: 1] */
+            padding: 24px 20px; /* */
         }
 
         .notice-box {
-            background-color: #fff9db; /*[cite: 1] */
-            border-left: 4px solid #f1c40f; /*[cite: 1] */
-            padding: 14px; /*[cite: 1] */
-            border-radius: 4px; /*[cite: 1] */
-            margin-bottom: 20px; /*[cite: 1] */
-            font-size: 13.5px; /*[cite: 1] */
-            color: #7f8c8d; /*[cite: 1] */
+            background-color: #fff9db; /* */
+            border-left: 4px solid #f1c40f; /* */
+            padding: 14px; /* */
+            border-radius: 4px; /* */
+            margin-bottom: 20px; /* */
+            font-size: 13.5px; /* */
+            color: #7f8c8d; /* */
         }
 
         .time-highlight {
-            background: #f1f0fe; /*[cite: 1] */
-            color: var(--primary-purple); /*[cite: 1] */
-            padding: 2px 6px; /*[cite: 1] */
-            border-radius: 4px; /*[cite: 1] */
-            font-weight: 700; /*[cite: 1] */
+            background: #f1f0fe; /* */
+            color: var(--primary-purple); /* */
+            padding: 2px 6px; /* */
+            border-radius: 4px; /* */
+            font-weight: 700; /* */
         }
 
         .info-group h2 {
-            font-size: 15px; /*[cite: 1] */
-            color: var(--primary-purple); /*[cite: 1] */
-            margin-bottom: 10px; /*[cite: 1] */
-            border-bottom: 2px solid var(--bg-purple); /*[cite: 1] */
-            padding-bottom: 4px; /*[cite: 1] */
+            font-size: 15px; /* */
+            color: var(--primary-purple); /* */
+            margin-bottom: 10px; /* */
+            border-bottom: 2px solid var(--bg-purple); /* */
+            padding-bottom: 4px; /* */
         }
 
         .info-list {
-            list-style: none; /*[cite: 1] */
-            margin-bottom: 20px; /*[cite: 1] */
+            list-style: none; /* */
+            margin-bottom: 20px; /* */
         }
 
         .info-list li {
-            position: relative; /*[cite: 1] */
-            padding-left: 16px; /*[cite: 1] */
-            margin-bottom: 8px; /*[cite: 1] */
-            font-size: 13.5px; /*[cite: 1] */
+            position: relative; /* */
+            padding-left: 16px; /* */
+            margin-bottom: 8px; /* */
+            font-size: 13.5px; /* */
         }
 
         .info-list li::before {
-            content: "•"; /*[cite: 1] */
-            color: var(--primary-purple); /*[cite: 1] */
-            font-weight: bold; /*[cite: 1] */
-            position: absolute; /*[cite: 1] */
-            left: 0; /*[cite: 1] */
+            content: "•"; /* */
+            color: var(--primary-purple); /* */
+            font-weight: bold; /* */
+            position: absolute; /* */
+            left: 0; /* */
         }
 
         .timer-container {
-            background-color: #f8f6ff; /*[cite: 1] */
-            border: 1px dashed var(--primary-purple); /*[cite: 1] */
-            border-radius: 12px; /*[cite: 1] */
-            padding: 14px 10px; /*[cite: 1] */
-            text-align: center; /*[cite: 1] */
-            margin-top: 16px; /*[cite: 1] */
+            background-color: #f8f6ff; /* */
+            border: 1px dashed var(--primary-purple); /* */
+            border-radius: 12px; /* */
+            padding: 14px 10px; /* */
+            text-align: center; /* */
+            margin-top: 16px; /* */
         }
 
         .timer-title {
-            font-size: 13px; /*[cite: 1] */
-            color: var(--text-muted); /*[cite: 1] */
-            margin-bottom: 8px; /*[cite: 1] */
-            font-weight: 600; /*[cite: 1] */
+            font-size: 13px; /* */
+            color: var(--text-muted); /* */
+            margin-bottom: 8px; /* */
+            font-weight: 600; /* */
         }
 
         .countdown-display {
-            display: flex; /*[cite: 1] */
-            justify-content: center; /*[cite: 1] */
-            align-items: center; /*[cite: 1] */
-            gap: 6px; /*[cite: 1] */
-            font-size: 16px; /*[cite: 1] */
-            font-weight: 700; /*[cite: 1] */
-            color: var(--primary-purple); /*[cite: 1] */
+            display: flex; /* */
+            justify-content: center; /* */
+            align-items: center; /* */
+            gap: 6px; /* */
+            font-size: 16px; /* */
+            font-weight: 700; /* */
+            color: var(--primary-purple); /* */
         }
 
         .time-unit {
-            background: #ffffff; /*[cite: 1] */
-            border: 1px solid var(--border-color); /*[cite: 1] */
-            padding: 6px 10px; /*[cite: 1] */
-            border-radius: 8px; /*[cite: 1] */
-            min-width: 48px; /*[cite: 1] */
-            display: flex; /*[cite: 1] */
-            flex-direction: column; /*[cite: 1] */
-            align-items: center; /*[cite: 1] */
-            justify-content: center; /*[cite: 1] */
-            box-shadow: 0 2px 4px rgba(0,0,0,0.02); /*[cite: 1] */
+            background: #ffffff; /* */
+            border: 1px solid var(--border-color); /* */
+            padding: 6px 10px; /* */
+            border-radius: 8px; /* */
+            min-width: 48px; /* */
+            display: flex; /* */
+            flex-direction: column; /* */
+            align-items: center; /* */
+            justify-content: center; /* */
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02); /* */
         }
 
         .num-text {
-            font-size: 18px; /*[cite: 1] */
-            line-height: 1.2; /*[cite: 1] */
+            font-size: 18px; /* */
+            line-height: 1.2; /* */
         }
 
         .label-text {
-            display: block !important; /*[cite: 1] */
-            font-size: 11px !important; /*[cite: 1] */
-            color: var(--text-muted) !important; /*[cite: 1] */
-            font-weight: normal !important; /*[cite: 1] */
-            margin-top: 2px !important; /*[cite: 1] */
-            line-height: 1 !important; /*[cite: 1] */
+            display: block !important; /* */
+            font-size: 11px !important; /* */
+            color: var(--text-muted) !important; /* */
+            font-weight: normal !important; /* */
+            margin-top: 2px !important; /* */
+            line-height: 1 !important; /* */
         }
 
         .footer {
-            background-color: #faf9fe; /*[cite: 1] */
-            padding: 16px 20px; /*[cite: 1] */
-            border-top: 1px solid var(--border-color); /*[cite: 1] */
-            text-align: center; /*[cite: 1] */
-            font-size: 12px; /*[cite: 1] */
-            color: var(--text-muted); /*[cite: 1] */
+            background-color: #faf9fe; /* */
+            padding: 16px 20px; /* */
+            border-top: 1px solid var(--border-color); /* */
+            text-align: center; /* */
+            font-size: 12px; /* */
+            color: var(--text-muted); /* */
         }
     </style>
 </head>
@@ -219,106 +202,106 @@
     <div class="container">
         <div class="header">
             <div><img src="./favicon.png" alt="PaL Logo" class="header-logo"></div>
-            <span class="badge" id="edit-badge">Notice & Maintenance</span> <!--[cite: 1] -->
-            <h1 id="edit-h1">PaL Co. 홈페이지 서비스 점검 및 이관 안내</h1> <!--[cite: 1] -->
-            <p id="edit-desc1">현재 페이지는 Github와 Vercel로 빌드된 홈페이지입니다. 현재 페이지가 보이신다면 정상적으로 사이트 이관 반영이 된 것입니다. 빌드를 위한 임시 홈페이지로 정식 코드 업로드 전까지 기다려 주시기 바랍니다. 감사합니다.</p> <!--[cite: 1] -->
-            <p id="edit-desc2" style="margin-top: 6px;">더 나은 서비스 및 홈페이지 환경 제공을 위한 시스템 개편 작업</p> <!--[cite: 1] -->
+            <span class="badge" id="edit-badge">Notice & Maintenance</span> <!-- -->
+            <h1 id="edit-h1">PaL Co. 홈페이지 서비스 점검 및 이관 안내</h1> <!-- -->
+            <p id="edit-desc1">현재 페이지는 Github와 Vercel로 빌드된 홈페이지입니다. 현재 페이지가 보이신다면 정상적으로 사이트 이관 반영이 된 것입니다. 빌드를 위한 임시 홈페이지로 정식 코드 업로드 전까지 기다려 주시기 바랍니다. 감사합니다.</p> <!-- -->
+            <p id="edit-desc2" style="margin-top: 6px;">더 나은 서비스 및 홈페이지 환경 제공을 위한 시스템 개편 작업</p> <!-- -->
         </div>
 
         <div class="content">
             <div class="notice-box">
-                <strong id="edit-notice-title">[중요] 서비스 이용 제한 안내</strong><br> <!--[cite: 1] -->
-                <span id="text-target-datetime" class="time-highlight">...</span>부터 <span id="edit-notice-body">도메인 이관 및 시스템 개편 작업으로 인해 사이트 이용이 전면 제한됩니다.</span> <!--[cite: 1] -->
+                <strong id="edit-notice-title">[중요] 서비스 이용 제한 안내</strong><br> <!-- -->
+                <span id="text-target-datetime" class="time-highlight">...</span>부터 <span id="edit-notice-body">도메인 이관 및 시스템 개편 작업으로 인해 사이트 이용이 전면 제한됩니다.</span> <!-- -->
             </div>
 
             <div class="info-group">
-                <h2 id="edit-sec1-title">작업 내용 및 일정</h2> <!--[cite: 1] -->
+                <h2 id="edit-sec1-title">작업 내용 및 일정</h2> <!-- -->
                 <ul class="info-list">
-                    <li><strong>작업 일시:</strong> <span id="text-target-datetime-detail">...</span> ~ <span id="edit-schedule-end">작업 완료 시까지(최대 약 10일 정도 추산 / 8월 20일까지 구축 완료 예정)</span></li> <!--[cite: 1] -->
-                    <li><strong>작업 내용:</strong> <span id="edit-work-content">Google Sites 기반 플랫폼에서 Vercel & GitHub 프라이빗 기반의 자체 제작 웹 서비스로 전환, UI/UX 전면 개편 및 성능 개선</span></li> <!--[cite: 1] -->
-                    <li><strong>작업 범위:</strong> <span id="edit-work-scope"><code>www.ramalok.kr</code> 홈페이지 접속 및 모든 서비스 이용 전면 차단 및 일시 중단</span></li> <!--[cite: 1] -->
+                    <li><strong>작업 일시:</strong> <span id="text-target-datetime-detail">...</span> ~ <span id="edit-schedule-end">작업 완료 시까지(최대 약 10일 정도 추산 / 8월 20일까지 구축 완료 예정)</span></li> <!-- -->
+                    <li><strong>작업 내용:</strong> <span id="edit-work-content">Google Sites 기반 플랫폼에서 Vercel & GitHub 프라이빗 기반의 자체 제작 웹 서비스로 전환, UI/UX 전면 개편 및 성능 개선</span></li> <!-- -->
+                    <li><strong>작업 범위:</strong> <span id="edit-work-scope"><code>www.ramalok.kr</code> 홈페이지 접속 및 모든 서비스 이용 전면 차단 및 일시 중단</span></li> <!-- -->
                 </ul>
             </div>
 
             <div class="info-group">
-                <h2 id="edit-sec2-title">유의 사항</h2> <!--[cite: 1] -->
+                <h2 id="edit-sec2-title">유의 사항</h2> <!-- -->
                 <ul class="info-list">
-                    <li id="edit-notice-item1">작업 진행 중에는 사이트 접속 시 연결이 원활하지 않거나 404 페이지 등 사이트 접속 불가 오류가 표시될 수 있습니다.</li> <!--[cite: 1] -->
-                    <li id="edit-notice-item2">DNS 정보 반영 시간(최대 24~48시간)에 따라 개별 사용자의 접속 가능 시점, 안정적인 사이트 운영 재개, 서버 정보가 다소 차이 날 수 있습니다.</li> <!--[cite: 1] -->
-                    <li id="edit-notice-item3">서비스 점검 및 개편이 완료되는 대로 새로운 UI와 향상된 기능으로 정상 서비스될 예정입니다.</li> <!--[cite: 1] -->
+                    <li id="edit-notice-item1">작업 진행 중에는 사이트 접속 시 연결이 원활하지 않거나 404 페이지 등 사이트 접속 불가 오류가 표시될 수 있습니다.</li> <!-- -->
+                    <li id="edit-notice-item2">DNS 정보 반영 시간(최대 24~48시간)에 따라 개별 사용자의 접속 가능 시점, 안정적인 사이트 운영 재개, 서버 정보가 다소 차이 날 수 있습니다.</li> <!-- -->
+                    <li id="edit-notice-item3">서비스 점검 및 개편이 완료되는 대로 새로운 UI와 향상된 기능으로 정상 서비스될 예정입니다.</li> <!-- -->
                 </ul>
             </div>
 
             <div class="timer-container">
-                <div id="timer-status-title" class="timer-title">서비스 점검 시작까지 남은 시간</div> <!--[cite: 1] -->
+                <div id="timer-status-title" class="timer-title">서비스 점검 시작까지 남은 시간</div> <!-- -->
                 <div class="countdown-display">
-                    <div class="time-unit"><span id="days" class="num-text">00</span><span class="label-text">일</span></div> : <!--[cite: 1] -->
-                    <div class="time-unit"><span id="hours" class="num-text">00</span><span class="label-text">시간</span></div> : <!--[cite: 1] -->
-                    <div class="time-unit"><span id="minutes" class="num-text">00</span><span class="label-text">분</span></div> : <!--[cite: 1] -->
-                    <div class="time-unit"><span id="seconds" class="num-text">00</span><span class="label-text">초</span></div> <!--[cite: 1] -->
+                    <div class="time-unit"><span id="days" class="num-text">00</span><span class="label-text">일</span></div> : <!-- -->
+                    <div class="time-unit"><span id="hours" class="num-text">00</span><span class="label-text">시간</span></div> : <!-- -->
+                    <div class="time-unit"><span id="minutes" class="num-text">00</span><span class="label-text">분</span></div> : <!-- -->
+                    <div class="time-unit"><span id="seconds" class="num-text">00</span><span class="label-text">초</span></div> <!-- -->
                 </div>
             </div>
         </div>
 
         <div class="footer">
-            <p id="edit-footer">Copyright © <strong>PaL Cooperation(PaL Co.)</strong>, 2026. All rights reserved.</p> <!--[cite: 1] -->
+            <p id="edit-footer">Copyright © <strong>PaL Cooperation(PaL Co.)</strong>, 2026. All rights reserved.</p> <!-- -->
         </div>
     </div>
 
     <!-- 타이머 스크립트 -->
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-            let hour24 = TARGET_HOUR; //[cite: 1]
-            if (TARGET_PERIOD.toUpperCase() === "PM" && TARGET_HOUR < 12) { //[cite: 1]
-                hour24 += 12; //[cite: 1]
-            } else if (TARGET_PERIOD.toUpperCase() === "AM" && TARGET_HOUR === 12) { //[cite: 1]
-                hour24 = 0; //[cite: 1]
+            let hour24 = TARGET_HOUR; //
+            if (TARGET_PERIOD.toUpperCase() === "PM" && TARGET_HOUR < 12) { //
+                hour24 += 12; //
+            } else if (TARGET_PERIOD.toUpperCase() === "AM" && TARGET_HOUR === 12) { //
+                hour24 = 0; //
             }
 
-            const targetDate = new Date(TARGET_YEAR, TARGET_MONTH - 1, TARGET_DAY, hour24, TARGET_MINUTE, 0); //[cite: 1]
-            const weekDays = ['일', '월', '화', '수', '목', '금', '토']; //[cite: 1]
-            const dayOfWeek = weekDays[targetDate.getDay()]; //[cite: 1]
+            const targetDate = new Date(TARGET_YEAR, TARGET_MONTH - 1, TARGET_DAY, hour24, TARGET_MINUTE, 0); //
+            const weekDays = ['일', '월', '화', '수', '목', '금', '토']; //
+            const dayOfWeek = weekDays[targetDate.getDay()]; //
 
-            const periodText = TARGET_PERIOD.toUpperCase() === "PM" ? "오후" : "오전"; //[cite: 1]
-            const minText = TARGET_MINUTE > 0 ? ` ${TARGET_MINUTE}분` : ""; //[cite: 1]
-            const formattedSimple = `${TARGET_YEAR}년 ${TARGET_MONTH}월 ${TARGET_DAY}일 ${dayOfWeek}요일 ${periodText} ${TARGET_HOUR}시${minText}`; //[cite: 1]
+            const periodText = TARGET_PERIOD.toUpperCase() === "PM" ? "오후" : "오전"; //
+            const minText = TARGET_MINUTE > 0 ? ` ${TARGET_MINUTE}분` : ""; //
+            const formattedSimple = `${TARGET_YEAR}년 ${TARGET_MONTH}월 ${TARGET_DAY}일 ${dayOfWeek}요일 ${periodText} ${TARGET_HOUR}시${minText}`; //
             
-            document.getElementById("text-target-datetime").textContent = formattedSimple; //[cite: 1]
-            document.getElementById("text-target-datetime-detail").textContent = formattedSimple; //[cite: 1]
+            document.getElementById("text-target-datetime").textContent = formattedSimple; //
+            document.getElementById("text-target-datetime-detail").textContent = formattedSimple; //
 
             function updateTimer() {
-                const now = new Date().getTime(); //[cite: 1]
-                const diff = targetDate.getTime() - now; //[cite: 1]
+                const now = new Date().getTime();
+                const diff = targetDate.getTime() - now;
 
                 if (diff <= 0) {
-                    document.getElementById("timer-status-title").textContent = "현재 서비스 점검이 진행 중입니다 (점검 시작 후 경과 시간)"; //[cite: 1]
-                    document.getElementById("timer-status-title").style.color = "#d35400"; //[cite: 1]
+                    document.getElementById("timer-status-title").textContent = "현재 서비스 점검이 진행 중입니다 (점검 시작 후 경과 시간)";
+                    document.getElementById("timer-status-title").style.color = "#d35400";
                     
-                    const pastDiff = Math.abs(diff); //[cite: 1]
-                    const days = Math.floor(pastDiff / (1000 * 60 * 60 * 24)); //[cite: 1]
-                    const hours = Math.floor((pastDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)); //[cite: 1]
-                    const minutes = Math.floor((pastDiff % (1000 * 60)) / (1000 * 60)); //[cite: 1]
-                    const seconds = Math.floor((pastDiff % (1000 * 60)) / 1000); //[cite: 1]
+                    const pastDiff = Math.abs(diff);
+                    const days = Math.floor(pastDiff / (1000 * 60 * 60 * 24));
+                    const hours = Math.floor((pastDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const minutes = Math.floor((pastDiff % (1000 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((pastDiff % (1000 * 60)) / 1000);
 
-                    document.getElementById("days").textContent = String(days).padStart(2, '0'); //[cite: 1]
-                    document.getElementById("hours").textContent = String(hours).padStart(2, '0'); //[cite: 1]
-                    document.getElementById("minutes").textContent = String(minutes).padStart(2, '0'); //[cite: 1]
-                    document.getElementById("seconds").textContent = String(seconds).padStart(2, '0'); //[cite: 1]
+                    document.getElementById("days").textContent = String(days).padStart(2, '0');
+                    document.getElementById("hours").textContent = String(hours).padStart(2, '0');
+                    document.getElementById("minutes").textContent = String(minutes).padStart(2, '0');
+                    document.getElementById("seconds").textContent = String(seconds).padStart(2, '0');
                 } else {
-                    const days = Math.floor(diff / (1000 * 60 * 60 * 24)); //[cite: 1]
-                    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)); //[cite: 1]
-                    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)); //[cite: 1]
-                    const seconds = Math.floor((diff % (1000 * 60)) / 1000); //[cite: 1]
+                    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const minutes = Math.floor((diff % (1000 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
-                    document.getElementById("days").textContent = String(days).padStart(2, '0'); //[cite: 1]
-                    document.getElementById("hours").textContent = String(hours).padStart(2, '0'); //[cite: 1]
-                    document.getElementById("minutes").textContent = String(minutes).padStart(2, '0'); //[cite: 1]
-                    document.getElementById("seconds").textContent = String(seconds).padStart(2, '0'); //[cite: 1]
+                    document.getElementById("days").textContent = String(days).padStart(2, '0');
+                    document.getElementById("hours").textContent = String(hours).padStart(2, '0');
+                    document.getElementById("minutes").textContent = String(minutes).padStart(2, '0');
+                    document.getElementById("seconds").textContent = String(seconds).padStart(2, '0');
                 }
             }
 
-            updateTimer(); //[cite: 1]
-            setInterval(updateTimer, 1000); //[cite: 1]
+            updateTimer();
+            setInterval(updateTimer, 1000);
         });
     </script>
 
