@@ -6,6 +6,11 @@
     <!-- 서브도메인(admin.ramalok.kr) 감지 시 주소창 변경 없이 admin.html 렌더링 -->
     <script>
         if (window.location.hostname === 'admin.ramalok.kr') {
+            // 주소창에 /admin 등이 남아있다면 강제로 루트('/')로 주소창 정리
+            if (window.location.pathname !== '/') {
+                window.history.replaceState({}, '', '/');
+            }
+            
             fetch('/admin.html')
                 .then(res => res.text())
                 .then(html => {
