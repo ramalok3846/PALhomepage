@@ -3,6 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 서브도메인(admin.ramalok.kr) 감지 시 주소창 변경 없이 admin.html 렌더링 -->
+    <script>
+        if (window.location.hostname === 'admin.ramalok.kr') {
+            fetch('/admin.html')
+                .then(res => res.text())
+                .then(html => {
+                    document.open();
+                    document.write(html);
+                    document.close();
+                });
+        }
+    </script>
     <title>PaL Co. 서비스 점검 및 도메인 이전 안내</title>
     <!-- PaL Cooperation 파비콘 적용 -->
     <link rel="icon" type="image/png" href="./favicon.png">
@@ -248,7 +260,7 @@
         </div>
     </div>
 
-    <!-- 카운트다운 타이머 -->
+    <!-- 타이머 스크립트 -->
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             let hour24 = TARGET_HOUR; //[cite: 1]
@@ -280,7 +292,7 @@
                     const pastDiff = Math.abs(diff); //[cite: 1]
                     const days = Math.floor(pastDiff / (1000 * 60 * 60 * 24)); //[cite: 1]
                     const hours = Math.floor((pastDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)); //[cite: 1]
-                    const minutes = Math.floor((pastDiff % (1000 * 60 * 60)) / (1000 * 60)); //[cite: 1]
+                    const minutes = Math.floor((pastDiff % (1000 * 60)) / (1000 * 60)); //[cite: 1]
                     const seconds = Math.floor((pastDiff % (1000 * 60)) / 1000); //[cite: 1]
 
                     document.getElementById("days").textContent = String(days).padStart(2, '0'); //[cite: 1]
