@@ -1,12 +1,4 @@
 {
-  "cleanUrls": true,
-  "redirects": [
-    {
-      "source": "/admin",
-      "destination": "/",
-      "permanent": true
-    }
-  ],
   "rewrites": [
     {
       "source": "/",
