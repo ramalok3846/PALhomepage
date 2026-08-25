@@ -9,6 +9,16 @@
         }
       ],
       "destination": "/admin.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "adminpalhomepage.vercel.app"
+        }
+      ],
+      "destination": "/admin.html"
     }
   ]
 }
