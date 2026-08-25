@@ -5,13 +5,14 @@
 // (databaseURL은 이미 알려주신 값으로 채워뒀습니다.)
 // ============================================================
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
+  apiKey: "AIzaSyCEmf0KIiaF11nmS2CfBNA5yxZA9nrtmUU",
   authDomain: "pal-inte-db.firebaseapp.com",
-  databaseURL: "https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/",
+  databaseURL: "https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "pal-inte-db",
-  storageBucket: "pal-inte-db.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  storageBucket: "pal-inte-db.firebasestorage.app",
+  messagingSenderId: "411569829650",
+  appId: "1:411569829650:web:b4d05e68c2fd1c4dd0e5cb",
+  measurementId: "G-5HL52VSK1G"
 };
 
 firebase.initializeApp(firebaseConfig);
