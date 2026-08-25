@@ -1,0 +1,73 @@
+# PaLhomepage 리포에 반영하는 방법
+
+지금 리포 구조(`index.html` + `admin.html` + `middleware.js`로 호스트 분기)에 맞춰서 파일을 다시 정리했습니다.
+
+```
+(리포 루트)
+├─ index.html      ← 교체 (메인 홈페이지)
+├─ admin.html      ← 교체 (관리자 페이지)
+├─ css/
+│   ├─ style.css   ← 새 파일
+│   └─ admin.css   ← 새 파일
+├─ js/
+│   ├─ firebase-config.js   ← 새 파일 (index.html, admin.html 공용)
+│   ├─ render-sections.js   ← 새 파일 (공용)
+│   ├─ main.js               ← 새 파일 (index.html 전용)
+│   └─ admin.js               ← 새 파일 (admin.html 전용)
+├─ middleware.js   ← 그대로 두세요 (안 건드림)
+├─ vercel.json     ← 그대로 두세요 (안 건드림)
+├─ 404.html, favicon.png, favicon2.png ← 그대로 두세요
+```
+
+`middleware.js`와 `vercel.json`은 지금 이미 `admin.ramalok.kr` → `admin.html`, `www.ramalok.kr` → `index.html`로 잘 라우팅하고 계신 것 같아서 손대지 않았어요. 혹시 지금 admin 쪽이 `admin.html`이 아니라 다른 파일명으로 라우팅되고 있다면 그 부분만 알려주시면 맞춰드릴게요.
+
+## GitHub에 올리는 방법
+
+### 방법 A — GitHub 웹에서 그대로 (git 명령 몰라도 됨)
+1. 압축 파일을 풀어주세요.
+2. 리포 페이지에서 **Add file → Upload files**를 누릅니다.
+3. `index.html`, `admin.html`을 끌어다 놓으면 "같은 이름 파일이 있는데 덮어쓸까요?" 하고 물어봐요 → 덮어쓰기(Replace) 하시면 됩니다.
+4. `css`, `js` 폴더도 통째로 끌어다 놓으면 자동으로 `css/style.css`, `css/admin.css`, `js/firebase-config.js` 등 경로로 올라갑니다.
+5. 맨 아래 **Commit changes**를 누르면 Vercel이 자동으로 재배포합니다 (깃허브-Vercel 연결이 이미 되어 있으니 몇 초~1분 내로 반영돼요).
+
+### 방법 B — 로컬 git 사용
+```bash
+git clone <PaLhomepage 리포 주소>
+cd PaLhomepage
+# 압축 풀어서 나온 index.html, admin.html, css/, js/ 를 여기 덮어쓰기로 복사
+git add index.html admin.html css js
+git commit -m "홈페이지 리뉴얼: 보라색 소프트 UI + 섹션 관리형 관리자 페이지"
+git push origin main
+```
+
+## Firebase 쪽에서 할 일
+
+지금 보안 규칙이 전부 `true`라 바로 읽기/쓰기는 됩니다. 다만 그 상태면 **로그인 안 한 아무나 관리자 페이지 URL로 들어가서 섹션을 수정/삭제할 수 있어요.** 지금 당장은 기능 확인이 우선이니 이대로 진행하시고, 정상 작동 확인되면 아래 규칙으로 바꾸시는 걸 권해드려요 (지금 당장 필수는 아님):
+
+```json
+{
+  "rules": {
+    "sections": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "settings": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "admins": {
+      ".read": "auth != null",
+      ".write": false
+    }
+  }
+}
+```
+
+이 규칙을 쓰려면 관리자 페이지에서 Google 로그인 한 번 시도 → 뜨는 본인 uid를 RTDB의 `/admins/{uid}: true`로 등록해야 편집이 가능해집니다. `js/firebase-config.js`의 `apiKey`, `appId` 등도 아직 채워야 로그인이 동작해요 (databaseURL은 이미 채워져 있습니다).
+
+## 확인 순서 (배포 후)
+1. `js/firebase-config.js`에 Firebase 콘솔의 실제 웹앱 설정값 채우기
+2. GitHub에 커밋 → Vercel 자동 배포 대기
+3. `www.ramalok.kr` 접속 → 빈 화면(섹션 없음 안내)이 뜨는지 확인
+4. `admin.ramalok.kr` 접속 → Google 로그인 → 왼쪽에서 "히어로" 섹션 추가 → 오른쪽 미리보기에 바로 뜨는지 확인
+5. `www.ramalok.kr` 새로고침해서 실시간으로 반영됐는지 확인

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAL 관리자</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<!-- 로그인 게이트 -->
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <div class="mark">P</div>
+    <h1>PAL 관리자</h1>
+    <p>Google 계정으로 로그인하면<br>홈페이지 내용을 바로 편집할 수 있어요.</p>
+    <button class="btn btn-google" id="gate-login-btn">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="">
+      Google로 로그인
+    </button>
+    <div class="gate-error" id="gate-error"></div>
+  </div>
+</div>
+
+<!-- 관리자 앱 -->
+<div class="admin-app" id="admin-app">
+  <aside class="admin-sidebar">
+    <div class="admin-topbar">
+      <div class="admin-logo"><span class="mark">P</span>PAL 관리자</div>
+    </div>
+    <div class="admin-user">
+      <img id="admin-user-img" alt="">
+      <span id="admin-user-name"></span>
+    </div>
+
+    <div class="panel">
+      <h2>섹션 구성</h2>
+      <div class="section-list" id="section-list"></div>
+      <div class="add-section-select">
+        <select id="add-section-type">
+          <option value="hero">히어로(첫 화면)</option>
+          <option value="about">소개</option>
+          <option value="notice">소식/공지</option>
+          <option value="tests">테스트/서비스 목록</option>
+          <option value="gallery">갤러리</option>
+          <option value="contact">문의</option>
+          <option value="custom">자유 텍스트</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="add-section-btn">+ 추가</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>사이트 설정</h2>
+      <div class="setting-row field">
+        <label>사이트 타이틀</label>
+        <input type="text" id="setting-site-title" placeholder="PAL">
+      </div>
+
+      <div class="toggle-row">
+        <label style="margin-bottom:0;">오픈 기념 팝업 표시</label>
+        <label class="switch">
+          <input type="checkbox" id="popup-enabled">
+          <span class="track"></span>
+        </label>
+      </div>
+      <div class="field"><label>이모지</label><input type="text" id="popup-emoji" placeholder="🎉"></div>
+      <div class="field"><label>팝업 제목</label><input type="text" id="popup-title" placeholder="PAL 홈페이지 오픈!"></div>
+      <div class="field"><label>팝업 메시지</label><textarea id="popup-message" rows="3"></textarea></div>
+      <div class="field"><label>버튼 텍스트</label><input type="text" id="popup-btn-label" placeholder="둘러보기"></div>
+      <div class="field"><label>버튼 링크</label><input type="text" id="popup-btn-url" placeholder="#"></div>
+
+      <button class="btn btn-primary" id="save-settings-btn" style="width:100%; justify-content:center;">설정 저장</button>
+    </div>
+
+    <button class="logout-link" id="logout-link">로그아웃</button>
+  </aside>
+
+  <section class="admin-preview">
+    <div class="preview-toolbar">
+      <strong>실시간 미리보기</strong>
+      <span class="hint">섹션을 탭하면 바로 편집할 수 있어요</span>
+    </div>
+    <div class="preview-frame-wrap">
+      <div class="preview-surface">
+        <div id="preview-sections"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 편집 모달 -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="modal-title">섹션 편집</h2>
+      <button id="modal-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="modal-cancel">취소</button>
+      <button class="btn btn-primary" id="modal-save">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/render-sections.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
