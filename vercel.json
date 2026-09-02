@@ -1,23 +1,12 @@
 {
+  "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "admin.ramalok.kr"
-        }
-      ],
-      "destination": "/admin.html"
+      "source": "/download",
+      "destination": "/download.html"
     },
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "adminpalhomepage.vercel.app"
-        }
-      ],
+      "source": "/admin",
       "destination": "/admin.html"
     }
   ]
