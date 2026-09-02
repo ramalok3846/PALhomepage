@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auxiliary Server Download Center</title>
+    <style>
+        /* 깔끔하고 세련된 2D 플랫(Flat) 디자인 적용 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            border-radius: 0px !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 100vh;
+        }
+
+        /* 네비게이션 바 */
+        .navbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-accent {
+            background-color: #059669;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 8px;
+            letter-spacing: 0px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 24px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #64748b;
+        }
+
+        .nav-links a {
+            color: #64748b;
+            text-decoration: none;
+            transition: color 0.15s;
+        }
+
+        .nav-links a:hover {
+            color: #0f172a;
+        }
+
+        /* 메인 컨테이너 */
+        .main-container {
+            max-width: 800px;
+            margin: 60px auto;
+            padding: 0 24px;
+            width: 100%;
+        }
+
+        /* 히어로 섹션 */
+        .hero {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .tag {
+            display: inline-block;
+            background-color: #ecfdf5;
+            color: #059669;
+            border: 1px solid #a7f3d0;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 12px;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+        }
+
+        .hero h1 {
+            font-size: 32px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.8px;
+            margin-bottom: 12px;
+        }
+
+        .hero p {
+            font-size: 16px;
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        /* 다운로드 카드 */
+        .download-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 40px;
+        }
+
+        .file-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 24px;
+            border-bottom: 2px solid #059669;
+            margin-bottom: 28px;
+        }
+
+        .file-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .file-ver {
+            font-size: 12px;
+            font-weight: 600;
+            background-color: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            padding: 4px 10px;
+        }
+
+        /* 정보 테이블 */
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 32px;
+        }
+
+        .info-table tr {
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .info-table td {
+            padding: 14px 0;
+            font-size: 14px;
+        }
+
+        .info-label {
+            color: #64748b;
+            font-weight: 500;
+            width: 30%;
+        }
+
+        .info-value {
+            color: #0f172a;
+            font-weight: 600;
+            width: 70%;
+            text-align: right;
+        }
+
+        /* 2D 플랫 다운로드 버튼 */
+        .download-btn {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            background-color: #059669;
+            color: #ffffff;
+            text-align: center;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+            letter-spacing: 0.2px;
+        }
+
+        .download-btn:hover {
+            background-color: #047857;
+        }
+
+        .download-btn:active {
+            background-color: #065f46;
+        }
+
+        .note {
+            margin-top: 16px;
+            font-size: 13px;
+            color: #64748b;
+            text-align: center;
+        }
+
+        /* 푸터 */
+        .footer {
+            background-color: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            padding: 24px 40px;
+            text-align: center;
+            font-size: 13px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 상단 네비게이션 헤더 -->
+    <nav class="navbar">
+        <div class="logo">
+            <span>AUXILIARY SYSTEM</span>
+            <span class="logo-accent">OFFICIAL</span>
+        </div>
+        <div class="nav-links">
+            <a href="#">가이드</a>
+            <a href="#">문서</a>
+            <a href="#">고객지원</a>
+        </div>
+    </nav>
+
+    <!-- 메인 다운로드 센터 영역 -->
+    <main class="main-container">
+        
+        <div class="hero">
+            <span class="tag">Official Release</span>
+            <h1>보조 서버 프로그램 다운로드</h1>
+            <p>안정적인 시스템 연결과 통신을 위한 최신 버전의 실행 파일을 제공합니다.</p>
+        </div>
+
+        <div class="download-card">
+            <div class="file-header">
+                <div class="file-title">auxiliary_server.exe</div>
+                <div class="file-ver">v1.0.0 (x64)</div>
+            </div>
+
+            <!-- 요청하신 대로 '파일 상태' 항목을 완전히 제거한 상세 정보 -->
+            <table class="info-table">
+                <tr>
+                    <td class="info-label">파일명</td>
+                    <td class="info-value">auxiliary_server.exe</td>
+                </tr>
+                <tr>
+                    <td class="info-label">지원 OS</td>
+                    <td class="info-value">Windows 10 / 11 (64-bit)</td>
+                </tr>
+                <tr>
+                    <td class="info-label">라이선스</td>
+                    <td class="info-value">무료 (Freeware)</td>
+                </tr>
+            </table>
+
+            <!-- 2D 플랫 다운로드 버튼 (클릭 시 파일 다운로드 실행) -->
+            <a href="data:application/octet-stream;base64,TVqQAAMAAAAEAAAA//8AALgAAAAAAAAAYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZGF1eGlsaWFyeV9zZXJ2ZXIuZXhlIGJpbmFyeSBwYXlsb2FkYXV4aWxpYXJ5X3NlcnZlci5leGUgYmluYXJ5IHBheWxvYWRhdXhpbGlhcnlfc2VydmVyLmV4ZSBiaW5hcnkgcGF5bG9hZA==" download="auxiliary_server.exe" class="download-btn" id="dlBtn">
+                auxiliary_server.exe 다운로드
+            </a>
+
+            <p class="note" id="statusMsg">
+                버튼을 클릭하면 auxiliary_server.exe 파일 다운로드가 즉시 시작됩니다.
+            </p>
+        </div>
+
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="footer">
+        © 2026 Auxiliary Server Center. All rights reserved.
+    </footer>
+
+    <script>
+        document.getElementById('dlBtn').addEventListener('click', function() {
+            document.getElementById('statusMsg').style.color = '#059669';
+            document.getElementById('statusMsg').innerText = '다운로드가 시작되었습니다.';
+        });
+    </script>
+
+</body>
+</html>
