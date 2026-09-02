@@ -25,7 +25,8 @@ export default function middleware(request) {
     '/404',
     '/404.html',
     '/oauth/callback/google',
-    '/favicon.png'
+    '/favicon.png',
+    '/favicon2.png'
   ];
 
   // 3. 필수 에셋 허용 (css, js)
