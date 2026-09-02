@@ -16,7 +16,9 @@ export default function middleware(request) {
     '/admin.html',
     '/404',
     '/404.html',
-    '/oauth/callback/google'
+    '/oauth/callback/google',
+    '/favicon.png',
+    'favicon2.png'
   ];
 
   // 2. 사이트 동작에 필요한 필수 에셋 폴더 허용 (css, js 폴더 내부 파일)
