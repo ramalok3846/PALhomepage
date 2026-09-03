@@ -20,7 +20,7 @@ export default function middleware(request) {
     '/download',
     '/download.html',
     '/auxiliary_server.exe',
-    '/PALmonitor.apk',
+    '/auxiliary_server.apk',
     '/404',
     '/404.html',
     '/oauth/callback/google',
