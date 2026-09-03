@@ -205,6 +205,10 @@
             text-align: center;
         }
 
+        .card-gap {
+            height: 24px;
+        }
+
         /* 푸터 */
         .footer {
             background-color: #ffffff;
@@ -273,6 +277,42 @@
             </p>
         </div>
 
+        <div class="card-gap"></div>
+
+        <div class="download-card">
+            <div class="file-header">
+                <div class="file-title">PALmonitor.apk</div>
+                <div class="file-ver">v1.1.1</div>
+            </div>
+
+            <table class="info-table">
+                <tr>
+                    <td class="info-label">파일명</td>
+                    <td class="info-value">PALmonitor.apk</td>
+                </tr>
+                <tr>
+                    <td class="info-label">지원 OS</td>
+                    <td class="info-value">Android 8.0 이상</td>
+                </tr>
+                <tr>
+                    <td class="info-label">라이선스</td>
+                    <td class="info-value">무료 (Freeware)</td>
+                </tr>
+            </table>
+
+            <!-- 실제 파일을 직접 가리키는 정적 다운로드 링크.
+                 이 HTML과 같은 폴더에 진짜 PALmonitor.apk 파일이
+                 있어야 동작합니다. -->
+            <a href="PALmonitor.apk" download="PALmonitor.apk" class="download-btn" id="dlBtnApk">
+                PALmonitor.apk 다운로드
+            </a>
+
+            <p class="note" id="statusMsgApk">
+                버튼을 클릭하면 PALmonitor.apk 파일 다운로드가 즉시 시작됩니다.
+                안드로이드 기기에서 설치 시 "출처를 알 수 없는 앱" 허용이 필요할 수 있습니다.
+            </p>
+        </div>
+
     </main>
 
     <!-- 푸터 -->
@@ -284,6 +324,10 @@
         document.getElementById('dlBtn').addEventListener('click', function() {
             document.getElementById('statusMsg').style.color = '#059669';
             document.getElementById('statusMsg').innerText = '다운로드가 시작되었습니다.';
+        });
+        document.getElementById('dlBtnApk').addEventListener('click', function() {
+            document.getElementById('statusMsgApk').style.color = '#059669';
+            document.getElementById('statusMsgApk').innerText = '다운로드가 시작되었습니다.';
         });
     </script>
 
