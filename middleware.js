@@ -15,12 +15,26 @@ export default function middleware(request) {
     }
   }
   // 2. 허용 경로(화이트리스트) 목록
+  //    보조/메인 exe·apk 4개 파일 모두 파일명을 고정형(버전 번호 없음)으로
+  //    통일했습니다. 새 버전을 올릴 때는 아래 4개 경로는 그대로 두고,
+  //    실제 파일 내용만 새 버전으로 덮어쓰면 됩니다 (경로/href/이 목록을
+  //    다시 바꿀 필요 없음).
   const allowedPaths = [
     '/',
     '/download',
     '/download.html',
+    '/changelog',
+    '/changelog.html',
+    '/terms',
+    '/terms.html',
+    '/support',
+    '/support.html',
+    '/license',
+    '/license.html',
     '/auxiliary_server.exe',
     '/auxiliary_server.apk',
+    '/pal_main.exe',
+    '/pal_main.apk',
     '/404',
     '/404.html',
     '/oauth/callback/google',
