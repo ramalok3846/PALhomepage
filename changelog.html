@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PAL - 버전 기록</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            border-radius: 0px !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+
+        body {
+            background-color: #f8f7ff;
+            color: #1e1b2e;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e9e2fc;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: 800;
+            color: #1e1b2e;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-accent {
+            background-color: #7c3aed;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 8px;
+            letter-spacing: 0px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 24px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #6b6280;
+        }
+
+        .nav-links a {
+            color: #6b6280;
+            text-decoration: none;
+            transition: color 0.15s;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: #7c3aed;
+        }
+
+        .main-container {
+            max-width: 800px;
+            margin: 60px auto;
+            padding: 0 24px;
+            width: 100%;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .tag {
+            display: inline-block;
+            background-color: #f3e8ff;
+            color: #7c3aed;
+            border: 1px solid #ddc9fb;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 12px;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+        }
+
+        .hero h1 {
+            font-size: 32px;
+            font-weight: 800;
+            color: #1e1b2e;
+            letter-spacing: -0.8px;
+            margin-bottom: 12px;
+        }
+
+        .hero p {
+            font-size: 16px;
+            color: #6b6280;
+            line-height: 1.6;
+        }
+
+        .note-box {
+            background-color: #fdf5e9;
+            border: 1px solid #f5deb0;
+            color: #8a5a0f;
+            padding: 16px 20px;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 40px;
+        }
+
+        .version-entry {
+            background-color: #ffffff;
+            border: 1px solid #e9e2fc;
+            padding: 32px;
+            margin-bottom: 20px;
+        }
+
+        .version-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #7c3aed;
+            margin-bottom: 20px;
+        }
+
+        .version-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e1b2e;
+        }
+
+        .version-badge {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+        }
+
+        .version-badge.current {
+            background-color: #f3e8ff;
+            color: #7c3aed;
+            border: 1px solid #ddc9fb;
+        }
+
+        .version-badge.past {
+            background-color: #f1eefb;
+            color: #6b6280;
+            border: 1px solid #ded8ee;
+        }
+
+        .version-date {
+            font-size: 13px;
+            color: #9891ab;
+            margin-bottom: 16px;
+        }
+
+        .change-list {
+            list-style: none;
+            font-size: 14px;
+            line-height: 1.8;
+            color: #3f3854;
+        }
+
+        .change-list li {
+            padding-left: 18px;
+            position: relative;
+        }
+
+        .change-list li::before {
+            content: "-";
+            position: absolute;
+            left: 0;
+            color: #7c3aed;
+            font-weight: 700;
+        }
+
+        .platform-tag {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 1px 6px;
+            margin-right: 6px;
+            background-color: #eef2ff;
+            color: #4338ca;
+            border: 1px solid #c7d2fe;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 32px;
+            font-size: 14px;
+            color: #7c3aed;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .footer {
+            background-color: #ffffff;
+            border-top: 1px solid #e9e2fc;
+            padding: 24px 40px;
+            text-align: center;
+            font-size: 13px;
+            color: #9891ab;
+        }
+
+        .footer a {
+            color: #9891ab;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">
+            <span>PAL SYSTEM</span>
+            <span class="logo-accent">OFFICIAL</span>
+        </div>
+        <div class="nav-links">
+            <a href="/download">다운로드</a>
+            <a href="/changelog" class="active">버전 기록</a>
+            <a href="/terms">이용약관</a>
+            <a href="/support">고객지원</a>
+            <a href="/license">저작권 안내</a>
+        </div>
+    </nav>
+
+    <main class="main-container">
+
+        <div class="hero">
+            <span class="tag">Changelog</span>
+            <h1>버전 기록</h1>
+            <p>PC 프로그램(auxiliary_server.exe / pal_main.exe)과 안드로이드 앱(PALmonitor)의<br>버전별 변경 내용입니다.</p>
+        </div>
+
+        <div class="note-box">
+            참고: 이 저장소의 다운로드 파일명은 모두 고정형(버전 번호 없음)입니다.
+            아래 기록은 지금까지 어떤 변경이 있었는지 확인하기 위한 이력이며, 과거
+            버전 파일 자체를 다시 내려받을 수 있는 것은 아닙니다.
+        </div>
+
+        <!-- ============================================================
+             새 버전을 추가할 때: 아래 <div class="version-entry"> 블록을
+             복사해서 맨 위(이 주석 바로 아래)에 붙여넣고, 이전 최신 버전의
+             배지는 class="version-badge current" 에서
+             class="version-badge past" 로 바꿔주세요.
+             ============================================================ -->
+
+        <div class="version-entry">
+            <div class="version-header">
+                <div class="version-title">다운로드 사이트 v2 - 페이지 확장 및 UI 개편</div>
+                <div class="version-badge current">최신 버전</div>
+            </div>
+            <div class="version-date">2026-09-07</div>
+            <ul class="change-list">
+                <li><span class="platform-tag">웹사이트</span>전체 테마를 연보라 계열로 개편, 고객지원/저작권
+                    안내 페이지 신규 추가</li>
+                <li><span class="platform-tag">웹사이트</span>보조/메인 exe·apk 4개 파일 모두 버전 번호 없는
+                    고정 파일명으로 전환 (auxiliary_server.exe/.apk, pal_main.exe/.apk) - 새 버전을
+                    올릴 때 파일 내용만 덮어쓰면 되도록 개선</li>
+                <li><span class="platform-tag">웹사이트</span>메인 PC판(pal_main.exe) 다운로드 카드 신규
+                    추가</li>
+                <li><span class="platform-tag">웹사이트</span>exe/apk 다운로드 시 이용약관 동의(끝까지 스크롤
+                    + 체크박스) 절차 추가</li>
+            </ul>
+        </div>
+
+        <div class="version-entry">
+            <div class="version-header">
+                <div class="version-title">v1.4.0 (Android 보조) / v0.2.0 (Android 메인)</div>
+                <div class="version-badge past">이전 버전</div>
+            </div>
+            <div class="version-date">2026-09-04</div>
+            <ul class="change-list">
+                <li><span class="platform-tag">Android 보조</span>앱 진입 시 6자리 PIN 잠금 추가 (기본값
+                    384612) - PIN을 잊었을 때를 위한 "PIN 긴급복구" 모드 지원(화면 보기 등 다른 기능은
+                    모두 꺼진 채 메인 PC와의 연결만 유지)</li>
+                <li><span class="platform-tag">Android 보조</span>PIN 변경은 메인 PC가 현재 연결되어 있을
+                    때만 가능하도록 제한 (보안 강화)</li>
+                <li><span class="platform-tag">Android 보조</span>연결 인증 암호 설정 화면 설명 보강</li>
+                <li><span class="platform-tag">Android 메인</span>기본 접속 암호 설정 화면 추가 - 여러
+                    보조 기기를 오갈 때 매번 새로 입력하지 않도록 기본값을 저장</li>
+                <li><span class="platform-tag">Android 메인</span>보조 기기의 PIN을 원격으로 기본값으로
+                    되돌리는 "PIN 초기화" 버튼 추가</li>
+            </ul>
+        </div>
+
+        <div class="version-entry">
+            <div class="version-header">
+                <div class="version-title">v1.9.6 (PC) / v1.3.1 (Android 보조) / v0.1.0 (Android 메인)</div>
+                <div class="version-badge past">이전 버전</div>
+            </div>
+            <div class="version-date">2026-09-04</div>
+            <ul class="change-list">
+                <li><span class="platform-tag">PC</span>인터넷 경유 연결(Tailscale 등) 지원 - "직접 IP로
+                    연결" 버튼 추가, 같은 와이파이가 아니어도 접속 가능</li>
+                <li><span class="platform-tag">Android</span>화면 캡처가 시작되지 않던 문제 수정
+                    (MediaProjection 콜백 등록 순서 버그)</li>
+                <li><span class="platform-tag">Android</span>기기 관리자 해제 버튼이 메인 PC 승인 없이도
+                    눌리던 문제 수정</li>
+                <li><span class="platform-tag">Android 메인</span>"메인(조종하는 쪽)" 전용 안드로이드 앱
+                    신규 출시 - 기기 자동 탐색/직접 IP 연결, 화면 보기, 터치·드래그·스크롤,
+                    키보드 입력, Ctrl/Alt/Win 조합키 지원 (v1, 추가 기능은 다음 버전에서 계속)</li>
+            </ul>
+        </div>
+
+        <div class="version-entry">
+            <div class="version-header">
+                <div class="version-title">v1.2.0</div>
+                <div class="version-badge past">이전 버전</div>
+            </div>
+            <div class="version-date">2026-09-03 · 안드로이드</div>
+            <ul class="change-list">
+                <li><span class="platform-tag">Android</span>버전 번호 체계를 PC판(auxiliary_server.exe)과
+                    동일한 major.minor.patch 형식으로 정리 (1.1.1 → 1.2.0)</li>
+                <li><span class="platform-tag">Android</span>실제 기기에서 첫 빌드 성공 검증 완료
+                    (원격 입력, Ctrl/Alt/Win 조합키, URL 감시/차단, 앱 실행/삭제 기능 포함)</li>
+            </ul>
+        </div>
+
+        <div class="version-entry">
+            <div class="version-header">
+                <div class="version-title">v1.9.5</div>
+                <div class="version-badge past">이전 버전</div>
+            </div>
+            <div class="version-date">2026-09-03 · PC (Windows)</div>
+            <ul class="change-list">
+                <li><span class="platform-tag">PC</span>멀티뷰 추가 - 여러 보조 PC를 한 화면에 그리드로
+                    보다가 클릭하면 크게 확대</li>
+                <li><span class="platform-tag">PC</span>장치 관리 추가 - 디스플레이 끄기/켜기, 볼륨 조절,
+                    카메라 접근 차단/해제 (Windows 보조 전용)</li>
+                <li><span class="platform-tag">PC</span>대화형 cmd/PowerShell 터미널 추가 - 기존 1회성
+                    명령 실행과 별개로, 상태가 유지되는 진짜 터미널 세션 지원</li>
+                <li><span class="platform-tag">PC</span>보조 프로그램 관리자 권한 자동 실행 확인</li>
+            </ul>
+        </div>
+
+        <div class="version-entry">
+            <div class="version-header">
+                <div class="version-title">v1.1.1 (Android) / v1.9.5 (PC, 09-02)</div>
+                <div class="version-badge past">이전 버전</div>
+            </div>
+            <div class="version-date">2026-09-02</div>
+            <ul class="change-list">
+                <li><span class="platform-tag">Android</span>연결이 끊겼다 이어졌다 하며 화면이 안 나오던
+                    문제 수정 (소켓 동시쓰기 경합 문제)</li>
+                <li><span class="platform-tag">Android</span>화면 캡처 상태(OS 표시등)와 앱 표시가 다르게
+                    보이던 문제 수정</li>
+                <li><span class="platform-tag">Android</span>원격 입력 주입 추가 - 마우스 탭/드래그/스크롤,
+                    키보드 문자 입력</li>
+                <li><span class="platform-tag">Android</span>Ctrl/Alt/Win/Esc 조합키 대응 추가 (복사/잘라내기/
+                    붙여넣기/전체선택, 최근 앱, 홈, 뒤로가기)</li>
+                <li><span class="platform-tag">Android</span>브라우저 URL 감시/차단 기능 추가 (시험판)</li>
+                <li><span class="platform-tag">Android</span>앱 원격 실행/삭제 요청 기능 추가</li>
+                <li><span class="platform-tag">Android</span>보라색(PAL 브랜드) UI로 전면 리디자인</li>
+                <li><span class="platform-tag">PC</span>URL 차단 관리 창, 앱 실행/삭제 버튼, 기기 관리자
+                    일시 해제 버튼 추가</li>
+            </ul>
+        </div>
+
+        <a href="/download" class="back-link">← 다운로드 페이지로 돌아가기</a>
+
+    </main>
+
+    <footer class="footer">
+        © 2026 PAL. All rights reserved. · <a href="/license">저작권 안내</a> · <a href="/support">고객지원</a>
+    </footer>
+
+</body>
+</html>

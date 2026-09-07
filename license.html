@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PAL - 저작권 안내</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            border-radius: 0px !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+
+        body {
+            background-color: #f8f7ff;
+            color: #1e1b2e;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e9e2fc;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: 800;
+            color: #1e1b2e;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-accent {
+            background-color: #7c3aed;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 8px;
+            letter-spacing: 0px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 24px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #6b6280;
+        }
+
+        .nav-links a {
+            color: #6b6280;
+            text-decoration: none;
+            transition: color 0.15s;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: #7c3aed;
+        }
+
+        .main-container {
+            max-width: 800px;
+            margin: 60px auto;
+            padding: 0 24px;
+            width: 100%;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .tag {
+            display: inline-block;
+            background-color: #f3e8ff;
+            color: #7c3aed;
+            border: 1px solid #ddc9fb;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 12px;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+        }
+
+        .hero h1 {
+            font-size: 32px;
+            font-weight: 800;
+            color: #1e1b2e;
+            letter-spacing: -0.8px;
+            margin-bottom: 12px;
+        }
+
+        .hero p {
+            font-size: 16px;
+            color: #6b6280;
+            line-height: 1.6;
+        }
+
+        .info-box {
+            background-color: #ffffff;
+            border: 1px solid #e9e2fc;
+            padding: 32px;
+            margin-bottom: 20px;
+        }
+
+        .info-box h2 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1e1b2e;
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #7c3aed;
+        }
+
+        .info-box p,
+        .info-box li {
+            font-size: 14px;
+            line-height: 1.8;
+            color: #3f3854;
+        }
+
+        .info-box ul {
+            list-style: none;
+            margin-top: 6px;
+        }
+
+        .info-box ul li {
+            padding-left: 18px;
+            position: relative;
+            margin-bottom: 4px;
+        }
+
+        .info-box ul li::before {
+            content: "-";
+            position: absolute;
+            left: 0;
+            color: #7c3aed;
+            font-weight: 700;
+        }
+
+        .oss-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        .oss-table th {
+            text-align: left;
+            font-size: 12px;
+            font-weight: 700;
+            color: #7c3aed;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            padding: 10px 0;
+            border-bottom: 1px solid #e9e2fc;
+        }
+
+        .oss-table td {
+            font-size: 13px;
+            color: #3f3854;
+            padding: 12px 0;
+            border-bottom: 1px solid #f1eefb;
+            vertical-align: top;
+        }
+
+        .oss-table td:first-child {
+            font-weight: 700;
+            color: #1e1b2e;
+            white-space: nowrap;
+            padding-right: 16px;
+        }
+
+        .note-box {
+            background-color: #fdf5e9;
+            border: 1px solid #f5deb0;
+            color: #8a5a0f;
+            padding: 16px 20px;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 32px;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 32px;
+            font-size: 14px;
+            color: #7c3aed;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .footer {
+            background-color: #ffffff;
+            border-top: 1px solid #e9e2fc;
+            padding: 24px 40px;
+            text-align: center;
+            font-size: 13px;
+            color: #9891ab;
+        }
+
+        .footer a {
+            color: #9891ab;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">
+            <span>PAL SYSTEM</span>
+            <span class="logo-accent">OFFICIAL</span>
+        </div>
+        <div class="nav-links">
+            <a href="/download">다운로드</a>
+            <a href="/changelog">버전 기록</a>
+            <a href="/terms">이용약관</a>
+            <a href="/support">고객지원</a>
+            <a href="/license" class="active">저작권 안내</a>
+        </div>
+    </nav>
+
+    <main class="main-container">
+
+        <div class="hero">
+            <span class="tag">Copyright &amp; Licenses</span>
+            <h1>저작권 안내</h1>
+            <p>PAL 프로그램의 저작권 및 사용된 오픈소스 소프트웨어에 대한 안내입니다.</p>
+        </div>
+
+        <div class="note-box">
+            본 페이지는 안내를 위한 것이며, 실제 오픈소스 라이선스 전문은 각 프로젝트의
+            공식 저장소를 통해 확인하시는 것을 권장합니다. 사용 중인 오픈소스 구성은
+            프로그램 업데이트에 따라 변경될 수 있습니다.
+        </div>
+
+        <div class="info-box">
+            <h2>PAL 자체 저작권</h2>
+            <p>
+                PAL(PC판 main_client.py / auxiliary_server.py, 안드로이드판 PALmonitor
+                메인/보조 앱)의 소스 코드 및 배포 산출물(exe, apk)에 대한 저작권은 본
+                프로그램의 제작자에게 있습니다.
+            </p>
+            <ul>
+                <li>사전 동의 없는 상업적 재배포, 재판매, 명의 변경 배포를 금지합니다.</li>
+                <li>소스 코드 또는 실행 파일을 변형하여 원 제작자를 표시하지 않고 배포하는
+                    행위를 금지합니다.</li>
+                <li>본 프로그램은 개인/비영리 목적의 무료 이용을 전제로 제공됩니다.</li>
+            </ul>
+        </div>
+
+        <div class="info-box">
+            <h2>사용된 오픈소스 소프트웨어</h2>
+            <p>PAL은 아래와 같은 오픈소스 라이브러리/도구의 도움을 받아 제작되었습니다.</p>
+            <table class="oss-table">
+                <tr>
+                    <th>구성 요소</th>
+                    <th>용도</th>
+                    <th>라이선스</th>
+                </tr>
+                <tr>
+                    <td>Python</td>
+                    <td>PC판(메인/보조) 실행 환경</td>
+                    <td>PSF License</td>
+                </tr>
+                <tr>
+                    <td>Pillow</td>
+                    <td>화면 캡처 이미지 처리</td>
+                    <td>HPND License</td>
+                </tr>
+                <tr>
+                    <td>pywin32</td>
+                    <td>Windows 시스템 제어(전원, 레지스트리 등)</td>
+                    <td>PSF / BSD 계열</td>
+                </tr>
+                <tr>
+                    <td>PyInstaller</td>
+                    <td>PC판 exe 패키징</td>
+                    <td>GPL v2 + 예외 조항</td>
+                </tr>
+                <tr>
+                    <td>Kotlin / AndroidX</td>
+                    <td>안드로이드 메인/보조 앱 개발</td>
+                    <td>Apache License 2.0</td>
+                </tr>
+                <tr>
+                    <td>Gradle</td>
+                    <td>안드로이드 앱 빌드 시스템</td>
+                    <td>Apache License 2.0</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="info-box">
+            <h2>오픈소스 고지</h2>
+            <p>
+                위 오픈소스 소프트웨어는 각 프로젝트의 라이선스 조건에 따라 자유롭게
+                사용·수정·재배포가 허용되는 소프트웨어이며, PAL은 해당 조건을 준수하여
+                이를 활용하고 있습니다. 각 라이선스의 원문은 해당 프로젝트의 공식
+                사이트 또는 저장소에서 확인하실 수 있습니다. 오픈소스 라이선스와
+                관련하여 문의사항이 있으시면 <a href="/support" style="color:#7c3aed;font-weight:600;">고객지원 페이지</a>를
+                통해 연락해 주세요.
+            </p>
+        </div>
+
+        <a href="/download" class="back-link">← 다운로드 페이지로 돌아가기</a>
+
+    </main>
+
+    <footer class="footer">
+        © 2026 PAL. All rights reserved. · <a href="/terms">이용약관</a> · <a href="/support">고객지원</a>
+    </footer>
+
+</body>
+</html>

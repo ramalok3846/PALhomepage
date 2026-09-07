@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Auxiliary Server Download Center</title>
+    <title>PAL Download Center</title>
     <style>
-        /* 깔끔하고 세련된 2D 플랫(Flat) 디자인 적용 */
         * {
             box-sizing: border-box;
             margin: 0;
@@ -17,8 +16,8 @@
         }
 
         body {
-            background-color: #f8fafc;
-            color: #0f172a;
+            background-color: #f8f7ff;
+            color: #1e1b2e;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -28,7 +27,7 @@
         /* 네비게이션 바 */
         .navbar {
             background-color: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e9e2fc;
             padding: 20px 40px;
             display: flex;
             justify-content: space-between;
@@ -38,7 +37,7 @@
         .logo {
             font-size: 18px;
             font-weight: 800;
-            color: #0f172a;
+            color: #1e1b2e;
             letter-spacing: -0.5px;
             display: flex;
             align-items: center;
@@ -46,7 +45,7 @@
         }
 
         .logo-accent {
-            background-color: #059669;
+            background-color: #7c3aed;
             color: #ffffff;
             font-size: 12px;
             font-weight: 700;
@@ -59,17 +58,18 @@
             gap: 24px;
             font-size: 14px;
             font-weight: 500;
-            color: #64748b;
+            color: #6b6280;
         }
 
         .nav-links a {
-            color: #64748b;
+            color: #6b6280;
             text-decoration: none;
             transition: color 0.15s;
         }
 
-        .nav-links a:hover {
-            color: #0f172a;
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: #7c3aed;
         }
 
         /* 메인 컨테이너 */
@@ -83,14 +83,14 @@
         /* 히어로 섹션 */
         .hero {
             text-align: center;
-            margin-bottom: 48px;
+            margin-bottom: 40px;
         }
 
         .tag {
             display: inline-block;
-            background-color: #ecfdf5;
-            color: #059669;
-            border: 1px solid #a7f3d0;
+            background-color: #f3e8ff;
+            color: #7c3aed;
+            border: 1px solid #ddc9fb;
             font-size: 12px;
             font-weight: 700;
             padding: 4px 12px;
@@ -102,21 +102,51 @@
         .hero h1 {
             font-size: 32px;
             font-weight: 800;
-            color: #0f172a;
+            color: #1e1b2e;
             letter-spacing: -0.8px;
             margin-bottom: 12px;
         }
 
         .hero p {
             font-size: 16px;
-            color: #64748b;
+            color: #6b6280;
             line-height: 1.6;
+        }
+
+        /* 그룹(보조/메인) 구분 헤더 */
+        .group-heading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 48px 0 16px;
+        }
+
+        .group-heading:first-of-type {
+            margin-top: 0;
+        }
+
+        .group-heading .group-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #1e1b2e;
+            letter-spacing: 0.3px;
+        }
+
+        .group-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            background-color: #f3e8ff;
+            color: #7c3aed;
+            border: 1px solid #ddc9fb;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
         }
 
         /* 다운로드 카드 */
         .download-card {
             background-color: #ffffff;
-            border: 1px solid #e2e8f0;
+            border: 1px solid #e9e2fc;
             padding: 40px;
         }
 
@@ -125,22 +155,22 @@
             justify-content: space-between;
             align-items: center;
             padding-bottom: 24px;
-            border-bottom: 2px solid #059669;
+            border-bottom: 2px solid #7c3aed;
             margin-bottom: 28px;
         }
 
         .file-title {
             font-size: 20px;
             font-weight: 700;
-            color: #0f172a;
+            color: #1e1b2e;
         }
 
         .file-ver {
             font-size: 12px;
             font-weight: 600;
-            background-color: #f1f5f9;
-            color: #475569;
-            border: 1px solid #cbd5e1;
+            background-color: #f1eefb;
+            color: #5b21b6;
+            border: 1px solid #ded8ee;
             padding: 4px 10px;
         }
 
@@ -152,7 +182,7 @@
         }
 
         .info-table tr {
-            border-bottom: 1px solid #f1f5f9;
+            border-bottom: 1px solid #f1eefb;
         }
 
         .info-table td {
@@ -161,13 +191,13 @@
         }
 
         .info-label {
-            color: #64748b;
+            color: #6b6280;
             font-weight: 500;
             width: 30%;
         }
 
         .info-value {
-            color: #0f172a;
+            color: #1e1b2e;
             font-weight: 600;
             width: 70%;
             text-align: right;
@@ -178,7 +208,7 @@
             display: block;
             width: 100%;
             padding: 18px;
-            background-color: #059669;
+            background-color: #7c3aed;
             color: #ffffff;
             text-align: center;
             text-decoration: none;
@@ -191,18 +221,30 @@
         }
 
         .download-btn:hover {
-            background-color: #047857;
+            background-color: #6d28d9;
         }
 
         .download-btn:active {
-            background-color: #065f46;
+            background-color: #5b21b6;
         }
 
         .note {
             margin-top: 16px;
             font-size: 13px;
-            color: #64748b;
+            color: #6b6280;
             text-align: center;
+        }
+
+        .note.success {
+            color: #7c3aed;
+            font-weight: 600;
+        }
+
+        .manual-link {
+            color: #7c3aed;
+            font-weight: 700;
+            text-decoration: underline;
+            cursor: pointer;
         }
 
         .card-gap {
@@ -212,11 +254,202 @@
         /* 푸터 */
         .footer {
             background-color: #ffffff;
-            border-top: 1px solid #e2e8f0;
+            border-top: 1px solid #e9e2fc;
             padding: 24px 40px;
             text-align: center;
             font-size: 13px;
-            color: #94a3b8;
+            color: #9891ab;
+        }
+
+        .footer a {
+            color: #9891ab;
+        }
+
+        /* ============ 약관 동의 모달 ============ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(30, 27, 46, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            z-index: 1000;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal-box {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 560px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #e9e2fc;
+        }
+
+        .modal-header {
+            padding: 24px 28px 16px;
+            border-bottom: 1px solid #f1eefb;
+        }
+
+        .modal-header .tag {
+            margin-bottom: 10px;
+        }
+
+        .modal-header h2 {
+            font-size: 20px;
+            font-weight: 800;
+            color: #1e1b2e;
+            margin-bottom: 6px;
+        }
+
+        .modal-header p {
+            font-size: 13px;
+            color: #6b6280;
+            line-height: 1.6;
+        }
+
+        .modal-body {
+            padding: 20px 28px;
+            overflow-y: auto;
+            flex: 1;
+            font-size: 13px;
+            line-height: 1.8;
+            color: #3f3854;
+        }
+
+        .modal-body h3 {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e1b2e;
+            margin: 18px 0 6px;
+        }
+
+        .modal-body h3:first-child {
+            margin-top: 0;
+        }
+
+        .modal-body ul {
+            list-style: none;
+            margin-top: 4px;
+        }
+
+        .modal-body ul li {
+            padding-left: 16px;
+            position: relative;
+            margin-bottom: 3px;
+        }
+
+        .modal-body ul li::before {
+            content: "-";
+            position: absolute;
+            left: 0;
+            color: #7c3aed;
+            font-weight: 700;
+        }
+
+        .modal-body .scroll-end-marker {
+            text-align: center;
+            font-size: 12px;
+            color: #b3abcb;
+            padding: 12px 0 2px;
+        }
+
+        .modal-scroll-hint {
+            text-align: center;
+            font-size: 12px;
+            color: #7c3aed;
+            font-weight: 600;
+            padding: 8px 28px;
+            background-color: #f3e8ff;
+            border-top: 1px solid #ddc9fb;
+            transition: opacity 0.2s;
+        }
+
+        .modal-scroll-hint.hidden {
+            display: none;
+        }
+
+        .modal-footer {
+            padding: 18px 28px 24px;
+            border-top: 1px solid #f1eefb;
+        }
+
+        .agree-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 16px;
+            cursor: not-allowed;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+
+        .agree-row.enabled {
+            cursor: pointer;
+            opacity: 1;
+        }
+
+        .agree-row input[type="checkbox"] {
+            margin-top: 2px;
+            width: 16px;
+            height: 16px;
+            accent-color: #7c3aed;
+            flex-shrink: 0;
+        }
+
+        .agree-row input[type="checkbox"]:disabled {
+            cursor: not-allowed;
+        }
+
+        .agree-row label {
+            font-size: 13px;
+            color: #3f3854;
+            line-height: 1.6;
+        }
+
+        .agree-row a {
+            color: #7c3aed;
+            font-weight: 600;
+        }
+
+        .modal-btn-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 14px;
+            font-size: 14px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .modal-btn.cancel {
+            background-color: #f1eefb;
+            color: #6b6280;
+        }
+
+        .modal-btn.confirm {
+            background-color: #d9d2ee;
+            color: #ffffff;
+            cursor: not-allowed;
+        }
+
+        .modal-btn.confirm.enabled {
+            background-color: #7c3aed;
+            cursor: pointer;
+        }
+
+        .modal-btn.confirm.enabled:hover {
+            background-color: #6d28d9;
         }
     </style>
 </head>
@@ -225,13 +458,15 @@
     <!-- 상단 네비게이션 헤더 -->
     <nav class="navbar">
         <div class="logo">
-            <span>AUXILIARY SYSTEM</span>
+            <span>PAL SYSTEM</span>
             <span class="logo-accent">OFFICIAL</span>
         </div>
         <div class="nav-links">
-            <a href="#">가이드</a>
-            <a href="#">문서</a>
-            <a href="#">고객지원</a>
+            <a href="/download" class="active">다운로드</a>
+            <a href="/changelog">버전 기록</a>
+            <a href="/terms">이용약관</a>
+            <a href="/support">고객지원</a>
+            <a href="/license">저작권 안내</a>
         </div>
     </nav>
 
@@ -240,14 +475,22 @@
 
         <div class="hero">
             <span class="tag">Official Release</span>
-            <h1>보조 서버 프로그램 다운로드</h1>
-            <p>안정적인 시스템 연결과 통신을 위한 최신 버전의 실행 파일을 제공합니다.</p>
+            <h1>PAL 프로그램 다운로드</h1>
+            <p>조종당하는 쪽(보조)과 조종하는 쪽(메인) 기기에 각각 설치할 프로그램을 제공합니다.<br>
+            모든 파일은 파일명이 고정되어 있어, 항상 이 링크로 최신 버전을 받을 수 있습니다.<br>
+            다운로드 시 <a href="/terms" style="color:#7c3aed;font-weight:600;">이용약관</a> 동의가 필요합니다.</p>
+        </div>
+
+        <!-- ============ 보조(조종당하는 쪽) ============ -->
+        <div class="group-heading">
+            <span class="group-badge">보조</span>
+            <span class="group-title">조종당하는 쪽 기기에 설치</span>
         </div>
 
         <div class="download-card">
             <div class="file-header">
                 <div class="file-title">auxiliary_server.exe</div>
-                <div class="file-ver">v1.0.0 (x64)</div>
+                <div class="file-ver">v1.9.6 (x64)</div>
             </div>
 
             <table class="info-table">
@@ -256,8 +499,8 @@
                     <td class="info-value">auxiliary_server.exe</td>
                 </tr>
                 <tr>
-                    <td class="info-label">지원 OS</td>
-                    <td class="info-value">Windows 10 / 11 (64-bit)</td>
+                    <td class="info-label">지원 OS / 사양</td>
+                    <td class="info-value">Windows 10 / 11 (64-bit), RAM 4GB 이상 권장</td>
                 </tr>
                 <tr>
                     <td class="info-label">라이선스</td>
@@ -265,15 +508,12 @@
                 </tr>
             </table>
 
-            <!-- 실제 파일을 직접 가리키는 정적 다운로드 링크.
-                 이 HTML과 같은 폴더(또는 지정한 경로)에 진짜
-                 auxiliary_server.exe 파일이 있어야 동작합니다. -->
-            <a href="auxiliary_server.exe" download="auxiliary_server.exe" class="download-btn" id="dlBtn">
+            <button type="button" class="download-btn" data-target="auxiliary_server.exe" data-label="auxiliary_server.exe" data-status="statusMsg-aux-exe">
                 auxiliary_server.exe 다운로드
-            </a>
+            </button>
 
-            <p class="note" id="statusMsg">
-                버튼을 클릭하면 auxiliary_server.exe 파일 다운로드가 즉시 시작됩니다.
+            <p class="note" id="statusMsg-aux-exe">
+                버튼을 클릭하면 이용약관 동의 후 다운로드가 시작됩니다.
             </p>
         </div>
 
@@ -282,7 +522,7 @@
         <div class="download-card">
             <div class="file-header">
                 <div class="file-title">auxiliary_server.apk</div>
-                <div class="file-ver">v1.1.1</div>
+                <div class="file-ver">v1.4.0</div>
             </div>
 
             <table class="info-table">
@@ -291,7 +531,7 @@
                     <td class="info-value">auxiliary_server.apk</td>
                 </tr>
                 <tr>
-                    <td class="info-label">지원 OS</td>
+                    <td class="info-label">지원 OS / 사양</td>
                     <td class="info-value">Android 8.0 이상</td>
                 </tr>
                 <tr>
@@ -300,35 +540,281 @@
                 </tr>
             </table>
 
-            <!-- 실제 파일을 직접 가리키는 정적 다운로드 링크.
-                 이 HTML과 같은 폴더에 진짜 auxiliary_server.apk 파일이
-                 있어야 동작합니다. -->
-            <a href="auxiliary_server.apk" download="PALmonitor.apk" class="download-btn" id="dlBtnApk">
+            <button type="button" class="download-btn" data-target="auxiliary_server.apk" data-label="auxiliary_server.apk" data-status="statusMsg-aux-apk">
                 auxiliary_server.apk 다운로드
-            </a>
+            </button>
 
-            <p class="note" id="statusMsgApk">
-                버튼을 클릭하면 auxiliary_server.apk 파일 다운로드가 즉시 시작됩니다.
+            <p class="note" id="statusMsg-aux-apk">
+                버튼을 클릭하면 이용약관 동의 후 다운로드가 시작됩니다.
                 안드로이드 기기에서 설치 시 "출처를 알 수 없는 앱" 허용이 필요할 수 있습니다.
             </p>
         </div>
+
+        <!-- ============ 메인(조종하는 쪽) ============ -->
+        <div class="group-heading">
+            <span class="group-badge">메인</span>
+            <span class="group-title">조종하는 쪽 기기에 설치</span>
+        </div>
+
+        <div class="download-card">
+            <div class="file-header">
+                <div class="file-title">pal_main.exe</div>
+                <div class="file-ver">v1.9.6 (x64)</div>
+            </div>
+
+            <table class="info-table">
+                <tr>
+                    <td class="info-label">파일명</td>
+                    <td class="info-value">pal_main.exe</td>
+                </tr>
+                <tr>
+                    <td class="info-label">지원 OS / 사양</td>
+                    <td class="info-value">Windows 10 / 11 (64-bit), RAM 4GB 이상 권장</td>
+                </tr>
+                <tr>
+                    <td class="info-label">라이선스</td>
+                    <td class="info-value">무료 (Freeware)</td>
+                </tr>
+            </table>
+
+            <button type="button" class="download-btn" data-target="pal_main.exe" data-label="pal_main.exe" data-status="statusMsg-main-exe">
+                pal_main.exe 다운로드
+            </button>
+
+            <p class="note" id="statusMsg-main-exe">
+                버튼을 클릭하면 이용약관 동의 후 다운로드가 시작됩니다.
+            </p>
+        </div>
+
+        <div class="card-gap"></div>
+
+        <div class="download-card">
+            <div class="file-header">
+                <div class="file-title">pal_main.apk</div>
+                <div class="file-ver">v0.2.0</div>
+            </div>
+
+            <table class="info-table">
+                <tr>
+                    <td class="info-label">파일명</td>
+                    <td class="info-value">pal_main.apk</td>
+                </tr>
+                <tr>
+                    <td class="info-label">지원 OS / 사양</td>
+                    <td class="info-value">Android 8.0 이상</td>
+                </tr>
+                <tr>
+                    <td class="info-label">라이선스</td>
+                    <td class="info-value">무료 (Freeware)</td>
+                </tr>
+            </table>
+
+            <button type="button" class="download-btn" data-target="pal_main.apk" data-label="pal_main.apk" data-status="statusMsg-main-apk">
+                pal_main.apk 다운로드
+            </button>
+
+            <p class="note" id="statusMsg-main-apk">
+                위의 auxiliary_server 파일들은 "조종당하는 쪽(보조)"에 설치하고,
+                이 파일들은 "조종하는 쪽(메인)" 기기에 설치합니다. 안드로이드 기기에서
+                설치 시 "출처를 알 수 없는 앱" 허용이 필요할 수 있습니다.
+            </p>
+        </div>
+
+        <p class="note" style="margin-top:24px;">
+            지금까지의 변경 내용이 궁금하시면
+            <a href="/changelog" style="color:#7c3aed;font-weight:600;">버전 기록 페이지</a>를 확인하세요.
+        </p>
 
     </main>
 
     <!-- 푸터 -->
     <footer class="footer">
-        Copyright © PALmonitor by PAL, 2026. All rights reserved.
+        © 2026 PAL. All rights reserved. · <a href="/license">저작권 안내</a> · <a href="/support">고객지원</a>
     </footer>
 
+    <!-- ============ 약관 동의 모달 ============ -->
+    <div class="modal-overlay" id="agreeModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span class="tag">Terms of Service</span>
+                <h2 id="modalFileTitle">이용약관 동의</h2>
+                <p>아래 내용을 끝까지 확인해야 동의 항목이 활성화됩니다.</p>
+            </div>
+
+            <div class="modal-body" id="modalBody">
+                <h3>제1조 (목적)</h3>
+                <p>이 약관은 PAL 프로그램(PC판 exe, 안드로이드판 apk)을 다운로드하여
+                사용하는 이용자와 배포자 간의 권리, 의무 및 책임 사항을 정하는 것을
+                목적으로 합니다.</p>
+
+                <h3>제2조 (프로그램의 성격 및 권한)</h3>
+                <ul>
+                    <li>이용자가 소유하거나 정당한 사용 권한을 가진 기기를 원격으로
+                        확인·제어하기 위한 개인용 도구입니다.</li>
+                    <li>안드로이드 보조 앱은 접근성 서비스(화면 읽기·입력 전달), 기기
+                        관리자(무단 삭제 방지) 권한을 요청할 수 있으며, 이 권한은 원격
+                        제어 기능 수행 목적으로만 사용됩니다.</li>
+                    <li>배포자는 서비스 안정성 및 부정 이용 방지를 위해 프로그램의 실행
+                        여부, 접속 상태, 버전 정보 등 최소한의 운영 정보를 모니터링할 수
+                        있습니다.</li>
+                </ul>
+
+                <h3>제3조 (금지 행위)</h3>
+                <ul>
+                    <li>본인이 소유하지 않았거나 소유자의 명시적 동의를 받지 않은 기기에
+                        설치·원격 제어하는 행위</li>
+                    <li>타인을 감시, 사찰, 스토킹하거나 사생활을 침해할 목적으로 사용하는
+                        행위</li>
+                    <li>관련 법령을 위반하는 방식으로 사용하는 행위, 악성코드 배포 등
+                        제3자에게 피해를 주는 행위</li>
+                    <li>접근성 서비스·기기 관리자 등 부여된 권한을 본래 목적을 벗어나
+                        남용하는 행위</li>
+                </ul>
+                <p>위 금지 행위 적발 시 배포자는 사전 고지 없이 프로그램 이용을 제한할
+                수 있습니다.</p>
+
+                <h3>제4조 (면책 조항 - 반드시 확인)</h3>
+                <p><strong>본인은 이 약관에 동의함으로써, 본인의 부주의(권한 설정 실수,
+                기기 분실·유출, 오조작 등) 또는 제3조를 위반한 사용으로 발생하는 모든
+                문제에 대한 책임이 본인에게 있으며, 배포자는 고의 또는 중대한 과실이
+                없는 한 이에 대해 책임지지 않는다는 점을 확인합니다.</strong></p>
+                <p>프로그램은 "있는 그대로(as-is)" 제공되며, 특정 목적에의 적합성이나
+                오류 없는 동작을 보증하지 않습니다.</p>
+
+                <h3>제5조 (문의)</h3>
+                <p>약관 전문은 <a href="/terms" target="_blank" style="color:#7c3aed;font-weight:600;">이용약관 페이지</a>에서
+                확인하실 수 있으며, 궁금한 점은 <a href="/support" target="_blank" style="color:#7c3aed;font-weight:600;">고객지원 페이지</a>로
+                문의해 주세요.</p>
+
+                <div class="scroll-end-marker">— 약관 끝 —</div>
+            </div>
+
+            <div class="modal-scroll-hint" id="scrollHint">
+                ↓ 끝까지 내려서 확인해 주세요
+            </div>
+
+            <div class="modal-footer">
+                <div class="agree-row" id="agreeRow">
+                    <input type="checkbox" id="agreeCheckbox" disabled>
+                    <label for="agreeCheckbox">
+                        위 이용약관을 모두 확인하였으며, 본인의 부주의로 인한 문제에 대해
+                        배포자가 책임지지 않는다는 점을 포함하여 약관 내용에 동의합니다.
+                    </label>
+                </div>
+                <div class="modal-btn-row">
+                    <button type="button" class="modal-btn cancel" id="modalCancelBtn">취소</button>
+                    <button type="button" class="modal-btn confirm" id="modalConfirmBtn">동의하고 다운로드</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
-        document.getElementById('dlBtn').addEventListener('click', function() {
-            document.getElementById('statusMsg').style.color = '#059669';
-            document.getElementById('statusMsg').innerText = '다운로드가 시작되었습니다.';
-        });
-        document.getElementById('dlBtnApk').addEventListener('click', function() {
-            document.getElementById('statusMsgApk').style.color = '#059669';
-            document.getElementById('statusMsgApk').innerText = '다운로드가 시작되었습니다.';
-        });
+        (function () {
+            var modal = document.getElementById('agreeModal');
+            var modalBody = document.getElementById('modalBody');
+            var scrollHint = document.getElementById('scrollHint');
+            var agreeRow = document.getElementById('agreeRow');
+            var checkbox = document.getElementById('agreeCheckbox');
+            var confirmBtn = document.getElementById('modalConfirmBtn');
+            var cancelBtn = document.getElementById('modalCancelBtn');
+            var modalFileTitle = document.getElementById('modalFileTitle');
+
+            var pendingFile = null;
+            var pendingLabel = null;
+            var pendingStatusId = null;
+            var scrolledToEnd = false;
+
+            function resetModal() {
+                scrolledToEnd = false;
+                checkbox.checked = false;
+                checkbox.disabled = true;
+                agreeRow.classList.remove('enabled');
+                confirmBtn.classList.remove('enabled');
+                scrollHint.classList.remove('hidden');
+                modalBody.scrollTop = 0;
+            }
+
+            function openModal(file, label, statusId) {
+                pendingFile = file;
+                pendingLabel = label;
+                pendingStatusId = statusId;
+                modalFileTitle.textContent = label + ' - 이용약관 동의';
+                resetModal();
+                modal.classList.add('open');
+            }
+
+            function closeModal() {
+                modal.classList.remove('open');
+            }
+
+            // 다운로드 버튼들에 이벤트 연결
+            document.querySelectorAll('.download-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    openModal(btn.getAttribute('data-target'), btn.getAttribute('data-label'), btn.getAttribute('data-status'));
+                });
+            });
+
+            // 끝까지 스크롤했는지 감지
+            modalBody.addEventListener('scroll', function () {
+                var atBottom = modalBody.scrollTop + modalBody.clientHeight >= modalBody.scrollHeight - 8;
+                if (atBottom && !scrolledToEnd) {
+                    scrolledToEnd = true;
+                    checkbox.disabled = false;
+                    agreeRow.classList.add('enabled');
+                    scrollHint.classList.add('hidden');
+                }
+            });
+
+            // 체크박스로 확인 버튼 활성화
+            checkbox.addEventListener('change', function () {
+                if (checkbox.checked) {
+                    confirmBtn.classList.add('enabled');
+                } else {
+                    confirmBtn.classList.remove('enabled');
+                }
+            });
+
+            agreeRow.addEventListener('click', function (e) {
+                if (checkbox.disabled) return;
+                if (e.target !== checkbox) {
+                    checkbox.checked = !checkbox.checked;
+                    checkbox.dispatchEvent(new Event('change'));
+                }
+            });
+
+            cancelBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) closeModal();
+            });
+
+            confirmBtn.addEventListener('click', function () {
+                if (!confirmBtn.classList.contains('enabled')) return;
+                closeModal();
+                startDownload(pendingFile, pendingLabel, pendingStatusId);
+            });
+
+            // 실제 다운로드 시작 + 상태 메시지 + 수동 클릭 폴백 링크
+            function startDownload(file, label, statusId) {
+                var statusEl = document.getElementById(statusId);
+
+                // 실제 파일을 가리키는 임시 링크를 만들어 클릭 트리거
+                var a = document.createElement('a');
+                a.href = file;
+                a.download = file;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                if (statusEl) {
+                    statusEl.classList.add('success');
+                    statusEl.innerHTML =
+                        '다운로드가 진행됩니다. PALmonitor를 이용해 주셔서 감사합니다.' +
+                        '<br>자동으로 다운로드가 시작되지 않으면 ' +
+                        '<a href="' + file + '" download="' + file + '" class="manual-link">여기를 클릭하세요</a>.';
+                }
+            }
+        })();
     </script>
 
 </body>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PAL - 이용약관</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            border-radius: 0px !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+
+        body {
+            background-color: #f8f7ff;
+            color: #1e1b2e;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e9e2fc;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: 800;
+            color: #1e1b2e;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-accent {
+            background-color: #7c3aed;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 8px;
+            letter-spacing: 0px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 24px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #6b6280;
+        }
+
+        .nav-links a {
+            color: #6b6280;
+            text-decoration: none;
+            transition: color 0.15s;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: #7c3aed;
+        }
+
+        .main-container {
+            max-width: 800px;
+            margin: 60px auto;
+            padding: 0 24px;
+            width: 100%;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .tag {
+            display: inline-block;
+            background-color: #f3e8ff;
+            color: #7c3aed;
+            border: 1px solid #ddc9fb;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 12px;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+        }
+
+        .hero h1 {
+            font-size: 32px;
+            font-weight: 800;
+            color: #1e1b2e;
+            letter-spacing: -0.8px;
+            margin-bottom: 12px;
+        }
+
+        .hero p {
+            font-size: 16px;
+            color: #6b6280;
+            line-height: 1.6;
+        }
+
+        .terms-box {
+            background-color: #ffffff;
+            border: 1px solid #e9e2fc;
+            padding: 40px;
+        }
+
+        .terms-updated {
+            font-size: 13px;
+            color: #9891ab;
+            margin-bottom: 32px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #7c3aed;
+        }
+
+        .terms-section {
+            margin-bottom: 28px;
+        }
+
+        .terms-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .terms-section h2 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1e1b2e;
+            margin-bottom: 10px;
+        }
+
+        .terms-section p,
+        .terms-section li {
+            font-size: 14px;
+            line-height: 1.8;
+            color: #3f3854;
+        }
+
+        .terms-section ul,
+        .terms-section ol {
+            list-style: none;
+            margin-top: 8px;
+        }
+
+        .terms-section ul li,
+        .terms-section ol li {
+            padding-left: 18px;
+            position: relative;
+            margin-bottom: 4px;
+        }
+
+        .terms-section ul li::before {
+            content: "-";
+            position: absolute;
+            left: 0;
+            color: #7c3aed;
+            font-weight: 700;
+        }
+
+        .terms-section ol {
+            counter-reset: term-counter;
+        }
+
+        .terms-section ol li {
+            counter-increment: term-counter;
+            padding-left: 22px;
+        }
+
+        .terms-section ol li::before {
+            content: counter(term-counter) ".";
+            position: absolute;
+            left: 0;
+            color: #7c3aed;
+            font-weight: 700;
+        }
+
+        .highlight-box {
+            background-color: #f3e8ff;
+            border: 1px solid #ddc9fb;
+            color: #5b21b6;
+            padding: 16px 20px;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-top: 10px;
+        }
+
+        .note-box {
+            background-color: #fdf5e9;
+            border: 1px solid #f5deb0;
+            color: #8a5a0f;
+            padding: 16px 20px;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 32px;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 32px;
+            font-size: 14px;
+            color: #7c3aed;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .footer {
+            background-color: #ffffff;
+            border-top: 1px solid #e9e2fc;
+            padding: 24px 40px;
+            text-align: center;
+            font-size: 13px;
+            color: #9891ab;
+        }
+
+        .footer a {
+            color: #9891ab;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">
+            <span>PAL SYSTEM</span>
+            <span class="logo-accent">OFFICIAL</span>
+        </div>
+        <div class="nav-links">
+            <a href="/download">다운로드</a>
+            <a href="/changelog">버전 기록</a>
+            <a href="/terms" class="active">이용약관</a>
+            <a href="/support">고객지원</a>
+            <a href="/license">저작권 안내</a>
+        </div>
+    </nav>
+
+    <main class="main-container">
+
+        <div class="hero">
+            <span class="tag">Terms of Service</span>
+            <h1>이용약관</h1>
+            <p>PAL 보조/메인 프로그램(PC판·안드로이드판)을 내려받거나 사용하기 전에 아래 내용을 확인해 주세요.</p>
+        </div>
+
+        <div class="note-box">
+            본 프로그램은 개인이 제작한 무료 소프트웨어로, 별도 법인이나 사업자가 운영하는
+            상업 서비스가 아닙니다. 본 약관은 이용에 관한 기본적인 원칙을 안내하기 위한
+            것이며, 관련 법령과 배치되는 내용은 관련 법령이 우선합니다.
+        </div>
+
+        <div class="terms-box">
+            <div class="terms-updated" id="lastUpdated">최종 수정일: 2026-09-07</div>
+
+            <div class="terms-section">
+                <h2>제1조 (목적)</h2>
+                <p>
+                    이 약관은 auxiliary_server.exe, pal_main.exe 및 PAL 안드로이드 앱
+                    (보조/메인, 이하 "프로그램")을 다운로드하여 사용하는 이용자와 배포자
+                    간의 권리, 의무 및 책임 사항을 정하는 것을 목적으로 합니다.
+                </p>
+            </div>
+
+            <div class="terms-section">
+                <h2>제2조 (프로그램의 성격 및 권한 안내)</h2>
+                <ul>
+                    <li>본 프로그램은 이용자가 소유하거나 정당한 사용 권한을 가진 기기를
+                        원격으로 확인·제어하기 위한 개인용 도구입니다.</li>
+                    <li>PC판(메인/보조)과 안드로이드판(메인/보조) 프로그램은 서로 연동되어
+                        동작하며, 화면 공유, 입력 전달, 기기 상태 확인 등의 기능을 제공합니다.</li>
+                    <li>안드로이드 보조 앱은 원활한 원격 제어를 위해 접근성 서비스(화면
+                        읽기·입력 전달)와 기기 관리자(무단 삭제 방지) 권한을 요청할 수
+                        있습니다. 이 권한들은 오직 메인 기기와의 통신 및 이용자가 요청한
+                        원격 제어 기능을 수행하는 데에만 사용되며, 그 외의 목적으로
+                        사용되지 않습니다.</li>
+                    <li>본 프로그램은 무료로 제공되며, 별도의 유료 결제나 구독을 요구하지
+                        않습니다.</li>
+                </ul>
+            </div>
+
+            <div class="terms-section">
+                <h2>제3조 (이용자의 의무 및 금지 행위)</h2>
+                <p>이용자는 본 프로그램을 다음과 같이 사용해서는 안 됩니다.</p>
+                <ol>
+                    <li>본인이 소유하지 않았거나, 소유자의 명시적인 동의를 받지 않은 기기에
+                        설치하거나 원격 제어하는 행위</li>
+                    <li>타인을 감시, 사찰, 스토킹하거나 사생활을 침해할 목적으로 사용하는
+                        행위</li>
+                    <li>관련 법령(정보통신망법, 개인정보보호법, 통신비밀보호법 등)을
+                        위반하는 방식으로 사용하는 행위</li>
+                    <li>프로그램을 역설계, 변조하여 악성코드 배포 등 제3자에게 피해를 주는
+                        목적으로 사용하는 행위</li>
+                    <li>접근성 서비스, 기기 관리자 등 프로그램에 부여된 권한을 본래
+                        목적(원격 제어)을 벗어나 남용하는 행위</li>
+                </ol>
+                <p style="margin-top:8px;">
+                    위 금지 행위로 발생하는 모든 법적 책임은 이용자 본인에게 있으며, 배포자는
+                    이에 대해 어떠한 책임도 지지 않습니다.
+                </p>
+            </div>
+
+            <div class="terms-section">
+                <h2>제4조 (면책 조항)</h2>
+                <ul>
+                    <li>본 프로그램은 "있는 그대로(as-is)" 제공되며, 특정 목적에의 적합성이나
+                        오류 없는 동작을 보증하지 않습니다.</li>
+                    <li>프로그램 사용 중 발생할 수 있는 데이터 손실, 기기 오작동, 연결 장애,
+                        설정 실수 등 이용자의 부주의 또는 오조작으로 인해 발생하는 문제에
+                        대해 배포자는 고의 또는 중대한 과실이 없는 한 어떠한 책임도 지지
+                        않습니다.</li>
+                    <li>이용자가 본 프로그램의 다운로드 및 설치 시 표시되는 안내와
+                        본 약관에 동의함으로써, 이후 발생하는 사용상의 문제(제3조의 금지
+                        행위, 권한 설정 실수, 기기 분실·유출 등 포함)에 대한 책임은
+                        이용자 본인에게 있음을 확인한 것으로 봅니다.</li>
+                    <li>본 프로그램은 개인 프로젝트로 제공되는 무료 소프트웨어이며, 상시
+                        기술지원이나 서비스 가용성을 보장하지 않습니다.</li>
+                </ul>
+            </div>
+
+            <div class="terms-section">
+                <h2>제5조 (수집 정보 및 모니터링)</h2>
+                <p>
+                    본 프로그램은 별도의 회원가입이나 로그인 절차 없이 동작하며, 기기 간
+                    연결에 필요한 최소한의 정보(IP 주소, 기기 식별값, 화면 데이터 등)만
+                    설정한 기기 사이에서 직접 주고받습니다. 배포자가 운영하는 별도의 서버로
+                    이용자의 개인정보나 화면 데이터를 전송, 저장, 수집하지 않습니다.
+                </p>
+                <div class="highlight-box">
+                    다만 배포자는 서비스 안정성 및 부정 이용 방지를 위해 프로그램의 실행
+                    여부, 접속 상태, 버전 정보 등 최소한의 운영 정보를 확인할 수 있으며,
+                    이용자는 본 약관에 동의함으로써 이에 동의한 것으로 봅니다. 배포자는
+                    이용자를 감시할 목적으로 이 정보를 사용하지 않습니다.
+                </div>
+            </div>
+
+            <div class="terms-section">
+                <h2>제6조 (악성 사용 및 이용 제한)</h2>
+                <p>
+                    배포자는 제3조의 금지 행위나 비정상적인 사용 정황이 확인되는 경우,
+                    사전 고지 없이 해당 이용자에 대한 프로그램 이용을 제한하거나 관련
+                    기능(라이선스·인증 등)을 정지할 수 있습니다. 이는 다른 이용자와
+                    프로그램 생태계를 보호하기 위한 조치입니다.
+                </p>
+            </div>
+
+            <div class="terms-section">
+                <h2>제7조 (약관의 변경)</h2>
+                <p>
+                    본 약관은 프로그램의 기능 추가/변경에 따라 사전 고지 없이 수정될 수
+                    있으며, 변경된 약관은 본 페이지에 게시함으로써 효력이 발생합니다. 최신
+                    버전 소식은 <a href="/changelog" style="color:#7c3aed;font-weight:600;">버전 기록 페이지</a>에서
+                    함께 확인하실 수 있습니다.
+                </p>
+            </div>
+
+            <div class="terms-section">
+                <h2>제8조 (문의)</h2>
+                <p>
+                    본 약관이나 프로그램 이용과 관련해 궁금한 점은
+                    <a href="/support" style="color:#7c3aed;font-weight:600;">고객지원 페이지</a>를
+                    통해 문의해 주세요.
+                </p>
+            </div>
+        </div>
+
+        <a href="/download" class="back-link">← 다운로드 페이지로 돌아가기</a>
+
+    </main>
+
+    <footer class="footer">
+        © 2026 PAL. All rights reserved. · <a href="/license">저작권 안내</a> · <a href="/support">고객지원</a>
+    </footer>
+
+</body>
+</html>
