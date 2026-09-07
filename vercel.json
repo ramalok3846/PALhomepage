@@ -4,6 +4,26 @@
     {
       "source": "/download",
       "destination": "/download.html"
+    },
+    {
+      "source": "/changelog",
+      "destination": "/changelog.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/support",
+      "destination": "/support.html"
+    },
+    {
+      "source": "/license",
+      "destination": "/license.html"
+    },
+    {
+      "source": "/guide",
+      "destination": "/guide.html"
     }
   ]
 }
