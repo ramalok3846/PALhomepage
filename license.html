@@ -110,6 +110,54 @@
             line-height: 1.6;
         }
 
+        .license-badges {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 32px;
+        }
+
+        .license-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background-color: #ffffff;
+            border: 1px solid #e9e2fc;
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #3f3854;
+        }
+
+        .license-badge svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .license-badge.copyright svg { color: #7c3aed; }
+        .license-badge.noncommercial svg { color: #dc2626; }
+        .license-badge.opensource svg { color: #059669; }
+        .license-badge.nd svg { color: #d97706; }
+
+        .oss-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            background-color: #ecfdf5;
+            color: #047857;
+            border: 1px solid #a7f3d0;
+        }
+
+        .oss-badge svg {
+            width: 12px;
+            height: 12px;
+        }
+
         .info-box {
             background-color: #ffffff;
             border: 1px solid #e9e2fc;
@@ -246,6 +294,25 @@
             <p>PAL 프로그램의 저작권 및 사용된 오픈소스 소프트웨어에 대한 안내입니다.</p>
         </div>
 
+        <div class="license-badges">
+            <span class="license-badge copyright">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M14.83 9a4 4 0 1 0 0 6"/></svg>
+                © 2026 PAL. All Rights Reserved.
+            </span>
+            <span class="license-badge noncommercial">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/></svg>
+                NC · 상업적 이용 금지
+            </span>
+            <span class="license-badge nd">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="1"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                ND · 무단 변형·재배포 금지
+            </span>
+            <span class="license-badge opensource">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                OSS · 일부 오픈소스 포함
+            </span>
+        </div>
+
         <div class="note-box">
             본 페이지는 안내를 위한 것이며, 실제 오픈소스 라이선스 전문은 각 프로젝트의
             공식 저장소를 통해 확인하시는 것을 권장합니다. 사용 중인 오픈소스 구성은
@@ -279,32 +346,32 @@
                 <tr>
                     <td>Python</td>
                     <td>PC판(메인/보조) 실행 환경</td>
-                    <td>PSF License</td>
+                    <td><span class="oss-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>PSF License</span></td>
                 </tr>
                 <tr>
                     <td>Pillow</td>
                     <td>화면 캡처 이미지 처리</td>
-                    <td>HPND License</td>
+                    <td><span class="oss-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>HPND License</span></td>
                 </tr>
                 <tr>
                     <td>pywin32</td>
                     <td>Windows 시스템 제어(전원, 레지스트리 등)</td>
-                    <td>PSF / BSD 계열</td>
+                    <td><span class="oss-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>PSF / BSD 계열</span></td>
                 </tr>
                 <tr>
                     <td>PyInstaller</td>
                     <td>PC판 exe 패키징</td>
-                    <td>GPL v2 + 예외 조항</td>
+                    <td><span class="oss-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>GPL v2 + 예외 조항</span></td>
                 </tr>
                 <tr>
                     <td>Kotlin / AndroidX</td>
                     <td>안드로이드 메인/보조 앱 개발</td>
-                    <td>Apache License 2.0</td>
+                    <td><span class="oss-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>Apache 2.0</span></td>
                 </tr>
                 <tr>
                     <td>Gradle</td>
                     <td>안드로이드 앱 빌드 시스템</td>
-                    <td>Apache License 2.0</td>
+                    <td><span class="oss-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>Apache 2.0</span></td>
                 </tr>
             </table>
         </div>
