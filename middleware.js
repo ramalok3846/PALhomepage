@@ -15,10 +15,13 @@ export default function middleware(request) {
     }
   }
   // 2. 허용 경로(화이트리스트) 목록
-  //    보조/메인 exe·apk 4개 파일 모두 파일명을 고정형(버전 번호 없음)으로
-  //    통일했습니다. 새 버전을 올릴 때는 아래 4개 경로는 그대로 두고,
-  //    실제 파일 내용만 새 버전으로 덮어쓰면 됩니다 (경로/href/이 목록을
-  //    다시 바꿀 필요 없음).
+  //    주의: auxiliary_server.exe / .apk, pal_main.exe / .apk 실제 설치 파일은
+  //    더 이상 이 저장소에 두지 않습니다. 로그인한 사용자에게만 다운로드를
+  //    허용하기 위해 파일은 Firebase Storage에 보관하고, /api/download가
+  //    로그인 토큰을 검증한 뒤에만 임시 다운로드 링크를 내려줍니다
+  //    (자세한 내용은 api/download.js 상단 주석 참고). 그래서 이 화이트
+  //    리스트에는 더 이상 해당 4개 파일 경로가 없습니다 - 만약 다시 생기면
+  //    로그인 없이도 직접 URL로 받을 수 있게 되어 보호가 깨집니다.
   const allowedPaths = [
     '/',
     '/download',
@@ -34,10 +37,6 @@ export default function middleware(request) {
     '/guide',
     '/guide.html',
     '/guide.pdf',
-    '/auxiliary_server.exe',
-    '/auxiliary_server.apk',
-    '/pal_main.exe',
-    '/pal_main.apk',
     '/404',
     '/404.html',
     '/oauth/callback/google',
