@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PAL - 버전 기록</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/favicon2.png">
     <style>
         * {
             box-sizing: border-box;
@@ -224,6 +226,8 @@
             color: #9891ab;
         }
     </style>
+    <script type="module" src="/js/firebase-init.js"></script>
+    <script src="/js/auth-widget.js" defer></script>
 </head>
 <body>
 
@@ -265,8 +269,25 @@
 
         <div class="version-entry">
             <div class="version-header">
-                <div class="version-title">다운로드 사이트 개편 (프로그램 버전 변경 없음)</div>
+                <div class="version-title">메인 PC판(pal_main.exe) 출시 및 로그인 도입</div>
                 <div class="version-badge current">최신 버전</div>
+            </div>
+            <div class="version-date">2026-09-08</div>
+            <ul class="change-list">
+                <li><span class="platform-tag">메인</span>pal_main.exe (v1.0.0, x64) 최초 빌드 배포 - 그동안
+                    "준비 중"이었던 다운로드 카드가 정상 활성화되었습니다</li>
+                <li><span class="platform-tag">웹사이트</span>계정(이메일/비밀번호, Google) 로그인 시스템 도입 -
+                    이제 모든 다운로드 파일이 로그인 후에만 다운로드할 수 있습니다</li>
+                <li><span class="platform-tag">웹사이트</span>모든 페이지 우측 상단에 로그인/회원가입 버튼 추가</li>
+                <li><span class="platform-tag">웹사이트</span>고객지원 페이지에 비밀번호 재설정, 회원 탈퇴(비밀번호
+                    재확인 포함) 기능 추가</li>
+            </ul>
+        </div>
+
+        <div class="version-entry">
+            <div class="version-header">
+                <div class="version-title">다운로드 사이트 개편</div>
+                <div class="version-badge past">이전 버전</div>
             </div>
             <div class="version-date">2026-09-07</div>
             <ul class="change-list">
@@ -276,7 +297,7 @@
                     고정 파일명으로 전환 (auxiliary_server.exe/.apk, pal_main.apk) - 새 버전을 올릴 때
                     파일 내용만 덮어쓰면 되도록 개선</li>
                 <li><span class="platform-tag">웹사이트</span>메인 PC판(pal_main.exe) 다운로드 카드 신규 추가
-                    (현재 빌드 준비 중 - 다운로드 비활성화 상태)</li>
+                    (당시 빌드 준비 중으로 다운로드 비활성화 - 이후 2026-09-08 항목 참고)</li>
                 <li><span class="platform-tag">웹사이트</span>exe/apk 다운로드 시 이용약관 동의(끝까지 스크롤
                     + 체크박스) 절차 추가</li>
                 <li><span class="platform-tag">웹사이트</span>이용약관 보강(상업적 이용·재배포 금지 명시,

@@ -1,7 +1,7 @@
 // Vercel Serverless Function - 로그인(Firebase ID 토큰) 검증 후에만
 // Firebase Storage에 있는 실제 파일의 임시 다운로드 링크를 발급합니다.
 //
-// 실제 exe/apk/py 파일은 이 저장소(GitHub)에 두지 않습니다. 저장소에 두면
+// 실제 exe/apk 파일은 이 저장소(GitHub)에 두지 않습니다. 저장소에 두면
 // Vercel이 모든 파일을 기본적으로 정적 서빙하기 때문에, 로그인 없이도
 // 파일 URL만 알면 누구나 내려받을 수 있어 보호가 되지 않습니다. 그래서
 // 파일은 Firebase Storage에 올려두고, 다운로드 버튼을 누르면 브라우저가
@@ -28,15 +28,10 @@
 //
 // ── Firebase Storage에 파일 올리는 방법 ──
 //   Firebase 콘솔 → Storage → releases/ 폴더를 만들고 그 안에
-//   auxiliary_server.exe, auxiliary_server.apk, pal_main.exe, pal_main.apk,
-//   main_client.py, auxiliary_server.py 를 업로드하면 됩니다
-//   (아래 FILE_MAP의 경로와 정확히 일치해야 합니다).
+//   auxiliary_server.exe, auxiliary_server.apk, pal_main.exe, pal_main.apk
+//   를 업로드하면 됩니다 (아래 FILE_MAP의 경로와 정확히 일치해야 합니다).
 //   새 버전이 나오면 같은 경로에 파일을 다시 업로드(덮어쓰기)하면 됩니다.
-//   ※ .py 소스 파일도 exe/apk와 동일하게 로그인해야만 받을 수 있습니다 -
-//     이 파일 하나(api/download.js)가 모든 파일 종류를 동일한 방식(토큰
-//     검증 → 5분짜리 서명 링크 발급)으로 처리하기 때문에, .py도 여기
-//     FILE_MAP에 추가하고 Storage의 releases/ 폴더에 올려두기만 하면
-//     별도 코드 없이 자동으로 보호됩니다.
+//   ※ Python 소스(.py)는 배포하지 않으므로 FILE_MAP에 포함하지 않습니다.
 
 const admin = require("firebase-admin");
 
@@ -46,8 +41,6 @@ const FILE_MAP = {
   "auxiliary_server.apk": "releases/auxiliary_server.apk",
   "pal_main.exe": "releases/pal_main.exe",
   "pal_main.apk": "releases/pal_main.apk",
-  "main_client.py": "releases/main_client.py",
-  "auxiliary_server.py": "releases/auxiliary_server.py",
 };
 
 function getFirebaseApp() {
