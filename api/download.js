@@ -6,8 +6,10 @@
 // 파일 URL만 알면 누구나 내려받을 수 있어 보호가 되지 않습니다. 그래서
 // 파일은 Firebase Storage에 올려두고, 다운로드 버튼을 누르면 브라우저가
 // 이 API를 (로그인 토큰과 함께) 호출하고, 이 API가 토큰을 검증한 뒤
-// 5분간만 유효한 서명된(signed) 다운로드 링크를 응답으로 돌려주는
-// 방식으로 동작합니다.
+// 30초간만 유효한 서명된(signed) 다운로드 링크를 응답으로 돌려주는
+// 방식으로 동작합니다. (링크 유효시간은 "발급 시점" 기준이며, 일단
+// 다운로드가 시작된 이후에는 만료 시간이 지나도 전송 중인 다운로드
+// 자체가 끊기지는 않습니다.)
 //
 // ── 필요한 환경변수 (Vercel 프로젝트 > Settings > Environment Variables) ──
 // 절대 이 값들을 코드나 저장소에 커밋하지 마세요.
@@ -112,7 +114,7 @@ module.exports = async function handler(req, res) {
 
     const [url] = await file.getSignedUrl({
       action: "read",
-      expires: Date.now() + 5 * 60 * 1000, // 5분 후 만료
+      expires: Date.now() + 30 * 1000, // 30초 후 만료 (발급 시점 기준)
       responseDisposition: 'attachment; filename="' + fileKey + '"',
     });
 

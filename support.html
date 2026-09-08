@@ -441,6 +441,41 @@
             </div>
         </div>
 
+        <div class="account-box" id="profileBox">
+            <h2>프로필 관리</h2>
+            <p class="account-desc">
+                로그인 후 프로필 사진과 이메일 주소를 변경할 수 있습니다.
+            </p>
+
+            <div id="profileLoggedOut" class="account-locked">
+                프로필을 변경하시려면 먼저 로그인해 주세요.
+                <a id="profileLoginLink">로그인 / 회원가입</a>
+            </div>
+
+            <div id="profileLoggedIn" style="display:none;">
+                <div class="account-field">
+                    <div id="profileAvatarPreview" style="width:56px;height:56px;border-radius:50%;overflow:hidden;background-color:#f3e8ff;color:#7c3aed;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;margin-bottom:10px;border:1px solid #ddc9fb;"></div>
+                    <label for="profilePhotoUrl">프로필 사진 URL</label>
+                    <input type="url" id="profilePhotoUrl" placeholder="https://example.com/photo.jpg">
+                    <p class="account-desc" style="margin-top:4px;">이미지가 올라가 있는 주소(URL)를 입력해 주세요. Google 로그인 사용자는 기본으로 구글 프로필 사진이 표시됩니다.</p>
+                </div>
+                <button type="button" class="account-btn" id="updatePhotoBtn">프로필 사진 변경</button>
+                <div class="account-msg" id="photoMsg"></div>
+
+                <div class="account-field" style="margin-top:20px;">
+                    <label for="profileNewEmail">새 이메일 주소</label>
+                    <input type="email" id="profileNewEmail" autocomplete="email" placeholder="new@email.com">
+                </div>
+                <div class="account-field" id="profileEmailPwField">
+                    <label for="profileEmailPw">현재 비밀번호 (이메일/비밀번호 계정만 필요)</label>
+                    <input type="password" id="profileEmailPw" autocomplete="current-password">
+                </div>
+                <button type="button" class="account-btn" id="updateEmailBtn">이메일 변경 확인 메일 보내기</button>
+                <div class="account-msg" id="emailChangeMsg"></div>
+                <p class="account-desc" style="margin-top:6px;">새 이메일 주소로 확인 메일이 발송됩니다. 메일의 링크를 눌러야 실제로 이메일이 변경됩니다.</p>
+            </div>
+        </div>
+
         <div class="account-box">
             <h2>비밀번호 재설정</h2>
             <p class="account-desc">
@@ -510,12 +545,126 @@
                     'auth/wrong-password': '비밀번호가 올바르지 않습니다.',
                     'auth/invalid-credential': '비밀번호가 올바르지 않습니다.',
                     'auth/too-many-requests': '너무 많은 시도가 있었습니다. 잠시 후 다시 시도해 주세요.',
-                    'auth/requires-recent-login': '보안을 위해 다시 로그인한 후 시도해 주세요.'
+                    'auth/requires-recent-login': '보안을 위해 다시 로그인한 후 시도해 주세요.',
+                    'auth/email-already-in-use': '이미 사용 중인 이메일입니다.',
+                    'auth/invalid-email': '이메일 형식이 올바르지 않습니다.',
+                    'auth/operation-not-allowed': '현재 사용할 수 없는 기능입니다.'
                 };
                 return map[code] || '오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
             }
 
             waitForAuth(function () {
+                // ---- 프로필 관리 (사진 / 이메일) ----
+                var profileLoggedOut = document.getElementById('profileLoggedOut');
+                var profileLoggedIn = document.getElementById('profileLoggedIn');
+                var profileLoginLink = document.getElementById('profileLoginLink');
+                var profileAvatarPreview = document.getElementById('profileAvatarPreview');
+                var profilePhotoUrl = document.getElementById('profilePhotoUrl');
+                var updatePhotoBtn = document.getElementById('updatePhotoBtn');
+                var photoMsg = document.getElementById('photoMsg');
+                var profileNewEmail = document.getElementById('profileNewEmail');
+                var profileEmailPw = document.getElementById('profileEmailPw');
+                var profileEmailPwField = document.getElementById('profileEmailPwField');
+                var updateEmailBtn = document.getElementById('updateEmailBtn');
+                var emailChangeMsg = document.getElementById('emailChangeMsg');
+
+                profileLoginLink.addEventListener('click', function () {
+                    if (window.palOpenAuthModal) window.palOpenAuthModal('login');
+                });
+
+                function renderAvatarPreview(user) {
+                    profileAvatarPreview.innerHTML = '';
+                    if (user && user.photoURL) {
+                        var img = document.createElement('img');
+                        img.src = user.photoURL;
+                        img.alt = '';
+                        img.referrerPolicy = 'no-referrer';
+                        img.style.width = '100%';
+                        img.style.height = '100%';
+                        img.style.objectFit = 'cover';
+                        img.addEventListener('error', function () {
+                            profileAvatarPreview.innerHTML = '';
+                            profileAvatarPreview.textContent = ((user.displayName || user.email || '?').charAt(0)).toUpperCase();
+                        });
+                        profileAvatarPreview.appendChild(img);
+                    } else if (user) {
+                        profileAvatarPreview.textContent = ((user.displayName || user.email || '?').charAt(0)).toUpperCase();
+                    }
+                }
+
+                function updateProfileBoxState(user) {
+                    if (user) {
+                        profileLoggedOut.style.display = 'none';
+                        profileLoggedIn.style.display = '';
+                        renderAvatarPreview(user);
+                        profilePhotoUrl.value = user.photoURL || '';
+                        profileNewEmail.value = '';
+                        // Google 계정 등 비밀번호가 없는 경우 비밀번호 입력칸은 숨김
+                        var isPasswordAccount = (user.providerData || []).some(function (p) { return p.providerId === 'password'; });
+                        profileEmailPwField.style.display = isPasswordAccount ? '' : 'none';
+                    } else {
+                        profileLoggedOut.style.display = '';
+                        profileLoggedIn.style.display = 'none';
+                    }
+                }
+                updateProfileBoxState(window.palAuth.currentUser());
+                window.addEventListener('pal-auth-changed', function (e) {
+                    updateProfileBoxState(e.detail && e.detail.user);
+                });
+
+                updatePhotoBtn.addEventListener('click', function () {
+                    var url = profilePhotoUrl.value.trim();
+                    updatePhotoBtn.disabled = true;
+                    window.palAuth.updatePhotoURL(url)
+                        .then(function (user) {
+                            showMsg(photoMsg, '프로필 사진이 변경되었습니다.', 'success');
+                            renderAvatarPreview(user);
+                        })
+                        .catch(function (err) {
+                            showMsg(photoMsg, friendlyError(err));
+                        })
+                        .finally(function () {
+                            updatePhotoBtn.disabled = false;
+                        });
+                });
+
+                updateEmailBtn.addEventListener('click', function () {
+                    var newEmail = profileNewEmail.value.trim();
+                    if (!newEmail) {
+                        showMsg(emailChangeMsg, '새 이메일 주소를 입력해 주세요.');
+                        return;
+                    }
+                    var user = window.palAuth.currentUser();
+                    var isPasswordAccount = user && (user.providerData || []).some(function (p) { return p.providerId === 'password'; });
+
+                    updateEmailBtn.disabled = true;
+
+                    var proceed = Promise.resolve();
+                    if (isPasswordAccount) {
+                        var pw = profileEmailPw.value;
+                        if (!pw) {
+                            showMsg(emailChangeMsg, '현재 비밀번호를 입력해 주세요.');
+                            updateEmailBtn.disabled = false;
+                            return;
+                        }
+                        proceed = window.palAuth.reauthenticateWithPassword(pw);
+                    }
+
+                    proceed
+                        .then(function () {
+                            return window.palAuth.updateUserEmail(newEmail);
+                        })
+                        .then(function () {
+                            showMsg(emailChangeMsg, '새 이메일(' + newEmail + ')로 확인 메일을 보냈습니다. 메일의 링크를 눌러야 변경이 완료됩니다.', 'success');
+                        })
+                        .catch(function (err) {
+                            showMsg(emailChangeMsg, friendlyError(err));
+                        })
+                        .finally(function () {
+                            updateEmailBtn.disabled = false;
+                        });
+                });
+
                 // ---- 비밀번호 재설정 ----
                 var resetBtn = document.getElementById('resetPasswordBtn');
                 var resetEmail = document.getElementById('resetEmail');

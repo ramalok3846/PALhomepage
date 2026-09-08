@@ -12,7 +12,8 @@
     ".pal-auth-btn{background-color:#7c3aed;color:#fff;border:none;font-size:13px;font-weight:700;padding:8px 16px;cursor:pointer;white-space:nowrap;font-family:inherit;}",
     ".pal-auth-btn:hover{background-color:#6d28d9;}",
     ".pal-auth-user{display:flex;align-items:center;gap:8px;font-size:13px;color:#3f3854;}",
-    ".pal-auth-user .pal-avatar{width:26px;height:26px;background-color:#f3e8ff;color:#7c3aed;border:1px solid #ddc9fb;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;}",
+    ".pal-auth-user .pal-avatar{width:26px;height:26px;background-color:#f3e8ff;color:#7c3aed;border:1px solid #ddc9fb;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;overflow:hidden;border-radius:50%;}",
+    ".pal-auth-user .pal-avatar img{width:100%;height:100%;object-fit:cover;display:block;}",
     ".pal-auth-user .pal-email{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
     ".pal-auth-logout{background:none;border:1px solid #e9e2fc;color:#6b6280;font-size:12px;font-weight:600;padding:6px 10px;cursor:pointer;font-family:inherit;}",
     ".pal-auth-logout:hover{color:#7c3aed;border-color:#ddc9fb;}",
@@ -310,8 +311,21 @@
     slot.innerHTML = "";
     var label = user.email ? user.email : user.displayName || "사용자";
     var initial = (user.displayName || user.email || "?").charAt(0).toUpperCase();
+    var avatarEl;
+    if (user.photoURL) {
+      avatarEl = el("div", { class: "pal-avatar" }, [
+        el("img", { src: user.photoURL, alt: "", referrerpolicy: "no-referrer" }),
+      ]);
+      // 프로필 사진 로딩에 실패하면(만료된 구글 URL 등) 이니셜로 대체
+      avatarEl.querySelector("img").addEventListener("error", function () {
+        avatarEl.innerHTML = "";
+        avatarEl.textContent = initial;
+      });
+    } else {
+      avatarEl = el("div", { class: "pal-avatar", html: initial });
+    }
     var userBox = el("div", { class: "pal-auth-user" }, [
-      el("div", { class: "pal-avatar", html: initial }),
+      avatarEl,
       el("span", { class: "pal-email", html: label }),
     ]);
     var logoutBtn = el("button", { class: "pal-auth-logout", type: "button", html: "로그아웃" });

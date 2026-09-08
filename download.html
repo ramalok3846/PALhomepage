@@ -906,7 +906,7 @@
             });
 
             // 실제 다운로드 시작: 로그인 토큰으로 /api/download 를 호출해
-            // 임시(5분) 서명 다운로드 링크를 받아온 뒤 클릭을 트리거합니다.
+            // 임시(30초) 서명 다운로드 링크를 받아온 뒤 클릭을 트리거합니다.
             // + 상태 메시지 + 수동 클릭 폴백 링크
             function startDownload(file, label, statusId) {
                 var statusEl = document.getElementById(statusId);
@@ -954,7 +954,7 @@
                                 '다운로드가 진행됩니다. PALmonitor를 이용해 주셔서 감사합니다.' +
                                 '<br>자동으로 다운로드가 시작되지 않으면 ' +
                                 '<a href="' + data.url + '" download="' + file + '" class="manual-link">여기를 클릭하세요</a>.' +
-                                '<br><span style="font-size:11px;color:#9891ab;">(이 링크는 5분간만 유효합니다. 만료되면 다운로드 버튼을 다시 눌러주세요.)</span>';
+                                '<br><span style="font-size:11px;color:#9891ab;">(이 링크는 발급 후 30초 안에 다운로드가 시작되어야 합니다. 만료되면 다운로드 버튼을 다시 눌러주세요.)</span>';
                         }
                     })
                     .catch(function (err) {
