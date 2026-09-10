@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PAL - 이메일 변경 확인</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/favicon2.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            border-radius: 0px !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+
+        body {
+            background-color: #f8f7ff;
+            color: #1e1b2e;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e9e2fc;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: 800;
+            color: #1e1b2e;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-accent {
+            background-color: #7c3aed;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 8px;
+            letter-spacing: 0px;
+        }
+
+        .main-container {
+            max-width: 440px;
+            margin: 60px auto;
+            padding: 0 24px;
+            width: 100%;
+            flex: 1;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .tag {
+            display: inline-block;
+            background-color: #f3e8ff;
+            color: #7c3aed;
+            border: 1px solid #ddc9fb;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 12px;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+        }
+
+        .hero h1 {
+            font-size: 26px;
+            font-weight: 800;
+            color: #1e1b2e;
+            letter-spacing: -0.8px;
+            margin-bottom: 10px;
+        }
+
+        .hero p {
+            font-size: 14px;
+            color: #6b6280;
+            line-height: 1.6;
+        }
+
+        .box {
+            background-color: #ffffff;
+            border: 1px solid #e9e2fc;
+            padding: 32px;
+        }
+
+        .state-icon {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f3e8ff;
+            color: #7c3aed;
+        }
+
+        .state-icon.success-icon {
+            background-color: #ecfdf5;
+            color: #059669;
+        }
+
+        .state-icon.error-icon {
+            background-color: #fef2f2;
+            color: #dc2626;
+        }
+
+        .state-icon svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .center-box {
+            text-align: center;
+        }
+
+        .center-box h2 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e1b2e;
+            margin-bottom: 8px;
+        }
+
+        .center-box p {
+            font-size: 13px;
+            color: #6b6280;
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .email-swap {
+            background-color: #f8f7ff;
+            border: 1px solid #e9e2fc;
+            padding: 14px 18px;
+            margin-bottom: 20px;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .email-swap .row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 4px 0;
+        }
+
+        .email-swap .row-label {
+            color: #9891ab;
+            flex-shrink: 0;
+        }
+
+        .email-swap .row-value {
+            color: #1e1b2e;
+            font-weight: 700;
+            word-break: break-all;
+            text-align: right;
+        }
+
+        .email-swap .row-value.old {
+            color: #9891ab;
+            font-weight: 500;
+            text-decoration: line-through;
+        }
+
+        .link-btn {
+            display: inline-block;
+            font-size: 14px;
+            color: #7c3aed;
+            text-decoration: none;
+            font-weight: 600;
+            padding: 12px 24px;
+            border: 1px solid #ddc9fb;
+        }
+
+        .link-btn:hover {
+            background-color: #f8f5ff;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .footer {
+            background-color: #ffffff;
+            border-top: 1px solid #e9e2fc;
+            padding: 24px 40px;
+            text-align: center;
+            font-size: 13px;
+            color: #9891ab;
+        }
+
+        .footer a {
+            color: #9891ab;
+        }
+    </style>
+    <script type="module" src="/js/firebase-init.js"></script>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">
+            <span>PAL SYSTEM</span>
+            <span class="logo-accent">OFFICIAL</span>
+        </div>
+    </nav>
+
+    <main class="main-container">
+
+        <div class="hero">
+            <span class="tag">Account Security</span>
+            <h1>이메일 변경 확인</h1>
+            <p>계정에 등록된 이메일 주소를 변경합니다.</p>
+        </div>
+
+        <!-- 1. 확인 중 -->
+        <div class="box center-box" id="stateChecking">
+            <div class="state-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            </div>
+            <h2>링크 확인 중...</h2>
+            <p>잠시만 기다려 주세요.</p>
+        </div>
+
+        <!-- 2. 성공 -->
+        <div class="box center-box" id="stateSuccess" hidden>
+            <div class="state-icon success-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+            </div>
+            <h2>이메일이 변경되었습니다</h2>
+            <div class="email-swap" id="emailSwap" hidden>
+                <div class="row">
+                    <span class="row-label">이전 이메일</span>
+                    <span class="row-value old" id="oldEmail"></span>
+                </div>
+                <div class="row">
+                    <span class="row-label">새 이메일</span>
+                    <span class="row-value" id="newEmail"></span>
+                </div>
+            </div>
+            <p>다음 로그인부터는 새 이메일 주소를 사용해 주세요.</p>
+            <a href="/download" class="link-btn">PAL 사이트로 이동</a>
+        </div>
+
+        <!-- 3. 오류 (링크 만료/이미 사용됨/잘못된 링크) -->
+        <div class="box center-box" id="stateError" hidden>
+            <div class="state-icon error-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+            </div>
+            <h2>링크가 유효하지 않습니다</h2>
+            <p id="errorDetail">이 링크는 만료되었거나 이미 사용되었을 수 있습니다. 고객지원 페이지에서 이메일 변경을 다시 요청해 주세요.</p>
+            <a href="/support" class="link-btn">고객지원 페이지로 이동</a>
+        </div>
+
+    </main>
+
+    <footer class="footer">
+        © 2026 PAL. All rights reserved. · <a href="/license">저작권 안내</a> · <a href="/support">고객지원</a>
+    </footer>
+
+    <script>
+        (function () {
+            function waitForAuth(cb) {
+                if (window.palAuth) {
+                    cb();
+                } else {
+                    window.addEventListener('pal-firebase-ready', cb, { once: true });
+                }
+            }
+
+            function show(id) {
+                ['stateChecking', 'stateSuccess', 'stateError'].forEach(function (s) {
+                    document.getElementById(s).hidden = (s !== id);
+                });
+            }
+
+            function friendlyError(err) {
+                var code = (err && err.code) || '';
+                var map = {
+                    'auth/expired-action-code': '이 링크는 만료되었습니다. 고객지원 페이지에서 이메일 변경을 다시 요청해 주세요.',
+                    'auth/invalid-action-code': '이미 사용되었거나 잘못된 링크입니다. 이메일 변경을 다시 요청해 주세요.',
+                    'auth/user-disabled': '비활성화된 계정입니다. 고객지원으로 문의해 주세요.',
+                    'auth/user-not-found': '해당 계정을 찾을 수 없습니다.'
+                };
+                return map[code] || '오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
+            }
+
+            waitForAuth(function () {
+                var params = new URLSearchParams(window.location.search);
+                var mode = params.get('mode');
+                var oobCode = params.get('oobCode');
+
+                // verifyBeforeUpdateEmail로 발송된 링크는 mode=verifyAndChangeEmail 로 옵니다.
+                if (mode !== 'verifyAndChangeEmail' || !oobCode) {
+                    show('stateError');
+                    document.getElementById('errorDetail').textContent =
+                        '잘못된 접근입니다. 이메일로 받은 이메일 변경 확인 링크를 통해서만 이 페이지에 들어올 수 있습니다.';
+                    return;
+                }
+
+                // 먼저 이 코드가 어떤 변경인지(이전/새 이메일) 확인
+                window.palAuth.checkActionCode(oobCode)
+                    .then(function (info) {
+                        var data = (info && info.data) || {};
+                        var oldEmail = data.previousEmail || data.email || '';
+                        var newEmail = data.email || '';
+
+                        return window.palAuth.applyActionCode(oobCode).then(function () {
+                            if (oldEmail && newEmail && oldEmail !== newEmail) {
+                                document.getElementById('emailSwap').hidden = false;
+                                document.getElementById('oldEmail').textContent = oldEmail;
+                                document.getElementById('newEmail').textContent = newEmail;
+                            }
+                            show('stateSuccess');
+                        });
+                    })
+                    .catch(function (err) {
+                        show('stateError');
+                        document.getElementById('errorDetail').textContent = friendlyError(err);
+                    });
+            });
+        })();
+    </script>
+
+</body>
+</html>
