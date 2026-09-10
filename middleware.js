@@ -39,6 +39,8 @@ export default function middleware(request) {
     '/guide.pdf',
     '/reset-password',
     '/reset-password.html',
+    '/verify-email',
+    '/verify-email.html',
     '/404',
     '/404.html',
     '/oauth/callback/google',
