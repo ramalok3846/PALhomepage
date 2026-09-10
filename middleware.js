@@ -37,13 +37,19 @@ export default function middleware(request) {
     '/guide',
     '/guide.html',
     '/guide.pdf',
+    '/reset-password',
+    '/reset-password.html',
     '/404',
     '/404.html',
     '/oauth/callback/google',
-    '/favicon.png'
+    '/favicon.png',
+    '/favicon2.png'
   ];
-  // 3. 필수 에셋 허용 (css, js)
-  const isAllowedAsset = pathname.startsWith('/css/') || pathname.startsWith('/js/');
+  // 3. 필수 에셋 허용 (css, js, favicon 세트)
+  const isAllowedAsset =
+    pathname.startsWith('/css/') ||
+    pathname.startsWith('/js/') ||
+    /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
   // 4. 허용되지 않은 파일 접근(예: /favicon.png, /임시페이지... 등) 차단 후 404 리다이렉트
   if (!allowedPaths.includes(pathname) && !isAllowedAsset) {
     url.pathname = '/404.html';
