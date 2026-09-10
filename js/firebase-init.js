@@ -19,6 +19,10 @@ import {
   deleteUser,
   updateProfile,
   verifyBeforeUpdateEmail,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
+  applyActionCode,
+  checkActionCode,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
@@ -47,7 +51,15 @@ window.palAuth = {
       return cred;
     }),
   signIn: (email, password) => signInWithEmailAndPassword(auth, email, password),
-  signInWithGoogle: () => signInWithPopup(auth, new GoogleAuthProvider()),
+  // Google 로그인 - 매번 "계정 선택" 화면(및 최초 동의 시 이름/프로필 사진 등
+  // 수집 정보 확인 화면)이 뜨도록 prompt: "select_account"를 지정합니다.
+  // 이걸 지정하지 않으면 브라우저에 이미 로그인된 계정이 하나뿐일 때
+  // 선택 화면 없이 바로 로그인되어 버립니다.
+  signInWithGoogle: () => {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    return signInWithPopup(auth, provider);
+  },
   signOut: () => signOut(auth),
   resetPassword: (email) => sendPasswordResetEmail(auth, email),
   getIdToken: (forceRefresh) => {
@@ -101,6 +113,14 @@ window.palAuth = {
     // 실제 이메일은 사용자가 새 주소로 온 확인 메일을 클릭해야 바뀝니다.
   },
   currentUser: () => auth.currentUser,
+  // ---- 비밀번호 재설정 링크(oobCode) 처리용 ----
+  // PAL 자체 디자인의 /reset-password 페이지에서 사용합니다.
+  // (Firebase가 메일로 보내는 링크의 oobCode를 이 함수들로 검증/적용합니다.)
+  verifyResetCode: (oobCode) => verifyPasswordResetCode(auth, oobCode),
+  confirmReset: (oobCode, newPassword) => confirmPasswordReset(auth, oobCode, newPassword),
+  // 이메일 변경 확인 링크 등 기타 action code 공용 처리
+  applyActionCode: (oobCode) => applyActionCode(auth, oobCode),
+  checkActionCode: (oobCode) => checkActionCode(auth, oobCode),
 };
 
 // 초기화 완료 이벤트 (다른 스크립트가 window.palAuth 준비를 기다릴 때 사용)
