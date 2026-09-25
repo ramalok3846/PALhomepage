@@ -32,6 +32,42 @@
     {
       "source": "/verify-email",
       "destination": "/verify-email.html"
+    },
+    {
+      "source": "/index1",
+      "destination": "/index1.html"
+    },
+    {
+      "source": "/putreceipt",
+      "destination": "https://putreceipt.lagem1535.workers.dev/"
+    },
+    {
+      "source": "/putreceipt/:path*",
+      "destination": "https://putreceipt.lagem1535.workers.dev/:path*"
+    },
+    {
+      "source": "/api/ai-chat",
+      "destination": "https://putreceipt.lagem1535.workers.dev/api/ai-chat"
+    },
+    {
+      "source": "/api/pr-action",
+      "destination": "https://putreceipt.lagem1535.workers.dev/api/pr-action"
+    },
+    {
+      "source": "/api/preview-status",
+      "destination": "https://putreceipt.lagem1535.workers.dev/api/preview-status"
+    },
+    {
+      "source": "/api/access-status",
+      "destination": "https://putreceipt.lagem1535.workers.dev/api/access-status"
+    },
+    {
+      "source": "/api/notices",
+      "destination": "https://putreceipt.lagem1535.workers.dev/api/notices"
+    },
+    {
+      "source": "/api/management/:path*",
+      "destination": "https://putreceipt.lagem1535.workers.dev/api/management/:path*"
     }
   ]
 }

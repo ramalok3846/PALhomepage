@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAL — 소프트웨어로 만드는 다양한 경험</title>
+<meta name="description" content="PAL은 다양한 소프트웨어 서비스를 만드는 팀입니다.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💜</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<a href="#sections-root" class="skip-link">본문 바로가기</a>
+
+<div class="blob-field" aria-hidden="true">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<header class="site-header">
+  <nav class="nav">
+    <a href="#" class="logo">
+      <span class="logo-mark">P</span>
+      PAL
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#">소개</a></li>
+      <li><a href="#">소식</a></li>
+      <li><a href="#">테스트</a></li>
+      <li><a href="#">문의</a></li>
+    </ul>
+    <div class="nav-actions">
+      <select id="lang-select" class="lang-select" aria-label="언어 선택">
+        <option value="ko">한국어</option>
+        <option value="en">English</option>
+      </select>
+      <button class="btn btn-google" id="login-btn">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="">
+        Google로 시작하기
+      </button>
+      <div class="user-chip" id="user-chip">
+        <img id="user-avatar" alt="프로필 사진">
+        <span id="user-name"></span>
+        <button id="logout-btn">로그아웃</button>
+      </div>
+      <button class="hamburger" id="hamburger" aria-label="메뉴 열기"><span></span></button>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <div id="sections-root">
+    <div class="loading-state">불러오는 중…</div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="logo"><span class="logo-mark">P</span>PAL</div>
+  <p>&copy; <span id="year"></span> PAL. All rights reserved.</p>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/render-sections.js"></script>
+<script src="js/main.js"></script>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
