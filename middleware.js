@@ -41,19 +41,22 @@ export default function middleware(request) {
     '/reset-password.html',
     '/verify-email',
     '/verify-email.html',
-    '/putreceipt/*',
     '/404',
     '/404.html',
     '/oauth/callback/google',
     '/favicon.png',
     '/favicon2.png'
   ];
-  // 3. 필수 에셋 허용 (css, js, favicon 세트) + putreceipt 리버스 프록시 하위 경로
-  //    (vercel.json의 "/putreceipt/:path*" rewrite가 실제 putreceipt 앱으로
-  //    넘겨주기 전에, 여기서 먼저 막히지 않도록 통과시켜야 합니다)
+  // 3. 필수 에셋 허용 (css, js, favicon 세트) + putreceipt 리버스 프록시 경로
+  //    (vercel.json의 "/putreceipt" 및 "/putreceipt/:path*" rewrite가 실제
+  //    putreceipt 앱으로 넘겨주기 전에, 여기서 먼저 막히지 않도록 통과시켜야
+  //    합니다. allowedPaths는 .includes()로 정확히 일치하는지만 보기 때문에
+  //    "/putreceipt/*" 같은 와일드카드 문자열은 여기서 동작하지 않습니다 —
+  //    반드시 이 startsWith 방식(또는 === 정확 비교)으로만 써야 합니다.)
   const isAllowedAsset =
     pathname.startsWith('/css/') ||
     pathname.startsWith('/js/') ||
+    pathname === '/putreceipt' ||
     pathname.startsWith('/putreceipt/') ||
     /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
   // 4. 허용되지 않은 파일 접근(예: /favicon.png, /임시페이지... 등) 차단 후 404 리다이렉트
