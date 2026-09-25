@@ -46,8 +46,8 @@
       "destination": "https://putreceipt.lagem1535.workers.dev/"
     },
     {
-      "source": "/putreceipt/:path*",
-      "destination": "https://putreceipt.lagem1535.workers.dev/:path*"
+      "source": "/putreceipt/(.*)",
+      "destination": "https://putreceipt.lagem1535.workers.dev/$1"
     },
     {
       "source": "/api/ai-chat",
@@ -70,8 +70,8 @@
       "destination": "https://putreceipt.lagem1535.workers.dev/api/notices"
     },
     {
-      "source": "/api/management/:path*",
-      "destination": "https://putreceipt.lagem1535.workers.dev/api/management/:path*"
+      "source": "/api/management/(.*)",
+      "destination": "https://putreceipt.lagem1535.workers.dev/api/management/$1"
     }
   ]
 }
