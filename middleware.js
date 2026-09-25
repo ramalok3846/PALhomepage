@@ -41,8 +41,6 @@ export default function middleware(request) {
     '/reset-password.html',
     '/verify-email',
     '/verify-email.html',
-    '/index1',
-    '/index1.html',
     '/putreceipt',
     '/404',
     '/404.html',
