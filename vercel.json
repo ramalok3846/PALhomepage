@@ -42,6 +42,10 @@
       "destination": "https://putreceipt.lagem1535.workers.dev/"
     },
     {
+      "source": "/putreceipt/",
+      "destination": "https://putreceipt.lagem1535.workers.dev/"
+    },
+    {
       "source": "/putreceipt/:path*",
       "destination": "https://putreceipt.lagem1535.workers.dev/:path*"
     },

@@ -14,6 +14,15 @@ export default function middleware(request) {
       return fetch(url);
     }
   }
+  // 1.5. putreceipt는 하위 페이지들이 "login/", "main/" 같은 상대경로로
+  //      이동합니다. 슬래시 없는 /putreceipt로 들어오면 그 상대경로가
+  //      /putreceipt/login/이 아니라 엉뚱하게 /login/로 풀려버리므로,
+  //      먼저 슬래시 있는 /putreceipt/로 리다이렉트해서 기준 경로를 맞춰줍니다.
+  if (pathname === '/putreceipt') {
+    url.pathname = '/putreceipt/';
+    return Response.redirect(url, 308);
+  }
+
   // 2. 허용 경로(화이트리스트) 목록
   //    주의: auxiliary_server.exe / .apk, pal_main.exe / .apk 실제 설치 파일은
   //    더 이상 이 저장소에 두지 않습니다. 로그인한 사용자에게만 다운로드를
