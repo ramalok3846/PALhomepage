@@ -18,6 +18,72 @@ const FILE_MAP = {
   "pal_main.apk": "releases/pal_main.apk",
 };
 
+// --- ramalok.kr/putreceipt를 putreceipt 프로젝트(다른 Cloudflare 계정에 배포된
+// workers.dev 주소)로 리버스 프록시합니다. putreceipt가 이 계정(ramalok3846)
+// 소유의 도메인/Workers Route로 직접 옮겨지기 전까지의 임시 방편입니다.
+// iframe 대신 프록시를 쓰는 이유: iframe은 X-Frame-Options로 막히기 쉽고,
+// 주소창이 workers.dev로 새지 않아야(=ramalok.kr/putreceipt 유지) 하기 때문입니다.
+const PUTRECEIPT_ORIGIN = "https://putreceipt.lagem1535.workers.dev";
+// putreceipt가 루트 경로로 호출하는 API들 — /putreceipt 프리픽스 없이도 그대로 넘겨줍니다.
+const PUTRECEIPT_API_PATHS = new Set([
+  "/api/ai-chat",
+  "/api/pr-action",
+  "/api/preview-status",
+  "/api/access-status",
+  "/api/management/managers",
+  "/api/management/banned",
+  "/api/management/settings",
+  "/api/management/users",
+  "/api/notices",
+  "/api/management/notices",
+  "/api/management/user-limits",
+  "/api/management/log",
+]);
+
+function rewriteLocationHeader(location, requestUrl) {
+  try {
+    const loc = new URL(location, requestUrl);
+    if (loc.origin === PUTRECEIPT_ORIGIN) {
+      const rewritten = new URL(requestUrl);
+      rewritten.pathname = "/putreceipt" + loc.pathname;
+      rewritten.search = loc.search;
+      rewritten.hash = loc.hash;
+      return rewritten.toString();
+    }
+  } catch {
+    // location이 상대/절대 URL로 파싱이 안 되면 그대로 둡니다.
+  }
+  return location;
+}
+
+async function proxyToPutreceipt(request, targetPath) {
+  const targetUrl = new URL(targetPath || "/", PUTRECEIPT_ORIGIN);
+  targetUrl.search = new URL(request.url).search;
+
+  const headers = new Headers(request.headers);
+  headers.delete("host");
+
+  const proxyRequest = new Request(targetUrl.toString(), {
+    method: request.method,
+    headers,
+    body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
+    redirect: "manual",
+  });
+
+  const res = await fetch(proxyRequest);
+
+  if ([301, 302, 303, 307, 308].includes(res.status)) {
+    const location = res.headers.get("location");
+    if (location) {
+      const responseHeaders = new Headers(res.headers);
+      responseHeaders.set("location", rewriteLocationHeader(location, request.url));
+      return new Response(res.body, { status: res.status, headers: responseHeaders });
+    }
+  }
+
+  return res;
+}
+
 async function verifyIdToken(idToken) {
   const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_WEB_API_KEY}`, {
     method: "POST",
@@ -228,6 +294,19 @@ async function handleStatic(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/putreceipt") {
+      const redirectUrl = new URL(request.url);
+      redirectUrl.pathname = "/putreceipt/";
+      return Response.redirect(redirectUrl.toString(), 301);
+    }
+    if (url.pathname.startsWith("/putreceipt/")) {
+      return proxyToPutreceipt(request, url.pathname.slice("/putreceipt".length));
+    }
+    if (PUTRECEIPT_API_PATHS.has(url.pathname)) {
+      return proxyToPutreceipt(request, url.pathname);
+    }
+
     if (url.pathname === "/api/download") return handleDownload(request, env);
     return handleStatic(request, env);
   },
