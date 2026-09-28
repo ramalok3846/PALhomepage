@@ -61,7 +61,7 @@ function rewriteLocationHeader(location, requestUrl) {
 // 동일한 패턴입니다. 배포 후 실제 workers.dev 주소(또는 커스텀 도메인)를
 // Cloudflare 대시보드 > Workers & Pages > palhomepage > Settings > Variables
 // 에서 BBALD_AI_ORIGIN 환경변수로 넣어주면 아래 기본값 대신 그 값을 씁니다.
-const BBALD_AI_ORIGIN_DEFAULT = "https://bbald-ai.ramalok3846.workers.dev";
+const BBALD_AI_ORIGIN_DEFAULT = "https://bbald-ai.ramalok.workers.dev";
 
 function bbaldAiOrigin(env) {
   return env.BBALD_AI_ORIGIN || BBALD_AI_ORIGIN_DEFAULT;

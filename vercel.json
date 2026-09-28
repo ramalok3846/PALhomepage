@@ -51,15 +51,15 @@
     },
     {
       "source": "/bbald_ai",
-      "destination": "https://bbald-ai.ramalok3846.workers.dev/"
+      "destination": "https://bbald-ai.ramalok.workers.dev/"
     },
     {
       "source": "/bbald_ai/",
-      "destination": "https://bbald-ai.ramalok3846.workers.dev/"
+      "destination": "https://bbald-ai.ramalok.workers.dev/"
     },
     {
       "source": "/bbald_ai/(.*)",
-      "destination": "https://bbald-ai.ramalok3846.workers.dev/$1"
+      "destination": "https://bbald-ai.ramalok.workers.dev/$1"
     },
     {
       "source": "/api/ai-chat",
