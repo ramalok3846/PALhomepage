@@ -90,10 +90,6 @@ async function proxyToBbaldAi(request, env, targetPath) {
 
   const headers = new Headers(request.headers);
   headers.delete("host");
-  // bbald_ai 쪽 Worker가 "정식으로 프록시된 요청"임을 알 수 있도록 표시한다.
-  // 이게 없이 dev 주소(bbald-ai.ramalok.workers.dev)로 직접 들어온 요청은
-  // bbald_ai의 src/worker.js가 ramalok.kr/bbald_ai로 리다이렉트한다.
-  headers.set("x-bbald-proxied", "1");
 
   const proxyRequest = new Request(targetUrl.toString(), {
     method: request.method,
