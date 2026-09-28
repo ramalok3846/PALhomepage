@@ -50,6 +50,18 @@
       "destination": "https://putreceipt.lagem1535.workers.dev/$1"
     },
     {
+      "source": "/bbald_ai",
+      "destination": "https://bbald-ai.ramalok3846.workers.dev/"
+    },
+    {
+      "source": "/bbald_ai/",
+      "destination": "https://bbald-ai.ramalok3846.workers.dev/"
+    },
+    {
+      "source": "/bbald_ai/(.*)",
+      "destination": "https://bbald-ai.ramalok3846.workers.dev/$1"
+    },
+    {
       "source": "/api/ai-chat",
       "destination": "https://putreceipt.lagem1535.workers.dev/api/ai-chat"
     },

@@ -56,6 +56,62 @@ function rewriteLocationHeader(location, requestUrl) {
   return location;
 }
 
+// --- ramalok.kr/bbald_ai를 빨드 AI 프로젝트(별도 Cloudflare Worker: bbald_ai
+// 저장소, wrangler.toml name = "bbald-ai")로 리버스 프록시합니다. putreceipt와
+// 동일한 패턴입니다. 배포 후 실제 workers.dev 주소(또는 커스텀 도메인)를
+// Cloudflare 대시보드 > Workers & Pages > palhomepage > Settings > Variables
+// 에서 BBALD_AI_ORIGIN 환경변수로 넣어주면 아래 기본값 대신 그 값을 씁니다.
+const BBALD_AI_ORIGIN_DEFAULT = "https://bbald-ai.ramalok3846.workers.dev";
+
+function bbaldAiOrigin(env) {
+  return env.BBALD_AI_ORIGIN || BBALD_AI_ORIGIN_DEFAULT;
+}
+
+function rewriteBbaldAiLocationHeader(location, requestUrl, origin) {
+  try {
+    const loc = new URL(location, requestUrl);
+    if (loc.origin === origin) {
+      const rewritten = new URL(requestUrl);
+      rewritten.pathname = "/bbald_ai" + loc.pathname;
+      rewritten.search = loc.search;
+      rewritten.hash = loc.hash;
+      return rewritten.toString();
+    }
+  } catch {
+    // location이 상대/절대 URL로 파싱이 안 되면 그대로 둡니다.
+  }
+  return location;
+}
+
+async function proxyToBbaldAi(request, env, targetPath) {
+  const origin = bbaldAiOrigin(env);
+  const targetUrl = new URL(targetPath || "/", origin);
+  targetUrl.search = new URL(request.url).search;
+
+  const headers = new Headers(request.headers);
+  headers.delete("host");
+
+  const proxyRequest = new Request(targetUrl.toString(), {
+    method: request.method,
+    headers,
+    body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
+    redirect: "manual",
+  });
+
+  const res = await fetch(proxyRequest);
+
+  if ([301, 302, 303, 307, 308].includes(res.status)) {
+    const location = res.headers.get("location");
+    if (location) {
+      const responseHeaders = new Headers(res.headers);
+      responseHeaders.set("location", rewriteBbaldAiLocationHeader(location, request.url, origin));
+      return new Response(res.body, { status: res.status, headers: responseHeaders });
+    }
+  }
+
+  return res;
+}
+
 async function proxyToPutreceipt(request, targetPath) {
   const targetUrl = new URL(targetPath || "/", PUTRECEIPT_ORIGIN);
   targetUrl.search = new URL(request.url).search;
@@ -308,6 +364,15 @@ export default {
     }
     if (PUTRECEIPT_API_PATHS.has(url.pathname)) {
       return proxyToPutreceipt(request, url.pathname);
+    }
+
+    if (url.pathname === "/bbald_ai") {
+      const redirectUrl = new URL(request.url);
+      redirectUrl.pathname = "/bbald_ai/";
+      return Response.redirect(redirectUrl.toString(), 301);
+    }
+    if (url.pathname.startsWith("/bbald_ai/")) {
+      return proxyToBbaldAi(request, env, url.pathname.slice("/bbald_ai".length));
     }
 
     if (url.pathname === "/api/download") return handleDownload(request, env);

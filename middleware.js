@@ -22,6 +22,11 @@ export default function middleware(request) {
     url.pathname = '/putreceipt/';
     return Response.redirect(url, 308);
   }
+  // 1.6. bbald_ai(빨드 AI)도 같은 이유로 슬래시 있는 경로로 기준을 맞춰줍니다.
+  if (pathname === '/bbald_ai') {
+    url.pathname = '/bbald_ai/';
+    return Response.redirect(url, 308);
+  }
 
   // 2. 허용 경로(화이트리스트) 목록
   //    주의: auxiliary_server.exe / .apk, pal_main.exe / .apk 실제 설치 파일은
@@ -67,6 +72,8 @@ export default function middleware(request) {
     pathname.startsWith('/js/') ||
     pathname === '/putreceipt' ||
     pathname.startsWith('/putreceipt/') ||
+    pathname === '/bbald_ai' ||
+    pathname.startsWith('/bbald_ai/') ||
     /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
   // 4. 허용되지 않은 파일 접근(예: /favicon.png, /임시페이지... 등) 차단 후 404 리다이렉트
   if (!allowedPaths.includes(pathname) && !isAllowedAsset) {
