@@ -23,7 +23,7 @@ export default function middleware(request) {
     return Response.redirect(url, 308);
   }
   // 1.6. bbald_ai(빨드 AI)도 같은 이유로 슬래시 있는 경로로 기준을 맞춰줍니다.
-  if (pathname === '/bba4ld_ai') {
+  if (pathname === '/bbald_ai') {
     url.pathname = '/bbald_ai/';
     return Response.redirect(url, 308);
   }
