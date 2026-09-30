@@ -27,6 +27,19 @@ export default function middleware(request) {
     url.pathname = '/bbald_ai/';
     return Response.redirect(url, 308);
   }
+  // 1.7. /putreceipt나 /bbald_ai 밑에서 한 단계 더 들어간 페이지(예: /putreceipt/main,
+  //      /putreceipt/login)도 주소창에 직접 타이핑하면 같은 문제가 생깁니다 — 슬래시가
+  //      없으면 그 안의 상대경로(login/, main/ 등)가 한 단계 위로 풀려서 404가 납니다.
+  //      마지막 조각에 점(.)이 없는(=파일이 아니라 페이지로 보이는) 경우에만 슬래시를
+  //      붙여 리다이렉트합니다. 점이 있으면(예: icons/icon-192.png, manifest.json)
+  //      실제 파일이므로 건드리지 않습니다.
+  if ((pathname.startsWith('/putreceipt/') || pathname.startsWith('/bbald_ai/')) && !pathname.endsWith('/')) {
+    const lastSegment = pathname.slice(pathname.lastIndexOf('/') + 1);
+    if (lastSegment && !lastSegment.includes('.')) {
+      url.pathname = `${pathname}/`;
+      return Response.redirect(url, 308);
+    }
+  }
 
   // 2. 허용 경로(화이트리스트) 목록
   //    주의: auxiliary_server.exe / .apk, pal_main.exe / .apk 실제 설치 파일은
