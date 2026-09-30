@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>추가 기능 제어</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .temp-card { width: 100%; max-width: 440px; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); padding: 32px 28px; }
+  .temp-card h1 { font-size: 1.2rem; margin-bottom: 6px; color: var(--text); }
+  .temp-card p.hint { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px; }
+  .temp-field { margin-bottom: 12px; }
+  .temp-field input {
+    width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); font-size: 0.9rem; outline: none;
+  }
+  .temp-field input:focus { border-color: var(--primary-light); }
+  .temp-btn {
+    width: 100%; height: 46px; border: 0; border-radius: 999px; background: var(--primary);
+    color: #fff; font-weight: 700; cursor: pointer; font-size: 0.9rem;
+  }
+  .temp-btn:hover { background: var(--primary-deep); }
+  .temp-btn:disabled { opacity: 0.5; cursor: default; }
+  .temp-msg { margin-top: 12px; font-size: 0.82rem; color: var(--text-muted); min-height: 1.2em; }
+  .temp-msg.error { color: #d9455f; }
+  .temp-msg.success { color: var(--primary-deep); }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .toggle-row:last-of-type { border-bottom: none; }
+  .toggle-row .label { font-size: 0.9rem; color: var(--text); font-weight: 600; }
+  .toggle-row .desc { font-size: 0.78rem; color: var(--text-faint); margin-top: 2px; }
+  .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .track {
+    position: absolute; inset: 0; background: var(--border); border-radius: 999px; cursor: pointer; transition: background .15s;
+  }
+  .switch .track::before {
+    content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
+  .switch input:checked + .track { background: var(--primary); }
+  .switch input:checked + .track::before { transform: translateX(20px); }
+
+  .sync-now-row { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="temp-card">
+  <div id="loginView">
+    <h1>추가 기능 제어</h1>
+    <p class="hint">오너 계정으로 로그인하면 켜기/끄기 설정을 볼 수 있어요.</p>
+    <form id="loginForm">
+      <div class="temp-field"><input id="email" type="email" placeholder="이메일" autocomplete="username" required></div>
+      <div class="temp-field"><input id="password" type="password" placeholder="비밀번호" autocomplete="current-password" required></div>
+      <button class="temp-btn" type="submit">로그인</button>
+    </form>
+    <p class="temp-msg" id="loginMsg"></p>
+  </div>
+
+  <div id="panelView" class="hidden">
+    <h1>추가 기능 제어</h1>
+    <p class="hint">이번에 덧붙인 기능만 여기서 따로 켜고 끌 수 있어요. 원래 기능(로그인, AI 채팅 등)은 이 설정과 무관하게 항상 그대로 동작합니다.</p>
+
+    <div class="toggle-row">
+      <div>
+        <div class="label">AI 잠금해제 코드</div>
+        <div class="desc">/assistant의 0000 코드로 사용량 제한 우회</div>
+      </div>
+      <label class="switch"><input id="toggleUnlock" type="checkbox"><span class="track"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="label">옛 DB 자동 복제</div>
+        <div class="desc">fir-2-f3b80 → pal-inte-db 몇 초 간격 미러링</div>
+      </div>
+      <label class="switch"><input id="toggleSync" type="checkbox"><span class="track"></span></label>
+    </div>
+
+    <button class="temp-btn" id="saveBtn" type="button" style="margin-top:18px">저장</button>
+    <p class="temp-msg" id="panelMsg"></p>
+
+    <div class="sync-now-row">
+      <button class="temp-btn" id="syncNowBtn" type="button" style="background:var(--surface-soft);color:var(--primary-deep);border:1px solid var(--border)">지금 1회 복제 실행</button>
+      <p class="temp-msg" id="syncMsg"></p>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
+
+// pal-inte-db의 공개 웹 설정입니다(비밀 값 아님) — putreceipt의 login/firebase-config.js와 동일합니다.
+const firebaseConfig = {
+  apiKey: "AIzaSyCEmf0KIiaF11nmS2CfBNA5yxZA9nrtmUU",
+  authDomain: "pal-inte-db.firebaseapp.com",
+  databaseURL: "https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "pal-inte-db",
+  storageBucket: "pal-inte-db.firebasestorage.app",
+  messagingSenderId: "411569829650",
+  appId: "1:411569829650:web:b4d05e68c2fd1c4dd0e5cb",
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+setPersistence(auth, browserLocalPersistence).catch(() => {});
+
+const $ = (id) => document.getElementById(id);
+
+// putreceipt의 /api/management/* 를 그대로 호출합니다. 이 페이지가 열리는 도메인의
+// rewrite 설정(vercel.json/worker)이 그 경로를 putreceipt Worker로 넘겨주고 있어야
+// 동작합니다 — 별도 배포/프록시 없이 이 파일만으로는 동작하지 않습니다.
+async function callApi(idToken, path, extra = {}) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idToken, ...extra }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error || `오류 (${res.status})`);
+  return data;
+}
+
+async function loadFeatures() {
+  const idToken = await auth.currentUser.getIdToken();
+  const data = await callApi(idToken, "/api/management/features");
+  $("#toggleUnlock").checked = !!data.aiUnlockEnabled;
+  $("#toggleSync").checked = !!data.oldDbSyncEnabled;
+}
+
+$("#loginForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const msg = $("#loginMsg");
+  msg.textContent = "확인하는 중...";
+  msg.className = "temp-msg";
+  try {
+    await signInWithEmailAndPassword(auth, $("#email").value.trim(), $("#password").value);
+    await loadFeatures();
+    $("#loginView").classList.add("hidden");
+    $("#panelView").classList.remove("hidden");
+  } catch (error) {
+    msg.textContent = error.message?.includes("auth/") ? "이메일 또는 비밀번호가 올바르지 않습니다." : (error.message || "오너 권한이 없습니다.");
+    msg.className = "temp-msg error";
+  }
+});
+
+$("#saveBtn").addEventListener("click", async () => {
+  const msg = $("#panelMsg");
+  const btn = $("#saveBtn");
+  btn.disabled = true;
+  msg.textContent = "저장하는 중...";
+  msg.className = "temp-msg";
+  try {
+    const idToken = await auth.currentUser.getIdToken();
+    await callApi(idToken, "/api/management/features", {
+      action: "set",
+      aiUnlockEnabled: $("#toggleUnlock").checked,
+      oldDbSyncEnabled: $("#toggleSync").checked,
+    });
+    msg.textContent = "저장했습니다.";
+    msg.className = "temp-msg success";
+  } catch (error) {
+    msg.textContent = error.message || "저장에 실패했습니다.";
+    msg.className = "temp-msg error";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("#syncNowBtn").addEventListener("click", async () => {
+  const msg = $("#syncMsg");
+  const btn = $("#syncNowBtn");
+  btn.disabled = true;
+  msg.textContent = "복제하는 중...";
+  msg.className = "temp-msg";
+  try {
+    const idToken = await auth.currentUser.getIdToken();
+    const data = await callApi(idToken, "/api/management/sync-old-db");
+    const failedText = data.failed?.length ? `, 실패 ${data.failed.length}명` : "";
+    msg.textContent = `완료: ${data.synced?.length || 0}명 동기화${failedText}`;
+    msg.className = "temp-msg success";
+  } catch (error) {
+    msg.textContent = error.message || "복제에 실패했습니다.";
+    msg.className = "temp-msg error";
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

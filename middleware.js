@@ -68,6 +68,8 @@ export default function middleware(request) {
     '/reset-password.html',
     '/verify-email',
     '/verify-email.html',
+    '/temp',
+    '/temp.html',
     '/404',
     '/404.html',
     '/oauth/callback/google',
