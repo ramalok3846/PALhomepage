@@ -321,7 +321,8 @@ const CLEAN_URL_MAP = {
 };
 
 function isAllowedAsset(pathname) {
-  return pathname.startsWith("/css/") || pathname.startsWith("/js/") || /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
+  // /poland-quiz/ : 세계박람회 폴란드 퀴즈(오프라인 설치형 정적 앱) 폴더 전체 허용
+  return pathname.startsWith("/poland-quiz/") || pathname.startsWith("/css/") || pathname.startsWith("/js/") || /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
 }
 
 function serveAsset(request, env, assetPath) {
@@ -376,6 +377,12 @@ export default {
     }
     if (url.pathname.startsWith("/bbald_ai/")) {
       return proxyToBbaldAi(request, env, url.pathname.slice("/bbald_ai".length));
+    }
+
+    if (url.pathname === "/poland-quiz") {
+      const redirectUrl = new URL(request.url);
+      redirectUrl.pathname = "/poland-quiz/";
+      return Response.redirect(redirectUrl.toString(), 308);
     }
 
     if (url.pathname === "/api/download") return handleDownload(request, env);
