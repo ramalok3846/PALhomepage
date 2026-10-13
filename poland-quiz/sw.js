@@ -1,35 +1,52 @@
-/* 폴란드 퀴즈 · 오프라인 우선 서비스 워커 (이 폴더 안에서만 동작)
+/* 폴란드 퀴즈 · 오프라인 대비 + 온라인 우선 서비스 워커 (이 폴더 안에서만 동작)
    - 설치할 때 앱 전체를 기기에 저장 → 인터넷이 없어도 주소 입력·새로고침·앱 아이콘 실행 모두 동작
-   - 인터넷이 있으면 뒤에서 조용히 새 버전을 확인(변경 없으면 거의 0바이트)
+   - 인터넷이 되면 '서버 최신본 우선'(최대 4초 기다림) → 느리거나 끊기면 저장본으로 즉시 실행
+   - 새 버전을 받으면 화면에 알려 안전한 때(시작 화면)에 자동 새로고침
    - 리다이렉트(/index.html -> /poland-quiz/ 등)된 응답은 복사본으로 바꿔 저장해야 오프라인에서 열려요 */
-const V='pq-v2';
+const V='pq-v3';
 const ASSETS=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
+const SCOPE=new URL('./',self.location).pathname;
 const clean=async res=>(res&&res.redirected)?new Response(await res.blob(),{status:200,statusText:'OK',headers:res.headers}):res;
+const build=t=>{const m=/name="pq-build" content="([^"]+)"/.exec(t||'');return m?m[1]:''};
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
   const c=await caches.open(V);
   for(const a of ASSETS){const res=await fetch(new Request(a,{cache:'reload'}));if(!res.ok)throw new Error('precache '+a);await c.put(a,await clean(res))}
   await self.skipWaiting();
 })())});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&/^pq-/.test(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+const OFFMSG='오프라인 상태이고 이 기기에 저장된 앱이 아직 없어요. 인터넷에 연결해서 한 번만 열어 주세요.';
+async function doc(e){
+  const c=await caches.open(V);
+  const hit=await c.match('./',{ignoreSearch:true});
+  const net=fetch(SCOPE,{cache:'no-cache'}).then(async res=>{
+    if(res&&res.ok){
+      const copy=await clean(res.clone());let changed=false;
+      try{if(hit){const [x,y]=await Promise.all([hit.clone().text(),copy.clone().text()]);changed=build(x)!==build(y)}}catch(_){}
+      await c.put('./',copy);
+      if(changed)(await self.clients.matchAll()).forEach(x=>x.postMessage({type:'updated'}));
+    }
+    return res;
+  }).catch(()=>null);
+  const first=await Promise.race([net,new Promise(r=>setTimeout(()=>r('t'),4000))]);
+  if(first&&first!=='t'&&first.ok)return clean(first);
+  if(hit){e.waitUntil(net);return hit}
+  const res=first==='t'?await net:first;
+  if(res)return clean(res);
+  return new Response(OFFMSG,{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+}
+async function asset(e,r){
+  const c=await caches.open(V);
+  const hit=await c.match(r,{ignoreSearch:true});
+  const net=fetch(r,{cache:'no-cache'}).then(async res=>{if(res&&res.ok)await c.put(r,res.clone());return res}).catch(()=>null);
+  if(hit){e.waitUntil(net);return hit}
+  const res=await net;
+  return res||new Response(OFFMSG,{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+}
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);if(u.origin!==location.origin)return;
-  const nav=r.mode==='navigate';
-  e.respondWith((async()=>{
-    const c=await caches.open(V);
-    const key=nav?'./':r;
-    const hit=await c.match(key,{ignoreSearch:true});
-    const net=fetch(nav?'./':r,{cache:'no-cache'}).then(async res=>{
-      if(res&&res.ok){
-        const a=hit&&hit.headers.get('etag'),b=res.headers.get('etag');
-        await c.put(key,await clean(res.clone()));
-        if(a&&b&&a!==b){(await self.clients.matchAll()).forEach(x=>x.postMessage({type:'updated'}))}
-      }
-      return res;
-    }).catch(()=>null);
-    if(hit){e.waitUntil(net);return hit}
-    const res=await net;
-    if(res)return clean(res);
-    return new Response('오프라인 상태이고 이 기기에 저장된 앱이 아직 없어요. 인터넷에 연결해서 한 번만 열어 주세요.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
-  })());
+  if(!u.pathname.startsWith(SCOPE))return;
+  if(u.pathname.endsWith('/version.json'))return;
+  const isDoc=r.mode==='navigate'||u.pathname===SCOPE||u.pathname===SCOPE+'index.html';
+  e.respondWith(isDoc?doc(e):asset(e,r));
 });
