@@ -3,9 +3,10 @@
    - 인터넷이 되면 '서버 최신본 우선'(최대 4초 기다림) → 느리거나 끊기면 저장본으로 즉시 실행
    - 새 버전을 받으면 화면에 알려 안전한 때(시작 화면)에 자동 새로고침
    - 리다이렉트(/index.html -> /poland-quiz/ 등)된 응답은 복사본으로 바꿔 저장해야 오프라인에서 열려요 */
-const V='pq-v3';
+const V='pq-v4';
 const ASSETS=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
 const SCOPE=new URL('./',self.location).pathname;
+const ROUTES={admin:'?admin',monitor:'?admin=mon',questions:'?admin=qa',records:'?admin=rec',settings:'?admin=set',cloud:'?admin=cloud',answers:'?admin=img',one:'?n=1',reset:'?reset'};
 const clean=async res=>(res&&res.redirected)?new Response(await res.blob(),{status:200,statusText:'OK',headers:res.headers}):res;
 const build=t=>{const m=/name="pq-build" content="([^"]+)"/.exec(t||'');return m?m[1]:''};
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
@@ -47,6 +48,13 @@ self.addEventListener('fetch',e=>{
   const u=new URL(r.url);if(u.origin!==location.origin)return;
   if(!u.pathname.startsWith(SCOPE))return;
   if(u.pathname.endsWith('/version.json'))return;
+  /* 기능별 주소: /poland-quiz/monitor/ 등 -> 앱의 ?admin=mon 같은 파라미터 주소로 이동 (오프라인에서도 동작) */
+  if(r.mode==='navigate'){
+    const rest=u.pathname.slice(SCOPE.length).replace(/\/+$/,'');
+    if(Object.prototype.hasOwnProperty.call(ROUTES,rest)){
+      e.respondWith(Response.redirect(SCOPE+ROUTES[rest]+(u.search?'&'+u.search.slice(1):''),302));return;
+    }
+  }
   const isDoc=r.mode==='navigate'||u.pathname===SCOPE||u.pathname===SCOPE+'index.html';
   e.respondWith(isDoc?doc(e):asset(e,r));
 });
