@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="pq-build" content="7ab4e2592c11">
+<meta name="pq-build" content="178bad6ebdb4">
 <title>세계박람회 폴란드 퀴즈</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -82,6 +82,7 @@ input,select,textarea{font-family:inherit}
 .hearts{display:flex;gap:3px}
 .heart{width:24px;height:24px;fill:#ff3b63;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 .heart.lost{fill:rgba(255,255,255,.35);filter:none}
+.hin{display:inline-block;margin-left:3px;vertical-align:-3px}.hin .heart{width:18px;height:18px}
 .timer{font-weight:900;font-variant-numeric:tabular-nums;font-size:19px;background:rgba(0,0,0,.28);padding:4px 14px;border-radius:999px;color:#fff}
 .timer.low{background:var(--rd);animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.5}}
@@ -559,6 +560,7 @@ body.guidepdf{overflow:visible;background:#fff}
 body.guidepdf #guideOv{position:static;display:block!important;padding:0;background:#fff;backdrop-filter:none}
 body.guidepdf .gbox{box-shadow:none;border-radius:0;width:100%;max-height:none;animation:none}
 body.guidepdf .g-foot,body.guidepdf #guideX{display:none}
+@media print{body.guidepdf .g-sec{padding-top:9px;padding-bottom:9px}body.guidepdf .g-head{padding-top:12px;padding-bottom:12px}body.guidepdf .g-grid{gap:9px}body.guidepdf .g-note{margin-top:8px}body.guidepdf .g-body{padding-top:12px;padding-bottom:10px}}
 @media print{
  body.printguide>*:not(#guideOv){display:none!important}
  body.printguide>#guideOv{display:block!important;position:static;padding:0;background:#fff;backdrop-filter:none}
@@ -824,6 +826,86 @@ tr.no td{background:#fffafa}
 .sh-head .pbar b{background:linear-gradient(90deg,#c8102e 0%,#d3263f 55%,#e46a7b 100%);background-size:auto;animation:pbglow 2.6s ease-in-out infinite}
 @keyframes pbglow{50%{filter:brightness(1.12)}}
 .rcd i{background:linear-gradient(90deg,#c8102e,#e8828f);animation:none;background-size:auto}
+/* 결과 화면 플로팅 끝내기 바: 문제가 몇 개든 항상 화면 맨 아래 */
+.res{padding-bottom:130px}
+#s-result>.rfoot{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));flex-direction:row;align-items:center;justify-content:center;gap:16px;flex-wrap:nowrap;background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(26,26,29,.18)}
+#s-result>.rfoot .rcw{display:flex;flex-direction:column;gap:6px;flex:1;max-width:440px;min-width:0}
+#s-result>.rfoot .rcd{width:100%}
+#s-result>.rfoot .rcd-t{text-align:left}
+#s-result>.rfoot .btn{width:auto;min-width:150px;padding:13px 30px;font-size:17px;white-space:nowrap;flex:none}
+@media (max-width:600px){#s-result>.rfoot{gap:10px;padding-left:12px;padding-right:12px}#s-result>.rfoot .btn{min-width:104px;padding:12px 18px;font-size:16px}#s-result>.rfoot .rcd-t{font-size:12px}}
+body:has(#s-result.on) #fsBtn{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+/* 문제 미디어 */
+.qm.ld{background:linear-gradient(90deg,#ececef,#f6f6f8,#ececef);background-size:200% 100%;animation:qshim 1.2s linear infinite;min-width:96px}
+.qm.fail{background:#fdecef;min-width:96px;color:#c2183f;font-size:11px}
+@keyframes qshim{to{background-position:-200% 0}}
+.qmt{display:inline-flex;align-items:center;gap:10px;height:96px;min-width:132px;padding:0 16px 0 12px;border-radius:12px;border:2px solid #e4e4e7;background:#fff;box-shadow:0 2px 8px rgba(72,72,79,.18);font:inherit;font-weight:800;color:#1c1c1f;cursor:pointer;text-align:left;flex:none}
+.qmt i{font-style:normal;font-size:24px;width:46px;height:46px;border-radius:50%;background:#c8102e;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.qmt.audio i{background:#1c1c1f}
+.qmt.on{border-color:#0f9d58}.qmt.on i{background:#0f9d58}
+.qmt span{display:flex;flex-direction:column;font-size:14.5px;line-height:1.25}
+.qmt small{font-weight:600;color:#6b6b73;font-size:11.5px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.single .qmt{height:120px;min-width:170px}
+.qgal.many{flex-wrap:wrap}
+.qc.big .qgal.many img{flex:0 0 auto;width:auto;height:76px}
+#mediaOv{position:fixed;inset:0;z-index:91;background:rgba(13,13,15,.9);display:none;align-items:center;justify-content:center;padding:18px;flex-direction:column;gap:12px;cursor:zoom-out}
+#mediaOv.on{display:flex}
+#mediaOv video{max-width:96vw;max-height:82vh;border-radius:10px;background:#000;cursor:default}
+#mediaOv .mo-x{border:0;border-radius:999px;background:#fff;color:#1c1c1f;font:inherit;font-weight:900;padding:9px 20px;cursor:pointer}
+.qe-im{width:128px}
+.qe-im .ic{width:128px;height:84px;border-radius:10px;border:2px solid var(--line);background:#f4f4f6;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;gap:2px}
+.qe-im .ic small{font-size:11px;font-weight:700;color:#6b6b73;max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qe-im .nm{font-size:11.5px;font-weight:700;color:#3c3c42;margin-top:3px;max-width:128px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qe-im .qe-st{display:block;font-size:11px;font-weight:800;margin-top:1px;color:#0f9d58}
+.qe-im .qe-st.w{color:#c2183f;cursor:pointer;text-decoration:underline}
+.qe-im .qe-st.u{color:#8a6a1f}
+.qe-bd{position:absolute;left:6px;top:6px;background:rgba(28,28,31,.82);color:#fff;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px}
+.qe-note{font-size:12.5px;color:#6b6b73;font-weight:600;margin-top:8px}
+.qe-grip{cursor:grab;font-size:18px;color:#9a9aa3;padding:0 6px 0 0;user-select:none;touch-action:none}
+.qe.dov{outline:3px dashed var(--pu2);outline-offset:2px}
+.qe.dragging{opacity:.45}
+/* 업데이트 */
+.udot{color:#ffd166;font-size:11px}
+#updOv{position:fixed;inset:0;z-index:99980;background:rgba(244,244,242,.97);color:#1c1c1f;display:flex;align-items:center;justify-content:center;padding:20px;font:700 16px/1.5 "Noto Sans KR",sans-serif}
+#updOv .uo{width:100%;max-width:540px;background:#fff;border:1px solid #e2e2e6;border-radius:16px;padding:20px 22px;box-shadow:0 14px 40px rgba(0,0,0,.12)}
+#updOv .uo-t{font-size:20px;font-weight:900;margin-bottom:2px}
+#updOv .uo-k{font-size:12.5px;color:#6b6b73;font-weight:700;margin-bottom:10px}
+#updOv .uo-r{display:flex;gap:12px;padding:6px 0}
+#updOv .uo-r i{width:22px;text-align:center;font-style:normal;font-weight:900}
+#updOv .uo-r small{display:block;color:#6b6b73;font-weight:600}
+#updOv .uo-f{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#updOv .uo-f button{border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:900;cursor:pointer;background:#e9e9ec;color:#1c1c1f}
+#updOv .uo-f button.p{background:#1c1c1f;color:#fff}
+#updOv .uo-f button.d{background:#c8102e;color:#fff}
+#updOv .uo-n{margin-top:12px;font-size:14px;font-weight:600;color:#3c3c42;background:#f6f6f7;border-radius:10px;padding:10px 12px}
+.updcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.updcard h4{font-size:17px;font-weight:900;margin-bottom:4px}
+.updcard .sub{color:#6b6b73;font-size:13.5px;margin-bottom:10px;font-weight:600}
+.updcard dl{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;font-size:14px;margin:10px 0}
+.updcard dt{color:#6b6b73;font-weight:700}.updcard dd{font-weight:700;word-break:break-all}
+.updcard .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.updcard code{background:#f1f1f3;border-radius:6px;padding:1px 6px;font-size:12.5px}
+/* 관리자 세션 타이머 */
+#admSess{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:130;display:none;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-radius:999px;background:rgba(28,28,31,.92);color:#fff;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap}
+#admSess.on{display:flex}
+#admSess b{font-variant-numeric:tabular-nums;font-size:13.5px;letter-spacing:.3px}
+#admSess.warn{background:#c8102e}
+#admSess button{border:0;border-radius:999px;background:#fff;color:#1c1c1f;font-weight:900;font-size:12px;padding:4px 11px;cursor:pointer}
+@media (max-width:700px){#admSess{top:auto;bottom:calc(72px + env(safe-area-inset-bottom,0px));font-size:12px}}
+/* 관리자 하단 고정 저장바 */
+.ad-bar{flex:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08);position:relative;z-index:3}
+.ad-bar .st{flex:1;min-width:200px;font-size:13.5px;color:#565660;font-weight:600}
+.ad-bar .st b{color:#0f9d58;margin-right:4px}
+.ad-bar .st.warn b{color:#c2183f}
+.ad-bar .bt{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ad-bar .btn{white-space:nowrap}
+.cmp{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.cmp th,.cmp td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;word-break:break-all}
+.cmp th{background:#f4f4f6;font-weight:800}
+.cmp tr.df td{background:#fff6e0}
+.cmp td.k{font-weight:700;white-space:nowrap}
+.cmpbox{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+@media (max-width:700px){.ad-bar{padding-left:10px;padding-right:10px}.ad-bar .bt .btn{padding:9px 12px;font-size:13px}}
 .set-pm table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:14px}
 .set-pm td,.set-pm th{padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px;text-align:left;vertical-align:top}
 .set-pm code{font-family:monospace;background:#f1f1f3;padding:2px 7px;border-radius:6px;font-weight:800}
@@ -888,6 +970,7 @@ tr.no td{background:#fffafa}
   <div id="sheetWrap"><div class="sheet" id="sheet"></div></div>
 </section>
 <div id="imgZoom"><img alt=""></div>
+<div id="mediaOv"><video id="mvVid" controls playsinline></video><button type="button" class="mo-x">✕ 닫기</button></div>
 <div id="pauseOv"><div>일시정지 중<small>잠시만 기다려 주세요</small></div></div>
 
 <!-- 4. 결과 -->
@@ -928,9 +1011,11 @@ tr.no td{background:#fffafa}
 <div class="ov" id="radmin"><div class="mbox wide"><div class="m-title">결과 조작 관리자</div><div class="qctl" id="raBody"></div><div class="m-btns"><button class="btn ghost" id="raFull">전체 관리자 설정 열기</button><button class="btn primary" id="raClose">닫기</button></div></div></div>
 
 <!-- 전체 관리자 -->
+<div id="admSess"><span>관리자 세션</span><b id="admSessT">20:00</b><button type="button" id="admSessBtn">갱신</button></div>
 <div id="admin">
   <div class="ad-top"><h2>관리자 모드</h2><span class="sync" id="adSync"></span><span class="rb" id="adReh" style="display:none">리허설 ON</span><button class="ad-user" id="adUser" type="button"></button><button class="btn white sm" id="adExit">나가기</button></div>
   <div class="ad-main"><nav class="ad-side" id="adSide"></nav><div class="ad-body" id="adBody"></div></div>
+  <div class="ad-bar" id="adBar"><div class="st" id="abSt"></div><div class="bt"><button class="btn ghost sm" id="abCur" type="button">현재 설정 보기</button><button class="btn ghost sm" id="abSaved" type="button">저장된 설정 확인</button><button class="btn primary" id="abSave" type="button">전체 설정 저장</button></div></div>
 </div>
 
 <script>
@@ -1064,7 +1149,7 @@ const IDK='__idk__';
    ?n=1 ?n=3 ?shuffle=1 ?mode=single|sheet             → 이 기기만 문제 수·섞기·풀이방식 덮어쓰기(서버 설정은 그대로)
    경로 주소: /admin/ /monitor/ /questions/ /records/ /settings/ /cloud/ /answers/ /one/ /reset/ → 위 주소로 자동 이동 */
 const QP=(()=>{try{return new URLSearchParams(location.search)}catch(e){return new URLSearchParams('')}})();
-const TABALIAS={'':'set',admin:'set',set:'set',settings:'set',mon:'mon',monitor:'mon',monitoring:'mon',link:'link',pair:'link',connect:'link',code:'link',qa:'qa',q:'qa',questions:'qa',quiz:'quiz',resop:'resop',rec:'rec',records:'rec',join:'join',sec:'sec',security:'sec',cloud:'cloud',param:'param',params:'param',url:'param',address:'param',img:'img',answers:'img',answer:'img'};
+const TABALIAS={'':'set',admin:'set',set:'set',settings:'set',mon:'mon',monitor:'mon',monitoring:'mon',link:'link',pair:'link',connect:'link',code:'link',qa:'qa',q:'qa',questions:'qa',quiz:'quiz',resop:'resop',rec:'rec',records:'rec',join:'join',sec:'sec',security:'sec',cloud:'cloud',param:'param',params:'param',upd:'upd',update:'upd',updates:'upd',url:'param',address:'param',img:'img',answers:'img',answer:'img'};
 let routeTab=QP.has('admin')?(TABALIAS[(QP.get('admin')||'').toLowerCase()]||'set'):null;
 const OVR={n:QP.has('n')?Math.max(0,Math.min(99,parseInt(QP.get('n'))||0)):null,
   shuffle:QP.has('shuffle')?/^(1|true|on|y)/i.test(QP.get('shuffle')||'1'):null,
@@ -1082,9 +1167,14 @@ function urlSync(k,v){try{
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem={};
+/* 정답이 개발자 도구(검색·저장소·네트워크)에서 그대로 보이지 않도록 설정·문제 사본은 가려서 저장·전송해요 (완벽한 보안은 아니고 억제 장치) */
+const VK=[80,97,76,183,34,189,91,12,230,48,17,201,7,142,66,99];
+function vseal(t){const b=new TextEncoder().encode(t),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b[i]^VK[i%16]^((i*31+7)&255);let s='';for(let i=0;i<o.length;i+=8192)s+=String.fromCharCode.apply(null,o.subarray(i,i+8192));return '~1'+btoa(s)}
+function vopen(t){if(typeof t!=='string'||t.slice(0,2)!=='~1')return t;try{const s=atob(t.slice(2)),o=new Uint8Array(s.length);for(let i=0;i<s.length;i++)o[i]=s.charCodeAt(i)^VK[i%16]^((i*31+7)&255);return new TextDecoder().decode(o)}catch(e){return t}}
+/*PQ_TEST*/
 const store={
-  get(k,d){try{const v=localStorage.getItem(k);if(v!=null)return JSON.parse(v)}catch(e){} return k in mem?mem[k]:d},
-  set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+  get(k,d){try{let v=localStorage.getItem(k);if(v!=null){if(k==='pq_settings')v=vopen(v);return JSON.parse(v)}}catch(e){} return k in mem?mem[k]:d},
+  set(k,v){mem[k]=v;try{let t=JSON.stringify(v);if(k==='pq_settings')t=vseal(t);localStorage.setItem(k,t)}catch(e){}},
   del(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}
 };
 
@@ -1095,7 +1185,7 @@ const DEF={pinH:'0613dd5ba95b0081e6e06da58204822c1c7bbe6ba7941082bc2402259c01e0c
   hearts:3,timeSec:0,skipCostsHeart:false,voidMode:'exclude',autoPauseOnAdmin:true,
   blockCapture:true,blockPrint:true,blockContext:true,blockDevKeys:true,
   showFs:true,autoFs:true,
-  showAnswers:true,showExplain:true,confetti:true,autoHomeSec:5,
+  showAnswers:true,showExplain:true,confetti:true,autoHomeSec:5,admSessMin:20,
   qcfg:{}};
 function fixQ(o){
   if(!o||typeof o!=='object')return null;
@@ -1104,7 +1194,18 @@ function fixQ(o){
   const s=(v,n)=>typeof v==='string'?v.slice(0,n):'';
   const q={id,type,text:s(o.text,300)||'(문제를 입력하세요)'};
   ['sub','note','hint','unit','ex','show','showSuffix'].forEach(k=>{const v=s(o[k],400);if(v)q[k]=v});
-  if(Array.isArray(o.imgs)){const a=o.imgs.filter(v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(v)&&v.length<600000).slice(0,4);if(a.length)q.imgs=a}
+  if(Array.isArray(o.media)||Array.isArray(o.imgs)){
+    const out=[],DU=/^data:image\/(jpeg|png|webp|gif);base64,/;
+    (Array.isArray(o.imgs)?o.imgs:[]).forEach(v=>{if(typeof v==='string'&&DU.test(v)&&v.length<900000)out.push({k:/^data:image\/gif/.test(v)?'gif':'img',u:v})});
+    (Array.isArray(o.media)?o.media:[]).forEach(m=>{
+      if(!m||typeof m!=='object')return;const k=['img','gif','video','audio'].includes(m.k)?m.k:null;if(!k)return;const e={k};
+      if(typeof m.id==='string'&&/^[a-z0-9]{8,32}$/.test(m.id))e.id=m.id;
+      else if(typeof m.u==='string'&&(/^https:\/\/[^\s"'<>]{4,480}$/.test(m.u)||(k!=='video'&&k!=='audio'&&DU.test(m.u)&&m.u.length<900000)))e.u=m.u;
+      else return;
+      if(typeof m.n==='string'&&m.n)e.n=m.n.slice(0,60);if(+m.s>0)e.s=Math.round(+m.s);
+      out.push(e)});
+    if(out.length)q.media=out.slice(0,12);
+  }
   if(o.img===true)q.img=true;if(o.compact===true)q.compact=true;if(o.cols===4)q.cols=4;
   q.typo=[0,1,2].includes(+o.typo)?+o.typo:0;
   if(Array.isArray(o.shows)){const a=o.shows.filter(v=>typeof v==='string'&&v.trim()).map(v=>v.slice(0,100)).slice(0,10);if(a.length)q.shows=a}
@@ -1125,7 +1226,7 @@ function fixBank(b){
 function fixS(o){
   const d=DEF,r=Object.assign(JSON.parse(JSON.stringify(d)),(o&&typeof o==='object'&&!Array.isArray(o))?o:{});
   const ni=(v,mn,mx,df)=>{v=Math.round(+v);return isNaN(v)?df:Math.max(mn,Math.min(mx,v))};
-  r.autoHomeSec=ni(r.autoHomeSec,0,120,d.autoHomeSec);r.hearts=ni(r.hearts,0,10,d.hearts);r.timeSec=ni(r.timeSec,0,999*60+59,0);r.maxAttempts=ni(r.maxAttempts,0,99,d.maxAttempts);
+  r.autoHomeSec=ni(r.autoHomeSec,0,600,d.autoHomeSec);r.admSessMin=ni(r.admSessMin,0,240,d.admSessMin);r.hearts=ni(r.hearts,0,10,d.hearts);r.timeSec=ni(r.timeSec,0,999*60+59,0);r.maxAttempts=ni(r.maxAttempts,0,99,d.maxAttempts);
   r.classCount=ni(r.classCount,1,30,d.classCount);r.numCount=ni(r.numCount,1,60,d.numCount);
   ['rehearsal','offlineOK','guestOK','skipInfo','requireSign','skipCostsHeart','autoPauseOnAdmin','blockCapture','blockPrint','blockContext','blockDevKeys','showFs','autoFs','showAnswers','showExplain','confetti','qShuffle','qAvoid'].forEach(k=>{if(typeof r[k]!=='boolean')r[k]=d[k]});
   {const MODES={grade:['fixed','ask','off'],cls:['req','opt','fixed','off'],num:['req','opt','fixed','off'],name:['req','opt','off'],sign:['req','opt','off']};
@@ -1301,10 +1402,10 @@ const Out={
 /* 설정 동기화: 저장하면 로컬에 즉시 반영 + 대기열로 전송, 다른 기기 변경은 주기적으로 가져옴 */
 let cfgTimer=0;
 function saveS(){
-  S._rev=Date.now();store.set('pq_settings',S);
+  S._rev=Date.now();store.set('pq_settings',S);barStat();
   if(!fbReady())return;
   clearTimeout(cfgTimer);
-  cfgTimer=setTimeout(()=>{cfgTimer=0;Out.add({m:'PUT',p:'cfg',b:{json:JSON.stringify(S),rev:S._rev},k:'adm',rev:S._rev})},400);
+  cfgTimer=setTimeout(()=>{cfgTimer=0;Out.add({m:'PUT',p:'cfg',b:{json:vseal(JSON.stringify(S)),rev:S._rev},k:'adm',rev:S._rev})},400);
 }
 async function pullCfg(){
   if(!fbReady())return;
@@ -1312,9 +1413,15 @@ async function pullCfg(){
     const rv=await call('GET','cfg/rev',undefined,'dev',{ms:6000});
     if(rv==null||rv===cfgMeta.seen)return;
     if(cfgTimer||Out.q().some(x=>x.p==='cfg'))return;
+    Upd.srvRev=rv;Upd.checkedSet=Date.now();
+    if(cfgMeta.seen&&!(adminOpen&&UpdCfg.set)){
+      if(!UpdCfg.set){Upd.setAvail=true;return}
+      if(!safeIdle()){Upd.pendingSet=true;Upd.setAvail=true;return}
+      runSetUpdate({auto:true});return;
+    }
     const d=await call('GET','cfg',undefined,'dev',{ms:8000});
     if(!d||!d.json)return;
-    const r=JSON.parse(d.json);cfgMeta.seen=d.rev;saveMeta();
+    const r=JSON.parse(vopen(d.json));cfgMeta.seen=d.rev;saveMeta();
     S=fixS(r);applyBank();
     store.set('pq_settings',S);applySecurity();chrome();
     if($('#admin').classList.contains('on')&&!$('#adBody').contains(document.activeElement))renderAdmin();
@@ -1465,11 +1572,13 @@ function setSync(){
   const t=syncText();
   ['#syncBadge','#adSync'].forEach(q=>{const el=document.querySelector(q);if(el){el.textContent=t;el.style.setProperty('--sc',SYNC_C[Cloud.state]||'#9fe8b4')}});
   const cs=document.querySelector('#cfStatus');if(cs)cs.textContent=t;
+  if(typeof barStat==='function')barStat();
 }
 let adSig='';
 async function adminPoll(){
   if(!$('#admin').classList.contains('on')||adminPoll.busy)return;adminPoll.busy=true;
   try{
+    Media._skip.clear();Media.kick();
     await pullCfg();if(adTab==='rec')await Rec.pull();if(adTab==='join'||adTab==='rec')await Starts.pullAll();
     const sig=JSON.stringify([Rec.list().map(r=>r.id+':'+r.rate+':'+r.status),Starts.all(),Out.q().length,Cloud.state]);
     if(sig!==adSig){adSig=sig;if(['rec','join','cloud'].includes(adTab)&&!$('#adBody').contains(document.activeElement))renderAdmin()}
@@ -1490,27 +1599,134 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fbReady()
 setInterval(adminPoll,10000);
 
 
+/* ===== 문제 미디어 저장소 (이미지·GIF·영상·음성) =====
+   파일은 이 기기 IndexedDB 에 저장(오프라인에서도 보임)하고, 서버(DB) pq/media/<id> 에 조각으로 올려 다른 기기가 받아가요. */
+const PH='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+let _aud=null,_audBtn=null;
+const Media={
+  urls:new Map(),stat:new Map(),prog:new Map(),mem:new Map(),dl:new Map(),_skip:new Set(),_db:null,_pt:0,_busy:false,
+  open(){
+    if(Media._db)return Media._db;
+    return Media._db=new Promise(res=>{try{const r=indexedDB.open('pq_media',1);r.onupgradeneeded=()=>r.result.createObjectStore('m',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}});
+  },
+  async tx(mode,fn){
+    const db=await Media.open();if(!db)return null;
+    return new Promise(res=>{try{const t=db.transaction('m',mode),st=t.objectStore('m');const r=fn(st);t.oncomplete=()=>res(r&&'result' in r?r.result:true);t.onerror=()=>res(null);t.onabort=()=>res(null)}catch(e){res(null)}});
+  },
+  async put(rec){Media.mem.set(rec.id,rec);await Media.tx('readwrite',st=>st.put(rec))},
+  async get(id){const m=Media.mem.get(id);if(m)return m;const r=await Media.tx('readonly',st=>st.get(id));if(r&&r.blob){Media.mem.set(id,r);return r}return null},
+  urlSync(id){return Media.urls.get(id)||null},
+  async url(id){
+    if(Media.urls.has(id))return Media.urls.get(id);
+    let rec=await Media.get(id);if(!rec)rec=await Media.download(id);
+    if(!rec||!rec.blob)return null;
+    if(Media.urls.has(id))return Media.urls.get(id);
+    const u=URL.createObjectURL(rec.blob);Media.urls.set(id,u);return u;
+  },
+  download(id){
+    if(!fbReady()||navigator.onLine===false)return Promise.resolve(null);
+    if(Media.dl.has(id))return Media.dl.get(id);
+    const p=(async()=>{
+      try{
+        const m=await call('GET','media/'+id+'/m',undefined,'dev',{ms:9000});if(!m||!m.n||!m.t)return null;
+        const parts=[];
+        for(let i=0;i<m.n;i+=6){
+          const grp=await Promise.all(Array.from({length:Math.min(6,m.n-i)},(_,k)=>call('GET','media/'+id+'/c/'+(i+k),undefined,'dev',{ms:25000})));
+          for(const g of grp){if(typeof g!=='string')return null;parts.push(g)}
+        }
+        const blob=await (await fetch('data:'+m.t+';base64,'+parts.join(''))).blob();
+        const rec={id,t:m.t,name:m.name||'',blob,ts:Date.now(),up:1};await Media.put(rec);Media.stat.set(id,'ok');return rec;
+      }catch(e){return null}finally{Media.dl.delete(id)}
+    })();
+    Media.dl.set(id,p);return p;
+  },
+  pend(){return store.get('pq_mediaup',[])},
+  queue(id){const a=Media.pend();if(!a.includes(id)){a.push(id);store.set('pq_mediaup',a)}Media._skip.delete(id);Media.stat.set(id,'local');Media.kick()},
+  async kick(){
+    if(Media._busy||!fbReady()||!Auth.id.adm)return;
+    Media._busy=true;
+    try{
+      for(let g=0;g<80;g++){
+        const id=Media.pend().find(x=>!Media._skip.has(x));if(!id)break;
+        const ok=await Media.upload(id);
+        if(ok)store.set('pq_mediaup',Media.pend().filter(x=>x!==id));
+        else{Media._skip.add(id);if(Media.stat.get(id)==='perm')break}
+      }
+    }finally{Media._busy=false}
+  },
+  async upload(id){
+    const rec=await Media.get(id);if(!rec||!rec.blob){Media.stat.set(id,'fail');return true}
+    if(!fbReady()){Media.stat.set(id,'local');return false}
+    if(!Auth.id.adm){Media.stat.set(id,'login');Media.paint();return false}
+    Media.stat.set(id,'up');Media.prog.set(id,0);Media.paint();
+    try{
+      const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]||'');fr.onerror=()=>no(new Error('read'));fr.readAsDataURL(rec.blob)});
+      const CH=200000,n=Math.max(1,Math.ceil(b64.length/CH));
+      let ex=null;try{ex=await call('GET','media/'+id+'/m',undefined,'dev',{ms:8000})}catch(e){}
+      if(ex&&ex.n===n&&ex.size===rec.blob.size){rec.up=1;await Media.put(rec);Media.stat.set(id,'ok');Media.paint();return true}
+      for(let i=0;i<n;i++){await call('PUT','media/'+id+'/c/'+i,b64.slice(i*CH,(i+1)*CH),'adm',{ms:40000});Media.prog.set(id,Math.round((i+1)/n*100));Media.paint()}
+      await call('PUT','media/'+id+'/m',{n,t:rec.t,size:rec.blob.size,name:String(rec.name||'').slice(0,60)},'adm',{ms:15000});
+      rec.up=1;await Media.put(rec);Media.stat.set(id,'ok');Media.paint();return true;
+    }catch(e){Media.stat.set(id,(e&&(e.code==='perm'||e.code==='auth'))?'perm':(e&&e.code==='net')?'local':'fail');Media.paint();return false}
+  },
+  async status(id){const s0=Media.stat.get(id);if(s0)return s0;const r=await Media.get(id);return r?(r.up?'ok':'local'):'none'},
+  STX:{ok:['서버 저장됨 ✓',''],up:['올리는 중…',' u'],local:['이 기기에만 · 서버 전송 대기',' w'],login:['관리자 로그인 필요',' w'],perm:['Firebase 규칙 게시 필요',' w'],fail:['올리기 실패 · 눌러서 재시도',' w'],none:['파일 없음',' w']},
+  paint(){
+    document.querySelectorAll('[data-mstat]').forEach(async el=>{
+      const id=el.dataset.mstat,st=await Media.status(id),x=Media.STX[st]||Media.STX.none;
+      el.className='qe-st'+x[1];el.textContent=x[0]+(st==='up'&&Media.prog.get(id)!=null?' '+Media.prog.get(id)+'%':'');el.dataset.mst=st;
+    });
+  },
+  prefetch(){
+    clearTimeout(Media._pt);
+    Media._pt=setTimeout(async()=>{
+      const ids=new Set();Q.forEach(q=>(q.media||[]).forEach(m=>{if(m.id)ids.add(m.id)}));
+      for(const id of ids){if(Media.urls.has(id))continue;const r=await Media.get(id);if(!r)await Media.download(id)}
+      Media.hydrate();Media.paint();
+    },800);
+  },
+  hydrate(root){
+    (root||document).querySelectorAll('img[data-mid]:not([data-mh]):not([data-mp])').forEach(el=>{
+      el.dataset.mp='1';
+      Media.url(el.dataset.mid).then(u=>{
+        if(u){el.src=u;el.dataset.mh='1';el.dataset.zoom='1';el.classList.remove('ld','fail')}
+        else{el.classList.remove('ld');el.classList.add('fail');el.alt='못 받음';setTimeout(()=>{delete el.dataset.mp},15000)}
+      });
+    });
+  }
+};
+let _mh=0;
+new MutationObserver(()=>{if(_mh)return;_mh=requestAnimationFrame(()=>{_mh=0;Media.hydrate()})}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('[data-mv]');
+  if(b){
+    e.preventDefault();
+    const k=b.dataset.mv;let u=b.dataset.u||null;
+    if(!u&&b.dataset.mid)u=await Media.url(b.dataset.mid);
+    if(!u){toast(navigator.onLine===false?'이 기기에 아직 파일이 없어요. 인터넷에 연결해 주세요':'파일을 불러오지 못했어요');return}
+    if(k==='audio'){
+      if(_aud&&_audBtn===b&&!_aud.paused){_aud.pause();b.classList.remove('on');return}
+      if(_aud){_aud.pause();if(_audBtn)_audBtn.classList.remove('on')}
+      _aud=new Audio(u);_audBtn=b;b.classList.add('on');
+      _aud.onended=_aud.onpause=()=>b.classList.remove('on');
+      try{await _aud.play()}catch(err){b.classList.remove('on');toast('소리를 재생하지 못했어요')}
+      return;
+    }
+    const v=document.getElementById('mvVid');v.src=u;document.getElementById('mediaOv').classList.add('on');v.play().catch(()=>{});return;
+  }
+  if(e.target.closest&&e.target.closest('#mediaOv')&&!e.target.closest('#mvVid')){
+    const v=document.getElementById('mvVid');v.pause();v.removeAttribute('src');v.load();document.getElementById('mediaOv').classList.remove('on');
+  }
+},true);
 /* ===== 문제 ===== */
 const CIR=['①','②','③','④','⑤','⑥','⑦','⑧'];
-const QBASE=[
- {id:1,type:'text',text:'폴란드의 수도로 알맞은 것은?',accept:['바르샤바','바르사바','와르샤와','warsaw','warszawa'],shows:['바르샤바'],typo:1,ex:'폴란드의 수도는 바르샤바(Warszawa)예요.'},
- {id:2,type:'text',text:'폴란드의 옷의 이름으로 알맞은 것은?',accept:['콘투쉬','콘투시','콘투슈','kontusz'],shows:['콘투쉬'],typo:1,ex:'콘투쉬(kontusz)는 폴란드 귀족들이 입던 전통 겉옷이에요.'},
- {id:3,type:'ox',text:'피에로키는 폴란드의 전통 음식이다.',accept:['X'],ex:'폴란드의 대표 전통 만두 요리의 이름은 “피에로기(pierogi)”예요. “피에로키”는 틀린 이름이라 정답은 X예요.'},
- {id:4,type:'ox',text:'차우파는 돌이 주 재료이다.',accept:['X'],ex:''},
- {id:5,type:'choice',text:'다음 빈칸에 알맞은 것을 고르시오.',sub:'[폴란드는 (　　)에 위치한다.]',options:['북유럽','남유럽','동유럽','서유럽'],accept:['1'],ex:''},
- {id:6,type:'choice',text:'폴란드의 예상(추산) 인구 수의 범위에 들어갈 것으로 알맞은 것은?',note:'(*단위 : 만 명)',options:['3,000','3,800','4,500','5,000'],accept:['2'],ex:'폴란드의 인구는 약 3,800만 명 정도예요.'},
- {id:7,type:'text',text:'폴란드의 부활절 달걀 축제의 이름은?',accept:['피신키','피산키','피상키','pisanki'],shows:['피신키'],typo:1,ex:'피신키(pisanki)는 폴란드에서 부활절에 무늬를 그려 꾸미는 달걀이에요.'},
- {id:8,type:'ox',text:'모차르트, 마리 퀴리는 폴란드의 위인이다.',accept:['O'],ex:''},
- {id:9,type:'text',text:'1 zt는 약 350원일 때, 아래 그림의 지폐를 원화로 바꾸면 그 가격은 원화로 얼마일까요?',note:'(*zt는 폴란드의 “즈워티”라는 화폐 단위이며, 아래 그림은 10zt이다.)',img:true,unit:'원',compact:true,accept:['3500'],shows:['3,500원'],typo:0,ex:'10 zt × 350원 = 3,500원이에요.'},
- {id:10,type:'text',text:'폴란드어로 “안녕”의 뜻을 가진 인사말을 셋 중 하나를 골라 쓰고, 쓴 인사말로 인사하세요.',note:'(*정답으로 중복 인정되는 인사말은 총 3개입니다.)',hint:'인사말을 써 보세요',accept:['젠도브리','진도브리','dziendobry','진코위엔','진쿠예','dziekuje','도뷔젠냐','도비젠야','도뷔젠야','dowidzenia'],shows:['젠 도브리','진코위엔','도뷔젠냐'],showSuffix:' (중 1개)',typo:1,ex:'정답으로 인정되는 인사말 3개 중 하나를 쓰면 정답이에요.'},
- {id:11,type:'pick',text:'폴란드의 국기를 그릴 때, 빨간 부분이 국기 위쪽과 아래쪽 중 어느 쪽에 있나요?',note:'(*위, 아래 중 대답하세요.)',options:['위쪽','아래쪽'],accept:['2'],ex:'폴란드 국기는 위쪽이 하양, 아래쪽이 빨강이에요.'},
- {id:12,type:'choice',text:'폴란드의 영토에 포함되지 않는 위도, 경도 좌표값은 무엇일까요?',options:['북위 50°','북위 54°','동경 25°','동경 12°'],cols:4,accept:['4'],ex:''}
-];
+const QBASE=JSON.parse(vopen('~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'));
 const Q=[];
-function applyBank(){const a=(Array.isArray(S.qbank)&&S.qbank.length)?S.qbank:QBASE;Q.length=0;a.forEach(q=>Q.push(q))}
+function applyBank(){const a=(Array.isArray(S.qbank)&&S.qbank.length)?S.qbank:QBASE;Q.length=0;a.forEach(q=>Q.push(q));Media.prefetch()}
 applyBank();
 const PER_PAGE=12;
-const wOf=id=>{const q=Q.find(x=>x.id===id);return(q&&q.imgs&&q.imgs.length)?2:1};
+const bigQ=q=>!!(q&&q.media&&q.media.some(m=>m.k!=='audio'));
+const wOf=id=>bigQ(Q.find(x=>x.id===id))?2:1;
 /* 시트 한 쪽 = 3열 × 열당 4칸. 이미지 문제는 2칸을 차지해요 */
 const chunkPages=ids=>{
   if(!ids.some(id=>wOf(id)>1)){const p=[];for(let i=0;i<ids.length;i+=PER_PAGE)p.push(ids.slice(i,i+PER_PAGE));return p.length?p:[[]]}
@@ -1611,7 +1827,8 @@ function modal({title,html,buttons}){return new Promise(res=>{
 })}
 function show(name){
   cur=name;
-  if(name==='splash')setTimeout(()=>{if(typeof applyUpdate==='function')applyUpdate()},400);
+  if(_aud){try{_aud.pause()}catch(e){}}
+  if(name==='splash')setTimeout(()=>{if(typeof applyUpdate==='function'){applyUpdate();applySetUpd()}},400);
   $$('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+name));
   chrome();
 }
@@ -1655,14 +1872,14 @@ function guideHTML(gen){
   const N=Q.length,cnt=OVR.n!=null?OVR.n:S.qCount,n=(cnt>0&&cnt<N)?cnt:N,one=!gen&&n===1;
   const li=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
   const how=li(['<b>글로 쓰는 문제</b> — 칸에 정답을 써요. 띄어쓰기·마침표가 달라도 괜찮아요.','<b>O / X 문제</b> — 맞으면 O, 틀리면 X를 눌러요. 다시 누르면 취소돼요.','<b>고르는 문제</b> — 보기를 눌러 골라요. 다시 누르면 취소돼요.','<b>모르겠어요</b> — 잘 모르겠으면 눌러 두세요. 나중에 “다시 풀기”로 돌아와 풀 수 있어요.']);
-  const hearts=gen?'오답 1개마다 <b>하트()</b>가 하나씩 줄어요. 하트를 모두 잃지 않게 신중하게 풀어요.':(S.hearts>0?`하트는 <b>${S.hearts}개</b>예요. 오답 1개마다 하나씩 줄어요.`:'');
+  const hearts=gen?`오답 1개마다 <b>하트<span class="hin">${HEART.replace('#C#','')}</span></b>가 하나씩 줄어요. 하트를 모두 잃지 않게 신중하게 풀어요.`:(S.hearts>0?`하트는 <b>${S.hearts}개</b>예요. 오답 1개마다 하나씩 줄어요.`:'');
   const tm=gen?'제한시간이 있을 수 있어요. 화면 위쪽 시계를 확인하세요.':(S.timeSec>0?`제한시간은 <b>${fmtSec(S.timeSec)}</b>이에요. 시간이 끝나면 자동으로 제출돼요.`:'제한시간은 없어요. 천천히 생각해서 풀어요.');
   const sec=[
     ['','어떤 퀴즈예요?',`세계박람회 <b>폴란드 조</b>의 퀴즈예요. 폴란드에 대해 배운 것과 전시에서 본 것을 떠올려 풀어 보세요.<br>${gen?'정해진 개수의 문제가 <b>무작위로, 겹치지 않게</b> 나와요.':one?'문제는 딱 <b>1문제</b>! 풀고 제출하면 <b>바로 정답</b>이 나와요.':`문제는 모두 <b>${n}문제</b>예요.${n<N?' 문제은행에서 무작위로, 겹치지 않게 뽑아요.':''}`}`],
     ['','이렇게 풀어요',how],
     ...(one?[]:[['','진행 바','화면 위쪽 가운데 <b>빨간 바</b>가 푼 문제 수만큼 차올라요. 위쪽의 <b>번호</b>를 누르면 그 문제로 바로 이동해요.']]),
     ['','하트와 시간',[hearts,tm].filter(Boolean).join('<br>')],
-    ['','제출하기',`다 풀었으면 <b>제출하기</b>를 눌러요. 제출한 뒤에는 <b>고칠 수 없어요.</b>${gen||S.showAnswers?'<br>제출하면 바로 정답과 해설을 볼 수 있어요.':''}<br>그만두려면 오른쪽 위 <b>✕ 끝내기</b> (답은 저장되지 않아요).`],
+    ['','제출하기',`다 풀었으면 <b>제출하기</b>를 눌러요. 제출한 뒤에는 <b>고칠 수 없어요.</b>${gen||S.showAnswers?'<br>제출하면 바로 정답과 해설을 볼 수 있어요.':''}<br>결과를 다 봤으면 화면 맨 아래 <b>끝내기</b>를 눌러요. 가만히 있으면 잠시 뒤 처음 화면으로 돌아가요.<br>풀다가 그만두려면 오른쪽 위 <b>✕ 끝내기</b> (답은 저장되지 않아요).`],
     ['','약속해요',`친구에게 답을 알려 주거나 화면을 찍지 않아요.<br>문제가 생기면 손을 들고 선생님께 말해요.${(!gen&&S.maxAttempts>0)?`<br>참여는 한 사람당 <b>${S.maxAttempts}번</b>이에요.`:''}`]
   ];
   return `<div class="g-grid">${sec.map(([ic,t,b],gi)=>`<div class="g-sec"><div class="g-ic">${gi+1}</div><div class="g-tx"><h3>${t}</h3><div>${b}</div></div></div>`).join('')}</div>
@@ -1922,7 +2139,16 @@ function updProg(){
   const[d,t]=progOf(sess,QE()),p=pctOf(d,t);bar.firstElementChild.style.width=p+'%';bar.classList.toggle('full',t>0&&d===t);
   const lb=$('#sheet .plab');if(lb){lb.style.setProperty('--p',p+'%');lb.querySelector('em').textContent=`${d}/${t} · ${p}%`}
 }
-function cellHTML(q,ss){const h=cellHTML0(q,ss);return(q.imgs&&q.imgs.length)?h.replace('<div class="qc','<div class="qc big'):h}
+function cellHTML(q,ss){const h=cellHTML0(q,ss);return bigQ(q)?h.replace('<div class="qc','<div class="qc big'):h}
+function mediaItemHTML(m,i){
+  if(m.k==='video'||m.k==='audio')return `<button type="button" class="qmt ${m.k}" data-mv="${m.k}"${m.id?` data-mid="${m.id}" data-mk="tile"`:''}${m.u?` data-u="${esc(m.u)}"`:''}><i${m.k==='audio'?' style="font-size:13px"':''}>${m.k==='video'?'▶':'소리'}</i><span>${m.k==='video'?'영상 보기':'소리 듣기'}${m.n?`<small>${esc(m.n)}</small>`:''}</span></button>`;
+  const u=m.u||(m.id&&Media.urlSync(m.id))||'';
+  return `<img class="qm${u?'':' ld'}"${m.id?` data-mid="${m.id}"`:''} src="${u||PH}"${u?' data-zoom="1"':''}${u&&m.id?' data-mh="1"':''} alt="문제 그림 ${i+1}" draggable="false">`;
+}
+function mediaGalHTML(q){
+  const L=q.media||[];if(!L.length)return '';
+  return `<div class="qgal n${Math.min(L.length,4)}${L.length>4?' many':''}">${L.map(mediaItemHTML).join('')}</div>`;
+}
 function cellHTML0(q,ss){
   ss=ss||sess;
   const v=ss.ans[q.id]||'';
@@ -1931,7 +2157,7 @@ function cellHTML0(q,ss){
   const txt=`<div class="qt">${esc(q.text).replace(/(350원)/,'<em>$1</em>')}${q.sub?`<span class="sub">${esc(q.sub)}</span>`:''}</div>`;
   const note=q.note?`<div class="qnote">${esc(q.note)}</div>`:'';
   const img=q.img?`<img class="qimg" alt="10즈워티 지폐" src="${IMG_NOTE}">`:'';
-  const gal=(q.imgs&&q.imgs.length)?`<div class="qgal n${q.imgs.length}">${q.imgs.map((u,i)=>`<img src="${u}" alt="문제 그림 ${i+1}" data-zoom="1" draggable="false">`).join('')}</div>`:'';
+  const gal=mediaGalHTML(q);
   if(ss.void[q.id])return `<div class="qc void" id="qc${q.id}">${side(false)}<div class="qmain">${txt}<div class="qlock">취소된 문제예요</div></div></div>`;
   if(ss.skip[q.id])return `<div class="qc skip" id="qc${q.id}">${side(false)}<div class="qmain">${txt}<div class="qlock">건너뛴 문제예요</div></div></div>`;
   if(v===IDK)return `<div class="qc idk" id="qc${q.id}">${side(false)}<div class="qmain">${txt}<div class="idkbox">모르겠어요로 표시했어요<button data-redo="${q.id}" type="button">다시 풀기</button></div></div></div>`;
@@ -2129,9 +2355,10 @@ function resultCardHTML(rec,adm){
     ${S.showAnswers?'<div class="rtabs"><button class="rtab on" data-rt="detail" type="button">자세한 결과</button><button class="rtab" data-rt="quick" type="button">간편 정답</button></div>':''}
     <div class="rtQuick" style="display:none">${S.showAnswers?quickAnsHTML(rec.det.map(d=>qById(d.id))):''}</div>
     <div class="rtwrap rtDetail"><table class="rt"><thead><tr><th>번호</th><th>문제</th><th>내 답</th>${S.showAnswers?'<th>정답</th>':''}<th>결과</th>${S.showExplain?'<th>이유(해설)</th>':''}</tr></thead><tbody>${rows}</tbody></table></div>
-    ${adm?'':'<div class="rfoot"><button class="btn primary" id="btnHome">처음 화면으로</button><div class="rcd" id="rcd"><i></i></div><div class="rcd-t" id="rcdT"></div></div>'}
+    ${adm?'':RFOOT}
   </div>`;
 }
+const RFOOT='<div class="rfoot"><div class="rcw"><div class="rcd-t" id="rcdT"></div><div class="rcd" id="rcd"><i></i></div></div><button class="btn primary" id="btnHome" type="button">끝내기</button></div>';
 function oneResultHTML(rec,adm){
   const d=rec.det[0],q=qById(d.id),e=eff(d),c=qcfg(q);
   const ok=e==='ok'||(e==='void'&&rec.voidMode==='correct'),no=e==='no';
@@ -2150,33 +2377,42 @@ function oneResultHTML(rec,adm){
     <div class="one-body"><div class="one-q">${esc(q.text)}${q.sub?`<small>${esc(q.sub)}</small>`:''}</div>
       <div class="one-cmp"><div class="ca me"><span>내가 쓴 답</span><b>${esc(myText(q,d.my))}</b></div>${S.showAnswers?`<div class="ca ans"><span>정답</span><b>${esc(showAns(q))}</b></div>`:''}</div>
       ${S.showExplain&&exp?`<div class="one-exp">${esc(exp)}</div>`:''}</div>
-    ${adm?'':'<div class="rfoot"><button class="btn primary" id="btnHome">다음 사람 · 처음 화면으로</button><div class="rcd" id="rcd"><i></i></div><div class="rcd-t" id="rcdT"></div></div>'}
+    ${adm?'':RFOOT}
   </div>`;
 }
 function bindResTabs(root){
   const T=root.querySelectorAll('.rtab');
   T.forEach(b=>b.onclick=()=>{T.forEach(x=>x.classList.toggle('on',x===b));root.querySelector('.rtQuick').style.display=b.dataset.rt==='quick'?'':'none';root.querySelector('.rtDetail').style.display=b.dataset.rt==='quick'?'none':''});
 }
-let homeT=0,homeI=0;
+let homeT=0,homeI=0,homeOff=null;
 function showResult(rec,fire){
   show('result');
+  const sr=$('#s-result');
   $('#resBox').innerHTML=resultCardHTML(rec,false);bindResTabs($('#resBox'));
-  $('#s-result').scrollTop=0;
+  const oldF=sr.querySelector(':scope>.rfoot');if(oldF)oldF.remove();
+  const ft=$('#resBox .rfoot');if(ft)sr.appendChild(ft);
+  sr.scrollTop=0;
+  if(homeOff){homeOff();homeOff=null}
   clearTimeout(homeT);clearInterval(homeI);
-  const goHome=()=>{clearTimeout(homeT);clearInterval(homeI);if(cur!=='result')return;sess=null;store.del('pq_session');show('splash')};
+  const goHome=()=>{clearTimeout(homeT);clearInterval(homeI);if(homeOff){homeOff();homeOff=null}if(cur!=='result')return;sess=null;store.del('pq_session');show('splash')};
   $('#btnHome').onclick=goHome;
-  const hs=Math.max(0,Math.min(120,Math.round(+S.autoHomeSec||0)));
+  const hs=Math.max(0,Math.min(600,Math.round(+S.autoHomeSec||0)));
   if(hs>0){
-    const bar=$('#rcd i'),t=$('#rcdT'),t0=Date.now();
-    bar.style.transition='none';bar.style.width='100%';void bar.offsetWidth;bar.style.transition='width '+hs+'s linear';bar.style.width='0%';
-    const upd=()=>{const l=Math.max(0,Math.ceil((hs*1000-(Date.now()-t0))/1000));t.textContent=l+'초 뒤 처음 화면으로 돌아가요'};upd();
-    homeI=setInterval(()=>{if(cur!=='result'){clearInterval(homeI);return}upd()},250);
-    const arm=ms=>{homeT=setTimeout(()=>{
+    const bar=$('#rcd i'),t=$('#rcdT');let t0=Date.now();
+    const upd=()=>{const l=Math.max(0,Math.ceil((hs*1000-(Date.now()-t0))/1000));t.textContent=l+'초 뒤 처음 화면으로 · 화면을 만지면 시간이 다시 시작돼요'};
+    const arm=()=>{clearTimeout(homeT);homeT=setTimeout(()=>{
       if(cur!=='result')return;
-      if($('#admin').classList.contains('on')||document.querySelector('.ov.on')){arm(2000);return}
-      goHome()},ms)};
-    arm(hs*1000);
-  }else{$('#rcd').style.display='none';$('#rcdT').style.display='none'}
+      if($('#admin').classList.contains('on')||document.querySelector('.ov.on')){run();return}
+      goHome()},hs*1000)};
+    const run=()=>{t0=Date.now();bar.style.transition='none';bar.style.width='100%';void bar.offsetWidth;bar.style.transition='width '+hs+'s linear';bar.style.width='0%';upd();arm()};
+    run();
+    homeI=setInterval(()=>{if(cur!=='result'){clearInterval(homeI);return}upd()},250);
+    /* 화면을 만지거나 키를 누르거나 스크롤하면 시간을 처음부터 다시 세요 */
+    const act=()=>{if(cur==='result')run()};
+    const EV=['pointerdown','touchstart','keydown','wheel','touchmove','scroll'];
+    EV.forEach(ev=>sr.addEventListener(ev,act,{passive:true,capture:true}));
+    homeOff=()=>EV.forEach(ev=>sr.removeEventListener(ev,act,{capture:true}));
+  }else{const w=$('#s-result>.rfoot .rcw');if(w)w.style.visibility='hidden'}
   if(fire&&S.confetti&&rec.status!=='dq'&&(rec.det.length>1||rec.correct>0))setTimeout(fireConfetti,250);
 }
 
@@ -2463,7 +2699,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ===== 전체 관리자 화면 ===== */
-const TABS=[['set','일반 설정'],['mon','모니터링'],['link','연동'],['join','참여·입력'],['sec','보안'],['quiz','퀴즈 모드'],['resop','결과 모드'],['qa','문제·정답'],['rec','참여 기록'],['cloud','클라우드'],['img','이미지·간편정답'],['param','파라미터 안내']];
+const TABS=[['set','일반 설정'],['mon','모니터링'],['link','연동'],['join','참여·입력'],['sec','보안'],['quiz','퀴즈 모드'],['resop','결과 모드'],['qa','문제·정답'],['rec','참여 기록'],['cloud','클라우드'],['img','이미지·간편정답'],['upd','업데이트'],['param','파라미터 안내']];
 let cloudOK=false,cloudAsk=false;
 let adTab='set';
 /* 관리자 모니터링 */
@@ -2576,7 +2812,7 @@ const linkNorm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6
 /* ===== 원격 터치·입력: 관리자가 화면을 눌러 직접 조작 (모니터링·연동 공통) ===== */
 const Touch={on:true,typeAt:0,tt:0,
   ACT:'button,input,select,textarea,a,label,[data-q],[data-idk],[data-redo],[data-act],[data-tab],[data-mode],[data-page]',
-  EXC:'#admin,#pinModal,#loginModal,#postReset,#linkDot,#pqReset,#guard',
+  EXC:'#admin,#admSess,#updOv,#pinModal,#loginModal,#postReset,#linkDot,#pqReset,#guard',
   sel(a){
     if(a.id)return '#'+CSS.escape(a.id);
     let t=a.tagName.toLowerCase(),has=false;
@@ -2631,7 +2867,7 @@ function remoteInput(type,arg){
 }
 document.addEventListener('click',e=>{
   if(!Touch.on)return;const sh=e.target.closest&&e.target.closest('#monSheet');if(!sh)return;
-  if(e.target.closest('img[data-zoom]'))return;
+  if(e.target.closest('img[data-zoom],[data-mv]'))return;
   e.preventDefault();Touch.tap(e.target,sh);
 },true);
 document.addEventListener('input',e=>{const sh=e.target.closest&&e.target.closest('#monSheet');if(sh&&Touch.on)Touch.typed(e.target,sh)});
@@ -2669,8 +2905,8 @@ const Link={
       else if(x.tagName==='TEXTAREA')d.textContent=x.value;
       else if(x.type==='password')d.setAttribute('value','')
       else d.setAttribute('value',x.value)});
-    b.querySelectorAll('script,canvas,link,iframe,#admin,#pinModal,#loginModal,#toast,#adminHot,#guard,[data-nolink],.ov:not(.on),.screen:not(.on)').forEach(n=>n.remove());
-    b.querySelectorAll('*').forEach(n=>{Array.from(n.attributes).forEach(a=>{if(/^on/i.test(a.name))n.removeAttribute(a.name)})});
+    b.querySelectorAll('script,canvas,link,iframe,#admin,#admSess,#updOv,#pinModal,#loginModal,#toast,#adminHot,#guard,[data-nolink],.ov:not(.on),.screen:not(.on)').forEach(n=>n.remove());
+    b.querySelectorAll('*').forEach(n=>{Array.from(n.attributes).forEach(a=>{if(/^on/i.test(a.name))n.removeAttribute(a.name)});if(n.dataset&&n.dataset.mid&&n.tagName==='IMG'){n.setAttribute('src',PH);n.removeAttribute('data-mh');n.removeAttribute('data-mp')}});
     let h=b.innerHTML;
     if(h.length>1000000)h=h.replace(/src="data:[^"]*"/g,'src=""');
     return{h,c:document.body.className,vw:window.innerWidth,vh:window.innerHeight};
@@ -2758,15 +2994,15 @@ function paramHTML(){
   const R=(p,d,w)=>`<tr><td><code>${esc(p)}</code></td><td>${d}</td><td>${w?`<a class="btn ghost xs" href="${esc(p)}">열기</a>`:''}</td></tr>`;
   return `<div class="set-pm"><div class="note-box info">주소 뒤에 붙여 쓰는 <b>파라미터</b> 모음이에요. 여러 개는 <code>&amp;</code>로 이어 써요. 예: <code>${esc(base)}?n=1&amp;shuffle=1</code></div>
   <h3>관리자</h3><table><tbody>
-  ${R('?admin','PIN 입력 후 관리자 열기 (일반 설정)',1)}${R('?admin=mon','모니터링',1)}${R('?admin=link','연동 (코드 받기·입력)',1)}${R('?admin=join','참여·입력',1)}${R('?admin=sec','보안',1)}${R('?admin=quiz','퀴즈 모드',1)}${R('?admin=resop','결과 모드',1)}${R('?admin=qa','문제·정답',1)}${R('?admin=rec','참여 기록',1)}${R('?admin=cloud','클라우드 (열 때 경고)',1)}${R('?admin=img','이미지·간편정답',1)}${R('?admin=param','파라미터 안내',1)}
+  ${R('?admin','PIN 입력 후 관리자 열기 (일반 설정)',1)}${R('?admin=mon','모니터링',1)}${R('?admin=link','연동 (코드 받기·입력)',1)}${R('?admin=join','참여·입력',1)}${R('?admin=sec','보안',1)}${R('?admin=quiz','퀴즈 모드',1)}${R('?admin=resop','결과 모드',1)}${R('?admin=qa','문제·정답',1)}${R('?admin=rec','참여 기록',1)}${R('?admin=cloud','클라우드',1)}${R('?admin=upd','업데이트 (설정 업데이트 / 앱 업데이트)',1)}${R('?admin=img','이미지·간편정답',1)}${R('?admin=param','파라미터 안내',1)}
   </tbody></table>
   <h3>이 기기만 임시로 바꾸기</h3><table><tbody>
   ${R('?n=숫자','출제 문항 수 (0~99). ?n=1 은 한 문제씩')}${R('?shuffle=1','문제 섞기 켜기 (0 = 끄기)')}${R('?mode=sheet','한 장에 모두 풀기 (single = 한 문제씩)')}
   </tbody></table>
   <h3>기타</h3><table><tbody>
-  ${R('?guide','이용 안내 열기',1)}${R('?guide=pdf','안내문 PDF용 화면',1)}${R('?reset','이 기기 초기화 — 지울 항목을 번호로 고르고 한 번 더 확인해요. 미리 고르기: ?reset=1,3 / ?reset=all',1)}
+  ${R('?update=settings','설정 업데이트만 — 서버의 최신 설정·문제를 받아요 (앱 파일은 그대로). 강제로 다시 받기: ?update=settings&force=1',1)}${R('?update=app','앱 업데이트만 — 새 프로그램·오프라인 파일을 받고 새로고침해요 (설정은 그대로). 강력: ?update=app&hard=1',1)}${R('?guide','이용 안내 열기',1)}${R('?guide=pdf','안내문 PDF용 화면',1)}${R('?reset','이 기기 초기화 — 지울 항목을 번호로 고르고 한 번 더 확인해요. 미리 고르기: ?reset=1,3 / ?reset=all',1)}
   </tbody></table>
-  <div class="note-box">경로 주소도 같아요: <code>/monitor/</code> <code>/questions/</code> <code>/records/</code> <code>/settings/</code> <code>/cloud/</code> <code>/answers/</code> <code>/link/</code> <code>/guide/</code> <code>/one/</code> <code>/reset/</code> (인터넷 없이도 열려요).</div></div>`;
+  <div class="note-box">경로 주소도 같아요: <code>/monitor/</code> <code>/questions/</code> <code>/records/</code> <code>/settings/</code> <code>/cloud/</code> <code>/answers/</code> <code>/link/</code> <code>/guide/</code> <code>/one/</code> <code>/reset/</code> <code>/update-settings/</code> <code>/update-app/</code> (인터넷 없이도 열려요).</div></div>`;
 }
 function linkHTML(){
   if(LinkV.code){
@@ -2806,7 +3042,7 @@ function linkPaint(first){
   if(f&&fr){
     const doc=f.contentDocument;
     if(doc&&!f.dataset.init){
-      doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; font-src data:"><style>'+linkFrameCss()+'</style></head><body></body></html>');doc.close();f.dataset.init='1';
+      doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; media-src blob:; style-src \'unsafe-inline\'; font-src data:"><style>'+linkFrameCss()+'</style></head><body></body></html>');doc.close();f.dataset.init='1';
     }
     const d2=f.contentDocument;
     if(d2&&!f.dataset.hook){f.dataset.hook='1';
@@ -2815,7 +3051,7 @@ function linkPaint(first){
       d2.addEventListener('change',e=>{if(Touch.on)Touch.typed(e.target,d2.body,true)});
     }
     const ae=d2&&d2.activeElement,typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&d2.body.contains(ae);
-    if(d2&&d2.body&&!typing&&Date.now()-Touch.typeAt>3500){d2.body.className=fr.c||'';d2.body.innerHTML=fr.h||''}
+    if(d2&&d2.body&&!typing&&Date.now()-Touch.typeAt>3500){d2.body.className=fr.c||'';d2.body.innerHTML=fr.h||'';Media.hydrate(d2)}
     fitLink();
   }
   const pill=$('#lkPill');if(pill)pill.textContent=LinkV.err?LinkV.err:'코드 '+LinkV.code;
@@ -2951,10 +3187,313 @@ function renderAdmin(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn primary" data-cf="refetch" type="button">서버 설정 다시 받기</button><button class="btn danger" data-cf="hardreset" type="button">이 기기 앱 초기화</button></div>`;
   }
 }
+
+/* ===== 관리자 하단 고정 저장바 (스크롤과 상관없이 항상 보여요) ===== */
+const SETLBL={title:'행사 제목',date:'행사 날짜',rehearsal:'리허설 모드',qMode:'풀이 방식',qCount:'출제 문제 수',qShuffle:'문제 섞기',qAvoid:'겹치지 않게 출제',guideMode:'시작 전 이용 안내',guestOK:'비회원 참여 버튼',skipInfo:'학적 입력 건너뛰기',classCount:'반 개수',numCount:'번호 개수',maxAttempts:'참여 가능 횟수',hearts:'하트 개수',timeSec:'제한시간',voidMode:'취소 문제 처리',skipCostsHeart:'건너뛰면 하트 차감',autoPauseOnAdmin:'관리자 열면 일시정지',blockCapture:'캡처 억제',blockPrint:'인쇄 억제',blockContext:'우클릭 억제',blockDevKeys:'개발자 단축키 억제',showFs:'전체화면 버튼',autoFs:'자동 전체화면',showAnswers:'정답 공개',showExplain:'해설 공개',confetti:'폭죽',autoHomeSec:'결과 화면 자동 종료(초)',admSessMin:'관리자 세션(분)',offlineOK:'오프라인 허용'};
+const FMODE={req:'필수',opt:'선택',fixed:'고정',ask:'학생이 선택',off:'사용 안 함'},FNAME={grade:'학년',cls:'반',num:'번호',name:'이름',sign:'서명'};
+const hash6=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return (h>>>0).toString(36)};
+function flatS(o){
+  const r={},yn=v=>v?'켬':'끔';
+  Object.keys(SETLBL).forEach(k=>{if(!(k in o))return;let v=o[k];
+    if(typeof v==='boolean')v=yn(v);
+    else if(k==='timeSec')v=fmtSec(v);
+    else if(k==='qMode')v={sheet:'시험지',single:'1문제씩',choose:'학생 선택'}[v]||v;
+    else if(k==='qCount')v=v>0?v+'문제':'전체';
+    else if(k==='voidMode')v=v==='correct'?'정답으로 처리':'채점에서 제외';
+    else if(k==='guideMode')v={once:'처음 한 번',always:'매번',off:'안 함'}[v]||v;
+    else if(k==='maxAttempts')v=v>0?v+'회':'무제한';
+    r[SETLBL[k]]=String(v)});
+  if(o.fld)Object.keys(FNAME).forEach(k=>{const x=o.fld[k];if(!x)return;let t=FMODE[x.mode]||x.mode;if(x.mode==='fixed'&&x.val)t+=' ('+x.val+')';if((x.mode==='ask'||x.mode==='req'||x.mode==='opt')&&x.list)t+=' ['+x.list+']';r['학적 · '+FNAME[k]]=t});
+  r['관리자 PIN']=o.pinH===DEF.pinH?'기본값':'변경됨';
+  const qb=Array.isArray(o.qbank)&&o.qbank.length?o.qbank:null;
+  r['문제은행']=qb?qb.length+'문제 · 직접 편집 (#'+hash6(JSON.stringify(qb))+')':'기본 문제 '+QBASE.length+'문제';
+  return r;
+}
+function cmpTable(cols){
+  const keys=[];cols.forEach(c=>{if(c.d)Object.keys(c.d).forEach(k=>{if(!keys.includes(k))keys.push(k)})});
+  const head='<tr><th>항목</th>'+cols.map(c=>`<th>${esc(c.t)}</th>`).join('')+'</tr>';
+  let diff=0;
+  const rows=keys.map(k=>{
+    const vals=cols.map(c=>c.d?(c.d[k]==null?'—':c.d[k]):'(없음)'),df=new Set(vals.filter((v,i)=>cols[i].d)).size>1;if(df)diff++;
+    return `<tr class="${df?'df':''}"><td class="k">${esc(k)}</td>${vals.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`}).join('');
+  return {html:`<div class="cmpbox"><table class="cmp"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`,diff};
+}
+function barStat(){
+  const el=document.getElementById('abSt');if(!el)return;
+  const d=new Date(S._rev||Date.now()),p=n=>String(n).padStart(2,'0'),hm=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  let c,w=false;
+  if(!fbReady()){c='서버 미연결 — 이 기기에만 저장돼요';w=true}
+  else if(cfgTimer||Out.q().some(x=>x.p==='cfg')){c='서버로 보내는 중…'}
+  else if(Cloud.state==='ok')c='서버에도 저장됨';
+  else{c='서버 연결 대기 중 — 연결되면 자동 반영돼요';w=true}
+  el.className='st'+(w?' warn':'');
+  el.innerHTML=`<b>● 자동 저장</b> 마지막 저장 ${hm} · ${esc(c)}`;
+}
+setInterval(()=>{if($('#admin').classList.contains('on'))barStat()},1500);
+async function saveAll(){
+  const a=document.activeElement;if(a&&a!==document.body&&a.blur&&$('#adBody').contains(a))a.blur();
+  const b=$('#abSave');b.disabled=true;b.textContent='저장 중…';
+  try{
+    S._rev=Date.now();store.set('pq_settings',S);
+    if(fbReady()){
+      clearTimeout(cfgTimer);cfgTimer=0;
+      Out.add({m:'PUT',p:'cfg',b:{json:vseal(JSON.stringify(S)),rev:S._rev},k:'adm',rev:S._rev});
+      for(let i=0;i<40&&Out.q().some(x=>x.p==='cfg')&&!Out.deadCount();i++)await new Promise(r=>setTimeout(r,250));
+      if(Out.q().some(x=>x.p==='cfg'))toast('이 기기에 저장했어요 · 서버에는 아직 못 보냈어요 (연결되면 자동으로 보내요)');
+      else toast('전체 설정을 저장했어요 · 서버에도 반영됐어요');
+    }else toast('전체 설정을 이 기기에 저장했어요 (서버 미연결)');
+  }finally{b.disabled=false;b.textContent='전체 설정 저장';barStat()}
+}
+async function showCurSettings(){
+  const a=document.activeElement;if(a&&a!==document.body&&a.blur&&$('#adBody').contains(a))a.blur();
+  const t=cmpTable([{t:'현재 값',d:flatS(S)}]);
+  await modal({title:'현재 설정 (지금 화면에 적용된 값)',html:`<p style="font-size:13.5px;color:#565660">바꾸면 바로 이 기기에 자동 저장돼요.</p>${t.html}`,buttons:[{t:'닫기',cls:'primary',v:1}]});
+}
+async function showSavedSettings(){
+  const a=document.activeElement;if(a&&a!==document.body&&a.blur&&$('#adBody').contains(a))a.blur();
+  const cur=flatS(S);let loc=null,srv=null,note='';
+  try{const r=store.get('pq_settings',null);if(r)loc=flatS(fixS(r))}catch(e){}
+  if(fbReady()){
+    try{const d=await call('GET','cfg',undefined,'dev',{ms:8000});if(d&&d.json)srv=flatS(fixS(JSON.parse(vopen(d.json))));else note='서버에 저장된 설정이 아직 없어요.'}
+    catch(e){note='서버에서 받지 못했어요 ('+((e&&e.message)||'오류')+')'}
+  }else note='클라우드가 연결되지 않아 서버 저장본은 확인할 수 없어요.';
+  const t=cmpTable([{t:'현재(화면)',d:cur},{t:'이 기기 저장본',d:loc},{t:'서버 저장본',d:srv}]);
+  const ok=t.diff===0;
+  await modal({title:'저장된 설정 확인',html:`<p style="font-size:14px;font-weight:800;color:${ok?'#0f9d58':'#c2183f'}">${ok?'✓ 현재 화면과 저장된 설정이 모두 같아요':'△ 다른 항목이 '+t.diff+'개 있어요 (노란 줄) — “전체 설정 저장”을 눌러 맞춰 주세요'}</p>${note?`<p style="font-size:13px;color:#858591">${esc(note)}</p>`:''}${t.html}`,buttons:[{t:'닫기',cls:'primary',v:1}]});
+}
+$('#abSave').onclick=saveAll;$('#abCur').onclick=showCurSettings;$('#abSaved').onclick=showSavedSettings;
+
+/* ===== 관리자 로그인 세션 (기본 20분 · 화면을 만지면 처음부터 다시) ===== */
+let admLast=0,admWas=false,admMove=0;
+const admOpenNow=()=>['#admin','#qadmin','#radmin'].some(q=>$(q).classList.contains('on'));
+function admRenew(){admLast=Date.now();admSessTick()}
+function admExpire(){
+  admWas=false;$('#admSess').classList.remove('on','warn');
+  if($('#admin').classList.contains('on'))$('#adExit').click();
+  if($('#qadmin').classList.contains('on')||$('#radmin').classList.contains('on'))closePanels();
+  $('#loginModal').classList.remove('on');$('#pinModal').classList.remove('on');
+  Auth.out('adm');Cloud.admOK=null;try{setAdUser()}catch(e){}syncAdmin();
+  toast('관리자 세션 '+(S.admSessMin)+'분이 지나 자동 로그아웃됐어요. 다시 들어가려면 PIN을 입력하세요');
+}
+function admSessTick(){
+  const el=$('#admSess'),min=+S.admSessMin||0,open=admOpenNow();
+  if(!open||min<=0){admWas=false;el.classList.remove('on','warn');return}
+  if(!admWas){admWas=true;admLast=Date.now()}
+  const left=min*60000-(Date.now()-admLast);
+  if(left<=0){admExpire();return}
+  const t=Math.ceil(left/1000),m=Math.floor(t/60),sc=t%60;
+  $('#admSessT').textContent=String(m).padStart(2,'0')+':'+String(sc).padStart(2,'0');
+  el.classList.add('on');el.classList.toggle('warn',left<60000);
+}
+setInterval(admSessTick,1000);
+['pointerdown','keydown','wheel','touchstart','scroll'].forEach(ev=>document.addEventListener(ev,e=>{if(admWas&&!(e.target&&e.target.closest&&e.target.closest('#admSess')))admLast=Date.now()},{passive:true,capture:true}));
+document.addEventListener('pointermove',()=>{if(!admWas)return;const n=Date.now();if(n-admMove>400){admMove=n;admLast=n}},{passive:true,capture:true});
+$('#admSessBtn').onclick=()=>{admRenew();toast('관리자 세션을 새로 채웠어요')};
+
+/* ===== 업데이트 — ① 설정 업데이트(서버의 설정·문제)  ② 앱 업데이트(프로그램·오프라인 파일)  : 서로 완전히 별개예요 ===== */
+const UpdCfg=Object.assign({app:true,set:true},store.get('pq_updcfg',{}));
+const saveUpdCfg=()=>store.set('pq_updcfg',UpdCfg);
+const Upd={appAvail:false,setAvail:false,srvBuild:'',srvRev:0,checkedApp:0,checkedSet:0,busy:false,pendingSet:false};
+const usleep=ms=>new Promise(r=>setTimeout(r,ms));
+const shortB=b=>String(b||'').slice(0,6)||'—';
+function stepOv(title,kind,labels){
+  const old=document.getElementById('updOv');if(old)old.remove();
+  const ov=document.createElement('div');ov.id='updOv';
+  const L=labels.map(t=>[t,'wait','']);let foot='',note='',closed=false;
+  const draw=()=>{if(closed)return;ov.innerHTML=`<div class="uo"><div class="uo-t">${esc(title)}</div><div class="uo-k">${esc(kind)}</div>${L.map(x=>`<div class="uo-r" style="color:${x[1]==='ok'?'#1c1c1f':x[1]==='bad'||x[1]==='run'?'#c8102e':'#a0a0a8'}"><i>${x[1]==='ok'?'✓':x[1]==='run'?'…':x[1]==='bad'?'△':x[1]==='skip'?'–':'·'}</i><span>${esc(x[0])}${x[2]?`<small>${esc(x[2])}</small>`:''}</span></div>`).join('')}${note?`<div class="uo-n">${note}</div>`:''}${foot?`<div class="uo-f">${foot}</div>`:''}</div>`};
+  document.body.appendChild(ov);draw();
+  const api={el:ov,
+    set(i,st,m){L[i][1]=st;if(m!=null)L[i][2]=m;draw()},
+    run(i,m){api.set(i,'run',m)},
+    note(h){note=h;draw()},
+    foot(h){foot=h;draw()},
+    close(){closed=true;ov.remove()},
+    wait(btns){return new Promise(res=>{foot=btns.map(b=>`<button type="button" class="${b.c||''}" data-v="${b.v}">${esc(b.t)}</button>`).join('');draw();ov.onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;ov.onclick=null;foot='';draw();res(b.dataset.v)}})}};
+  return api;
+}
+/* ---- ① 설정 업데이트: 서버(DB)의 설정·문제만 받아요. 앱 파일·서비스 워커는 건드리지 않아요 ---- */
+async function runSetUpdate(o){
+  o=o||{};if(Upd.busy)return;Upd.busy=true;
+  const q=o.auto?150:450;
+  const ui=stepOv('설정 업데이트','서버의 설정·문제만 받아요 (앱 파일은 그대로)',['서버 연결 확인 중','서버에 저장된 설정 확인 중','새 설정 받는 중','이 기기에 적용 중','적용 확인 중']);
+  const end=async(msg,okAll)=>{Upd.busy=false;if(okAll)ui.note(msg);else ui.note(msg);
+    if(o.auto&&okAll){await usleep(2200);ui.close()}else{await ui.wait([{t:'닫기',v:'x',c:'p'}]);ui.close()}
+    if($('#admin').classList.contains('on')&&adTab==='upd')renderAdmin()};
+  try{
+    ui.run(0);await usleep(q);
+    if(!fbReady()){ui.set(0,'bad','서버(DB)가 연결되지 않았어요');return end('클라우드 연결이 없어 받을 수 없어요. 관리자 > 클라우드에서 확인하세요.',false)}
+    let rv;try{rv=await call('GET','cfg/rev',undefined,'dev',{ms:7000})}catch(e){ui.set(0,'bad','서버에 연결하지 못했어요');return end('인터넷이나 서버 연결을 확인하고 다시 눌러 주세요. (이 기기의 설정은 그대로예요)',false)}
+    ui.set(0,'ok','서버에 연결됐어요');ui.run(1);await usleep(q);
+    Upd.srvRev=rv||0;Upd.checkedSet=Date.now();
+    if(rv==null){ui.set(1,'ok','서버에 저장된 설정이 아직 없어요');[2,3,4].forEach(i=>ui.set(i,'skip','건너뜀'));return end('서버에 올라간 설정이 없어서 이 기기 설정을 그대로 써요.',true)}
+    if(rv===cfgMeta.seen&&!o.force){ui.set(1,'ok','이미 최신 설정이에요');[2,3,4].forEach(i=>ui.set(i,'skip','건너뜀'));Upd.setAvail=false;return end('✓ 이미 최신 설정이에요.',true)}
+    const pending=!!(cfgTimer||Out.q().some(x=>x.p==='cfg'));
+    ui.set(1,'ok','새 설정이 있어요'+(pending?' · 이 기기에서 바꾼 설정이 아직 서버로 못 갔어요':''));
+    if(pending){
+      const a=await ui.wait([{t:'취소 (이 기기 설정 유지)',v:'no'},{t:'서버 설정으로 덮어쓰기',v:'yes',c:'d'}]);
+      if(a!=='yes'){[2,3,4].forEach(i=>ui.set(i,'skip','취소됨'));return end('취소했어요. 이 기기에서 바꾼 설정은 연결되면 서버로 보내요.',false)}
+      Out.set(Out.q().filter(x=>x.p!=='cfg'));clearTimeout(cfgTimer);cfgTimer=0;
+    }
+    ui.run(2);await usleep(q);
+    let d;try{d=await call('GET','cfg',undefined,'dev',{ms:9000})}catch(e){ui.set(2,'bad','받지 못했어요');return end('받는 도중 연결이 끊겼어요. 다시 눌러 주세요. (이 기기의 설정은 그대로예요)',false)}
+    if(!d||!d.json){ui.set(2,'bad','서버 설정이 비어 있어요');return end('서버 설정이 비어 있어서 바꾸지 않았어요.',false)}
+    let r;try{r=JSON.parse(vopen(d.json))}catch(e){ui.set(2,'bad','설정 형식이 올바르지 않아요');return end('서버 설정이 올바르지 않아 바꾸지 않았어요.',false)}
+    ui.set(2,'ok','오류 없이 받았어요');ui.run(3);await usleep(q);
+    cfgMeta.seen=d.rev;saveMeta();S=fixS(r);applyBank();store.set('pq_settings',S);applySecurity();chrome();Upd.setAvail=false;
+    ui.set(3,'ok','설정과 문제 '+Q.length+'개를 적용했어요');ui.run(4);await usleep(q);
+    const st=store.get('pq_settings',null);
+    if(st&&st._rev===S._rev&&Q.length>0&&cfgMeta.seen===d.rev)ui.set(4,'ok','서버 설정과 같은 것을 확인했어요');else ui.set(4,'bad','확인하지 못했어요');
+    if($('#admin').classList.contains('on')&&!$('#adBody').contains(document.activeElement))renderAdmin();
+    return end('✓ 설정 업데이트 완료!',true);
+  }catch(e){console.error(e);ui.note('문제가 생겼어요: '+esc((e&&e.message)||e));Upd.busy=false;await ui.wait([{t:'닫기',v:'x',c:'p'}]);ui.close()}
+  finally{Upd.busy=false}
+}
+/* ---- ② 앱 업데이트: 프로그램·오프라인 파일(서비스 워커)만 받아요. 설정·문제는 건드리지 않아요 ---- */
+async function appHardClean(ui,i){
+  if(window.caches){const cs=await caches.keys();await Promise.all(cs.filter(c=>/^pq-/.test(c)).map(c=>caches.delete(c)))}
+  if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}
+}
+async function appReload(hard,to){
+  try{sessionStorage.setItem('pq_postapp',JSON.stringify({from:BUILD,to:to||'',hard:!!hard,t:Date.now()}))}catch(e){}
+  if(hard){try{await fetch(location.pathname,{cache:'reload'})}catch(e){}}
+  location.reload();
+}
+async function runAppUpdate(o){
+  o=o||{};if(Upd.busy)return;Upd.busy=true;
+  const q=o.auto?150:450,hard=!!o.hard;
+  const labels=hard?['인터넷 연결 확인 중','서버의 최신 버전 확인 중','저장된 앱 파일 지우는 중','서버에서 새 앱 받는 중','오프라인용 파일 다시 설치 중','새로고침 준비']
+                   :['인터넷 연결 확인 중','서버의 최신 버전 확인 중','새 앱 파일 받는 중','오프라인용 파일 갱신 중','새로고침 준비'];
+  const ui=stepOv('앱 업데이트','프로그램·오프라인 파일만 받아요 (설정·문제는 그대로)',labels);
+  const N=labels.length,skipRest=(from,m)=>{for(let i=from;i<N;i++)ui.set(i,'skip',m||'건너뜀')};
+  const end=async(msg,good)=>{Upd.busy=false;ui.note(msg);
+    if(o.auto&&good){await usleep(1800);ui.close()}else{await ui.wait([{t:'닫기',v:'x',c:'p'}]);ui.close()}
+    if($('#admin').classList.contains('on')&&adTab==='upd')renderAdmin()};
+  try{
+    ui.run(0);await usleep(q);
+    if(!BUILD||!/^https?:$/.test(location.protocol)){ui.set(0,'bad','이 주소로는 업데이트할 수 없어요');skipRest(1);return end('파일(file://)로 연 화면은 앱 업데이트가 없어요. https 웹 주소로 열어 주세요.',false)}
+    if(navigator.onLine===false){ui.set(0,'bad','인터넷이 연결되지 않았어요');skipRest(1);return end('인터넷에 연결한 뒤 다시 눌러 주세요. (지금 앱은 그대로 써도 돼요)',false)}
+    ui.set(0,'ok','인터넷이 연결돼 있어요');ui.run(1);await usleep(q);
+    let j;try{const r=await fetchT('version.json?'+Date.now(),{cache:'no-store'},8000);if(!r.ok)throw new Error('HTTP '+r.status);j=await r.json()}catch(e){ui.set(1,'bad','서버에 연결하지 못했어요');skipRest(2);return end('서버에서 버전을 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.',false)}
+    Upd.srvBuild=j.build||'';Upd.checkedApp=Date.now();
+    const newer=!!(j.build&&j.build!==BUILD);
+    if(!newer&&!o.force&&!hard){Upd.appAvail=false;ui.set(1,'ok','이미 최신 버전이에요 (빌드 '+shortB(BUILD)+')');skipRest(2);return end('✓ 이미 최신 버전이에요.',true)}
+    ui.set(1,'ok',newer?'새 버전을 찾았어요 (지금 '+shortB(BUILD)+' → 새 '+shortB(j.build)+')':'강제로 다시 받아요 (빌드 '+shortB(BUILD)+')');
+    let i=2;
+    if(hard){
+      ui.run(i);await usleep(q);
+      try{await appHardClean();ui.set(i,'ok','저장된 앱 파일을 지웠어요')}catch(e){ui.set(i,'bad','일부만 지워졌어요')}
+      i++;
+    }
+    ui.run(i);await usleep(q);
+    try{const r=await fetch(location.pathname,{cache:'reload'});if(!r.ok)throw new Error('HTTP '+r.status);ui.set(i,'ok','새 앱을 오류 없이 받았어요')}
+    catch(e){ui.set(i,'bad','받지 못했어요 ('+((e&&e.message)||'오류')+')');skipRest(i+1);return end('새 앱을 받지 못했어요. 지금 앱은 그대로 쓸 수 있어요.',false)}
+    i++;ui.run(i);await usleep(q);
+    if('serviceWorker' in navigator){
+      try{
+        let reg=await navigator.serviceWorker.getRegistration();
+        if(!reg||hard)reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+        else await reg.update();
+        await Promise.race([navigator.serviceWorker.ready,usleep(9000).then(()=>{throw new Error('시간 초과')})]);
+        ui.set(i,'ok','오프라인에서도 열리도록 저장했어요')}
+      catch(e){ui.set(i,'bad','저장하지 못했어요 — 새로고침 뒤 다시 시도해요')}
+    }else ui.set(i,'bad','이 브라우저는 오프라인 저장을 지원하지 않아요');
+    i++;ui.run(i);
+    ui.set(i,'ok','새 버전을 쓰려면 새로고침이 필요해요');
+    const to=j.build||'';
+    if(o.auto){
+      ui.note('새로고침이 필요해요. <b>5초 뒤 자동으로 일반 새로고침</b>해요. 화면이 그대로면 “강력 새로고침”을 눌러 주세요.');
+      let sec=5,cancelled=false;
+      const pick=ui.wait([{t:'강력 새로고침',v:'hard'},{t:'일반 새로고침',v:'soft',c:'p'}]);
+      const tm=setInterval(()=>{if(--sec<=0){clearInterval(tm);if(!cancelled)ui.el.querySelector('button[data-v="soft"]')&&ui.el.querySelector('button[data-v="soft"]').click()}else ui.note('새로고침이 필요해요. <b>'+sec+'초 뒤 자동으로 일반 새로고침</b>해요.')},1000);
+      const v=await pick;cancelled=true;clearInterval(tm);Upd.busy=false;
+      if(v==='hard'){const u2=stepOv('강력 새로고침','저장된 앱 파일을 지우고 새로 받아요',['저장된 앱 파일 지우는 중','새로고침 중']);u2.run(0);try{await appHardClean()}catch(e){}u2.set(0,'ok','지웠어요');u2.run(1);await usleep(300);return appReload(true,to)}
+      return appReload(false,to);
+    }
+    ui.note('새 버전을 적용하려면 <b>새로고침</b>이 필요해요. 보통은 “일반 새로고침”으로 충분해요. 새 화면이 아니면 “강력 새로고침”(저장된 앱 파일을 지우고 새로 받기)을 누르세요.');
+    const v=await ui.wait(hard?[{t:'나중에',v:'later'},{t:'새로고침',v:'soft',c:'p'}]:[{t:'나중에',v:'later'},{t:'강력 새로고침',v:'hard'},{t:'일반 새로고침',v:'soft',c:'p'}]);
+    Upd.busy=false;
+    if(v==='later'){ui.close();return}
+    if(v==='hard'){const u2=stepOv('강력 새로고침','저장된 앱 파일을 지우고 새로 받아요',['저장된 앱 파일 지우는 중','새로고침 중']);u2.run(0);try{await appHardClean()}catch(e){}u2.set(0,'ok','지웠어요');u2.run(1);await usleep(300);return appReload(true,to)}
+    return appReload(hard,to);
+  }catch(e){console.error(e);ui.note('문제가 생겼어요: '+esc((e&&e.message)||e));Upd.busy=false;await ui.wait([{t:'닫기',v:'x',c:'p'}]);ui.close()}
+  finally{Upd.busy=false}
+}
+/* 새로고침 직후: 새 버전이 제대로 적용됐는지 확인하는 화면 */
+(async()=>{
+  let f=null;try{f=JSON.parse(sessionStorage.getItem('pq_postapp')||'null');sessionStorage.removeItem('pq_postapp')}catch(e){}
+  if(!f)return;
+  const ui=stepOv('앱 업데이트 확인','새로고침 뒤 확인 중이에요',['업데이트 확인 중','새 버전 적용 확인 중','오프라인용 파일 확인 중','완료 확인 중']);
+  ui.run(0);await usleep(500);
+  ui.set(0,'ok',f.from===BUILD?'같은 빌드 '+shortB(BUILD):'빌드 '+shortB(f.from)+' → '+shortB(BUILD));
+  ui.run(1);await usleep(500);
+  let srv='';try{const r=await fetchT('version.json?'+Date.now(),{cache:'no-store'},7000);srv=(await r.json()).build||''}catch(e){}
+  let good=true;
+  if(srv&&srv!==BUILD){good=false;ui.set(1,'bad','서버는 '+shortB(srv)+' 인데 아직 '+shortB(BUILD)+' 로 보여요')}
+  else ui.set(1,'ok',srv?'최신 버전(빌드 '+shortB(BUILD)+')이 적용됐어요':'서버를 확인하지 못했지만 새로 불러왔어요');
+  ui.run(2);
+  for(let k=0;k<20&&!Offline.ready;k++)await usleep(300);
+  if(Offline.ready)ui.set(2,'ok','인터넷이 없어도 열려요');else ui.set(2,'bad','아직 저장되지 않았어요 (인터넷에 연결해 한 번 열어 주세요)');
+  ui.run(3);await usleep(400);
+  if(good){ui.set(3,'ok','업데이트 완료!');await usleep(1500);ui.close()}
+  else{ui.set(3,'bad','강력 새로고침이 필요해요');ui.note('저장된 옛 앱이 남아 있어요. “강력 새로고침”을 눌러 주세요.');
+    const v=await ui.wait([{t:'나중에',v:'x'},{t:'강력 새로고침',v:'hard',c:'d'}]);
+    if(v==='hard'){try{await appHardClean()}catch(e){}return appReload(true,srv)}ui.close()}
+})();
+/* 자동 확인: 새 설정이 있는데 지금은 시험 중이면 시작 화면에서 */
+function applySetUpd(){if(Upd.pendingSet&&UpdCfg.set&&safeIdle()&&!Upd.busy){Upd.pendingSet=false;runSetUpdate({auto:true})}}
+/* 업데이트 탭 */
+const fmtAgo=ts=>{if(!ts)return '아직 확인 안 함';const d=new Date(ts),p=n=>String(n).padStart(2,'0');return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())};
+function updHTML(){
+  const sw=(k,v)=>`<label class="sw"><input type="checkbox" data-updcfg="${k}" ${v?'checked':''}><b></b></label>`;
+  return `<div class="note-box info">업데이트는 두 종류이고 <b>서로 완전히 따로</b> 동작해요. 설정 업데이트는 앱 파일을, 앱 업데이트는 설정·문제를 건드리지 않아요. 자동 확인 스위치는 <b>이 기기에만</b> 적용돼요.</div>
+  <div class="updcard"><h4>① 설정 업데이트 <span style="font-weight:600;color:#6b6b73;font-size:13px">(서버의 설정·문제)</span></h4>
+   <div class="sub">관리자가 바꾼 설정과 문제은행을 서버(DB)에서 받아와요.</div>
+   <dl><dt>이 기기 설정 버전</dt><dd id="uSetLoc">${S._rev?fmtAgo(S._rev):'—'}</dd><dt>서버 설정 버전</dt><dd id="uSetSrv">${Upd.srvRev?fmtAgo(Upd.srvRev):'확인 전'}</dd><dt>상태</dt><dd id="uSetSt">${Upd.setAvail?'<span style="color:#c2183f">새 설정이 있어요</span>':'—'}</dd><dt>마지막 확인</dt><dd>${fmtAgo(Upd.checkedSet)}</dd></dl>
+   ${set('자동으로 확인해서 업데이트','켜면 새 설정이 올라오는 걸 알아채고 시작 화면에서 “설정 업데이트” 진행 화면을 보여준 뒤 적용해요. 끄면 직접 눌러야 해요.',sw('set',UpdCfg.set))}
+   <div class="row"><button class="btn primary sm" data-upd="set" type="button">설정 업데이트 확인·받기</button><button class="btn ghost sm" data-upd="setforce" type="button">강제로 다시 받기</button></div>
+   <div style="margin-top:10px;font-size:13px;color:#6b6b73">주소: <code>?update=settings</code> · <code>?update=settings&amp;force=1</code> · <code>/update-settings/</code></div></div>
+  <div class="updcard"><h4>② 앱 업데이트 <span style="font-weight:600;color:#6b6b73;font-size:13px">(프로그램·오프라인 파일)</span></h4>
+   <div class="sub">새 버전의 프로그램을 받고 오프라인용 파일(서비스 워커)을 갱신해요. 마지막에 새로고침이 필요해요.</div>
+   <dl><dt>이 기기 앱 빌드</dt><dd>${esc(shortB(BUILD))}</dd><dt>서버 최신 빌드</dt><dd id="uAppSrv">${Upd.srvBuild?esc(shortB(Upd.srvBuild)):'확인 전'}</dd><dt>상태</dt><dd id="uAppSt">${Upd.appAvail?'<span style="color:#c2183f">새 버전이 있어요</span>':'—'}</dd><dt>오프라인 저장</dt><dd id="uAppOff">${Offline.ready?'저장됨':'확인 중…'}</dd><dt>마지막 확인</dt><dd>${fmtAgo(Upd.checkedApp)}</dd></dl>
+   ${set('자동으로 확인해서 업데이트','켜면 새 버전을 알아채고 시작 화면에서 진행 화면과 새로고침 안내를 보여줘요. 끄면 직접 눌러야 해요.',sw('app',UpdCfg.app))}
+   <div class="row"><button class="btn primary sm" data-upd="app" type="button">앱 업데이트 확인·받기</button><button class="btn ghost sm" data-upd="apphard" type="button">강력 업데이트 (저장된 파일 지우고)</button></div>
+   <div style="margin-top:10px;font-size:13px;color:#6b6b73">주소: <code>?update=app</code> · <code>?update=app&amp;hard=1</code> · <code>/update-app/</code></div></div>`;
+}
+async function updInfo(){
+  try{
+    if(BUILD&&/^https?:$/.test(location.protocol)&&navigator.onLine!==false){
+      const r=await fetchT('version.json?'+Date.now(),{cache:'no-store'},6000);const j=await r.json();Upd.srvBuild=j.build||'';Upd.checkedApp=Date.now();Upd.appAvail=!!(j.build&&j.build!==BUILD);
+      const a=$('#uAppSrv');if(a)a.textContent=shortB(j.build);const st=$('#uAppSt');if(st)st.innerHTML=Upd.appAvail?'<span style="color:#c2183f">새 버전이 있어요</span>':'최신이에요';
+    }else{const st=$('#uAppSt');if(st)st.textContent=BUILD?'인터넷이 연결되면 확인해요':'웹 주소(https)에서만 확인해요'}
+  }catch(e){}
+  try{
+    if(fbReady()){const rv=await call('GET','cfg/rev',undefined,'dev',{ms:6000});if(rv){Upd.srvRev=rv;Upd.checkedSet=Date.now();Upd.setAvail=rv!==cfgMeta.seen&&!(cfgTimer||Out.q().some(x=>x.p==='cfg'));
+      const a=$('#uSetSrv');if(a)a.textContent=fmtAgo(rv);const st=$('#uSetSt');if(st)st.innerHTML=Upd.setAvail?'<span style="color:#c2183f">새 설정이 있어요</span>':'최신이에요'}}
+    else{const st=$('#uSetSt');if(st)st.textContent='클라우드가 연결되지 않았어요'}
+  }catch(e){}
+  const o=$('#uAppOff');if(o)o.textContent=Offline.ready?'저장됨':'아직 저장 안 됨';
+  const side=$('#adSide [data-tab="upd"]');if(side){side.innerHTML='업데이트'+((Upd.appAvail||Upd.setAvail)?' <span class="udot">●</span>':'')}
+}
+$('#adBody').addEventListener('change',e=>{const c=e.target.closest('[data-updcfg]');if(!c)return;UpdCfg[c.dataset.updcfg]=!!c.checked;saveUpdCfg();toast((c.dataset.updcfg==='app'?'앱':'설정')+' 자동 업데이트를 '+(c.checked?'켰어요':'껐어요')+' (이 기기만)');if(c.checked){if(c.dataset.updcfg==='app')checkUpdate();else pullCfg()}});
+$('#adBody').addEventListener('click',async e=>{
+  const t=e.target.closest('[data-upd]');if(!t)return;const a=t.dataset.upd;
+  if(a==='set')return runSetUpdate({manual:true});
+  if(a==='app')return runAppUpdate({manual:true});
+  if(a==='setforce'){if(await modal({title:'서버 설정을 강제로 다시 받을까요?',html:'<p>이 기기의 설정 사본을 서버 설정으로 <b>덮어써요</b>. 이 기기에서 바꿨지만 아직 서버로 못 보낸 설정은 사라져요.</p>',buttons:[{t:'취소',v:false},{t:'덮어쓰고 받기',v:true,cls:'danger'}]}))runSetUpdate({manual:true,force:true});return}
+  if(a==='apphard'){if(await modal({title:'앱 파일을 지우고 다시 받을까요?',html:'<p>이 기기에 저장된 <b>앱·오프라인 파일</b>을 지우고 서버에서 새로 받아요. 인터넷이 필요해요. 설정과 문제는 지워지지 않아요.</p>',buttons:[{t:'취소',v:false},{t:'지우고 다시 받기',v:true,cls:'danger'}]}))runAppUpdate({manual:true,hard:true,force:true});return}
+});
+/* 주소 파라미터 ?update=settings / ?update=app */
+(()=>{
+  const u=(QP.get('update')||'').toLowerCase();if(!u)return;
+  try{const L=new URL(location.href);L.searchParams.delete('update');L.searchParams.delete('hard');L.searchParams.delete('force');history.replaceState(null,'',L.pathname+(L.search?L.search:'')+L.hash)}catch(e){}
+  const flag=k=>QP.has(k)&&!/^(0|false|off|no)$/i.test(QP.get(k)||'1');
+  if(/^(settings|setting|set|config|cfg|설정)$/.test(u))setTimeout(()=>runSetUpdate({manual:true,force:flag('force')}),900);
+  else if(/^(app|sw|program|앱)$/.test(u))setTimeout(()=>runAppUpdate({manual:true,hard:flag('hard'),force:flag('force')}),900);
+})();
 function hardReset(){location.href=location.pathname+'?reset'}
 function _renderAdmin(){
   const keepScroll=$('#adBody').scrollTop;
-  $('#adSide').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${k===adTab?'on':''}">${l}</button>`).join('');
+  $('#adSide').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${k===adTab?'on':''}">${l}${k==='upd'&&(Upd.appAvail||Upd.setAvail)?' <span class="udot">●</span>':''}</button>`).join('');
   const B=$('#adBody');let h='';
   if(adTab==='set'){
     h=`<h3>리허설</h3>
@@ -2998,7 +3537,9 @@ function _renderAdmin(){
     ${set('캡쳐 금지','PrintScreen 키·Win+Shift+S 시도, 다른 창으로 이동할 때 화면을 가리고 선택·복사를 막아요.',sw('blockCapture',S.blockCapture))}
     ${set('프린트 금지','Ctrl+P와 인쇄 화면을 막아요.',sw('blockPrint',S.blockPrint))}
     ${set('마우스 우클릭·드래그 금지','오른쪽 클릭 메뉴와 이미지 끌기를 막아요.',sw('blockContext',S.blockContext))}
-    ${set('개발자 도구·소스 보기 단축키 금지','F12, Ctrl+Shift+I/J/C, Ctrl+U, Ctrl+S를 막아요.',sw('blockDevKeys',S.blockDevKeys))}`;
+    ${set('개발자 도구·소스 보기 단축키 금지','F12, Ctrl+Shift+I/J/C, Ctrl+U, Ctrl+S를 막아요.',sw('blockDevKeys',S.blockDevKeys))}
+    <h3>관리자 로그인 세션</h3>
+    ${set('관리자 세션 시간(분)','관리자 화면을 연 뒤 이 시간 동안 화면을 만지지 않으면 자동으로 닫히고 관리자 로그인도 풀려요. 화면 위쪽의 작은 타이머에서 남은 시간을 보고 “갱신”으로 다시 채울 수 있어요. 0이면 끄기. (기본 20분)',num('admSessMin',S.admSessMin,0,240))}`;
   }
   if(adTab==='quiz'){
     const live=quizLive();
@@ -3017,7 +3558,7 @@ function _renderAdmin(){
     ${set('정답 공개','끄면 정답·오답 표시만 보여요.',sw('showAnswers',S.showAnswers))}
     ${set('이유(해설) 공개','문제별 해설을 보여줘요.',sw('showExplain',S.showExplain))}
     ${set('폭죽 효과','제출 직후 폭죽이 터져요.',sw('confetti',S.confetti))}
-    ${set('결과 화면 자동 종료(초)','제출 결과가 뜬 뒤 이 시간이 지나면 처음 화면으로 돌아가요. 0이면 끄기.',num('autoHomeSec',S.autoHomeSec,0,120))}
+    ${set('결과 화면 자동 종료(초)','제출 결과가 뜬 뒤 이 시간이 지나면 처음 화면으로 돌아가요. 학생이 화면을 만지거나 스크롤하면 처음부터 다시 세요. 0이면 끄기. (기본 5초)',num('autoHomeSec',S.autoHomeSec,0,600))}
     <h3>결과 조작 ${live?'<span style="color:#0f9d58;font-size:14px">● 결과 화면 — 동작해요</span>':'<span style="color:#858591;font-size:14px">● 결과 화면 아님 — 동작 안 함</span>'}</h3>
     <div class="qctl">${resCtlHTML(live)}</div>`;
   }
@@ -3045,7 +3586,8 @@ function _renderAdmin(){
       records:{'.read':IA,'.write':IA,'$id':{'.write':"(!data.exists() && newData.exists()) || "+IA,'.validate':"newData.hasChildren(['json','ts']) && newData.child('json').isString() && newData.child('json').val().length < 60000"}},
       starts:{'.read':IA,'.write':IA,'$key':{'.read':true,'$aid':{'.write':"(!data.exists() && newData.exists()) || "+IA,'.validate':'newData.isNumber()'}}},
       live:{'.read':IA,'.write':IA,'$sid':{st:{'.write':true,'.validate':"newData.hasChildren(['j','ts']) && newData.child('j').isString() && newData.child('j').val().length < 40000 && newData.child('ts').isNumber()"},ack:{'.write':true},cmds:{'.read':true,'.write':IA}}},
-      link:{'.read':IA,'.write':IA,'$code':{frame:{'.read':IA,'.write':true,'.validate':"newData.hasChildren(['j','ts']) && newData.child('j').isString() && newData.child('j').val().length < 1500000 && newData.child('ts').isNumber()"},cmds:{'.read':true,'.write':IA},ack:{'.write':true}}}
+      link:{'.read':IA,'.write':IA,'$code':{frame:{'.read':IA,'.write':true,'.validate':"newData.hasChildren(['j','ts']) && newData.child('j').isString() && newData.child('j').val().length < 1500000 && newData.child('ts').isNumber()"},cmds:{'.read':true,'.write':IA},ack:{'.write':true}}},
+      media:{'.read':true,'.write':IA}
     }},null,2);
     h=`<div class="note-box info"><b>내 Firebase DB</b>에 설정·기록·참여 횟수를 저장해요. 모든 기기가 같은 값을 보고, 인터넷이 끊겨도 퀴즈는 계속되며 연결되면 자동으로 전송돼요.</div>
     <h3>연결 상태</h3>
@@ -3077,6 +3619,7 @@ function _renderAdmin(){
   if(adTab==='mon'){h=monHTML()}
   if(adTab==='link'){h=linkHTML()}
   if(adTab==='param'){h=paramHTML()}
+  if(adTab==='upd'){h=updHTML()}
   if(adTab==='img'){
     h=`<h3>간편 정답 (현재 설정 기준)</h3><div style="margin:0 -24px">${quickAnsHTML()}</div><div class="note-box info">문제를 편집할 수 있게 되어서, 고정 이미지 대신 위의 <b>간편 정답</b>이 항상 현재 문제 기준으로 보여요.</div>`;
   }
@@ -3084,6 +3627,7 @@ function _renderAdmin(){
   if(adTab==='mon'){fitMon();if(Mon.sel&&Mon.sel.kind==='rec')bindResTabs($('#monRes'));if(!Mon.t0){Mon.t0=1;monTick()}}
   if(adTab==='link')linkAfter();
   if(adTab==='cloud')offlineCheck();
+  if(adTab==='upd')updInfo();
   if(adTab==='quiz'&&quizLive())refreshQStatus();
 }
 $('#adSide').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){if(adTab==='mon'&&b.dataset.tab!=='mon'){Mon.sel=null;OP.rec=null}adTab=b.dataset.tab;urlSync('admin',adTab);Mon.t0=0;LinkV.sig='';$('#adBody').scrollTop=0;renderAdmin();adminPoll()}});
@@ -3246,21 +3790,34 @@ function histHTML(recs){
    <div class="hcs">${sum}</div>
    <table class="at"><thead><tr><th>제출 시각</th><th>참가자</th><th>문제 수</th><th>받은 순서 (원래 번호)</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
+const fmtSize=n=>!n?'':n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+function mediaEditHTML(q,id){
+  const L=q.media||[],icon={video:'▶',audio:'소리',gif:'GIF',img:'IMG'},kn={video:'영상',audio:'음성',gif:'GIF',img:'이미지'};
+  const items=[];
+  if(q.img)items.push(`<div class="qe-im"><img src="${IMG_NOTE}" alt=""><span class="qe-bd">기본 그림</span><button class="rm" type="button" data-qe="delnote" data-id="${id}" title="지우기">✕</button><div class="nm">10zt 지폐 그림</div><span class="qe-st">문제에 내장됨</span></div>`);
+  L.forEach((m,k)=>{
+    const pv=(m.k==='img'||m.k==='gif')?`<img class="${m.id&&!Media.urlSync(m.id)?'ld':''}" ${m.id?`data-mid="${m.id}"`:''} src="${m.u||(m.id&&Media.urlSync(m.id))||PH}" alt="">`:`<div class="ic">${icon[m.k]}<small>${kn[m.k]}${m.u?' · 링크':''}</small></div>`;
+    items.push(`<div class="qe-im">${pv}<button class="rm" type="button" data-qe="delmed" data-id="${id}" data-i="${k}" title="삭제">✕</button><div class="mv"><button type="button" data-qe="mvmed" data-id="${id}" data-i="${k}" data-d="-1" ${k===0?'disabled':''}>◀</button><button type="button" data-qe="mvmed" data-id="${id}" data-i="${k}" data-d="1" ${k>=L.length-1?'disabled':''}>▶</button></div><div class="nm" title="${esc(m.n||'')}">${esc(m.n||kn[m.k])}${m.s?' · '+fmtSize(m.s):''}</div>${m.id?`<span class="qe-st" data-mstat="${m.id}" data-qe="retryup" data-mid="${m.id}">…</span>`:'<span class="qe-st u">링크 (인터넷 필요)</span>'}</div>`)});
+  const room=12-L.length;
+  const total=L.reduce((a,m)=>a+(m.s||0),0);
+  return `<div class="qe-imgs">${items.join('')}${room>0?`<label class="qe-up">＋ 파일 추가<input type="file" accept="image/*,video/*,audio/*" multiple data-qmedin="${id}"></label><button type="button" class="qe-up" data-qe="addlink" data-id="${id}" style="border-style:dashed">＋ 링크로 추가</button>`:''}</div>
+   <div class="qe-note">이미지는 자동으로 줄여요(최대 1400px) · GIF 4MB · 음성 6MB · 영상 12MB까지 · 영상은 mp4(H.264) 권장 · 올린 파일은 서버(DB)에 저장돼 다른 기기도 받아가요(규칙에 media 추가 필요)${total?` · 이 문제 합계 ${fmtSize(total)}`:''}</div>`;
+}
 function qeCardHTML(q,i){
   const open=qeOpen.has(q.id),pr=qProb(q),id=q.id,tl=(QT.find(t=>t[0]===q.type)||QT[0])[1],c=qcfg(q);
   let h=`<div class="qe${open?' open':''}${pr?' bad':''}" data-qid="${id}">
-   <div class="qe-head" data-qe="toggle" data-id="${id}"><span class="qe-n">${i+1}</span><span class="qe-t">${tl}</span><span class="qe-q">${esc(q.text||'(문장 없음)')}</span>${pr?`<span class="qe-warn">${pr}</span>`:`<span class="qe-ans">정답 ${esc(showAns(q))}</span>`}
+   <div class="qe-head" data-qe="toggle" data-id="${id}"><span class="qe-grip" draggable="true" data-grip="${id}" title="끌어서 순서 바꾸기">⠿</span><span class="qe-n">${i+1}</span><span class="qe-t">${tl}</span><span class="qe-q">${esc(q.text||'(문장 없음)')}</span>${pr?`<span class="qe-warn">${pr}</span>`:`<span class="qe-ans">정답 ${esc(showAns(q))}</span>`}
     <span class="qe-acts"><button type="button" data-qe="up" data-id="${id}" title="위로">▲</button><button type="button" data-qe="down" data-id="${id}" title="아래로">▼</button><button type="button" data-qe="dup" data-id="${id}" title="복제">⧉</button><button type="button" class="del" data-qe="del" data-id="${id}" title="삭제">삭제</button><span class="qe-caret">▾</span></span></div>`;
   if(open){
     h+=`<div class="qe-body">
      <div class="lbl">문제 유형</div><div class="seg">${QT.map(([v,l])=>`<button type="button" class="${q.type===v?'on':''}" data-qe="type" data-id="${id}" data-v="${v}">${l}</button>`).join('')}</div>
-     <div class="lbl">문제 문장</div><textarea rows="2" data-qf="text" placeholder="예: 폴란드의 수도로 알맞은 것은?">${esc(q.text||'')}</textarea>
+     <div class="lbl">문제 문장</div><textarea rows="2" data-qf="text" placeholder="예: 우리나라의 수도는?">${esc(q.text||'')}</textarea>
      <div class="qe-grid2"><div><div class="lbl">보조 문장 (선택)</div><input type="text" data-qf="sub" value="${esc(q.sub||'')}" placeholder="예: [폴란드는 (　　)에 위치한다.]"></div>
       <div><div class="lbl">안내 문구 (선택)</div><input type="text" data-qf="note" value="${esc(q.note||'')}" placeholder="예: (*단위 : 만 명)"></div></div>`;
     if(q.type==='text'){
       h+=`<div class="lbl">인정하는 답 — 여러 개 가능 · 하나만 맞아도 정답 (띄어쓰기·대소문자·마침표는 무시)</div>
        <div class="chips2">${c.accept.map((a,k)=>`<span class="ch">${esc(a)}<button type="button" data-qe="delacc" data-id="${id}" data-i="${k}" title="삭제">✕</button></span>`).join('')||'<span style="color:#c2183f;font-size:13px;font-weight:700">아직 정답이 없어요</span>'}</div>
-       <div class="addrow"><input type="text" data-qadd="${id}" placeholder="인정할 답을 쓰고 Enter (예: 바르샤바)"><button class="btn primary sm" type="button" data-qe="addacc" data-id="${id}">＋ 추가</button></div>
+       <div class="addrow"><input type="text" data-qadd="${id}" placeholder="인정할 답을 쓰고 Enter"><button class="btn primary sm" type="button" data-qe="addacc" data-id="${id}">＋ 추가</button></div>
        <div class="qe-grid2"><div><div class="lbl">오타 허용</div><select data-qf="typo"><option value="0" ${c.typo==0?'selected':''}>정확히 일치만</option><option value="1" ${c.typo==1?'selected':''}>1글자 오차 허용</option><option value="2" ${c.typo==2?'selected':''}>2글자 오차 허용</option></select></div>
         <div><div class="lbl">정답 화면에 보일 글 (비우면 자동 · 여러 개는 줄바꿈)</div><textarea rows="2" data-qf="shows" placeholder="자동: ${esc(c.accept.slice(0,3).join(' / '))}">${esc((q.shows||[]).join('\n'))}</textarea></div></div>
        <div class="qe-grid2"><div><div class="lbl">입력칸 안내 글자 (선택)</div><input type="text" data-qf="hint" value="${esc(q.hint||'')}" placeholder="정답"></div>
@@ -3273,10 +3830,11 @@ function qeCardHTML(q,i){
        <div class="addrow"><button class="btn ghost sm" type="button" data-qe="addopt" data-id="${id}" ${q.options.length>=8?'disabled':''}>＋ 보기 추가</button>${q.type==='choice'?`<div class="seg" style="margin-left:auto"><button type="button" class="${q.cols===4?'':'on'}" data-qe="cols" data-id="${id}" data-v="2">보기 2칸</button><button type="button" class="${q.cols===4?'on':''}" data-qe="cols" data-id="${id}" data-v="4">보기 한 줄</button></div>`:''}</div>`;
     }
     h+=`<div class="lbl">해설 (비워두면 ‘정답은 ○○입니다’로 표시)</div><input type="text" data-qf="ex" value="${esc(c.ex||'')}" placeholder="학생이 결과에서 보는 설명">
-     ${q.img?'<div class="lbl" style="margin-top:12px">이 문제에는 지폐 그림이 함께 나와요 (그림은 그대로 유지돼요)</div>':''}
-     <div class="lbl" style="margin-top:12px">문제 이미지 (최대 4장 · 학생이 누르면 크게 보여요)</div>
-     <div class="qe-imgs">${(q.imgs||[]).map((u,k)=>`<div class="qe-im"><img src="${u}" alt=""><button class="rm" type="button" data-qe="delimg" data-id="${id}" data-i="${k}" title="삭제">✕</button><div class="mv"><button type="button" data-qe="mvimg" data-id="${id}" data-i="${k}" data-d="-1" ${k===0?'disabled':''}>◀</button><button type="button" data-qe="mvimg" data-id="${id}" data-i="${k}" data-d="1" ${k>=q.imgs.length-1?'disabled':''}>▶</button></div></div>`).join('')}
-      ${(q.imgs||[]).length<4?`<label class="qe-up">＋ 이미지 추가<input type="file" accept="image/*" multiple data-qimgin="${id}"></label>`:''}</div></div>`;
+     <div class="lbl" style="margin-top:14px">문제 미디어 — 이미지 · GIF · 영상 · 음성 (최대 12개 · 학생이 누르면 크게 보거나 재생해요)</div>
+     ${mediaEditHTML(q,id)}
+     <div class="lbl" style="margin-top:14px">문제 위치</div>
+     <select data-qmove="${id}" style="max-width:220px">${Q.map((_,k)=>`<option value="${k}" ${Q.indexOf(q)===k?'selected':''}>${k+1}번 자리${Q.indexOf(q)===k?' (지금)':''}</option>`).join('')}</select>
+     <span style="font-size:12.5px;color:#6b6b73;font-weight:600;margin-left:8px">또는 위 ⠿ 를 잡고 끌거나 ▲▼ 를 눌러요</span>`;
   }
   return h+'</div>';
 }
@@ -3297,6 +3855,7 @@ function qeRefreshHead(card,q){
   card.classList.toggle('bad',!!pr);
 }
 $('#adBody').addEventListener('click',e=>{
+  if(e.target.closest&&e.target.closest('[data-grip]'))return;
   const s=e.target.closest('[data-qs]');
   if(s){
     const N=Q.length,n=(S.qCount>0&&S.qCount<N)?S.qCount:N,a=s.dataset.qs;
@@ -3350,8 +3909,11 @@ $('#adBody').addEventListener('click',e=>{
     qCommit('보기를 지웠어요');return;
   }
   if(a==='cols'){if(t.dataset.v==='4')q.cols=4;else delete q.cols;qCommit('배치 저장됨');return}
-  if(a==='delimg'){(q.imgs=q.imgs||[]).splice(+t.dataset.i,1);if(!q.imgs.length)delete q.imgs;qCommit('이미지를 지웠어요');return}
-  if(a==='mvimg'){const k=+t.dataset.i,j=k+(+t.dataset.d);const L=q.imgs||[];if(j<0||j>=L.length)return;[L[k],L[j]]=[L[j],L[k]];qCommit('순서를 바꿨어요');return}
+  if(a==='delmed'){(q.media=q.media||[]).splice(+t.dataset.i,1);if(!q.media.length)delete q.media;qCommit('미디어를 뺐어요');return}
+  if(a==='mvmed'){const k=+t.dataset.i,j=k+(+t.dataset.d);const L=q.media||[];if(j<0||j>=L.length)return;[L[k],L[j]]=[L[j],L[k]];qCommit('순서를 바꿨어요');return}
+  if(a==='delnote'){delete q.img;qCommit('기본 지폐 그림을 뺐어요');return}
+  if(a==='retryup'){const id2=t.dataset.mid;if(!id2||!/^(local|login|perm|fail)$/.test(t.dataset.mst||''))return;Media.queue(id2);toast('다시 올려 볼게요');return}
+  if(a==='addlink'){addMediaLink(q);return}
   if(a==='addacc'||a==='delacc'){
     if(a==='delacc'){q.accept.splice(+t.dataset.i,1);qCommit();return}
     const inp=$(`[data-qadd="${id}"]`),v=(inp.value||'').trim();if(!v)return;
@@ -3360,25 +3922,84 @@ $('#adBody').addEventListener('click',e=>{
   }
 });
 /* 이미지 압축: 긴 변 960px, JPEG 0.72 → 보통 40~120KB */
-function shrinkImg(file){return new Promise((ok,no)=>{
-  const fr=new FileReader();fr.onerror=()=>no(new Error('read'));
-  fr.onload=()=>{const im=new Image();im.onerror=()=>no(new Error('img'));
-    im.onload=()=>{const m=960,r=Math.min(1,m/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*r)),h=Math.max(1,Math.round(im.height*r));
-      const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
-      ok(c.toDataURL('image/jpeg',0.72))};
-    im.src=fr.result};
-  fr.readAsDataURL(file)})}
+function shrinkImgBlob(file){return new Promise((ok,no)=>{
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onerror=()=>{URL.revokeObjectURL(url);no(new Error('img'))};
+  im.onload=()=>{URL.revokeObjectURL(url);const m=1400,r=Math.min(1,m/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*r)),h=Math.max(1,Math.round(im.height*r));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+    c.toBlob(b=>b?ok(b):no(new Error('blob')),'image/jpeg',0.82)};
+  im.src=url})}
+async function fileHashId(blob){
+  try{const h=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return [...new Uint8Array(h).slice(0,8)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+}
+const MEDLIM={gif:4*1048576,audio:6*1048576,video:12*1048576,img:30*1048576};
+function mediaKind(f){
+  const t=f.type||'',n=f.name||'';
+  if(t==='image/gif'||/\.gif$/i.test(n))return'gif';
+  if(/^image\//.test(t)||/\.(png|jpe?g|webp|bmp|avif|heic)$/i.test(n))return'img';
+  if(/^video\//.test(t)||/\.(mp4|webm|mov|m4v|ogv)$/i.test(n))return'video';
+  if(/^audio\//.test(t)||/\.(mp3|wav|ogg|oga|m4a|aac|flac)$/i.test(n))return'audio';
+  return null;
+}
+async function addMediaFiles(q,files){
+  const room=12-(q.media||[]).length;let n=0;
+  if(files.length>room)toast(`한 문제에는 12개까지예요 — ${room}개만 넣을게요`);
+  for(const f of files.slice(0,Math.max(0,room))){
+    const k=mediaKind(f);
+    if(!k){toast('지원하지 않는 파일이에요: '+f.name);continue}
+    if(f.size>MEDLIM[k]){toast(`${f.name}: ${k==='gif'?'GIF 4MB':k==='audio'?'음성 6MB':k==='video'?'영상 12MB':'30MB'}를 넘어요`);continue}
+    try{
+      let blob=f,mime=f.type||(k==='gif'?'image/gif':k==='video'?'video/mp4':k==='audio'?'audio/mpeg':'image/jpeg');
+      if(k==='img'){blob=await shrinkImgBlob(f);mime='image/jpeg'}
+      const id=await fileHashId(blob);
+      await Media.put({id,t:mime,name:f.name.slice(0,60),blob,ts:Date.now(),up:0});
+      (q.media=q.media||[]).push({k,id,n:f.name.slice(0,60),s:blob.size});
+      Media.queue(id);n++;
+    }catch(err){toast('파일을 읽지 못했어요: '+f.name)}
+  }
+  return n;
+}
+async function addMediaLink(q){
+  if((q.media||[]).length>=12){toast('한 문제에는 12개까지예요');return}
+  const ok=await modal({title:'링크로 문제 미디어 추가',html:'<p style="font-size:13.5px;line-height:1.5">이미지·GIF·영상·음성 <b>파일의 https 주소</b>를 붙여 넣으세요. YouTube 같은 영상 사이트 주소는 안 돼요. 인터넷이 있어야 보여요.</p><input id="mlUrl" type="url" placeholder="https://…" style="width:100%;margin:8px 0;padding:10px;border:1px solid #d4d4da;border-radius:10px;font:inherit"><select id="mlKind" style="width:100%;padding:10px;border:1px solid #d4d4da;border-radius:10px;font:inherit"><option value="">종류 자동 (주소 끝으로 판단)</option><option value="img">이미지</option><option value="gif">GIF</option><option value="video">영상</option><option value="audio">음성</option></select>',buttons:[{t:'취소',v:false,cls:'ghost'},{t:'추가',v:true,cls:'primary'}]});
+  if(!ok)return;
+  const u=(($('#mlUrl')||{}).value||'').trim();let k=($('#mlKind')||{}).value||'';
+  if(!/^https:\/\/[^\s"'<>]{4,480}$/.test(u)){toast('https 로 시작하는 올바른 주소를 넣어 주세요');return}
+  if(!k){const p=u.split(/[?#]/)[0];k=/\.gif$/i.test(p)?'gif':/\.(png|jpe?g|webp|bmp|svg|avif)$/i.test(p)?'img':/\.(mp4|webm|mov|m4v|ogv)$/i.test(p)?'video':/\.(mp3|wav|ogg|oga|m4a|aac|flac)$/i.test(p)?'audio':''}
+  if(!k){toast('종류를 골라 주세요');return}
+  (q.media=q.media||[]).push({k,u,n:u.split(/[?#]/)[0].split('/').pop().slice(0,60)||'링크'});
+  qCommit('링크를 추가했어요');
+}
 $('#adBody').addEventListener('change',async e=>{
-  const t=e.target;if(!t.dataset||!t.dataset.qimgin)return;
-  const q=bankQ(+t.dataset.qimgin);if(!q)return;
-  const files=[...t.files].filter(f=>/^image\//.test(f.type)),room=4-(q.imgs||[]).length;
-  if(!files.length)return;
-  if(files.length>room)toast(`한 문제에는 4장까지예요 — ${room}장만 넣을게요`);
-  let n=0;
-  for(const f of files.slice(0,Math.max(0,room))){try{const u=await shrinkImg(f);(q.imgs=q.imgs||[]).push(u);n++}catch(err){toast('이미지를 읽지 못했어요: '+f.name)}}
-  t.value='';
-  if(n)qCommit(`이미지 ${n}장을 넣었어요`)
+  const t=e.target;if(!t.dataset)return;
+  if(t.dataset.qmedin){
+    const q=bankQ(+t.dataset.qmedin);if(!q)return;
+    const files=[...t.files];t.value='';if(!files.length)return;
+    toast('파일을 처리하는 중…');
+    const n=await addMediaFiles(q,files);
+    if(n)qCommit(`미디어 ${n}개를 넣었어요`);
+    return;
+  }
+  if(t.dataset.qmove){
+    ensureBank();const q=bankQ(+t.dataset.qmove);if(!q)return;
+    const i=S.qbank.indexOf(q),j=Math.max(0,Math.min(S.qbank.length-1,+t.value));if(i===j)return;
+    S.qbank.splice(i,1);S.qbank.splice(j,0,q);qCommit(`${j+1}번 자리로 옮겼어요`);
+  }
 });
+/* 끌어서 순서 바꾸기 */
+{let dragId=0;
+ $('#adBody').addEventListener('dragstart',e=>{const g=e.target.closest&&e.target.closest('[data-grip]');if(!g){return}dragId=+g.dataset.grip;const card=g.closest('.qe');if(card){card.classList.add('dragging');try{e.dataTransfer.setData('text/plain',String(dragId));e.dataTransfer.effectAllowed='move';e.dataTransfer.setDragImage(card,20,20)}catch(er){}}});
+ $('#adBody').addEventListener('dragend',()=>{dragId=0;document.querySelectorAll('.qe.dragging,.qe.dov').forEach(x=>x.classList.remove('dragging','dov'))});
+ $('#adBody').addEventListener('dragover',e=>{if(!dragId)return;const c=e.target.closest('.qe');if(!c)return;e.preventDefault();document.querySelectorAll('.qe.dov').forEach(x=>{if(x!==c)x.classList.remove('dov')});c.classList.add('dov')});
+ $('#adBody').addEventListener('drop',e=>{
+  if(!dragId)return;const c=e.target.closest('.qe');if(!c)return;e.preventDefault();
+  const to=+c.dataset.qid,from=dragId;dragId=0;if(to===from){document.querySelectorAll('.qe.dov').forEach(x=>x.classList.remove('dov'));return}
+  ensureBank();const q=bankQ(from),tq=bankQ(to);if(!q||!tq)return;
+  const i=S.qbank.indexOf(q),j=S.qbank.indexOf(tq);S.qbank.splice(i,1);S.qbank.splice(j,0,q);
+  qCommit('순서를 바꿨어요');
+ });
+}
 $('#adBody').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.dataset.qadd){e.preventDefault();const b=e.target.closest('.addrow').querySelector('[data-qe="addacc"]');if(b)b.click()}
 });
@@ -3409,21 +4030,21 @@ const BUILD=(document.querySelector('meta[name="pq-build"]')||{}).content||'';
 let pendingUpdate=false;
 const safeIdle=()=>cur==='splash'&&!adminOpen&&!['#modal','#pinModal','#loginModal'].some(q=>$(q).classList.contains('on'));
 function applyUpdate(){
-  if(!pendingUpdate||!safeIdle())return;
+  if(!pendingUpdate||!safeIdle()||!UpdCfg.app||Upd.busy)return;
   let last=0;try{last=+sessionStorage.getItem('pq_lastup')||0}catch(e){}
   if(Date.now()-last<120000)return;
   try{sessionStorage.setItem('pq_lastup',String(Date.now()))}catch(e){}
-  pendingUpdate=false;toast('새 버전으로 업데이트해요…');setTimeout(()=>location.reload(),700);
+  pendingUpdate=false;runAppUpdate({auto:true});
 }
 async function checkUpdate(){
   if(!BUILD||!/^https?:$/.test(location.protocol)||navigator.onLine===false)return;
   try{
     const r=await fetchT('version.json?'+Date.now(),{cache:'no-store'},6000);if(!r.ok)return;
     const j=await r.json();
-    if(j&&j.build&&j.build!==BUILD){try{await fetchT(location.pathname,{cache:'no-cache'},15000)}catch(e){}pendingUpdate=true;applyUpdate()}
+    if(j&&j.build&&j.build!==BUILD){Upd.appAvail=true;Upd.srvBuild=j.build;Upd.checkedApp=Date.now();pendingUpdate=true;applyUpdate()}
   }catch(e){}
 }
-setInterval(()=>{if(document.visibilityState!=='hidden')checkUpdate();applyUpdate()},60000);
+setInterval(()=>{if(document.visibilityState!=='hidden')checkUpdate();applyUpdate();applySetUpd()},30000);
 window.addEventListener('online',()=>setTimeout(checkUpdate,1500));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(checkUpdate,800)});
 setTimeout(checkUpdate,4000);
