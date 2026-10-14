@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="pq-build" content="9f13fd1b4e49">
+<meta name="pq-build" content="b108efc27895">
 <title>세계박람회 폴란드 퀴즈</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -806,6 +806,10 @@ tr.no td{background:#fffafa}
  .mon-grid{flex-direction:column}
  table.at,.mon-tbl{display:block;overflow-x:auto;white-space:nowrap}
 }
+
+.lk-code{font-size:46px;font-weight:900;letter-spacing:10px;text-align:center;background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 10px;margin:6px 0 10px;color:var(--ink);font-variant-numeric:tabular-nums;user-select:all}
+#linkDot{position:fixed;left:8px;bottom:6px;z-index:60;font-size:11px;color:var(--mut);background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:999px;padding:2px 9px;pointer-events:none}
+#lkAns{max-height:calc(100vh - 170px);overflow:auto}
 </style>
 </head>
 <body>
@@ -938,7 +942,7 @@ const IDK='__idk__';
    ?n=1 ?n=3 ?shuffle=1 ?mode=single|sheet             → 이 기기만 문제 수·섞기·풀이방식 덮어쓰기(서버 설정은 그대로)
    경로 주소: /admin/ /monitor/ /questions/ /records/ /settings/ /cloud/ /answers/ /one/ /reset/ → 위 주소로 자동 이동 */
 const QP=(()=>{try{return new URLSearchParams(location.search)}catch(e){return new URLSearchParams('')}})();
-const TABALIAS={'':'set',admin:'set',set:'set',settings:'set',mon:'mon',monitor:'mon',monitoring:'mon',qa:'qa',q:'qa',questions:'qa',quiz:'quiz',resop:'resop',rec:'rec',records:'rec',join:'join',sec:'sec',security:'sec',cloud:'cloud',img:'img',answers:'img',answer:'img'};
+const TABALIAS={'':'set',admin:'set',set:'set',settings:'set',mon:'mon',monitor:'mon',monitoring:'mon',link:'link',pair:'link',connect:'link',code:'link',qa:'qa',q:'qa',questions:'qa',quiz:'quiz',resop:'resop',rec:'rec',records:'rec',join:'join',sec:'sec',security:'sec',cloud:'cloud',img:'img',answers:'img',answer:'img'};
 let routeTab=QP.has('admin')?(TABALIAS[(QP.get('admin')||'').toLowerCase()]||'set'):null;
 const OVR={n:QP.has('n')?Math.max(0,Math.min(99,parseInt(QP.get('n'))||0)):null,
   shuffle:QP.has('shuffle')?/^(1|true|on|y)/i.test(QP.get('shuffle')||'1'):null,
@@ -2292,7 +2296,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ===== 전체 관리자 화면 ===== */
-const TABS=[['set','일반 설정'],['mon','모니터링'],['join','참여·입력'],['sec','보안'],['quiz','퀴즈 모드'],['resop','결과 모드'],['qa','문제·정답'],['rec','참여 기록'],['cloud','클라우드'],['img','이미지·간편정답']];
+const TABS=[['set','일반 설정'],['mon','모니터링'],['link','연동'],['join','참여·입력'],['sec','보안'],['quiz','퀴즈 모드'],['resop','결과 모드'],['qa','문제·정답'],['rec','참여 기록'],['cloud','클라우드'],['img','이미지·간편정답']];
 let adTab='set';
 /* 관리자 모니터링 */
 const Mon={sel:null,all:{},ok:null,sent:{},sig:'',busy:false,tick:0,t0:0};
@@ -2395,6 +2399,181 @@ async function monTick(){
   }finally{Mon.busy=false}
 }
 setInterval(monTick,3000);
+
+/* ===== 연동: 코드로 두 기기 연결 (문제 푸는 기기의 화면을 정답 보는 기기에서 보기) ===== */
+const LA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const linkNorm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+const Link={
+  code:'',on:false,obs:null,t:0,pl:0,dirty:true,last:'',lastAt:0,busy:false,done:[],err:'',okAt:0,
+  gen(){let s='';const a=new Uint8Array(6);(window.crypto||window.msCrypto).getRandomValues(a);a.forEach(x=>s+=LA[x%LA.length]);return s},
+  boot(){const o=store.get('pq_link',null);if(o&&o.on&&o.code&&fbReady())Link.start(o.code)},
+  start(code){
+    Link.stop(true);Link.code=code;Link.on=true;Link.dirty=true;Link.last='';Link.err='';
+    store.set('pq_link',{code,on:true});
+    try{Link.obs=new MutationObserver(()=>{Link.dirty=true});Link.obs.observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true})}catch(e){}
+    document.addEventListener('input',Link.mark,true);document.addEventListener('change',Link.mark,true);
+    Link.t=setInterval(Link.push,2500);Link.pl=setInterval(Link.cmds,3000);Link.push();Link.dot();
+  },
+  mark(){Link.dirty=true},
+  stop(keep){
+    clearInterval(Link.t);clearInterval(Link.pl);Link.t=Link.pl=0;
+    if(Link.obs){try{Link.obs.disconnect()}catch(e){}Link.obs=null}
+    document.removeEventListener('input',Link.mark,true);document.removeEventListener('change',Link.mark,true);
+    if(!keep){const c=Link.code;Link.on=false;store.set('pq_link',{code:'',on:false});if(c&&fbReady())dbReq('DELETE','link/'+c+'/frame',undefined,'dev',{ms:4000}).catch(()=>{});Link.code=''}
+    Link.dot();
+  },
+  dot(){let d=document.getElementById('linkDot');if(Link.on){if(!d){d=document.createElement('div');d.id='linkDot';d.setAttribute('data-nolink','');d.textContent='화면 공유 중';document.body.appendChild(d)}}else if(d)d.remove()},
+  capture(){
+    const b=document.body.cloneNode(true);
+    const src=document.body.querySelectorAll('input,textarea,select'),dst=b.querySelectorAll('input,textarea,select');
+    src.forEach((x,i)=>{const d=dst[i];if(!d)return;
+      if(x.tagName==='SELECT'){Array.from(d.options).forEach((o,k)=>{if(x.options[k]&&x.options[k].selected)o.setAttribute('selected','');else o.removeAttribute('selected')})}
+      else if(x.type==='checkbox'||x.type==='radio'){if(x.checked)d.setAttribute('checked','');else d.removeAttribute('checked')}
+      else if(x.tagName==='TEXTAREA')d.textContent=x.value;
+      else if(x.type==='password')d.setAttribute('value','')
+      else d.setAttribute('value',x.value)});
+    b.querySelectorAll('script,canvas,link,iframe,#admin,#pinModal,#loginModal,#toast,#adminHot,#guard,[data-nolink],.ov:not(.on),.screen:not(.on)').forEach(n=>n.remove());
+    b.querySelectorAll('*').forEach(n=>{Array.from(n.attributes).forEach(a=>{if(/^on/i.test(a.name))n.removeAttribute(a.name)})});
+    let h=b.innerHTML;
+    if(h.length>1000000)h=h.replace(/src="data:[^"]*"/g,'src=""');
+    return{h,c:document.body.className,vw:window.innerWidth,vh:window.innerHeight};
+  },
+  async push(){
+    if(!Link.on||Link.busy||!fbReady())return;
+    const now=Date.now();if(!Link.dirty&&now-Link.lastAt<9000)return;
+    let f;try{f=Link.capture()}catch(e){return}
+    const st=(sess&&sess.sid&&!sess.submitted)?Live.snap():null;
+    const key=f.h+'|'+f.c+'|'+f.vw+'x'+f.vh+'|'+JSON.stringify(Object.assign({},st,{left:0}));
+    if(key===Link.last&&now-Link.lastAt<9000){Link.dirty=false;return}
+    Link.busy=true;Link.dirty=false;
+    try{await dbReq('PUT','link/'+Link.code+'/frame',{j:JSON.stringify({h:f.h,c:f.c,vw:f.vw,vh:f.vh,cur,st}),ts:now},'dev',{ms:8000});Link.last=key;Link.lastAt=now;Link.err='';Link.okAt=now}
+    catch(e){Link.err=e.code==='perm'?'권한 없음 (Firebase 규칙에 link 블록 추가 필요)':'전송 실패 (인터넷 확인)'}
+    finally{Link.busy=false}
+    if(adTab==='link'&&$('#admin').classList.contains('on')&&$('#lkState'))$('#lkState').textContent=Link.stateText();
+  },
+  stateText(){return Link.err?Link.err:Link.okAt?('공유 중 · '+ago(Link.okAt)+' 전송'):'연결 중…'},
+  async cmds(){
+    if(!Link.on||!fbReady())return;
+    try{
+      const all=await dbReq('GET','link/'+Link.code+'/cmds',undefined,'dev',{ms:4000});if(!all)return;
+      const list=Object.values(all).filter(c=>c&&c.id&&!Link.done.includes(c.id)).sort((a,b)=>a.ts-b.ts);
+      for(const c of list){
+        Link.done.push(c.id);if(Link.done.length>60)Link.done.shift();
+        try{await Live.exec(c)}catch(e){console.error(e)}
+        dbReq('PUT','link/'+Link.code+'/ack',{id:c.id,ts:Date.now()},'dev',{ms:4000}).catch(()=>{});
+        if(!sess)break;
+      }
+      Link.dirty=true;Link.push();
+    }catch(e){}
+  }
+};
+const LinkV={code:store.get('pq_linkv',''),ts:0,fr:null,tab:'view',err:'',busy:false,sent:'',sig:'',ackv:null,seen:0};
+async function linkSend(type,arg){
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  await dbReq('PUT','link/'+LinkV.code+'/cmds/'+id,{id,type,arg:arg==null?'':arg,ts:Date.now()},'adm',{ms:6000});
+  LinkV.sent=id;
+}
+async function linkConnect(raw){
+  const code=linkNorm(raw);
+  if(code.length!==6){toast('코드는 6자리예요');return}
+  if(!fbReady()){toast('클라우드 설정이 필요해요');return}
+  if(!Auth.id.adm){toast('먼저 관리자 로그인을 해 주세요');return}
+  try{
+    const ts=await dbReq('GET','link/'+code+'/frame/ts',undefined,'adm',{ms:6000});
+    if(ts==null){toast('이 코드를 쓰는 기기를 찾지 못했어요. 코드를 다시 확인해 주세요');return}
+  }catch(e){toast(e.code==='perm'||e.code==='auth'?'권한이 없어요 (관리자 로그인·규칙 확인)':'연결하지 못했어요 (인터넷 확인)');return}
+  LinkV.code=code;LinkV.ts=0;LinkV.fr=null;LinkV.err='';LinkV.sig='';LinkV.tab='view';store.set('pq_linkv',code);renderAdmin();linkTick();
+}
+function linkOff(){LinkV.code='';LinkV.fr=null;LinkV.ts=0;LinkV.sent='';store.set('pq_linkv','');renderAdmin()}
+function linkFrameCss(){return Array.from(document.querySelectorAll('style')).map(x=>x.textContent).join('\n')}
+function linkHTML(){
+  if(LinkV.code){
+    const fr=LinkV.fr,st=fr&&fr.st;
+    return `<div class="mon-top"><b style="font-size:16px">연동 화면</b><span class="pill" id="lkPill">${LinkV.err?esc(LinkV.err):'코드 '+esc(LinkV.code)}</span>
+      <button class="btn ${LinkV.tab==='view'?'primary':'ghost'} sm" data-lk="view" type="button">상대 화면</button><button class="btn ${LinkV.tab==='ans'?'primary':'ghost'} sm" data-lk="ans" type="button">정답 보기</button>
+      <button class="btn ghost sm" data-lk="off" type="button">연결 끊기</button></div>
+     <div class="mon-grid"><div class="mon-left" id="lkLeft">${LinkV.tab==='ans'?`<div id="lkAns" style="background:#fff">${quickAnsHTML(st?stList(st):null)}</div>`:`<div id="lkWrap"><iframe id="lkFrame" title="상대 화면" sandbox="allow-same-origin" style="border:0;background:#fff;display:block;transform-origin:0 0"></iframe></div>`}</div>
+      <div class="mon-ctl" id="lkCtl">${linkCtlHTML(st,fr&&LinkV.ts)}</div></div>`;
+  }
+  const me=Link.on
+    ?`<div class="lk-code" id="lkCode">${esc(Link.code)}</div><div class="set"><div class="lb"><b id="lkState">${esc(Link.stateText())}</b><span>다른 기기의 <b>연동 > 코드 입력</b>에 이 코드를 넣으면 이 기기의 화면이 그 기기에 보여요. 이 기기 화면 아래에 “화면 공유 중” 표시가 떠요.</span></div>
+       <button class="btn ghost sm" data-lk="regen" type="button">코드 다시 만들기</button><button class="btn danger sm" data-lk="stop" type="button">공유 끝내기</button></div>`
+    :`<div class="set"><div class="lb"><b>공유 안 하는 중</b><span>이 기기가 문제를 푸는 기기라면 코드를 받아 두세요. 받은 코드는 이 기기를 다시 켜도 유지돼요.</span></div><button class="btn primary sm" data-lk="get" type="button">코드 받기</button></div>`;
+  return `<div class="note-box info">두 기기를 <b>6자리 코드</b>로 연결해요. 인터넷이 연결되어 있어야 하고, 보는 기기는 <b>관리자 로그인</b>이 필요해요. 보기만 하는 게 아니라 오른쪽 관리자 패널로 일시정지·시간·문제 조작도 할 수 있어요.</div>
+   <h3>코드 받기 (문제를 푸는 기기)</h3>${me}
+   <h3>코드 입력 (정답을 보는 기기)</h3>
+   <div class="set"><div class="lb"><b>상대 기기의 코드</b><span>${Auth.id.adm?'코드를 입력하면 그 기기의 화면이 이 기기에 보여요.':'먼저 클라우드 탭에서 관리자 로그인을 해 주세요.'}</span></div>
+    <input type="text" id="lkIn" maxlength="7" placeholder="예: K7M2QX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:130px;text-transform:uppercase;letter-spacing:3px;font-weight:800;font-size:18px;text-align:center"><button class="btn primary sm" data-lk="join" type="button">연결</button></div>`;
+}
+function linkCtlHTML(st,ts){
+  if(!st)return `<div class="note-box">지금 상대 기기에서 퀴즈를 푸는 사람이 없어요. 퀴즈가 시작되면 이곳에 조작 패널이 나타나요.</div><div class="mon-ack" id="monAck"></div>`;
+  return monLiveCtl('',st,ts);
+}
+function linkAfter(){
+  const i=$('#lkIn');if(i)i.oninput=()=>{i.value=linkNorm(i.value)};
+  if(LinkV.code){LinkV.sig='';linkPaint(true)}
+}
+function fitLink(){
+  const w=$('#lkWrap'),f=$('#lkFrame'),fr=LinkV.fr;if(!w||!f||!fr)return;
+  const vw=fr.vw||1280,vh=fr.vh||720,sc=Math.max(.15,w.parentElement.clientWidth/vw);
+  f.style.width=vw+'px';f.style.height=vh+'px';f.style.transform=`scale(${sc})`;w.style.height=(vh*sc)+'px';
+}
+window.addEventListener('resize',fitLink);
+function linkPaint(first){
+  const fr=LinkV.fr,f=$('#lkFrame');
+  if(f&&fr){
+    const doc=f.contentDocument;
+    if(doc&&!f.dataset.init){
+      doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; font-src data:"><style>'+linkFrameCss()+'</style></head><body></body></html>');doc.close();f.dataset.init='1';
+    }
+    const d2=f.contentDocument;
+    if(d2&&d2.body){d2.body.className=fr.c||'';d2.body.innerHTML=fr.h||''}
+    fitLink();
+  }
+  const pill=$('#lkPill');if(pill)pill.textContent=LinkV.err?LinkV.err:'코드 '+LinkV.code;
+  const ctl=$('#lkCtl');
+  if(ctl){
+    const st=fr&&fr.st,k=st?JSON.stringify(stList(st).map(q=>q.id)):'none';
+    if(first||k!==LinkV.sig){if(first||!ctl.contains(document.activeElement)){LinkV.sig=k;ctl.innerHTML=linkCtlHTML(st,LinkV.ts)}}
+    else if(st){stList(st).forEach(q=>{const c=$('#mq'+q.id);if(c)c.textContent=qState(st,q.id)});const stt=$('#monStat');if(stt)stt.innerHTML=monLiveStat(st,LinkV.ts)}
+  }
+  const ak=$('#monAck');if(ak)ak.textContent=LinkV.sent?(LinkV.ackv===LinkV.sent?'✓ 마지막 명령이 상대 기기에 적용됐어요':'… 명령 전달 중 (상대 기기가 3초마다 확인해요)'):'';
+}
+async function linkTick(){
+  if(LinkV.busy||!LinkV.code||adTab!=='link'||!$('#admin').classList.contains('on')||!fbReady())return;
+  LinkV.busy=true;
+  try{
+    const ts=await dbReq('GET','link/'+LinkV.code+'/frame/ts',undefined,'adm',{ms:5000});
+    if(ts==null){LinkV.err='상대 기기가 공유를 끝냈어요';linkPaint(false)}
+    else{
+      LinkV.err=Date.now()-ts>20000?'상대 기기 신호가 끊겼어요 ('+ago(ts)+')':'';
+      if(ts!==LinkV.ts){
+        const o=await dbReq('GET','link/'+LinkV.code+'/frame',undefined,'adm',{ms:9000});
+        if(o&&o.j){try{LinkV.fr=JSON.parse(o.j);LinkV.ts=o.ts}catch(e){}}
+      }
+      if(LinkV.sent){try{const a=await dbReq('GET','link/'+LinkV.code+'/ack',undefined,'adm',{ms:4000});LinkV.ackv=a&&a.id}catch(e){}}
+      linkPaint(false);
+    }
+  }catch(e){LinkV.err=e.code==='perm'||e.code==='auth'?'권한이 없어요 (관리자 로그인·규칙 확인)':'인터넷 연결 확인 중…';const p=$('#lkPill');if(p)p.textContent=LinkV.err}
+  finally{LinkV.busy=false}
+}
+setInterval(linkTick,2000);
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-lk]');if(!t||!$('#admin').contains(t))return;
+  const a=t.dataset.lk;
+  if(a==='get'||a==='regen'){
+    if(!fbReady()){toast('클라우드 설정이 필요해요');return}
+    if(a==='regen'&&Link.on){Link.stop(false)}
+    Link.start(Link.gen());renderAdmin();toast('코드를 만들었어요');
+  }
+  if(a==='stop'){
+    if(await modal({title:'화면 공유를 끝낼까요?',html:'<p>보고 있던 기기의 연결이 끊어져요.</p>',buttons:[{t:'취소',v:false,cls:'ghost'},{t:'끝내기',v:true,cls:'primary'}]})){Link.stop(false);renderAdmin()}
+  }
+  if(a==='join')linkConnect($('#lkIn').value);
+  if(a==='off')linkOff();
+  if(a==='view'||a==='ans'){LinkV.tab=a;LinkV.sig='';renderAdmin()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='lkIn')linkConnect(e.target.value)});
 const csel=(id,max,val,lb)=>`<select id="${id}"><option value="">모름</option>${Array.from({length:max},(_,i)=>`<option value="${i+1}" ${String(i+1)===String(val)?'selected':''}>${i+1}${lb==='반'?'반':'번'}</option>`).join('')}</select>`;
 async function renameRec(id){
   const rec=Rec.list().find(x=>x.id===id);if(!rec)return;
@@ -2433,7 +2612,7 @@ document.addEventListener('click',async e=>{
     }
   }
   if(t.dataset.mc){
-    const sel=Mon.sel;if(!sel||sel.kind!=='live')return;
+    const sel=Mon.sel,lk=adTab==='link'&&LinkV.code;if(!lk&&(!sel||sel.kind!=='live'))return;
     const c=t.dataset.mc;let type=c,arg=t.dataset.a;
     if(c==='settime'){arg=(+$('#monMin').value||0)*60+(+$('#monSec').value||0)}
     if(c==='settime0'){type='settime';arg=0}
@@ -2441,7 +2620,7 @@ document.addEventListener('click',async e=>{
     if(c==='msg'){arg=$('#monMsg').value.trim();if(!arg){toast('보낼 메시지를 입력해 주세요');return}}
     if(c==='submit'&&!await modal({title:'지금 강제 제출할까요?',html:'<p>이 학생이 지금까지 쓴 답으로 바로 제출돼요.</p>',buttons:[{t:'취소',v:false,cls:'ghost'},{t:'강제 제출',v:true,cls:'primary'}]}))return;
     if(c==='kill'&&!await modal({title:'응시를 중단할까요?',html:'<p>이 학생의 답안은 저장되지 않고 처음 화면으로 돌아가요.</p>',buttons:[{t:'취소',v:false,cls:'ghost'},{t:'중단',v:true,cls:'primary'}]}))return;
-    try{await monSend(sel.sid,type,arg);toast('명령을 보냈어요');if(c==='msg')$('#monMsg').value=''}
+    try{if(lk)await linkSend(type,arg);else await monSend(sel.sid,type,arg);toast('명령을 보냈어요');if(c==='msg')$('#monMsg').value=''}
     catch(err){toast(err.code==='perm'?'권한이 없어요 (관리자 로그인·규칙 확인)':'보내지 못했어요 (인터넷 확인)')}
   }
 });
@@ -2577,7 +2756,8 @@ function _renderAdmin(){
       cfg:{'.read':true,'.write':IA},
       records:{'.read':IA,'.write':IA,'$id':{'.write':"(!data.exists() && newData.exists()) || "+IA,'.validate':"newData.hasChildren(['json','ts']) && newData.child('json').isString() && newData.child('json').val().length < 60000"}},
       starts:{'.read':IA,'.write':IA,'$key':{'.read':true,'$aid':{'.write':"(!data.exists() && newData.exists()) || "+IA,'.validate':'newData.isNumber()'}}},
-      live:{'.read':IA,'.write':IA,'$sid':{st:{'.write':true,'.validate':"newData.hasChildren(['j','ts']) && newData.child('j').isString() && newData.child('j').val().length < 40000 && newData.child('ts').isNumber()"},ack:{'.write':true},cmds:{'.read':true,'.write':IA}}}
+      live:{'.read':IA,'.write':IA,'$sid':{st:{'.write':true,'.validate':"newData.hasChildren(['j','ts']) && newData.child('j').isString() && newData.child('j').val().length < 40000 && newData.child('ts').isNumber()"},ack:{'.write':true},cmds:{'.read':true,'.write':IA}}},
+      link:{'.read':IA,'.write':IA,'$code':{frame:{'.read':IA,'.write':true,'.validate':"newData.hasChildren(['j','ts']) && newData.child('j').isString() && newData.child('j').val().length < 1500000 && newData.child('ts').isNumber()"},cmds:{'.read':true,'.write':IA},ack:{'.write':true}}}
     }},null,2);
     h=`<div class="note-box info"><b>내 Firebase DB</b>에 설정·기록·참여 횟수를 저장해요. 모든 기기가 같은 값을 보고, 인터넷이 끊겨도 퀴즈는 계속되며 연결되면 자동으로 전송돼요.</div>
     <h3>연결 상태</h3>
@@ -2607,15 +2787,17 @@ function _renderAdmin(){
     <div style="margin-top:8px"><button class="btn ghost sm" data-cf="copy">규칙 복사</button></div>`;
   }
   if(adTab==='mon'){h=monHTML()}
+  if(adTab==='link'){h=linkHTML()}
   if(adTab==='img'){
     h=`<h3>간편 정답 (현재 설정 기준)</h3><div style="margin:0 -24px">${quickAnsHTML()}</div><div class="note-box info">문제를 편집할 수 있게 되어서, 고정 이미지 대신 위의 <b>간편 정답</b>이 항상 현재 문제 기준으로 보여요.</div>`;
   }
   B.innerHTML=h;B.scrollTop=keepScroll;
   if(adTab==='mon'){fitMon();if(Mon.sel&&Mon.sel.kind==='rec')bindResTabs($('#monRes'));if(!Mon.t0){Mon.t0=1;monTick()}}
+  if(adTab==='link')linkAfter();
   if(adTab==='cloud')offlineCheck();
   if(adTab==='quiz'&&quizLive())refreshQStatus();
 }
-$('#adSide').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){if(adTab==='mon'&&b.dataset.tab!=='mon'){Mon.sel=null;OP.rec=null}adTab=b.dataset.tab;urlSync('admin',adTab);Mon.t0=0;$('#adBody').scrollTop=0;renderAdmin();adminPoll()}});
+$('#adSide').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){if(adTab==='mon'&&b.dataset.tab!=='mon'){Mon.sel=null;OP.rec=null}adTab=b.dataset.tab;urlSync('admin',adTab);Mon.t0=0;LinkV.sig='';$('#adBody').scrollTop=0;renderAdmin();adminPoll()}});
 const qo=id=>S.qcfg[id]=S.qcfg[id]||{};
 $('#adBody').addEventListener('change',e=>{
   const t=e.target;
@@ -2980,7 +3162,7 @@ try{
   else if(sess&&!sess.submitted){enterExam()}
   else show('splash');
 }catch(err){console.error(err);sess=null;store.del('pq_session');clearInterval(timerId);show('splash');setTimeout(()=>toast('이전 진행 정보를 불러오지 못해 처음 화면으로 돌아왔어요'),600)}
-setAdUser();
+setAdUser();Link.boot();
 if(routeTab&&cur==='splash')setTimeout(openPin,450);
 if(QP.get('guide')==='pdf'){document.body.classList.add('guidepdf','printguide');document.body.classList.remove('noprint');openGuide({gen:true})}
 else if(QP.has('guide')&&cur==='splash')setTimeout(()=>openGuide({}),400);

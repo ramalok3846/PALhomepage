@@ -6,7 +6,7 @@
 const V='pq-v4';
 const ASSETS=['./','manifest.webmanifest','icon-192.png','icon-512.png','guide.pdf'];
 const SCOPE=new URL('./',self.location).pathname;
-const ROUTES={admin:'?admin',monitor:'?admin=mon',questions:'?admin=qa',records:'?admin=rec',settings:'?admin=set',cloud:'?admin=cloud',answers:'?admin=img',guide:'?guide',one:'?n=1',reset:'?reset'};
+const ROUTES={admin:'?admin',monitor:'?admin=mon',link:'?admin=link',questions:'?admin=qa',records:'?admin=rec',settings:'?admin=set',cloud:'?admin=cloud',answers:'?admin=img',guide:'?guide',one:'?n=1',reset:'?reset'};
 const clean=async res=>(res&&res.redirected)?new Response(await res.blob(),{status:200,statusText:'OK',headers:res.headers}):res;
 const build=t=>{const m=/name="pq-build" content="([^"]+)"/.exec(t||'');return m?m[1]:''};
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
