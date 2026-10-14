@@ -3,8 +3,8 @@
    - 인터넷이 되면 '서버 최신본 우선'(최대 4초 기다림) → 느리거나 끊기면 저장본으로 즉시 실행
    - 새 버전을 받으면 화면에 알려 안전한 때(시작 화면)에 자동 새로고침
    - 리다이렉트(/index.html -> /poland-quiz/ 등)된 응답은 복사본으로 바꿔 저장해야 오프라인에서 열려요 */
-const V='pq-v4';
-const ASSETS=['./','manifest.webmanifest','icon-192.png','icon-512.png','guide.pdf'];
+const V='pq-v5';
+const ASSETS=['./','manifest.webmanifest','icon-192.png','icon-512.png','guide.pdf','guide.png','guide.jpg'];
 const SCOPE=new URL('./',self.location).pathname;
 const ROUTES={admin:'?admin',monitor:'?admin=mon',link:'?admin=link',questions:'?admin=qa',records:'?admin=rec',settings:'?admin=set',cloud:'?admin=cloud',answers:'?admin=img',guide:'?guide',one:'?n=1',reset:'?reset'};
 const clean=async res=>(res&&res.redirected)?new Response(await res.blob(),{status:200,statusText:'OK',headers:res.headers}):res;
@@ -38,7 +38,7 @@ async function doc(e){
 async function asset(e,r){
   const c=await caches.open(V);
   const hit=await c.match(r,{ignoreSearch:true});
-  const net=fetch(r,{cache:'no-cache'}).then(async res=>{if(res&&res.ok)await c.put(r,res.clone());return res}).catch(()=>null);
+  const net=fetch(r,{cache:'no-cache'}).then(async res=>{if(res&&res.ok&&res.status===200){try{await c.put(r,res.clone())}catch(_){}}return res}).catch(()=>null);
   if(hit){e.waitUntil(net);return hit}
   const res=await net;
   return res||new Response(OFFMSG,{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
@@ -55,6 +55,8 @@ self.addEventListener('fetch',e=>{
       e.respondWith(Response.redirect(SCOPE+ROUTES[rest]+(u.search?'&'+u.search.slice(1):''),302));return;
     }
   }
-  const isDoc=r.mode==='navigate'||u.pathname===SCOPE||u.pathname===SCOPE+'index.html';
+  /* 파일 주소(guide.pdf 등)는 앱 화면이 아니라 그 파일을 그대로 줘야 해요 */
+  const isFile=/\.[a-z0-9]{2,5}$/i.test(u.pathname)&&u.pathname!==SCOPE+'index.html';
+  const isDoc=!isFile&&(r.mode==='navigate'||u.pathname===SCOPE||u.pathname===SCOPE+'index.html');
   e.respondWith(isDoc?doc(e):asset(e,r));
 });
