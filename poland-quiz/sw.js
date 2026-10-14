@@ -4,9 +4,9 @@
    - 새 버전을 받으면 화면에 알려 안전한 때(시작 화면)에 자동 새로고침
    - 리다이렉트(/index.html -> /poland-quiz/ 등)된 응답은 복사본으로 바꿔 저장해야 오프라인에서 열려요 */
 const V='pq-v4';
-const ASSETS=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
+const ASSETS=['./','manifest.webmanifest','icon-192.png','icon-512.png','guide.pdf'];
 const SCOPE=new URL('./',self.location).pathname;
-const ROUTES={admin:'?admin',monitor:'?admin=mon',questions:'?admin=qa',records:'?admin=rec',settings:'?admin=set',cloud:'?admin=cloud',answers:'?admin=img',one:'?n=1',reset:'?reset'};
+const ROUTES={admin:'?admin',monitor:'?admin=mon',questions:'?admin=qa',records:'?admin=rec',settings:'?admin=set',cloud:'?admin=cloud',answers:'?admin=img',guide:'?guide',one:'?n=1',reset:'?reset'};
 const clean=async res=>(res&&res.redirected)?new Response(await res.blob(),{status:200,statusText:'OK',headers:res.headers}):res;
 const build=t=>{const m=/name="pq-build" content="([^"]+)"/.exec(t||'');return m?m[1]:''};
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
