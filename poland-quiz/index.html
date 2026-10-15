@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="pq-build" content="178bad6ebdb4">
+<meta name="pq-build" content="27762ddf36c1"><meta name="pq-ver" content="Poland-Quiz v.10.4.5"><meta name="pq-date" content="2026-10-15 08:29 KST">
 <title>세계박람회 폴란드 퀴즈</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -930,6 +930,7 @@ body:has(#s-result.on) #fsBtn{bottom:calc(88px + env(safe-area-inset-bottom,0px)
       <div class="sub">폴란드 퀴즈 · 초등학교 6학년</div>
       <button class="btn white big" id="btnStart">참여하기</button>
       <div><button class="btn guide-link" id="btnGuide" type="button">이용 안내 보기</button></div>
+      <div id="verTag" style="margin-top:14px;font-size:11px;opacity:.55;letter-spacing:.02em"></div>
     </div>
   </div>
 </section>
@@ -3377,7 +3378,7 @@ async function runAppUpdate(o){
     Upd.srvBuild=j.build||'';Upd.checkedApp=Date.now();
     const newer=!!(j.build&&j.build!==BUILD);
     if(!newer&&!o.force&&!hard){Upd.appAvail=false;ui.set(1,'ok','이미 최신 버전이에요 (빌드 '+shortB(BUILD)+')');skipRest(2);return end('✓ 이미 최신 버전이에요.',true)}
-    ui.set(1,'ok',newer?'새 버전을 찾았어요 (지금 '+shortB(BUILD)+' → 새 '+shortB(j.build)+')':'강제로 다시 받아요 (빌드 '+shortB(BUILD)+')');
+    ui.set(1,'ok',newer?'새 버전을 찾았어요 ('+(VER?VER.replace('Poland-Quiz ','')+' ':'')+shortB(BUILD)+' → '+(j.ver?j.ver.replace('Poland-Quiz ','')+' ':'')+shortB(j.build)+')':'강제로 다시 받아요 (빌드 '+shortB(BUILD)+')');
     let i=2;
     if(hard){
       ui.run(i);await usleep(q);
@@ -3424,12 +3425,12 @@ async function runAppUpdate(o){
   if(!f)return;
   const ui=stepOv('앱 업데이트 확인','새로고침 뒤 확인 중이에요',['업데이트 확인 중','새 버전 적용 확인 중','오프라인용 파일 확인 중','완료 확인 중']);
   ui.run(0);await usleep(500);
-  ui.set(0,'ok',f.from===BUILD?'같은 빌드 '+shortB(BUILD):'빌드 '+shortB(f.from)+' → '+shortB(BUILD));
+  ui.set(0,'ok',f.from===BUILD?'같은 빌드 '+(VER?VER+' · ':'')+shortB(BUILD):'빌드 '+shortB(f.from)+' → '+shortB(BUILD));
   ui.run(1);await usleep(500);
   let srv='';try{const r=await fetchT('version.json?'+Date.now(),{cache:'no-store'},7000);srv=(await r.json()).build||''}catch(e){}
   let good=true;
   if(srv&&srv!==BUILD){good=false;ui.set(1,'bad','서버는 '+shortB(srv)+' 인데 아직 '+shortB(BUILD)+' 로 보여요')}
-  else ui.set(1,'ok',srv?'최신 버전(빌드 '+shortB(BUILD)+')이 적용됐어요':'서버를 확인하지 못했지만 새로 불러왔어요');
+  else ui.set(1,'ok',srv?'최신 버전('+(VER?VER+' · ':'')+'빌드 '+shortB(BUILD)+')이 적용됐어요':'서버를 확인하지 못했지만 새로 불러왔어요');
   ui.run(2);
   for(let k=0;k<20&&!Offline.ready;k++)await usleep(300);
   if(Offline.ready)ui.set(2,'ok','인터넷이 없어도 열려요');else ui.set(2,'bad','아직 저장되지 않았어요 (인터넷에 연결해 한 번 열어 주세요)');
@@ -3454,7 +3455,7 @@ function updHTML(){
    <div style="margin-top:10px;font-size:13px;color:#6b6b73">주소: <code>?update=settings</code> · <code>?update=settings&amp;force=1</code> · <code>/update-settings/</code></div></div>
   <div class="updcard"><h4>② 앱 업데이트 <span style="font-weight:600;color:#6b6b73;font-size:13px">(프로그램·오프라인 파일)</span></h4>
    <div class="sub">새 버전의 프로그램을 받고 오프라인용 파일(서비스 워커)을 갱신해요. 마지막에 새로고침이 필요해요.</div>
-   <dl><dt>이 기기 앱 빌드</dt><dd>${esc(shortB(BUILD))}</dd><dt>서버 최신 빌드</dt><dd id="uAppSrv">${Upd.srvBuild?esc(shortB(Upd.srvBuild)):'확인 전'}</dd><dt>상태</dt><dd id="uAppSt">${Upd.appAvail?'<span style="color:#c2183f">새 버전이 있어요</span>':'—'}</dd><dt>오프라인 저장</dt><dd id="uAppOff">${Offline.ready?'저장됨':'확인 중…'}</dd><dt>마지막 확인</dt><dd>${fmtAgo(Upd.checkedApp)}</dd></dl>
+   <dl><dt>이 기기 앱 버전</dt><dd>${esc(VER||'—')}</dd><dt>빌드 번호·날짜</dt><dd>${esc(shortB(BUILD))} · ${esc(BDATE||'—')}</dd><dt>서버 최신 버전</dt><dd id="uAppSrv">${Upd.srvBuild?esc((Upd.srvVer?Upd.srvVer+' · ':'')+shortB(Upd.srvBuild)):'확인 전'}</dd><dt>상태</dt><dd id="uAppSt">${Upd.appAvail?'<span style="color:#c2183f">새 버전이 있어요</span>':'—'}</dd><dt>오프라인 저장</dt><dd id="uAppOff">${Offline.ready?'저장됨':'확인 중…'}</dd><dt>마지막 확인</dt><dd>${fmtAgo(Upd.checkedApp)}</dd></dl>
    ${set('자동으로 확인해서 업데이트','켜면 새 버전을 알아채고 시작 화면에서 진행 화면과 새로고침 안내를 보여줘요. 끄면 직접 눌러야 해요.',sw('app',UpdCfg.app))}
    <div class="row"><button class="btn primary sm" data-upd="app" type="button">앱 업데이트 확인·받기</button><button class="btn ghost sm" data-upd="apphard" type="button">강력 업데이트 (저장된 파일 지우고)</button></div>
    <div style="margin-top:10px;font-size:13px;color:#6b6b73">주소: <code>?update=app</code> · <code>?update=app&amp;hard=1</code> · <code>/update-app/</code></div></div>`;
@@ -3462,8 +3463,8 @@ function updHTML(){
 async function updInfo(){
   try{
     if(BUILD&&/^https?:$/.test(location.protocol)&&navigator.onLine!==false){
-      const r=await fetchT('version.json?'+Date.now(),{cache:'no-store'},6000);const j=await r.json();Upd.srvBuild=j.build||'';Upd.checkedApp=Date.now();Upd.appAvail=!!(j.build&&j.build!==BUILD);
-      const a=$('#uAppSrv');if(a)a.textContent=shortB(j.build);const st=$('#uAppSt');if(st)st.innerHTML=Upd.appAvail?'<span style="color:#c2183f">새 버전이 있어요</span>':'최신이에요';
+      const r=await fetchT('version.json?'+Date.now(),{cache:'no-store'},6000);const j=await r.json();Upd.srvBuild=j.build||'';Upd.srvVer=j.ver||'';Upd.checkedApp=Date.now();Upd.appAvail=!!(j.build&&j.build!==BUILD);
+      const a=$('#uAppSrv');if(a)a.textContent=(j.ver?j.ver+' · ':'')+shortB(j.build);const st=$('#uAppSt');if(st)st.innerHTML=Upd.appAvail?'<span style="color:#c2183f">새 버전이 있어요</span>':'최신이에요';
     }else{const st=$('#uAppSt');if(st)st.textContent=BUILD?'인터넷이 연결되면 확인해요':'웹 주소(https)에서만 확인해요'}
   }catch(e){}
   try{
@@ -4027,6 +4028,9 @@ $('#adBody').addEventListener('input',e=>{
 const Offline={ready:false,persisted:null};
 /* 자동 업데이트: 인터넷이 되면 항상 서버의 최신본을 우선 확인 → 새 버전이면 안전한 때(시작 화면)에 알아서 새로고침 */
 const BUILD=(document.querySelector('meta[name="pq-build"]')||{}).content||'';
+const VER=(document.querySelector('meta[name="pq-ver"]')||{}).content||'';
+const BDATE=(document.querySelector('meta[name="pq-date"]')||{}).content||'';
+{const t=document.getElementById('verTag');if(t)t.textContent=(VER||'')+(BDATE?' · '+BDATE.slice(0,10):'')}
 let pendingUpdate=false;
 const safeIdle=()=>cur==='splash'&&!adminOpen&&!['#modal','#pinModal','#loginModal'].some(q=>$(q).classList.contains('on'));
 function applyUpdate(){
@@ -4041,7 +4045,7 @@ async function checkUpdate(){
   try{
     const r=await fetchT('version.json?'+Date.now(),{cache:'no-store'},6000);if(!r.ok)return;
     const j=await r.json();
-    if(j&&j.build&&j.build!==BUILD){Upd.appAvail=true;Upd.srvBuild=j.build;Upd.checkedApp=Date.now();pendingUpdate=true;applyUpdate()}
+    if(j&&j.build&&j.build!==BUILD){Upd.appAvail=true;Upd.srvBuild=j.build;Upd.srvVer=j.ver||'';Upd.checkedApp=Date.now();pendingUpdate=true;applyUpdate()}
   }catch(e){}
 }
 setInterval(()=>{if(document.visibilityState!=='hidden')checkUpdate();applyUpdate();applySetUpd()},30000);
