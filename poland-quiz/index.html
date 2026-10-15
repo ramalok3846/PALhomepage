@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="pq-build" content="904451242e6c"><meta name="pq-ver" content="Poland-Quiz v.10.4.6"><meta name="pq-date" content="2026-10-15 11:04 KST">
+<meta name="pq-build" content="66a0d0ec676f"><meta name="pq-ver" content="Poland-Quiz v.10.4.7"><meta name="pq-date" content="2026-10-15 12:07 KST">
 <title>세계박람회 폴란드 퀴즈</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -914,6 +914,44 @@ body:has(#s-result.on) #fsBtn{bottom:calc(88px + env(safe-area-inset-bottom,0px)
 .dl-fmt label:has(input:checked){border-color:var(--ink)}
 .dl-fmt b{min-width:44px}.dl-fmt span{color:var(--mut);font-size:13px}
 
+
+/* 첫 화면(설명 화면) */
+.frs{--bg:#fff;--fg:#1c1c1f;--ac:#c8102e;--fz:30px;background:var(--bg);color:var(--fg);font-size:var(--fz);line-height:1.55;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#s-front{z-index:2}
+#s-front.on{display:flex}
+.frs .fr-in{margin:auto;width:100%;max-width:min(1100px,92%);padding:4vh 0 22vh;box-sizing:border-box}
+.frs.al-c .fr-in{text-align:center}.frs.al-l .fr-in{text-align:left}
+.frs h1{font-size:1.55em;margin:0 0 .5em;font-weight:900;line-height:1.25;word-break:keep-all}
+.frs h2{font-size:1.2em;margin:.9em 0 .3em;font-weight:900;color:var(--ac);word-break:keep-all}
+.frs p{margin:.25em 0;word-break:keep-all}.frs .fr-sp{height:.7em}
+.frs ul{margin:.3em 0;padding-left:1.2em;text-align:left;display:inline-block;max-width:100%}
+.frs.al-l ul{display:block}
+.frs li{margin:.15em 0;word-break:keep-all}
+.frs b{font-weight:900}
+.frs mark{background:var(--ac);color:#fff;padding:0 .25em;border-radius:.25em}
+.frs hr{border:0;border-top:2px solid currentColor;opacity:.25;margin:.8em 0}
+.frs .fr-fig,.frs .fr-gal{display:flex;gap:.6em;flex-wrap:wrap;justify-content:center;margin:.7em 0}
+.frs.al-l .fr-fig,.frs.al-l .fr-gal{justify-content:flex-start}
+.frs img{max-width:100%;max-height:9em;border-radius:.4em;background:rgba(128,128,128,.12);display:block;pointer-events:none}
+.frs .fr-fig img{max-height:11em}
+.frs .fr-files{display:flex;gap:.5em;flex-wrap:wrap;justify-content:center;margin-top:.9em}
+.frs.al-l .fr-files{justify-content:flex-start}
+.frs .fr-file{font:800 .62em/1 "Noto Sans KR",sans-serif;color:var(--fg);background:rgba(128,128,128,.12);border:2px solid currentColor;border-radius:999px;padding:.7em 1.1em;cursor:pointer}
+.frs .fr-aud.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.frs .fr-go{position:fixed;left:0;right:0;bottom:4vh;text-align:center;font-weight:900;font-size:.75em;pointer-events:none;animation:frpulse 1.8s ease-in-out infinite}
+.frs .fr-go span{display:inline-block;padding:.55em 1.3em;border-radius:999px;background:var(--ac);color:#fff}
+@keyframes frpulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.05);opacity:.82}}
+.fr-pbox{position:relative;width:100%;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.fr-pbox .frs{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;display:flex;overflow:hidden;cursor:default}
+.fr-pbox .fr-go{position:absolute;bottom:26px}
+.fr-tb{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.fr-tb button{font:800 13px/1 "Noto Sans KR",sans-serif;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;cursor:pointer}
+.fr-mi{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;background:#fff}
+.fr-mi .th{width:56px;height:56px;border-radius:8px;background:#eee;display:grid;place-items:center;font-weight:800;font-size:12px;overflow:hidden;flex:none}
+.fr-mi .th img{width:100%;height:100%;object-fit:cover}
+.fr-mi .nm{flex:1;min-width:0;font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-mi .nm small{display:block;color:var(--mut);font-weight:600}
+textarea.fr-body{width:100%;min-height:210px;font:600 14px/1.55 "Noto Sans KR",monospace;border:1px solid var(--line);border-radius:10px;padding:10px;box-sizing:border-box;resize:vertical}
 /* 빠른 화면 전환 */
 body.fastui .mbox,body.fastui .gbox{animation-duration:.08s}
 body.fastui .one-mark{animation-duration:.18s}
@@ -929,6 +967,7 @@ body.fastui #toast{transition-duration:.08s}
 <div id="rehBanner">리허설 모드 · 기록·횟수에 반영되지 않아요</div>
 
 <!-- 1. 시작 화면 -->
+<section class="screen frs" id="s-front" tabindex="-1" aria-label="첫 화면"></section>
 <section class="screen" id="s-splash">
   <div class="center">
     <div class="glass">
@@ -936,7 +975,7 @@ body.fastui #toast{transition-duration:.08s}
       <div class="eyebrow">WORLD EXPO · POLAND</div>
       <h1 id="spTitle">세계박람회 폴란드 조</h1>
       <div class="pill" id="spDate">2026. 10. 22. (목)</div>
-      <div class="sub">폴란드 퀴즈 · 초등학교 6학년</div>
+      <div class="sub" id="spSub">폴란드 퀴즈 · 초등학교 6학년</div>
       <button class="btn white big" id="btnStart">참여하기</button>
       <div><button class="btn guide-link" id="btnGuide" type="button">이용 안내 보기</button></div>
       <div id="verTag" style="margin-top:14px;font-size:11px;opacity:.55;letter-spacing:.02em"></div>
@@ -1159,7 +1198,7 @@ const IDK='__idk__';
    ?n=1 ?n=3 ?shuffle=1 ?mode=single|sheet             → 이 기기만 문제 수·섞기·풀이방식 덮어쓰기(서버 설정은 그대로)
    경로 주소: /admin/ /monitor/ /questions/ /records/ /settings/ /cloud/ /answers/ /one/ /reset/ → 위 주소로 자동 이동 */
 const QP=(()=>{try{return new URLSearchParams(location.search)}catch(e){return new URLSearchParams('')}})();
-const TABALIAS={'':'set',admin:'set',set:'set',settings:'set',mon:'mon',monitor:'mon',monitoring:'mon',link:'link',pair:'link',connect:'link',code:'link',qa:'qa',q:'qa',questions:'qa',quiz:'quiz',resop:'resop',rec:'rec',records:'rec',join:'join',sec:'sec',security:'sec',cloud:'cloud',param:'param',params:'param',upd:'upd',update:'upd',updates:'upd',url:'param',address:'param',img:'img',answers:'img',answer:'img'};
+const TABALIAS={'':'set',admin:'set',set:'set',settings:'set',mon:'mon',monitor:'mon',monitoring:'mon',link:'link',pair:'link',connect:'link',code:'link',qa:'qa',q:'qa',questions:'qa',quiz:'quiz',front:'front',first:'front','첫화면':'front',resop:'resop',rec:'rec',records:'rec',join:'join',sec:'sec',security:'sec',cloud:'cloud',param:'param',params:'param',upd:'upd',update:'upd',updates:'upd',url:'param',address:'param',img:'img',answers:'img',answer:'img'};
 let routeTab=QP.has('admin')?(TABALIAS[(QP.get('admin')||'').toLowerCase()]||'set'):null;
 const OVR={n:QP.has('n')?Math.max(0,Math.min(99,parseInt(QP.get('n'))||0)):null,
   shuffle:QP.has('shuffle')?/^(1|true|on|y)/i.test(QP.get('shuffle')||'1'):null,
@@ -1195,7 +1234,7 @@ const DEF={pinH:'0613dd5ba95b0081e6e06da58204822c1c7bbe6ba7941082bc2402259c01e0c
   hearts:3,timeSec:0,skipCostsHeart:false,voidMode:'exclude',autoPauseOnAdmin:true,
   blockCapture:true,blockPrint:true,blockContext:true,blockDevKeys:true,
   showFs:true,autoFs:true,
-  showAnswers:true,showExplain:true,confetti:true,fastUI:true,autoHomeSec:5,admSessMin:20,
+  showAnswers:true,showExplain:true,confetti:true,fastUI:true,front:{on:false,title:'폴란드 퀴즈 이용 방법',body:'# 이렇게 진행해요\n- **글로 쓰는 문제**는 칸에 정답을 써요\n- **O / X 문제**는 O 또는 X를 눌러요\n- 다 풀면 ==제출하기==를 눌러요\n\n친구에게 답을 알려 주지 않아요',startText:'화면 아무 곳이나 눌러 시작',btnText:'참여하기',sub:'',bg:'#ffffff',fg:'#1c1c1f',ac:'#c8102e',size:'m',align:'center',idleSec:60,media:[]},autoHomeSec:5,admSessMin:20,
   qcfg:{}};
 function fixQ(o){
   if(!o||typeof o!=='object')return null;
@@ -1233,10 +1272,22 @@ function fixBank(b){
   b.slice(0,99).forEach(o=>{const q=fixQ(o);if(q&&!seen.has(q.id)){seen.add(q.id);out.push(q)}});
   return out.length?out:null;
 }
+function fixFront(f){
+  const d=DEF.front,o=(f&&typeof f==='object'&&!Array.isArray(f))?f:{},r={};
+  const st=(v,n,df)=>typeof v==='string'?v.slice(0,n):df;
+  const col=(v,df)=>/^#[0-9a-fA-F]{6}$/.test(v||'')?v:df;
+  r.on=!!o.on;r.title=st(o.title,120,d.title);r.body=st(o.body,6000,d.body);r.startText=st(o.startText,80,d.startText);r.btnText=st(o.btnText,20,d.btnText)||d.btnText;r.sub=st(o.sub,80,'');
+  r.bg=col(o.bg,d.bg);r.fg=col(o.fg,d.fg);r.ac=col(o.ac,d.ac);
+  r.size=['s','m','l','xl'].includes(o.size)?o.size:d.size;r.align=o.align==='left'?'left':'center';
+  r.idleSec=Math.max(0,Math.min(3600,Math.round(+o.idleSec)||(o.idleSec===0?0:d.idleSec)));
+  r.media=(Array.isArray(o.media)?o.media:[]).filter(m=>m&&typeof m==='object'&&['img','gif','file','audio'].includes(m.k)&&typeof m.id==='string'&&/^[0-9a-z]{6,40}$/i.test(m.id)).slice(0,12).map(m=>({k:m.k,id:m.id,n:st(m.n,60,''),s:Math.max(0,Math.round(+m.s)||0)}));
+  return r;
+}
 function fixS(o){
   const d=DEF,r=Object.assign(JSON.parse(JSON.stringify(d)),(o&&typeof o==='object'&&!Array.isArray(o))?o:{});
   const ni=(v,mn,mx,df)=>{v=Math.round(+v);return isNaN(v)?df:Math.max(mn,Math.min(mx,v))};
   r.autoHomeSec=ni(r.autoHomeSec,0,600,d.autoHomeSec);r.admSessMin=ni(r.admSessMin,0,240,d.admSessMin);r.hearts=ni(r.hearts,0,10,d.hearts);r.timeSec=ni(r.timeSec,0,999*60+59,0);r.maxAttempts=ni(r.maxAttempts,0,99,d.maxAttempts);
+  r.front=fixFront(r.front);
   r.classCount=ni(r.classCount,1,30,d.classCount);r.numCount=ni(r.numCount,1,60,d.numCount);
   ['rehearsal','offlineOK','guestOK','skipInfo','requireSign','skipCostsHeart','autoPauseOnAdmin','blockCapture','blockPrint','blockContext','blockDevKeys','showFs','autoFs','showAnswers','showExplain','confetti','fastUI','qShuffle','qAvoid'].forEach(k=>{if(typeof r[k]!=='boolean')r[k]=d[k]});
   {const MODES={grade:['fixed','ask','off'],cls:['req','opt','fixed','off'],num:['req','opt','fixed','off'],name:['req','opt','off'],sign:['req','opt','off']};
@@ -1690,7 +1741,7 @@ const Media={
   prefetch(){
     clearTimeout(Media._pt);
     Media._pt=setTimeout(async()=>{
-      const ids=new Set();Q.forEach(q=>(q.media||[]).forEach(m=>{if(m.id)ids.add(m.id)}));
+      const ids=new Set();Q.forEach(q=>(q.media||[]).forEach(m=>{if(m.id)ids.add(m.id)}));((S&&S.front&&S.front.media)||[]).forEach(m=>{if(m.id)ids.add(m.id)});
       for(const id of ids){if(Media.urls.has(id))continue;const r=await Media.get(id);if(!r)await Media.download(id)}
       Media.hydrate();Media.paint();
     },800);
@@ -1835,10 +1886,94 @@ function modal({title,html,buttons}){return new Promise(res=>{
   buttons.forEach(b=>{const el=document.createElement('button');el.className='btn '+(b.cls||'');el.textContent=b.t;el.onclick=()=>{m.classList.remove('on');res(b.v)};bar.appendChild(el)});
   m.classList.add('on');
 })}
-function show(name){
+/* ===== 첫 화면(설명 화면): 화면을 계속 켜 둘 때 설명서처럼 쓰는 화면. 아무 곳이나 누르면 시작 화면으로 ===== */
+const FRONT_FORCE=QP.has('front')&&!/^(0|off|false|no)$/i.test(QP.get('front')||'');
+const Front={prev:false,act:Date.now(),sig:'',t:0,
+  go(){Front.prev=false;Front.act=Date.now();show('splash',{pass:true})}};
+const frontActive=()=>!!((typeof S!=='undefined'&&S&&S.front&&S.front.on)||FRONT_FORCE||Front.prev);
+const FR_COL={'빨강':'#c8102e','파랑':'#1d5fd1','초록':'#128a4a','노랑':'#d99a00','보라':'#c084fc','주황':'#ffa14a','회색':'#a8a8b3','흰색':'#ffffff','검정':'#111111'};
+function frInline(t){
+  t=esc(t)
+   .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'<u>$1</u>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/~~(.+?)~~/g,'<s>$1</s>')
+   .replace(/(^|[^*])\*(?![\s*])(.+?)\*(?!\*)/g,'$1<i>$2</i>')
+   .replace(/\{(빨강|파랑|초록|노랑|보라|주황|회색|흰색|검정):(.+?)\}/g,(m,c,x)=>`<span style="color:${FR_COL[c]}">${x}</span>`);
+  return t;
+}
+function frBody(F){
+  const imgs=(F.media||[]).filter(m=>m.k==='img'||m.k==='gif'),used=new Set();
+  const im=m=>`<img ${'data-mid="'+esc(m.id)+'"'} class="${Media.urlSync(m.id)?'':'ld'}" src="${Media.urlSync(m.id)||PH}" alt="${esc(m.n)}">`;
+  let out='',list=false;
+  const endList=()=>{if(list){out+='</ul>';list=false}};
+  String(F.body||'').split('\n').forEach(raw=>{
+    const L=raw.replace(/\s+$/,'');
+    let m;
+    if(/^\s*-{3,}\s*$/.test(L)){endList();out+='<hr>';return}
+    if((m=/^\s*\{이미지(\d+)\}\s*$/.exec(L))){endList();const x=imgs[+m[1]-1];if(x){used.add(x.id);out+=`<div class="fr-fig">${im(x)}</div>`}return}
+    if((m=/^\s*[-•]\s+(.*)$/.exec(L))){if(!list){out+='<ul>';list=true}out+='<li>'+frInline(m[1])+'</li>';return}
+    endList();
+    if((m=/^##\s*(.*)$/.exec(L))){out+='<h2>'+frInline(m[1])+'</h2>';return}
+    if((m=/^#\s*(.*)$/.exec(L))){out+='<h1>'+frInline(m[1])+'</h1>';return}
+    if(!L.trim()){out+='<div class="fr-sp"></div>';return}
+    out+='<p>'+frInline(L)+'</p>';
+  });
+  endList();
+  const rest=imgs.filter(x=>!used.has(x.id));
+  if(rest.length)out+='<div class="fr-gal">'+rest.map(im).join('')+'</div>';
+  const auds=(F.media||[]).filter(m=>m.k==='audio');
+  if(auds.length)out+='<div class="fr-files">'+auds.map(a=>`<button type="button" class="fr-file fr-aud" data-nofront data-mv="audio" data-mid="${esc(a.id)}">▶ ${esc((a.n||'노래').replace(/\.[^.]+$/,''))}</button>`).join('')+'</div>';
+  const files=(F.media||[]).filter(m=>m.k==='file');
+  if(files.length)out+='<div class="fr-files">'+files.map(f=>`<button type="button" class="fr-file" data-nofront data-fdl="${esc(f.id)}" data-fn="${esc(f.n)}">${esc(f.n||'파일')} 받기</button>`).join('')+'</div>';
+  return out;
+}
+function frHTML(F){
+  return `<div class="fr-in">${F.title?`<h1>${frInline(F.title)}</h1>`:''}${frBody(F)}</div>${F.startText?`<div class="fr-go"><span>${esc(F.startText)}</span></div>`:''}`;
+}
+const FR_SZ={s:.034,m:.044,l:.056,xl:.07};
+function frApply(el,F,base){
+  el.className=(el.id==='s-front'?'screen frs':'frs')+(F.align==='left'?' al-l':' al-c')+(el.id==='s-front'&&cur==='front'?' on':'');
+  el.style.setProperty('--bg',F.bg);el.style.setProperty('--fg',F.fg);el.style.setProperty('--ac',F.ac);
+  el.style.setProperty('--fz',Math.max(14,Math.round(base*(FR_SZ[F.size]||.044)))+'px');
+}
+function renderFront(force){
+  const el=$('#s-front');if(!el)return;const F=S.front||DEF.front;
+  const base=Math.min(window.innerWidth,window.innerHeight);
+  const sig=JSON.stringify(F)+'|'+base;
+  if(!force&&sig===Front.sig&&el.firstChild)return;
+  Front.sig=sig;frApply(el,F,base);el.innerHTML=frHTML(F);
+  Media.prefetch();
+}
+window.addEventListener('resize',()=>{if(cur==='front')renderFront()});
+document.addEventListener('click',e=>{
+  if(cur!=='front'||adminOpen)return;
+  const d=e.target.closest&&e.target.closest('[data-fdl]');
+  if(d){e.preventDefault();frDownload(d.dataset.fdl,d.dataset.fn);return}
+  if(!e.target.closest('#s-front')||e.target.closest('[data-nofront]'))return;
+  if(['#modal','#pinModal','#loginModal'].some(q=>$(q)&&$(q).classList.contains('on')))return;
+  Front.go();
+});
+document.addEventListener('keydown',e=>{
+  if(cur!=='front'||adminOpen)return;
+  if(['#modal','#pinModal','#loginModal'].some(q=>$(q)&&$(q).classList.contains('on')))return;
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();Front.go()}
+});
+async function frDownload(id,name){
+  const u=await Media.url(id);
+  if(!u){toast(navigator.onLine===false?'이 기기에 아직 파일이 없어요. 인터넷에 연결해 주세요':'파일을 불러오지 못했어요');return}
+  const a=document.createElement('a');a.href=u;a.download=name||'file';document.body.appendChild(a);a.click();a.remove();
+}
+['pointerdown','keydown','touchstart','wheel','scroll'].forEach(ev=>document.addEventListener(ev,()=>{Front.act=Date.now()},true));
+setInterval(()=>{
+  if(cur!=='splash'||!frontActive()||adminOpen)return;
+  const sec=(S.front&&S.front.idleSec)||0;if(!sec||Front.prev)return;
+  if(['#modal','#pinModal','#loginModal','#guideOv'].some(q=>$(q)&&$(q).classList.contains('on')))return;
+  if(Date.now()-Front.act>sec*1000){Front.act=Date.now();show('splash')}
+},1000);
+function show(name,o){
+  if(name==='splash'&&frontActive()&&!(o&&o.pass))name='front';
   cur=name;
   if(_aud){try{_aud.pause()}catch(e){}}
-  if(name==='splash')setTimeout(()=>{if(typeof applyUpdate==='function'){applyUpdate();applySetUpd()}},400);
+  if(name==='front')renderFront();
+  if(name==='splash'||name==='front')setTimeout(()=>{if(typeof applyUpdate==='function'){applyUpdate();applySetUpd()}},400);
   $$('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+name));
   chrome();
 }
@@ -1846,7 +1981,9 @@ function chrome(){
   $('#fsBtn').style.display=S.showFs?'flex':'none';
   $('#spTitle').textContent=S.title;$('#spDate').textContent=S.date;
   $('#rehBanner').classList.toggle('on',!!S.rehearsal);
-  $('#syncBadge').style.display=(cur==='splash')?'block':'none';
+  $('#syncBadge').style.display=(cur==='splash'||cur==='front')?'block':'none';
+  {const F=S.front||DEF.front,b=$('#btnStart');if(b)b.textContent=F.btnText||'참여하기';const sb=$('#spSub');if(sb)sb.textContent=F.sub||'폴란드 퀴즈 · 초등학교 6학년'}
+  if(cur==='front')renderFront();
   $('#adReh').style.display=S.rehearsal?'':'none';
 }
 const fmtMs=ms=>{const t=Math.ceil(ms/1000),m=Math.floor(t/60),s=t%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')};
@@ -1874,7 +2011,7 @@ function startFlow(){
 }
 let guideSeen=false,guideGo=false;
 $('#btnStart').onclick=()=>{
-  if(S.guideMode==='always'||(S.guideMode==='once'&&!guideSeen)){openGuide({gate:true});return}
+  if(!frontActive()&&(S.guideMode==='always'||(S.guideMode==='once'&&!guideSeen))){openGuide({gate:true});return}
   startFlow();
 };
 /* 이용 안내: 화면에서 읽기 + PDF(보기·다운로드) + 인쇄 */
@@ -2483,7 +2620,7 @@ document.addEventListener('keyup',e=>{
     $('#guard').classList.add('on');setTimeout(()=>{if(document.hasFocus())$('#guard').classList.remove('on')},1500);
   }
 });
-function guardOn(){if(S.blockCapture&&!adminOpen&&cur!=='splash')$('#guard').classList.add('on')}
+function guardOn(){if(S.blockCapture&&!adminOpen&&cur!=='splash'&&cur!=='front')$('#guard').classList.add('on')}
 window.addEventListener('blur',guardOn);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)guardOn()});
 window.addEventListener('focus',()=>$('#guard').classList.remove('on'));
@@ -2710,7 +2847,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ===== 전체 관리자 화면 ===== */
-const TABS=[['set','일반 설정'],['mon','모니터링'],['link','연동'],['join','참여·입력'],['sec','보안'],['quiz','퀴즈 모드'],['resop','결과 모드'],['qa','문제·정답'],['rec','참여 기록'],['cloud','클라우드'],['img','이미지·간편정답'],['upd','업데이트'],['param','파라미터 안내']];
+const TABS=[['set','일반 설정'],['mon','모니터링'],['link','연동'],['join','참여·입력'],['sec','보안'],['quiz','퀴즈 모드'],['resop','결과 모드'],['front','첫 화면(설명)'],['qa','문제·정답'],['rec','참여 기록'],['cloud','클라우드'],['img','이미지·간편정답'],['upd','업데이트'],['param','파라미터 안내']];
 let cloudOK=false,cloudAsk=false;
 let adTab='set';
 /* 관리자 모니터링 */
@@ -3029,7 +3166,7 @@ function paramHTML(){
   const R=(p,d,w)=>`<tr><td><code>${esc(p)}</code></td><td>${d}</td><td>${w?`<a class="btn ghost xs" href="${esc(p)}">열기</a>`:''}</td></tr>`;
   return `<div class="set-pm"><div class="note-box info">주소 뒤에 붙여 쓰는 <b>파라미터</b> 모음이에요. 여러 개는 <code>&amp;</code>로 이어 써요. 예: <code>${esc(base)}?n=1&amp;shuffle=1</code></div>
   <h3>관리자</h3><table><tbody>
-  ${R('?admin','PIN 입력 후 관리자 열기 (일반 설정)',1)}${R('?admin=mon','모니터링',1)}${R('?admin=link','연동 (코드 받기·입력)',1)}${R('?admin=join','참여·입력',1)}${R('?admin=sec','보안',1)}${R('?admin=quiz','퀴즈 모드',1)}${R('?admin=resop','결과 모드',1)}${R('?admin=qa','문제·정답',1)}${R('?admin=rec','참여 기록',1)}${R('?admin=cloud','클라우드',1)}${R('?admin=upd','업데이트 (설정 업데이트 / 앱 업데이트)',1)}${R('?admin=img','이미지·간편정답',1)}${R('?admin=param','파라미터 안내',1)}
+  ${R('?admin','PIN 입력 후 관리자 열기 (일반 설정)',1)}${R('?admin=mon','모니터링',1)}${R('?admin=front','첫 화면(설명) 편집',1)}${R('?front','첫 화면(설명)부터 시작 — 이 기기에서만 켜기 (끄기: ?front=0)',1)}${R('?admin=link','연동 (코드 받기·입력)',1)}${R('?admin=join','참여·입력',1)}${R('?admin=sec','보안',1)}${R('?admin=quiz','퀴즈 모드',1)}${R('?admin=resop','결과 모드',1)}${R('?admin=qa','문제·정답',1)}${R('?admin=rec','참여 기록',1)}${R('?admin=cloud','클라우드',1)}${R('?admin=upd','업데이트 (설정 업데이트 / 앱 업데이트)',1)}${R('?admin=img','이미지·간편정답',1)}${R('?admin=param','파라미터 안내',1)}
   </tbody></table>
   <h3>이 기기만 임시로 바꾸기</h3><table><tbody>
   ${R('?n=숫자','출제 문항 수 (0~99). ?n=1 은 한 문제씩')}${R('?shuffle=1','문제 섞기 켜기 (0 = 끄기)')}${R('?mode=sheet','한 장에 모두 풀기 (single = 한 문제씩)')}
@@ -3037,8 +3174,110 @@ function paramHTML(){
   <h3>기타</h3><table><tbody>
   ${R('?update=settings','설정 업데이트만 — 서버의 최신 설정·문제를 받아요 (앱 파일은 그대로). 강제로 다시 받기: ?update=settings&force=1',1)}${R('?update=app','앱 업데이트만 — 새 프로그램·오프라인 파일을 받고 새로고침해요 (설정은 그대로). 강력: ?update=app&hard=1',1)}${R('?guide','이용 안내 열기',1)}${R('?guide=pdf','안내문 PDF용 화면',1)}${R('?reset','이 기기 초기화 — 지울 항목을 번호로 고르고 한 번 더 확인해요. 미리 고르기: ?reset=1,3 / ?reset=all',1)}
   </tbody></table>
-  <div class="note-box">경로 주소도 같아요: <code>/monitor/</code> <code>/questions/</code> <code>/records/</code> <code>/settings/</code> <code>/cloud/</code> <code>/answers/</code> <code>/link/</code> <code>/guide/</code> <code>/one/</code> <code>/reset/</code> <code>/update-settings/</code> <code>/update-app/</code> (인터넷 없이도 열려요).</div></div>`;
+  <div class="note-box">경로 주소도 같아요: <code>/front/</code> <code>/monitor/</code> <code>/questions/</code> <code>/records/</code> <code>/settings/</code> <code>/cloud/</code> <code>/answers/</code> <code>/link/</code> <code>/guide/</code> <code>/one/</code> <code>/reset/</code> <code>/update-settings/</code> <code>/update-app/</code> (인터넷 없이도 열려요).</div></div>`;
 }
+/* ===== 관리자 > 첫 화면(설명) ===== */
+const FR_MAX=12,FR_FILE_MB=8;
+function frontHTML(){
+  const F=S.front,sel=(k,opts)=>`<select data-fr="${k}">${opts.map(([v,l])=>`<option value="${v}" ${F[k]===v?'selected':''}>${l}</option>`).join('')}</select>`;
+  const med=(F.media||[]).map((m,i)=>{
+    const isImg=m.k==='img'||m.k==='gif',ni=(F.media||[]).slice(0,i).filter(x=>x.k==='img'||x.k==='gif').length+1;
+    return `<div class="fr-mi"><div class="th">${isImg?`<img data-mid="${esc(m.id)}" src="${Media.urlSync(m.id)||PH}" alt="">`:(m.k==='audio'?'노래':'파일')}</div>
+      <div class="nm">${esc(m.n||'(이름 없음)')}<small>${isImg?'이미지 '+ni+' · ':m.k==='audio'?'노래(눌러 재생) · ':'받기 파일 · '}${m.s?(m.s>1048576?(m.s/1048576).toFixed(1)+'MB':Math.max(1,Math.round(m.s/1024))+'KB'):''} · <span data-mstat="${esc(m.id)}" data-mid="${esc(m.id)}"></span></small></div>
+      ${isImg?`<button class="btn ghost sm" data-frm="ins" data-i="${i}" type="button">본문에 넣기</button>`:''}
+      <button class="btn ghost sm" data-frm="up" data-i="${i}" type="button" ${i?'':'disabled'}>▲</button><button class="btn ghost sm" data-frm="dn" data-i="${i}" type="button" ${i<F.media.length-1?'':'disabled'}>▼</button><button class="btn danger sm" data-frm="del" data-i="${i}" type="button">삭제</button></div>`}).join('')||'<div class="note-box">아직 넣은 이미지·파일이 없어요.</div>';
+  return `<div class="note-box info"><b>첫 화면(설명)</b>: 화면을 계속 켜 두는 기기에서 설명서처럼 쓰는 화면이에요. <b>화면 아무 곳이나 누르면 → 시작 화면(참여하기 버튼) → 퀴즈</b> 순서로 넘어가요. 켜면 “참여하기”를 눌러도 이용 안내 창이 먼저 뜨지 않아요.<br>주소: <code>/front/</code> 로 열면 이 설정과 상관없이 첫 화면부터 시작해요. 퀴즈가 끝나거나 그만두면 이 화면으로 돌아와요.</div>
+  ${set('첫 화면 사용','끄면 예전처럼 시작 화면에서 바로 시작해요. (기본 꺼짐)',sw('__frOn',F.on).replace('data-k="__frOn" data-t="bool"','data-fr="on" data-t="bool"'))}
+  <h3>내용</h3>
+  <div class="set"><div class="lb"><b>제목</b><span>맨 위 큰 글씨 (비우면 안 보여요)</span></div><input type="text" class="wide" data-fr="title" value="${esc(F.title)}" maxlength="120"></div>
+  <div class="lbl">본문 — 아래 버튼으로 꾸밀 수 있어요</div>
+  <div class="fr-tb"><button data-frfmt="b" type="button"><b>굵게</b></button><button data-frfmt="hl" type="button">강조</button><button data-frfmt="u" type="button"><u>밑줄</u></button><button data-frfmt="i" type="button"><i>기울임</i></button><button data-frfmt="h1" type="button">큰 제목</button><button data-frfmt="h2" type="button">소제목</button><button data-frfmt="li" type="button">목록</button><button data-frfmt="hr" type="button">구분선</button>
+   ${['빨강','파랑','초록','노랑','주황'].map(c=>`<button data-frfmt="c:${c}" type="button" style="color:${FR_COL[c]};text-shadow:0 0 1px #000">${c}</button>`).join('')}</div>
+  <textarea class="fr-body" data-fr="body" id="frBody" maxlength="6000" spellcheck="false">${esc(F.body)}</textarea>
+  <div class="note-box" style="font-size:12.5px;line-height:1.7">쓰는 법: <code>**굵게**</code> · <code>==강조==</code> · <code>__밑줄__</code> · <code>*기울임*</code> · <code>~~취소선~~</code> · <code>{빨강:색 글자}</code> · <code># 큰 제목</code> · <code>## 소제목</code> · <code>- 목록</code> · <code>---</code>(구분선) · <code>{이미지1}</code>(그 자리에 첫 번째 이미지) · 빈 줄은 간격</div>
+  <h3>이미지·파일</h3>
+  <div class="set"><div class="lb"><b>이미지·GIF·노래·받을 수 있는 파일 (최대 ${FR_MAX}개)</b><span>노래(mp3 등, 12MB까지)는 “▶ 곡명” 버튼으로 나와요. 다른 화면으로 넘어가면 멈춰요. 이미지는 본문 아래에 모아 보이거나 <code>{이미지N}</code> 자리에 들어가요. 그 밖의 파일(PDF 등, ${FR_FILE_MB}MB까지)은 “받기” 버튼으로 나와요. 다른 기기에도 서버를 통해 전달돼요.</span></div>
+   <label class="btn primary sm" style="cursor:pointer">추가<input type="file" id="frFile" multiple style="display:none"></label></div>
+  <div id="frMedia">${med}</div>
+  <h3>시작 문구 · 버튼</h3>
+  <div class="set"><div class="lb"><b>눌러서 시작 안내 문구</b><span>첫 화면 아래에 깜빡이는 문구 (비우면 안 보여요)</span></div><input type="text" class="wide" data-fr="startText" value="${esc(F.startText)}" maxlength="80"></div>
+  <div class="set"><div class="lb"><b>시작 화면 버튼 이름</b><span>두 번째 화면의 큰 버튼 글자 (기본 “참여하기”)</span></div><input type="text" data-fr="btnText" value="${esc(F.btnText)}" maxlength="20"></div>
+  <div class="set"><div class="lb"><b>시작 화면 작은 글씨</b><span>비우면 “폴란드 퀴즈 · 초등학교 6학년”</span></div><input type="text" class="wide" data-fr="sub" value="${esc(F.sub)}" maxlength="80"></div>
+  <h3>모양</h3>
+  <div class="set"><div class="lb"><b>글자 크기</b></div>${sel('size',[['s','작게'],['m','보통'],['l','크게'],['xl','아주 크게']])}</div>
+  <div class="set"><div class="lb"><b>정렬</b></div>${sel('align',[['center','가운데'],['left','왼쪽']])}</div>
+  <div class="set"><div class="lb"><b>화면 색 모드</b><span>누르면 아래 색이 한 번에 바뀌어요 (기본: 화이트)</span></div><span style="display:flex;gap:8px"><button class="btn ghost sm" data-frm="white" type="button">화이트</button><button class="btn ghost sm" data-frm="dark" type="button">다크</button></span></div>
+  <div class="set"><div class="lb"><b>색</b><span>배경 · 글자 · 강조</span></div><span style="display:flex;gap:8px;align-items:center"><input type="color" data-fr="bg" value="${F.bg}"><input type="color" data-fr="fg" value="${F.fg}"><input type="color" data-fr="ac" value="${F.ac}"></span></div>
+  <div class="set"><div class="lb"><b>자동으로 첫 화면으로 돌아가기(초)</b><span>시작 화면에서 아무도 안 만지면 이 시간 뒤에 첫 화면으로 돌아가요. 0이면 끄기.</span></div><input type="number" data-fr="idleSec" data-t="num" min="0" max="3600" value="${F.idleSec}"></div>
+  <h3>미리 보기</h3>
+  <div class="fr-pbox" id="frPbox"><section class="frs" id="frPrev"></section></div>
+  <div style="margin-top:10px"><button class="btn primary" data-frm="view" type="button">실제 화면으로 보기</button> <small style="color:var(--mut)">(눌러 시작하면 시작 화면으로 넘어가요)</small></div>`;
+}
+function frPrevPaint(){
+  const p=$('#frPrev'),box=$('#frPbox');if(!p||!box)return;
+  const F=S.front;frApply(p,F,720);p.innerHTML=frHTML(F);
+  const sc=box.clientWidth/1280;p.style.transform=`scale(${sc})`;box.style.height=(720*sc)+'px';
+}
+function frontAfter(){frPrevPaint();Media.hydrate();Media.paint()}
+window.addEventListener('resize',()=>{if(adTab==='front')frPrevPaint()});
+let frT=0;
+function frSave(msg){clearTimeout(frT);frT=setTimeout(()=>{saveS();toast(msg||'저장됨');Front.sig=''},450)}
+document.addEventListener('input',e=>{
+  const t=e.target;if(!t.dataset||t.dataset.fr==null||!$('#admin').contains(t))return;
+  const k=t.dataset.fr;let v=t.value;
+  if(t.dataset.t==='bool')v=t.checked;
+  else if(t.dataset.t==='num'){v=Math.max(+t.min,Math.min(+t.max,Math.round(+v)||0))}
+  S.front[k]=v;S.front=fixFront(S.front);frPrevPaint();frSave();
+  if(k==='on'||k==='size'||k==='align')chrome();
+});
+function frInsert(kind){
+  const ta=$('#frBody');if(!ta)return;
+  let a=ta.selectionStart,b=ta.selectionEnd,v=ta.value,sel=v.slice(a,b);
+  const wrap=(l,r,ph)=>{const x=sel||ph;ta.value=v.slice(0,a)+l+x+r+v.slice(b);ta.selectionStart=a+l.length;ta.selectionEnd=a+l.length+x.length};
+  const line=(pre)=>{const ls=v.lastIndexOf('\n',a-1)+1;ta.value=v.slice(0,ls)+pre+v.slice(ls);ta.selectionStart=ta.selectionEnd=b+pre.length};
+  if(kind==='b')wrap('**','**','굵게');else if(kind==='hl')wrap('==','==','강조');else if(kind==='u')wrap('__','__','밑줄');else if(kind==='i')wrap('*','*','기울임');
+  else if(kind==='h1')line('# ');else if(kind==='h2')line('## ');else if(kind==='li')line('- ');
+  else if(kind==='hr'){ta.value=v.slice(0,b)+'\n---\n'+v.slice(b);ta.selectionStart=ta.selectionEnd=b+5}
+  else if(kind.startsWith('c:'))wrap('{'+kind.slice(2)+':','}','글자');
+  ta.focus();ta.dispatchEvent(new Event('input',{bubbles:true}));
+}
+async function addFrontFiles(files){
+  const F=S.front;let n=0;
+  const room=FR_MAX-F.media.length;
+  if(files.length>room)toast(`${FR_MAX}개까지예요 — ${Math.max(0,room)}개만 넣을게요`);
+  for(const f of files.slice(0,Math.max(0,room))){
+    let k=mediaKind(f);
+    if(k==='video')k='file';
+    if(!k)k='file';
+    const lim=k==='img'?MEDLIM.img:k==='gif'?MEDLIM.gif:k==='audio'?12*1048576:FR_FILE_MB*1048576;
+    if(f.size>lim){toast(`${f.name}: ${k==='gif'?'GIF 4MB':k==='img'?'30MB':k==='audio'?'노래 12MB':FR_FILE_MB+'MB'}를 넘어요`);continue}
+    try{
+      let blob=f,mime=f.type||(k==='gif'?'image/gif':k==='audio'?'audio/mpeg':'application/octet-stream');
+      if(k==='img'){blob=await shrinkImgBlob(f);mime='image/jpeg'}
+      const id=await fileHashId(blob);
+      await Media.put({id,t:mime,name:f.name.slice(0,60),blob,ts:Date.now(),up:0});
+      F.media.push({k,id,n:f.name.slice(0,60),s:blob.size});Media.queue(id);n++;
+    }catch(err){toast('파일을 읽지 못했어요: '+f.name)}
+  }
+  if(n){S.front=fixFront(F);saveS();Front.sig='';toast(n+'개를 넣었어요');renderAdmin()}
+}
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='frFile'&&$('#admin').contains(t)){const fl=Array.from(t.files||[]);t.value='';if(fl.length)addFrontFiles(fl)}
+});
+document.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('[data-frfmt],[data-frm]');if(!t||!$('#admin').contains(t))return;
+  if(t.dataset.frfmt){frInsert(t.dataset.frfmt);return}
+  const a=t.dataset.frm,i=+t.dataset.i,F=S.front;
+  if(a==='white'||a==='dark'){Object.assign(F,a==='white'?{bg:'#ffffff',fg:'#1c1c1f',ac:'#c8102e'}:{bg:'#1c1c20',fg:'#ffffff',ac:'#ff5a73'});S.front=fixFront(F);saveS();Front.sig='';toast('저장됨');renderAdmin();return}
+  if(a==='view'){$('#adExit').click();Front.prev=true;show('splash');return}
+  if(a==='ins'){const m=F.media[i];if(!m)return;const ni=F.media.slice(0,i).filter(x=>x.k==='img'||x.k==='gif').length+1;const ta=$('#frBody');const p=ta.selectionEnd||ta.value.length;ta.value=ta.value.slice(0,p)+(p&&ta.value[p-1]!=='\n'?'\n':'')+'{이미지'+ni+'}\n'+ta.value.slice(p);ta.dispatchEvent(new Event('input',{bubbles:true}));toast('본문에 넣었어요');return}
+  if(a==='up'&&i>0){[F.media[i-1],F.media[i]]=[F.media[i],F.media[i-1]]}
+  else if(a==='dn'&&i<F.media.length-1){[F.media[i+1],F.media[i]]=[F.media[i],F.media[i+1]]}
+  else if(a==='del'){F.media.splice(i,1)}
+  else return;
+  S.front=fixFront(F);saveS();Front.sig='';toast('저장됨');renderAdmin();
+});
 function linkHTML(){
   if(LinkV.code){
     const fr=LinkV.fr,st=fr&&fr.st;
@@ -3244,6 +3483,7 @@ function flatS(o){
     else if(k==='maxAttempts')v=v>0?v+'회':'무제한';
     r[SETLBL[k]]=String(v)});
   if(o.fld)Object.keys(FNAME).forEach(k=>{const x=o.fld[k];if(!x)return;let t=FMODE[x.mode]||x.mode;if(x.mode==='fixed'&&x.val)t+=' ('+x.val+')';if((x.mode==='ask'||x.mode==='req'||x.mode==='opt')&&x.list)t+=' ['+x.list+']';r['학적 · '+FNAME[k]]=t});
+  if(o.front)r['첫 화면(설명)']=(o.front.on?'켬':'끔')+' · #'+hash6(JSON.stringify(o.front));
   r['관리자 PIN']=o.pinH===DEF.pinH?'기본값':'변경됨';
   const qb=Array.isArray(o.qbank)&&o.qbank.length?o.qbank:null;
   r['문제은행']=qb?qb.length+'문제 · 직접 편집 (#'+hash6(JSON.stringify(qb))+')':'기본 문제 '+QBASE.length+'문제';
@@ -3659,6 +3899,7 @@ function _renderAdmin(){
   }
   if(adTab==='mon'){h=monHTML()}
   if(adTab==='link'){h=linkHTML()}
+  if(adTab==='front'){h=frontHTML()}
   if(adTab==='param'){h=paramHTML()}
   if(adTab==='upd'){h=updHTML()}
   if(adTab==='img'){
@@ -3667,6 +3908,7 @@ function _renderAdmin(){
   B.innerHTML=h;B.scrollTop=keepScroll;
   if(adTab==='mon'){fitMon();if(Mon.sel&&Mon.sel.kind==='rec')bindResTabs($('#monRes'));if(!Mon.t0){Mon.t0=1;monTick()}}
   if(adTab==='link')linkAfter();
+  if(adTab==='front')frontAfter();
   if(adTab==='cloud')offlineCheck();
   if(adTab==='upd')updInfo();
   if(adTab==='quiz'&&quizLive())refreshQStatus();
@@ -4072,7 +4314,7 @@ const VER=(document.querySelector('meta[name="pq-ver"]')||{}).content||'';
 const BDATE=(document.querySelector('meta[name="pq-date"]')||{}).content||'';
 {const t=document.getElementById('verTag');if(t)t.textContent=(VER||'')+(BDATE?' · '+BDATE.slice(0,10):'')}
 let pendingUpdate=false;
-const safeIdle=()=>cur==='splash'&&!adminOpen&&!['#modal','#pinModal','#loginModal'].some(q=>$(q).classList.contains('on'));
+const safeIdle=()=>(cur==='splash'||cur==='front')&&!adminOpen&&!['#modal','#pinModal','#loginModal'].some(q=>$(q).classList.contains('on'));
 function applyUpdate(){
   if(!pendingUpdate||!safeIdle()||!UpdCfg.app||Upd.busy)return;
   let last=0;try{last=+sessionStorage.getItem('pq_lastup')||0}catch(e){}
@@ -4149,9 +4391,9 @@ setAdUser();Link.boot();
   set(2,'ok','');
   await sleep(1400);ov.remove();
 })();
-if(routeTab&&cur==='splash')setTimeout(openPin,450);
+if(routeTab&&(cur==='splash'||cur==='front'))setTimeout(openPin,450);
 if(QP.get('guide')==='pdf'){document.body.classList.add('guidepdf','printguide');document.body.classList.remove('noprint');openGuide({gen:true})}
-else if(QP.has('guide')&&cur==='splash')setTimeout(()=>openGuide({}),400);
+else if(QP.has('guide')&&(cur==='splash'||cur==='front'))setTimeout(()=>openGuide({}),400);
 window.addEventListener('beforeunload',e=>{if(sess&&!sess.submitted&&cur==='exam'&&!adminOpen){e.preventDefault();e.returnValue=''}});
 })();
 </script>
