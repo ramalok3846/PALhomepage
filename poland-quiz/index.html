@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="pq-build" content="27762ddf36c1"><meta name="pq-ver" content="Poland-Quiz v.10.4.5"><meta name="pq-date" content="2026-10-15 08:29 KST">
+<meta name="pq-build" content="904451242e6c"><meta name="pq-ver" content="Poland-Quiz v.10.4.6"><meta name="pq-date" content="2026-10-15 11:04 KST">
 <title>세계박람회 폴란드 퀴즈</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -913,6 +913,15 @@ body:has(#s-result.on) #fsBtn{bottom:calc(88px + env(safe-area-inset-bottom,0px)
 .dl-fmt label{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;background:#fff}
 .dl-fmt label:has(input:checked){border-color:var(--ink)}
 .dl-fmt b{min-width:44px}.dl-fmt span{color:var(--mut);font-size:13px}
+
+/* 빠른 화면 전환 */
+body.fastui .mbox,body.fastui .gbox{animation-duration:.08s}
+body.fastui .one-mark{animation-duration:.18s}
+body.fastui .one-mark .st{animation-duration:.22s;animation-delay:.05s}
+body.fastui .one.no .one-mark,body.fastui .one.dq .one-mark{animation:onePop .18s cubic-bezier(.2,1.6,.4,1) both,oneShake .25s .15s}
+body.fastui .qc.flash{animation-duration:.5s}
+body.fastui .shake{animation-duration:.2s}
+body.fastui #toast{transition-duration:.08s}
 </style>
 </head>
 <body>
@@ -1186,7 +1195,7 @@ const DEF={pinH:'0613dd5ba95b0081e6e06da58204822c1c7bbe6ba7941082bc2402259c01e0c
   hearts:3,timeSec:0,skipCostsHeart:false,voidMode:'exclude',autoPauseOnAdmin:true,
   blockCapture:true,blockPrint:true,blockContext:true,blockDevKeys:true,
   showFs:true,autoFs:true,
-  showAnswers:true,showExplain:true,confetti:true,autoHomeSec:5,admSessMin:20,
+  showAnswers:true,showExplain:true,confetti:true,fastUI:true,autoHomeSec:5,admSessMin:20,
   qcfg:{}};
 function fixQ(o){
   if(!o||typeof o!=='object')return null;
@@ -1229,7 +1238,7 @@ function fixS(o){
   const ni=(v,mn,mx,df)=>{v=Math.round(+v);return isNaN(v)?df:Math.max(mn,Math.min(mx,v))};
   r.autoHomeSec=ni(r.autoHomeSec,0,600,d.autoHomeSec);r.admSessMin=ni(r.admSessMin,0,240,d.admSessMin);r.hearts=ni(r.hearts,0,10,d.hearts);r.timeSec=ni(r.timeSec,0,999*60+59,0);r.maxAttempts=ni(r.maxAttempts,0,99,d.maxAttempts);
   r.classCount=ni(r.classCount,1,30,d.classCount);r.numCount=ni(r.numCount,1,60,d.numCount);
-  ['rehearsal','offlineOK','guestOK','skipInfo','requireSign','skipCostsHeart','autoPauseOnAdmin','blockCapture','blockPrint','blockContext','blockDevKeys','showFs','autoFs','showAnswers','showExplain','confetti','qShuffle','qAvoid'].forEach(k=>{if(typeof r[k]!=='boolean')r[k]=d[k]});
+  ['rehearsal','offlineOK','guestOK','skipInfo','requireSign','skipCostsHeart','autoPauseOnAdmin','blockCapture','blockPrint','blockContext','blockDevKeys','showFs','autoFs','showAnswers','showExplain','confetti','fastUI','qShuffle','qAvoid'].forEach(k=>{if(typeof r[k]!=='boolean')r[k]=d[k]});
   {const MODES={grade:['fixed','ask','off'],cls:['req','opt','fixed','off'],num:['req','opt','fixed','off'],name:['req','opt','off'],sign:['req','opt','off']};
    const src=(r.fld&&typeof r.fld==='object')?r.fld:{},out=JSON.parse(JSON.stringify(d.fld));
    if(!(o&&o.fld)&&o&&o.requireSign===false)out.sign.mode='off';
@@ -2414,7 +2423,7 @@ function showResult(rec,fire){
     EV.forEach(ev=>sr.addEventListener(ev,act,{passive:true,capture:true}));
     homeOff=()=>EV.forEach(ev=>sr.removeEventListener(ev,act,{capture:true}));
   }else{const w=$('#s-result>.rfoot .rcw');if(w)w.style.visibility='hidden'}
-  if(fire&&S.confetti&&rec.status!=='dq'&&(rec.det.length>1||rec.correct>0))setTimeout(fireConfetti,250);
+  if(fire&&S.confetti&&rec.status!=='dq'&&(rec.det.length>1||rec.correct>0))setTimeout(fireConfetti,(S.fastUI!==false?0:250));
 }
 
 /* ===== 폭죽 ===== */
@@ -2446,6 +2455,7 @@ function fireConfetti(){
 function applySecurity(){
   document.body.classList.toggle('noprint',!!S.blockPrint);
   document.body.classList.toggle('nocap',!!S.blockCapture);
+  document.body.classList.toggle('fastui',S.fastUI!==false);
 }
 const isField=t=>t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
 document.addEventListener('contextmenu',e=>{if(S.blockContext&&!adminOpen)e.preventDefault()});
@@ -2877,6 +2887,28 @@ document.addEventListener('change',e=>{
   const sh=e.target.closest&&e.target.closest('#monSheet');if(sh&&Touch.on)Touch.typed(e.target,sh,true);
 });
 function touchRow(){return `<div class="qc-row"><span class="lab">터치</span><label style="display:flex;gap:8px;align-items:center;font-weight:800"><input type="checkbox" id="touchOn" ${Touch.on?'checked':''}> 화면을 눌러 직접 조작</label></div>`}
+/* Firebase 실시간 스트림: 값이 바뀌면 바로 알려 주는 신호로만 써요. 안 되면(오프라인·차단) 폴링이 그대로 동작해요. */
+const Sse={
+  open(path,k,cb){
+    const o={es:null,dead:false,t:0,close(){o.dead=true;clearTimeout(o.t);if(o.es){try{o.es.close()}catch(e){}o.es=null}}};
+    if(typeof EventSource==='undefined'||!/^https?:$/.test(location.protocol))return o;
+    const go=async()=>{
+      if(o.dead||!fbReady())return;
+      try{
+        const tok=await Auth.token(k||'dev');
+        if(o.dead)return;
+        const u=`${FB.url}/${FB.root}/${path}.json?${tok?'auth='+encodeURIComponent(tok):''}`;
+        const es=new EventSource(u);o.es=es;let first=true;
+        const fire=()=>{if(first){first=false;return}try{cb()}catch(e){}};
+        es.addEventListener('put',fire);es.addEventListener('patch',fire);
+        es.addEventListener('auth_revoked',()=>{try{es.close()}catch(e){}o.es=null;if(!o.dead)o.t=setTimeout(go,1500)});
+        es.onerror=()=>{try{es.close()}catch(e){}o.es=null;if(!o.dead)o.t=setTimeout(go,8000)};
+      }catch(e){if(!o.dead)o.t=setTimeout(go,8000)}
+    };
+    go();return o;
+  }
+};
+
 const Link={
   code:'',on:false,obs:null,t:0,pl:0,dirty:true,last:'',lastAt:0,busy:false,done:[],err:'',okAt:0,
   gen(){let s='';const a=new Uint8Array(6);(window.crypto||window.msCrypto).getRandomValues(a);a.forEach(x=>s+=LA[x%LA.length]);return s},
@@ -2884,13 +2916,14 @@ const Link={
   start(code){
     Link.stop(true);Link.code=code;Link.on=true;Link.dirty=true;Link.last='';Link.err='';
     store.set('pq_link',{code,on:true});
-    try{Link.obs=new MutationObserver(()=>{Link.dirty=true});Link.obs.observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true})}catch(e){}
+    try{Link.obs=new MutationObserver(()=>{Link.dirty=true;Link.soon()});Link.obs.observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true})}catch(e){}
     document.addEventListener('input',Link.mark,true);document.addEventListener('change',Link.mark,true);
-    Link.t=setInterval(Link.push,2500);Link.pl=setInterval(Link.cmds,3000);Link.push();Link.dot();
+    Link.t=setInterval(Link.push,1000);Link.pl=setInterval(Link.cmds,900);Link.push();Link.dot();Link.sse=Sse.open('link/'+code+'/cmds','dev',()=>Link.cmds());
   },
-  mark(){Link.dirty=true},
+  mark(){Link.dirty=true;Link.soon()},
+  soon(){if(Link.st||!Link.on)return;Link.st=setTimeout(()=>{Link.st=0;Link.push()},Math.max(100,300-(Date.now()-Link.lastAt)))},
   stop(keep){
-    clearInterval(Link.t);clearInterval(Link.pl);Link.t=Link.pl=0;
+    clearInterval(Link.t);clearInterval(Link.pl);Link.t=Link.pl=0;clearTimeout(Link.st);Link.st=0;if(Link.sse){Link.sse.close();Link.sse=null}
     if(Link.obs){try{Link.obs.disconnect()}catch(e){}Link.obs=null}
     document.removeEventListener('input',Link.mark,true);document.removeEventListener('change',Link.mark,true);
     if(!keep){const c=Link.code;Link.on=false;store.set('pq_link',{code:'',on:false});if(c&&fbReady())dbReq('DELETE','link/'+c+'/frame',undefined,'dev',{ms:4000}).catch(()=>{});Link.code=''}
@@ -2922,14 +2955,14 @@ const Link={
     Link.busy=true;Link.dirty=false;
     try{await dbReq('PUT','link/'+Link.code+'/frame',{j:JSON.stringify({h:f.h,c:f.c,vw:f.vw,vh:f.vh,cur,st}),ts:now},'dev',{ms:8000});Link.last=key;Link.lastAt=now;Link.err='';Link.okAt=now}
     catch(e){Link.err=e.code==='perm'?'권한 없음 (Firebase 규칙에 link 블록 추가 필요)':'전송 실패 (인터넷 확인)'}
-    finally{Link.busy=false}
+    finally{Link.busy=false;if(Link.dirty)Link.soon()}
     if(adTab==='link'&&$('#admin').classList.contains('on')&&$('#lkState'))$('#lkState').textContent=Link.stateText();
   },
   stateText(){return Link.err?Link.err:Link.okAt?('공유 중 · '+ago(Link.okAt)+' 전송'):'연결 중…'},
   async cmds(){
     if(!Link.on||!fbReady())return;
     try{
-      const all=await dbReq('GET','link/'+Link.code+'/cmds',undefined,'dev',{ms:4000});if(!all)return;
+      if(Link.cb)return;Link.cb=true;let all;try{all=await dbReq('GET','link/'+Link.code+'/cmds',undefined,'dev',{ms:4000})}finally{Link.cb=false}if(!all)return;
       const list=Object.values(all).filter(c=>c&&c.id&&!Link.done.includes(c.id)).sort((a,b)=>a.ts-b.ts);
       for(const c of list){
         Link.done.push(c.id);if(Link.done.length>60)Link.done.shift();
@@ -2937,11 +2970,12 @@ const Link={
         dbReq('PUT','link/'+Link.code+'/ack',{id:c.id,ts:Date.now()},'dev',{ms:4000}).catch(()=>{});
         if(!sess)break;
       }
-      Link.dirty=true;Link.push();
+      if(list.length){Link.dirty=true;Link.push()}
     }catch(e){}
   }
 };
-const LinkV={code:store.get('pq_linkv',''),ts:0,fr:null,tab:'view',err:'',busy:false,sent:'',sig:'',ackv:null,seen:0};
+
+const LinkV={code:store.get('pq_linkv',''),es:null,esCode:'',again:false,ts:0,fr:null,tab:'view',err:'',busy:false,sent:'',sig:'',ackv:null,seen:0};
 async function linkSend(type,arg){
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   await dbReq('PUT','link/'+LinkV.code+'/cmds/'+id,{id,type,arg:arg==null?'':arg,ts:Date.now()},'adm',{ms:6000});
@@ -3080,9 +3114,14 @@ async function linkTick(){
       linkPaint(false);
     }
   }catch(e){LinkV.err=e.code==='perm'||e.code==='auth'?'권한이 없어요 (관리자 로그인·규칙 확인)':'인터넷 연결 확인 중…';const p=$('#lkPill');if(p)p.textContent=LinkV.err}
-  finally{LinkV.busy=false}
+  finally{LinkV.busy=false;if(LinkV.again){LinkV.again=false;setTimeout(linkTick,0)}}
 }
-setInterval(linkTick,2000);
+function linkSse(){
+  const want=LinkV.code&&adTab==='link'&&$('#admin').classList.contains('on')&&fbReady();
+  if(!want||(LinkV.es&&LinkV.esCode!==LinkV.code)){if(LinkV.es){LinkV.es.close();LinkV.es=null}}
+  if(want&&!LinkV.es){LinkV.esCode=LinkV.code;LinkV.es=Sse.open('link/'+LinkV.code+'/frame/ts','adm',()=>{if(LinkV.busy)LinkV.again=true;else linkTick()})}
+}
+setInterval(()=>{linkSse();linkTick()},700);
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-lk]');if(!t||!$('#admin').contains(t))return;
   const a=t.dataset.lk;
@@ -3190,7 +3229,7 @@ function renderAdmin(){
 }
 
 /* ===== 관리자 하단 고정 저장바 (스크롤과 상관없이 항상 보여요) ===== */
-const SETLBL={title:'행사 제목',date:'행사 날짜',rehearsal:'리허설 모드',qMode:'풀이 방식',qCount:'출제 문제 수',qShuffle:'문제 섞기',qAvoid:'겹치지 않게 출제',guideMode:'시작 전 이용 안내',guestOK:'비회원 참여 버튼',skipInfo:'학적 입력 건너뛰기',classCount:'반 개수',numCount:'번호 개수',maxAttempts:'참여 가능 횟수',hearts:'하트 개수',timeSec:'제한시간',voidMode:'취소 문제 처리',skipCostsHeart:'건너뛰면 하트 차감',autoPauseOnAdmin:'관리자 열면 일시정지',blockCapture:'캡처 억제',blockPrint:'인쇄 억제',blockContext:'우클릭 억제',blockDevKeys:'개발자 단축키 억제',showFs:'전체화면 버튼',autoFs:'자동 전체화면',showAnswers:'정답 공개',showExplain:'해설 공개',confetti:'폭죽',autoHomeSec:'결과 화면 자동 종료(초)',admSessMin:'관리자 세션(분)',offlineOK:'오프라인 허용'};
+const SETLBL={title:'행사 제목',date:'행사 날짜',rehearsal:'리허설 모드',qMode:'풀이 방식',qCount:'출제 문제 수',qShuffle:'문제 섞기',qAvoid:'겹치지 않게 출제',guideMode:'시작 전 이용 안내',guestOK:'비회원 참여 버튼',skipInfo:'학적 입력 건너뛰기',classCount:'반 개수',numCount:'번호 개수',maxAttempts:'참여 가능 횟수',hearts:'하트 개수',timeSec:'제한시간',voidMode:'취소 문제 처리',skipCostsHeart:'건너뛰면 하트 차감',autoPauseOnAdmin:'관리자 열면 일시정지',blockCapture:'캡처 억제',blockPrint:'인쇄 억제',blockContext:'우클릭 억제',blockDevKeys:'개발자 단축키 억제',showFs:'전체화면 버튼',autoFs:'자동 전체화면',showAnswers:'정답 공개',showExplain:'해설 공개',confetti:'폭죽',fastUI:'빠른 화면 전환',autoHomeSec:'결과 화면 자동 종료(초)',admSessMin:'관리자 세션(분)',offlineOK:'오프라인 허용'};
 const FMODE={req:'필수',opt:'선택',fixed:'고정',ask:'학생이 선택',off:'사용 안 함'},FNAME={grade:'학년',cls:'반',num:'번호',name:'이름',sign:'서명'};
 const hash6=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return (h>>>0).toString(36)};
 function flatS(o){
@@ -3295,7 +3334,7 @@ $('#admSessBtn').onclick=()=>{admRenew();toast('관리자 세션을 새로 채�
 const UpdCfg=Object.assign({app:true,set:true},store.get('pq_updcfg',{}));
 const saveUpdCfg=()=>store.set('pq_updcfg',UpdCfg);
 const Upd={appAvail:false,setAvail:false,srvBuild:'',srvRev:0,checkedApp:0,checkedSet:0,busy:false,pendingSet:false};
-const usleep=ms=>new Promise(r=>setTimeout(r,ms));
+const usleep=ms=>new Promise(r=>setTimeout(r,(S&&S.fastUI!==false&&ms<=3000)?Math.round(ms*.3):ms));
 const shortB=b=>String(b||'').slice(0,6)||'—';
 function stepOv(title,kind,labels){
   const old=document.getElementById('updOv');if(old)old.remove();
@@ -3559,6 +3598,7 @@ function _renderAdmin(){
     ${set('정답 공개','끄면 정답·오답 표시만 보여요.',sw('showAnswers',S.showAnswers))}
     ${set('이유(해설) 공개','문제별 해설을 보여줘요.',sw('showExplain',S.showExplain))}
     ${set('폭죽 효과','제출 직후 폭죽이 터져요.',sw('confetti',S.confetti))}
+    ${set('빠른 화면 전환','켜면 결과 표시·업데이트 진행·안내 창의 움직임과 기다리는 시간을 크게 줄여요. 끄면 예전처럼 천천히 보여줘요. (기본 켜짐)',sw('fastUI',S.fastUI!==false))}
     ${set('결과 화면 자동 종료(초)','제출 결과가 뜬 뒤 이 시간이 지나면 처음 화면으로 돌아가요. 학생이 화면을 만지거나 스크롤하면 처음부터 다시 세요. 0이면 끄기. (기본 5초)',num('autoHomeSec',S.autoHomeSec,0,600))}
     <h3>결과 조작 ${live?'<span style="color:#0f9d58;font-size:14px">● 결과 화면 — 동작해요</span>':'<span style="color:#858591;font-size:14px">● 결과 화면 아님 — 동작 안 함</span>'}</h3>
     <div class="qctl">${resCtlHTML(live)}</div>`;
