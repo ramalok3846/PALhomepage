@@ -1,0 +1,50 @@
+# 폴란드 퀴즈: fonts / media 폴더에 파일을 올리면 목록 파일(fonts.json · media.json)을 자동으로 만들어요.
+# 앱은 이 목록을 보고 새 파일을 알아채서 기기에 자동으로 받아 저장해요. 직접 목록을 고칠 필요가 없어요.
+name: poland-quiz manifest
+on:
+  push:
+    paths:
+      - 'poland-quiz/fonts/**'
+      - 'poland-quiz/media/**'
+      - 'fonts/**'
+      - 'media/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 목록 파일 만들기
+        run: |
+          python3 - <<'PY'
+          import os, json
+          FONT_EXT = ('.ttf', '.otf', '.woff', '.woff2')
+          MEDIA_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg', '.avif', '.mp4', '.webm', '.mov', '.m4v', '.ogv', '.mp3', '.wav', '.ogg', '.oga', '.m4a', '.aac', '.flac')
+          def build(folder, exts, with_size):
+              if not os.path.isdir(folder):
+                  return
+              items = []
+              for root, _, files in os.walk(folder):
+                  for f in sorted(files):
+                      if not f.lower().endswith(exts):
+                          continue
+                      p = os.path.join(root, f)
+                      rel = os.path.relpath(p, folder).replace(os.sep, '/')
+                      items.append({'n': rel, 's': os.path.getsize(p)} if with_size else rel)
+              items.sort(key=lambda x: x['n'] if isinstance(x, dict) else x)
+              out = os.path.join(folder, os.path.basename(folder) + '.json')
+              with open(out, 'w', encoding='utf-8') as fh:
+                  json.dump(items, fh, ensure_ascii=False, indent=1)
+              print(out, len(items))
+          for base in ('poland-quiz/', ''):
+              build(base + 'fonts', FONT_EXT, False)
+              build(base + 'media', MEDIA_EXT, True)
+          PY
+      - name: 바뀐 목록만 저장
+        run: |
+          git config user.name "poland-quiz-bot"
+          git config user.email "poland-quiz-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "poland-quiz: fonts/media 목록 자동 갱신" && git push)
