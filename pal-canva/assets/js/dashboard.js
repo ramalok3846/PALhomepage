@@ -1,6 +1,6 @@
 // PAL Design - 대시보드 (내 디자인 목록 / 새 디자인 / 템플릿으로 시작)
 
-import { requireUser, authApi } from './firebase.js';
+import { requireUser, authApi, isPermissionError, RULES_HELP } from './firebase.js';
 import * as store from './store.js';
 import { PRESETS, ensureFontsCss } from './shapes.js';
 import { TEMPLATES, templateDoc } from './templates.js';
@@ -78,7 +78,8 @@ async function createAndOpen(doc, withThumb) {
   } catch (e) {
     console.error(e);
     busy = false;
-    toast('만들지 못했어요. 네트워크와 로그인 상태를 확인해 주세요.', 'error', 4000);
+    if (isPermissionError(e)) toast(RULES_HELP, 'error', 9000);
+    else toast('만들지 못했어요: ' + ((e && e.message) || '네트워크와 로그인 상태를 확인해 주세요.'), 'error', 5000);
   }
 }
 
@@ -261,7 +262,7 @@ async function refresh() {
   } catch (e) {
     console.error(e);
     document.getElementById('grid').innerHTML = '';
-    document.getElementById('grid').appendChild(h('div', { class: 'empty-box' }, '목록을 불러오지 못했어요. 새로고침해 주세요.'));
+    document.getElementById('grid').appendChild(h('div', { class: 'empty-box' }, isPermissionError(e) ? RULES_HELP : '목록을 불러오지 못했어요. 새로고침해 주세요.'));
   }
 }
 

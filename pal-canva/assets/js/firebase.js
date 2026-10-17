@@ -100,3 +100,8 @@ export function authErrorMessage(e) {
   };
   return map[c] || '문제가 생겼어요. 잠시 후 다시 시도해 주세요.';
 }
+
+export function isPermissionError(e) {
+  return /permission[_ ]denied/i.test(String((e && (e.code || e.message)) || ''));
+}
+export const RULES_HELP = 'Firebase 규칙에 pal_canva 항목이 아직 없어서 저장이 거부됐어요. pal-canva/database.rules.merged.json 내용을 Firebase 콘솔 > Realtime Database > 규칙에 붙여넣고 게시해 주세요.';

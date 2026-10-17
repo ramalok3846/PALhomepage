@@ -1,7 +1,7 @@
 // PAL Design - 에디터 (상태 · 히스토리 · 저장 · 페이지 · 선택/이동/크기/회전 · 글자 편집)
 // 화면 구성(패널, 속성창, 상단바, 단축키)은 이 파일 아래쪽에 이어집니다.
 
-import { requireUser, authApi } from './firebase.js';
+import { requireUser, authApi, isPermissionError, RULES_HELP } from './firebase.js';
 import * as store from './store.js';
 import {
   FONTS, PRESETS, PALETTE, GRADIENTS, SHAPE_LIST, SHAPE_TYPES, EMOJI_SETS,
@@ -180,6 +180,9 @@ async function save(force) {
     if (e && e.code === 'too-large') {
       setSaveState('large');
       toast('이미지 용량이 너무 커요. 사진을 줄이거나 몇 장 삭제해 주세요.', 'error', 5000);
+    } else if (isPermissionError(e)) {
+      setSaveState('error');
+      toast(RULES_HELP, 'error', 9000);
     } else {
       setSaveState('error');
       clearTimeout(retryTimer);
