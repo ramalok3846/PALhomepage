@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="pq-build" content="b279729e19b7"><meta name="pq-ver" content="Poland-Quiz v.10.5.0"><meta name="pq-date" content="2026-10-15 21:54 KST">
+<meta name="pq-build" content="6a5858a232bf"><meta name="pq-ver" content="Poland-Quiz v.10.6.0"><meta name="pq-date" content="2026-10-17 12:29 KST">
 <title>세계박람회 폴란드 퀴즈</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -936,6 +936,13 @@ body:has(#s-result.on) #fsBtn{bottom:calc(88px + env(safe-area-inset-bottom,0px)
 #adProf b{font-size:15px}#adProf label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:800}#adProf input[type=text],#adProf input:not([type]){height:34px;border:1px solid #d9d9df;border-radius:8px;padding:0 8px;font:600 14px "Noto Sans KR",sans-serif}
 #adProf .ap-t{flex-direction:row;align-items:center;gap:8px;font-weight:700}#adProf small{color:#6b6b73;font-size:11.5px;line-height:1.5}
 .ap-c{display:flex;gap:6px;flex-wrap:wrap}.ap-c button{width:24px;height:24px;border-radius:50%;border:2px solid #fff;cursor:pointer;box-shadow:0 0 0 1px #d9d9df}.ap-c button.on{box-shadow:0 0 0 2px #1c1c1f}
+
+.qmulti{margin:6px 0 8px;font-size:14px;font-weight:800;color:var(--ink)}.qmulti u{text-decoration:none;color:#dc143c}.qmulti span{font-weight:600;color:#6b6b73;font-size:12.5px}
+.opts.multi .opt{position:relative;padding-right:40px}
+.opts.multi .opt::after{content:"";position:absolute;right:12px;top:50%;width:18px;height:18px;margin-top:-9px;border:2px solid #b9b9c2;border-radius:5px;background:#fff;box-sizing:border-box}
+.opts.multi .opt.sel::after{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dc143c' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/80% no-repeat;border-color:#fff}
+.multibox{margin-top:12px}
+.badge.part{background:#fff3d8;color:#8a5a00}
 #updOv{position:fixed;inset:0;z-index:99980;background:rgba(244,244,242,.97);color:#1c1c1f;display:flex;align-items:center;justify-content:center;padding:20px;font:700 16px/1.5 "Noto Sans KR",sans-serif}
 #updOv .uo{width:100%;max-width:540px;background:#fff;border:1px solid #e2e2e6;border-radius:16px;padding:20px 22px;box-shadow:0 14px 40px rgba(0,0,0,.12)}
 #updOv .uo-t{font-size:20px;font-weight:900;margin-bottom:2px}
@@ -1010,6 +1017,11 @@ body:has(#s-result.on) #fsBtn{bottom:calc(88px + env(safe-area-inset-bottom,0px)
 .frs .fr-file{font:800 .62em/1 "Noto Sans KR",sans-serif;color:var(--fg);background:rgba(128,128,128,.12);border:2px solid currentColor;border-radius:999px;padding:.7em 1.1em;cursor:pointer}
 .frs .fr-aud.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .frs .fr-go{position:fixed;left:0;right:0;bottom:7vh;text-align:center;font-weight:900;font-size:1.05em;pointer-events:none;animation:frfloat 2.6s ease-in-out infinite}
+ html,body{overscroll-behavior:none}
+#spExtra{background:transparent;color:inherit;cursor:default;margin-top:14px;font-size:var(--fz);--fg:currentColor}#spExtra .fr-in{padding:0;max-width:100%}
+#s-splash.fx h1{font-family:var(--ft,inherit)}#s-splash.fx .glass{font-family:var(--fb,inherit)}
+#btnStart[data-sz=s]{font-size:clamp(14px,2.2vw,18px);padding-block:10px}#btnStart[data-sz=l]{font-size:clamp(22px,3.8vw,34px);padding-block:20px}#btnStart[data-sz=xl]{font-size:clamp(26px,4.8vw,42px);padding-block:26px}
+.frs[data-bsz=s] .fr-go{font-size:.78em}.frs[data-bsz=l] .fr-go{font-size:1.4em}.frs[data-bsz=xl] .fr-go{font-size:1.8em}
 .frs .fr-go span{display:inline-block;padding:.8em 2.6em;border-radius:999px;background:var(--ac);color:#fff;letter-spacing:.02em;box-shadow:0 14px 34px rgba(0,0,0,.28),0 0 0 .38em color-mix(in srgb,var(--ac) 22%,transparent)}
 @keyframes frfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-.5em)}}
 .frs div{word-break:keep-all}.frs ol{margin:.3em 0;padding-left:1.4em;text-align:left;display:inline-block;max-width:100%}.frs span.fr-fig{display:flex;gap:.6em;flex-wrap:wrap;justify-content:center;margin:.7em 0}
@@ -1074,11 +1086,12 @@ body.fastui #toast{transition-duration:.08s}
 <section class="screen" id="s-splash">
   <div class="center">
     <div class="glass">
-      <div class="flagbig"><i></i><i></i></div>
-      <div class="eyebrow">WORLD EXPO · POLAND</div>
+      <div class="flagbig" id="spFlag"><i></i><i></i></div>
+      <div class="eyebrow" id="spEye">WORLD EXPO · POLAND</div>
       <h1 id="spTitle">세계박람회 폴란드 조</h1>
       <div class="pill" id="spDate">2026. 10. 22. (목)</div>
       <div class="sub" id="spSub">폴란드 퀴즈 · 초등학교 6학년</div>
+      <div id="spExtra" class="frs" style="display:none"></div>
       <button class="btn white big" id="btnStart">참여하기</button>
       <div><button class="btn guide-link" id="btnGuide" type="button">이용 안내 보기</button></div>
       <div><button class="btn guide-link" id="btnToFront" type="button" style="display:none">‹ 첫 화면으로</button></div>
@@ -1339,7 +1352,7 @@ const DEF={pinH:'0613dd5ba95b0081e6e06da58204822c1c7bbe6ba7941082bc2402259c01e0c
   hearts:3,timeSec:0,skipCostsHeart:false,voidMode:'exclude',autoPauseOnAdmin:true,
   blockCapture:true,blockPrint:true,blockContext:true,blockDevKeys:true,
   showFs:true,autoFs:true,openFs:true,appFont:'sans',
-  showAnswers:true,showExplain:true,confetti:true,fastUI:true,front:{on:false,showTitle:false,hideCorner:true,fontT:'sans',fontB:'sans',title:'',body:'# 이렇게 진행해요\n- **글로 쓰는 문제**는 칸에 정답을 써요\n- **O / X 문제**는 O 또는 X를 눌러요\n- 다 풀면 ==제출하기==를 눌러요\n\n친구에게 답을 알려 주지 않아요',startText:'화면 아무 곳이나 눌러 시작',btnText:'참여하기',sub:'',bg:'#ffffff',fg:'#1c1c1f',ac:'#c8102e',size:'m',align:'center',idleSec:60,media:[],backBtn:true,html:'',endSec:0},end:{on:false,showTitle:true,hideCorner:true,fontT:'sans',fontB:'sans',title:'수고했어요!',body:'# 참여해 주셔서 고마워요\n- 결과는 선생님이 확인해요\n- 다음 친구에게 자리를 양보해 주세요',startText:'화면을 누르면 처음으로 돌아가요',btnText:'',sub:'',bg:'#ffffff',fg:'#1c1c1f',ac:'#c8102e',size:'l',align:'center',idleSec:0,media:[],backBtn:true,html:'',endSec:20},autoHomeSec:5,admSessMin:20,
+  showAnswers:true,showExplain:true,confetti:true,fastUI:true,idx:{on:true,showTitle:true,hideCorner:true,fontT:'sans',fontB:'sans',title:'',body:'',startText:'',btnText:'',sub:'',bg:'#ffffff',fg:'#1c1c1f',ac:'#c8102e',size:'m',align:'center',idleSec:0,media:[],backBtn:true,html:'',endSec:0,eyebrow:'WORLD EXPO · POLAND',showFlag:true,showEyebrow:true,showDate:true,showSub:true,showGuide:true,showVer:true,btnSize:'m'},front:{on:false,showTitle:false,hideCorner:true,fontT:'sans',fontB:'sans',title:'',body:'# 이렇게 진행해요\n- **글로 쓰는 문제**는 칸에 정답을 써요\n- **O / X 문제**는 O 또는 X를 눌러요\n- 다 풀면 ==제출하기==를 눌러요\n\n친구에게 답을 알려 주지 않아요',startText:'화면 아무 곳이나 눌러 시작',btnText:'참여하기',sub:'',bg:'#ffffff',fg:'#1c1c1f',ac:'#c8102e',size:'m',align:'center',idleSec:60,media:[],backBtn:true,html:'',endSec:0},end:{on:false,showTitle:true,hideCorner:true,fontT:'sans',fontB:'sans',title:'수고했어요!',body:'# 참여해 주셔서 고마워요\n- 결과는 선생님이 확인해요\n- 다음 친구에게 자리를 양보해 주세요',startText:'화면을 누르면 처음으로 돌아가요',btnText:'',sub:'',bg:'#ffffff',fg:'#1c1c1f',ac:'#c8102e',size:'l',align:'center',idleSec:0,media:[],backBtn:true,html:'',endSec:20},autoHomeSec:5,admSessMin:20,
   qcfg:{}};
 function fixQ(o){
   if(!o||typeof o!=='object')return null;
@@ -1370,6 +1383,7 @@ function fixQ(o){
     const op=Array.isArray(o.options)?o.options.filter(v=>typeof v==='string').map(v=>v.slice(0,80)).slice(0,8):[];
     while(op.length<2)op.push('보기 '+(op.length+1));
     q.options=op;acc=acc.filter(a=>/^\d+$/.test(a)&&+a>=1&&+a<=op.length);if(!acc.length)acc=['1'];
+    if(type==='choice'&&o.multi===true){q.multi=true;q.score=['all','any','part'].includes(o.score)?o.score:'all'}
   }else if(type==='ox'){acc=acc.filter(a=>a==='O'||a==='X').slice(0,1);if(!acc.length)acc=['O']}
   q.accept=acc;return q;
 }
@@ -1425,13 +1439,15 @@ function frClean(html){
   return box.innerHTML.slice(0,40000);
 }
 function fixFront(f,which){
-  const d=DEF[which==='end'?'end':'front'],o=(f&&typeof f==='object'&&!Array.isArray(f))?f:{},r={};
+  const d=DEF[which==='end'?'end':which==='idx'?'idx':'front'],o=(f&&typeof f==='object'&&!Array.isArray(f))?f:{},r={};
   const st=(v,n,df)=>typeof v==='string'?v.slice(0,n):df;
   const col=(v,df)=>/^#[0-9a-fA-F]{6}$/.test(v||'')?v:df;
-  r.on=!!o.on;r.showTitle=(which==='end'&&o.showTitle===undefined)?true:!!o.showTitle;r.hideCorner=o.hideCorner!==false;r.backBtn=o.backBtn!==false;r.html=frClean(typeof o.html==='string'?o.html:'');r.endSec=Math.max(0,Math.min(3600,Math.round(+o.endSec)||0));
+  r.on=which==='idx'?o.on!==false:!!o.on;r.showTitle=((which==='end'||which==='idx')&&o.showTitle===undefined)?true:!!o.showTitle;r.hideCorner=o.hideCorner!==false;r.backBtn=o.backBtn!==false;r.html=frClean(typeof o.html==='string'?o.html:'');r.endSec=Math.max(0,Math.min(3600,Math.round(+o.endSec)||0));
   const fv=v=>(typeof v==='string'&&/^(sans|malgun|dotum|gulim|batang|gungsuh|mono|u:[0-9a-zA-Z]{6,40}|b:[0-9A-Za-z가-힣_ -]{1,40})$/.test(v))?v:'sans';r.fontT=fv(o.fontT);r.fontB=fv(o.fontB);
   r.title=st(o.title,120,which==='end'&&o.title===undefined?d.title:d.title);r.body=st(o.body,6000,d.body);r.startText=st(o.startText,80,d.startText);r.btnText=st(o.btnText,20,d.btnText)||d.btnText;r.sub=st(o.sub,80,'');
   r.bg=col(o.bg,d.bg);r.fg=col(o.fg,d.fg);r.ac=col(o.ac,d.ac);
+  r.btnSize=['s','m','l','xl'].includes(o.btnSize)?o.btnSize:'m';
+  if(which==='idx'){r.eyebrow=st(o.eyebrow,60,d.eyebrow);['showFlag','showEyebrow','showDate','showSub','showGuide','showVer'].forEach(k=>{r[k]=o[k]!==false})}
   r.size=['s','m','l','xl'].includes(o.size)?o.size:d.size;r.align=o.align==='left'?'left':'center';
   r.idleSec=Math.max(0,Math.min(3600,Math.round(+o.idleSec)||(o.idleSec===0?0:d.idleSec)));
   r.media=(Array.isArray(o.media)?o.media:[]).filter(m=>m&&typeof m==='object'&&['img','gif','file','audio','font'].includes(m.k)&&typeof m.id==='string'&&/^[0-9a-z]{6,40}$/i.test(m.id)).slice(0,12).map(m=>{const e={k:m.k,id:m.id,n:st(m.n,60,''),s:Math.max(0,Math.round(+m.s)||0)};if(typeof m.r==='string'&&/^media\/[^\s"'<>?#\\]{1,120}$/.test(m.r))e.r=m.r;return e});
@@ -1441,7 +1457,7 @@ function fixS(o){
   const d=DEF,r=Object.assign(JSON.parse(JSON.stringify(d)),(o&&typeof o==='object'&&!Array.isArray(o))?o:{});
   const ni=(v,mn,mx,df)=>{v=Math.round(+v);return isNaN(v)?df:Math.max(mn,Math.min(mx,v))};
   r.autoHomeSec=ni(r.autoHomeSec,0,600,d.autoHomeSec);r.admSessMin=ni(r.admSessMin,0,240,d.admSessMin);r.hearts=ni(r.hearts,0,10,d.hearts);r.timeSec=ni(r.timeSec,0,999*60+59,0);r.maxAttempts=ni(r.maxAttempts,0,99,d.maxAttempts);
-  r.front=fixFront(r.front);r.end=fixFront(r.end,'end');
+  r.front=fixFront(r.front);r.end=fixFront(r.end,'end');r.idx=fixFront(r.idx,'idx');if(!r.front.on&&!r.idx.on)r.idx.on=true;
   if(!(typeof r.appFont==='string'&&/^(sans|u:[0-9a-zA-Z]{6,40}|b:[0-9A-Za-z가-힣_ -]{1,40})$/.test(r.appFont)))r.appFont='sans';
   r.classCount=ni(r.classCount,1,30,d.classCount);r.numCount=ni(r.numCount,1,60,d.numCount);
   ['rehearsal','offlineOK','guestOK','skipInfo','requireSign','skipCostsHeart','autoPauseOnAdmin','blockCapture','blockPrint','blockContext','blockDevKeys','showFs','autoFs','openFs','showAnswers','showExplain','confetti','fastUI','qShuffle','qAvoid'].forEach(k=>{if(typeof r[k]!=='boolean')r[k]=d[k]});
@@ -1942,7 +1958,7 @@ const Media={
   prefetch(){
     clearTimeout(Media._pt);
     Media._pt=setTimeout(async()=>{
-      const ids=new Set();const addM=m=>{if(m.id){ids.add(m.id);if(m.r)Media.rp.set(m.id,m.r)}};Q.forEach(q=>(q.media||[]).forEach(addM));['front','end'].forEach(k=>((S&&S[k]&&S[k].media)||[]).forEach(addM));
+      const ids=new Set();const addM=m=>{if(m.id){ids.add(m.id);if(m.r)Media.rp.set(m.id,m.r)}};Q.forEach(q=>(q.media||[]).forEach(addM));['front','end','idx'].forEach(k=>((S&&S[k]&&S[k].media)||[]).forEach(addM));
       const need=[];for(const id of ids){if(Media.urls.has(id))continue;const r=await Media.get(id);if(!r)need.push(id)}
       if(need.length){
         const nc=await Net.check({});
@@ -2095,9 +2111,9 @@ function showAns(q){
   if(c.showOv)return c.showOv;
   if(q.type==='text'){if(!(q.shows&&q.shows.length))return c.accept.join(' / ')||'-';const added=c.accept.filter(a=>!q.accept.includes(a));return q.shows.concat(added).join(' / ')+(q.showSuffix||'')}
   if(q.type==='ox')return c.accept.join(' / ');
-  return c.accept.map(i=>optLabel(q,i)).join(' / ');
+  return c.accept.map(i=>optLabel(q,i)).join(q.multi?', ':' / ');
 }
-const myText=(q,v)=>(v===''||v==null)?'—':v===IDK?'모르겠어요':((q.type==='choice'||q.type==='pick')?optLabel(q,v):String(v));
+const myText=(q,v)=>(v===''||v==null)?'—':v===IDK?'모르겠어요':(q.multi&&q.type==='choice'?selList(v).map(i=>optLabel(q,i)).join(', '):((q.type==='choice'||q.type==='pick')?optLabel(q,v):String(v)));
 const norm=s=>String(s==null?'':s).toLowerCase().replace(/[\s,.\-_·ㆍ'"“”‘’!?~()\[\]]/g,'').replace(/원$/,'');
 function lev(a,b){
   const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
@@ -2115,11 +2131,22 @@ function textMatch(c,v){
   }
   return false;
 }
-function isCorrect(q,v){
+const selList=v=>String(v==null?'':v).split(',').map(x=>x.trim()).filter(Boolean);
+/* 채점: {b:'ok'|'no'|'part', pt:0~1} — 복수정답은 q.score: all(모두 맞아야) · any(하나만 맞아도) · part(부분점수) */
+function gradeQ(q,v){
   const c=qcfg(q);
-  if(q.type==='text')return textMatch(c,v);
-  return c.accept.map(String).includes(String(v));
+  if(q.type==='text')return {b:textMatch(c,v)?'ok':'no',pt:textMatch(c,v)?1:0};
+  if(q.multi&&q.type==='choice'){
+    const A=new Set(c.accept.map(String)),sel=[...new Set(selList(v))];
+    const r=sel.filter(x=>A.has(x)).length,w=sel.length-r,mode=q.score||'all';
+    if(mode==='any')return r>0?{b:'ok',pt:1}:{b:'no',pt:0};
+    if(r===A.size&&w===0)return {b:'ok',pt:1};
+    if(mode==='part'){const pt=Math.max(0,(r-w)/A.size);return pt>0?{b:'part',pt:Math.round(pt*1000)/1000}:{b:'no',pt:0}}
+    return {b:'no',pt:0};
+  }
+  const ok=c.accept.map(String).includes(String(v));return {b:ok?'ok':'no',pt:ok?1:0};
 }
+function isCorrect(q,v){return gradeQ(q,v).b==='ok'}
 
 /* ===== 상태 ===== */
 let sess=store.get('pq_session',null);
@@ -2137,7 +2164,8 @@ function modal({title,html,buttons}){return new Promise(res=>{
 /* ===== 첫 화면(설명 화면): 화면을 계속 켜 둘 때 설명서처럼 쓰는 화면. 아무 곳이나 누르면 시작 화면으로 ===== */
 const FRONT_FORCE=QP.has('front')&&!/^(0|off|false|no)$/i.test(QP.get('front')||'');
 const Front={prev:false,act:Date.now(),sig:'',t:0,
-  go(){Front.prev=false;Front.act=Date.now();show('splash',{pass:true})}};
+  go(){const was=Front.prev;Front.prev=false;Front.act=Date.now();if(!was&&S&&S.idx&&S.idx.on===false){const b=$('#btnStart');if(b&&b.onclick){b.onclick();return}}show('splash',{pass:true})}};
+const Idx={sig:''};
 const frontActive=()=>!!((typeof S!=='undefined'&&S&&S.front&&S.front.on)||FRONT_FORCE||Front.prev);
 const FR_FONTS={sans:['기본 고딕',''],malgun:['맑은고딕','"Malgun Gothic","Noto Sans KR",sans-serif'],dotum:['돋움','Dotum,"Apple SD Gothic Neo","Noto Sans KR",sans-serif'],gulim:['굴림','Gulim,"Apple SD Gothic Neo","Noto Sans KR",sans-serif'],batang:['명조','Batang,"Noto Serif KR",AppleMyungjo,"Nanum Myeongjo",serif'],gungsuh:['궁서','Gungsuh,"Noto Serif KR",AppleMyungjo,serif'],mono:['고정폭','"D2Coding","Consolas","Courier New",monospace']};
 const frFam=v=>{if(typeof v==='string'&&v.startsWith('u:'))return `"pqf${v.slice(2)}",sans-serif`;if(typeof v==='string'&&v.startsWith('b:'))return `"${v.slice(2).replace(/"/g,'')}",sans-serif`;return (FR_FONTS[v]||FR_FONTS.sans)[1]};
@@ -2145,11 +2173,11 @@ let FRF={};
 function frFontList(F){
   const r={};Object.keys(FR_FONTS).forEach(k=>{if(k!=='sans')r[FR_FONTS[k][0]]=frFam(k)});r['고딕']=frFam('malgun');
   BFONTS.forEach(n=>{r[n]=frFam('b:'+n)});
-  ['front','end'].reduce((a,k)=>a.concat(((S[k]&&S[k].media)||[]).filter(m=>m.k==='font')),[]).concat((F.media||[]).filter(m=>m.k==='font')).forEach(m=>{r[(m.n||'글꼴').replace(/\.[^.]+$/,'')]=frFam('u:'+m.id)});return r;
+  ['front','end','idx'].reduce((a,k)=>a.concat(((S[k]&&S[k].media)||[]).filter(m=>m.k==='font')),[]).concat((F.media||[]).filter(m=>m.k==='font')).forEach(m=>{r[(m.n||'글꼴').replace(/\.[^.]+$/,'')]=frFam('u:'+m.id)});return r;
 }
 Front.fl=new Set();
 async function frLoadFonts(){
-  let ch=false;const ms=['front','end'].reduce((a,k)=>a.concat(((S[k]&&S[k].media)||[]).filter(m=>m.k==='font')),[]);
+  let ch=false;const ms=['front','end','idx'].reduce((a,k)=>a.concat(((S[k]&&S[k].media)||[]).filter(m=>m.k==='font')),[]);
   for(const m of ms){
     if(Front.fl.has(m.id))continue;
     try{const u=await Media.url(m.id);if(!u)continue;const ff=new FontFace('pqf'+m.id,`url(${u})`);await ff.load();document.fonts.add(ff);Front.fl.add(m.id);ch=true}catch(e){}
@@ -2210,6 +2238,7 @@ const FR_SZ={s:.034,m:.044,l:.056,xl:.07};
 function frApply(el,F,base){
   const own=el.id==='s-front'||el.id==='s-end';
   el.className=(own?'screen frs':'frs')+(F.align==='left'?' al-l':' al-c')+(own&&cur===el.id.slice(2)?' on':'');
+  el.dataset.bsz=F.btnSize||'m';
   el.style.setProperty('--ft',frFam(F.fontT)||'inherit');el.style.setProperty('--fb',frFam(F.fontB)||'inherit');
   el.style.setProperty('--bg',F.bg);el.style.setProperty('--fg',F.fg);el.style.setProperty('--ac',F.ac);
   el.style.setProperty('--fz',Math.max(14,Math.round(base*(FR_SZ[F.size]||.044)))+'px');
@@ -2284,7 +2313,16 @@ function chrome(){
   $('#spTitle').textContent=S.title;$('#spDate').textContent=S.date;
   $('#rehBanner').classList.toggle('on',!!S.rehearsal);
   $('#syncBadge').style.display=(cur==='splash'||cur==='front')?'block':'none';
-  {const F=S.front||DEF.front,b=$('#btnStart');if(b)b.textContent=F.btnText||'참여하기';const sb=$('#spSub');if(sb)sb.textContent=F.sub||'폴란드 퀴즈 · 초등학교 6학년'}
+  {const F=S.front||DEF.front,I=S.idx||DEF.idx,b=$('#btnStart'),dp=(id,on)=>{const e=$(id);if(e)e.style.display=on?'':'none'};
+   if(b){b.textContent=I.btnText||F.btnText||'참여하기';b.dataset.sz=I.btnSize||'m'}
+   const sb=$('#spSub');if(sb)sb.textContent=I.sub||F.sub||'폴란드 퀴즈 · 초등학교 6학년';
+   $('#spTitle').textContent=I.title||S.title;$('#spEye').textContent=I.eyebrow;
+   dp('#spSub',I.showSub!==false);dp('#spTitle',I.showTitle!==false);dp('#spDate',I.showDate!==false);dp('#spEye',I.showEyebrow!==false&&!!I.eyebrow);dp('#spFlag',I.showFlag!==false);
+   {const g=$('#btnGuide');if(g&&g.parentNode)g.parentNode.style.display=I.showGuide===false?'none':''}
+   {const v=$('#verTag');if(v)v.style.visibility=I.showVer===false?'hidden':''}
+   {const sp=$('#s-splash');if(sp){const ft=frFam(I.fontT),fb=frFam(I.fontB);sp.classList.toggle('fx',!!(ft||fb));if(ft)sp.style.setProperty('--ft',ft);else sp.style.removeProperty('--ft');if(fb)sp.style.setProperty('--fb',fb);else sp.style.removeProperty('--fb')}}
+   {const ex=$('#spExtra');if(ex){const has=!!(I.html||(I.body&&I.body.trim())||(I.media&&I.media.length));if(!has)ex.style.display='none';else{const base=Math.min(window.innerWidth,window.innerHeight),sg=JSON.stringify(I)+'|'+base;ex.style.display='';if(sg!==Idx.sig||!ex.firstChild){Idx.sig=sg;frApply(ex,I,base);ex.innerHTML='<div class="fr-in">'+frBody(I)+'</div>';Media.prefetch();frLoadFonts()}}}}
+  }
   document.body.classList.toggle('hidecorner',((cur==='front'||cur==='splash')&&(S.front||DEF.front).hideCorner!==false)||(cur==='end'&&(S.end||DEF.end).hideCorner!==false));
   {const tb=$('#btnToFront');if(tb)tb.style.display=(cur==='splash'&&frontActive()&&(S.front||DEF.front).backBtn!==false&&!Front.prev)?'':'none'}
   if(cur==='front')renderFront();
@@ -2294,6 +2332,9 @@ const fmtMs=ms=>{const t=Math.ceil(ms/1000),m=Math.floor(t/60),s=t%60;return Str
 const fmtSec=sec=>sec>0?`${Math.floor(sec/60)}분 ${sec%60}초`:'제한 없음';
 
 /* ===== 전체화면 ===== */
+let wlk=null;
+async function wakeOn(){try{if(navigator.wakeLock&&!wlk&&document.visibilityState==='visible'){wlk=await navigator.wakeLock.request('screen');wlk.addEventListener('release',()=>{wlk=null})}}catch(_){wlk=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&inFs())wakeOn()});
 const FS_IN='<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 const FS_OUT='<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
 const inFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
@@ -2336,7 +2377,7 @@ document.addEventListener('click',e=>{
 },true);
 $('#fsBtn').onclick=null;
 ['fullscreenchange','webkitfullscreenchange'].forEach(e=>document.addEventListener(e,async()=>{
-  fsLabel();
+  fsLabel();if(inFs())wakeOn();
   if(!inFs()&&!fsLeaving&&!fsUserOff&&S.openFs!==false&&!NOFS){
     const r=await fsWarn(true);
     if(r===true){fsUserOff=false;enterFs()}else if(r===false){fsUserOff=true}
@@ -2699,7 +2740,7 @@ function cellHTML0(q,ss){
   let main='';
   if(q.type==='text')main=`<div class="qhead">${txt}${img}${gal}</div>${note}<div class="ansbox"><span class="pen"></span><input class="ans-text" type="text" data-q="${q.id}" placeholder="${esc(q.hint||'정답')}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(v)}">${q.unit?`<span class="unit">${esc(q.unit)}</span>`:''}</div>`;
   else if(q.type==='ox')main=`<div class="qhead">${txt}${gal}<div class="oxrow"><button class="oxb opt-ox${v==='O'?' sel':''}" data-q="${q.id}" data-v="O" type="button">O</button><button class="oxb opt-ox${v==='X'?' sel':''}" data-q="${q.id}" data-v="X" type="button">X</button></div></div>${note}`;
-  else main=`<div class="qhead">${txt}${gal}</div>${note}<div class="opts${q.cols===4?' c4':''}">${q.options.map((t,i)=>`<button class="opt${v===String(i+1)?' sel':''}${(q.media||[]).some(m=>m.w===i+1)?' hasm':''}" data-q="${q.id}" data-v="${i+1}" type="button">${q.type==='pick'?'':`<b>${CIR[i]}</b>`}${esc(t)}${optMediaHTML(q,i)}</button>`).join('')}</div>`;
+  else main=`<div class="qhead">${txt}${gal}</div>${note}${q.multi&&q.type==='choice'?`<div class="qmulti">맞는 것을 <u>모두</u> 골라요 · 정답 ${qcfg(q).accept.length}개 <span>(고른 것 <b>${selList(v).length}</b>개${q.score==='part'?' · 일부만 맞아도 부분 점수':q.score==='any'?' · 하나만 맞아도 정답':' · 모두 맞아야 정답'})</span></div>`:''}<div class="opts${q.cols===4?' c4':''}${q.multi&&q.type==='choice'?' multi':''}">${q.options.map((t,i)=>`<button class="opt${(q.multi&&q.type==='choice'?selList(v).includes(String(i+1)):v===String(i+1))?' sel':''}${(q.media||[]).some(m=>m.w===i+1)?' hasm':''}${t&&String(t).trim()?'':' notxt'}" data-q="${q.id}" data-v="${i+1}" type="button">${q.type==='pick'?'':`<b>${CIR[i]}</b>`}${esc(t)}${optMediaHTML(q,i)}</button>`).join('')}</div>`;
   return `<div class="qc${v?' done':''}" id="qc${q.id}">${side(true)}<div class="qmain">${main}</div></div>`;
 }
 const qmode=()=>{if(sess&&QE().length<=1)return'single';if(OVR.mode)return OVR.mode;return S.qMode==='single'?'single':(S.qMode==='choose'?((sess&&sess.mode==='single')?'single':'sheet'):'sheet')};
@@ -2747,7 +2788,11 @@ $('#sheet').addEventListener('click',e=>{
   if(sess.paused)return;
   if(e.target.closest('.optm [data-mv],.optm [data-emb],.optm img[data-zoom]'))return;
   const b=e.target.closest('.opt,.opt-ox');
-  if(b){const id=+b.dataset.q,v=b.dataset.v;setAns(id,sess.ans[id]===v?'':v);const c=$('#qc'+id);$$('.opt,.opt-ox',c).forEach(o=>o.classList.toggle('sel',o.dataset.v===sess.ans[id]));return}
+  if(b){const id=+b.dataset.q,v=b.dataset.v,qq=qById(id);
+    if(qq.multi&&qq.type==='choice'){const L=selList(sess.ans[id]),k=L.indexOf(v);if(k>=0)L.splice(k,1);else L.push(v);L.sort((x,y)=>x-y);setAns(id,L.join(','))}
+    else setAns(id,sess.ans[id]===v?'':v);
+    const c=$('#qc'+id),sl=qq.multi?selList(sess.ans[id]):[sess.ans[id]];$$('.opt,.opt-ox',c).forEach(o=>o.classList.toggle('sel',sl.includes(o.dataset.v)));
+    const hn=c.querySelector('.qmulti b');if(hn)hn.textContent=sl.filter(Boolean).length;return}
   const k=e.target.closest('[data-idk]');if(k){setAns(+k.dataset.idk,IDK);renderPage();return}
   const r=e.target.closest('[data-redo]');if(r){setAns(+r.dataset.redo,'');renderPage(+r.dataset.redo);return}
   const a=e.target.closest('[data-act]');if(!a)return;
@@ -2820,6 +2865,7 @@ const eff=d=>d.ov||(d.void?'void':d.base);
 function effLabel(d){
   const e=eff(d);
   if(e==='ok')return['정답','ok'];if(e==='no')return['오답','no'];
+  if(e==='part')return['부분 정답 '+(Math.round((d.pt||0)*100))+'%','part'];
   if(e==='idk')return[(d.skip&&!d.ov)?'건너뜀':'모르겠어요','idk'];
   if(e==='void')return['취소','un'];return['미응답','un'];
 }
@@ -2828,11 +2874,12 @@ function calc(rec){
   rec.det.forEach(d=>{
     const e=eff(d);
     if(e==='void'){voided++;if(rec.voidMode==='correct')correct++;return}
-    if(e==='ok')correct++;else if(e==='no')wrong++;else if(e==='idk')idk++;else un++;
+    if(e==='ok')correct++;else if(e==='part')correct+=(+d.pt||0);else if(e==='no')wrong++;else if(e==='idk')idk++;else un++;
   });
   const total=rec.det.length-(rec.voidMode==='exclude'?voided:0);
   let rate=total?Math.round(correct/total*1000)/10:0;
   let hearts=Math.max(0,rec.heartsTotal-wrong-(rec.skipCost?idk+un:0));
+  correct=Math.round(correct*100)/100;rate=total?Math.round(correct/total*1000)/10:0;
   if(rec.status==='zero'){correct=0;rate=0}
   if(rec.status==='dq'){correct=0;rate=0;hearts=0}
   Object.assign(rec,{correct,wrong,idk,un,voided,total,rate,hearts});
@@ -2841,7 +2888,7 @@ function baseOf(d){
   const q=qById(d.id);
   if(d.skip||d.my===IDK)return'idk';
   if(d.my===''||d.my==null)return'un';
-  return isCorrect(q,d.my)?'ok':'no';
+  const g=gradeQ(q,d.my);d.pt=g.pt;return g.b;
 }
 function regrade(rec){rec.det.forEach(d=>{d.base=baseOf(d)});calc(rec)}
 function finish(){
@@ -2870,11 +2917,11 @@ function resultCardHTML(rec,adm){
     let exp='';
     if(e==='void')exp=rec.voidMode==='correct'?'취소된 문제라 정답으로 처리했어요.':'취소된 문제라 채점에서 제외했어요.';
     else if(e==='ok')exp=c.ex;
-    else exp=(e==='idk'?(d.skip&&!d.ov?'건너뛴 문제예요. ':'모르겠어요를 골랐어요. '):e==='un'?'답을 적지 않았어요. ':'')+(c.ex||'정답은 '+showAns(q)+' 입니다.');
+    else exp=(e==='part'?'정답을 일부만 맞혔어요. ':e==='idk'?(d.skip&&!d.ov?'건너뛴 문제예요. ':'모르겠어요를 골랐어요. '):e==='un'?'답을 적지 않았어요. ':'')+(c.ex||'정답은 '+showAns(q)+' 입니다.');
     const modded=d.ov?'<span class="badge mod">관리자 수정</span>':'';
     return `<tr class="${e==='no'?'no':''}"><td class="n">${String(di+1).padStart(2,'0')}</td><td>${esc(q.text)}</td><td>${esc(myText(q,d.my))}</td>${S.showAnswers?`<td><b>${esc(showAns(q))}</b></td>`:''}<td><span class="badge ${cls}">${lb}</span>${modded}</td>${S.showExplain?`<td class="exp">${esc(exp)}</td>`:''}</tr>`;
   }).join('');
-  const wrongAll=rec.total-rec.correct;
+  const wrongAll=Math.round((rec.total-rec.correct)*100)/100;
   const detail=[rec.wrong?`오답 ${rec.wrong}`:'',rec.idk?`모르겠어요 ${rec.idk}`:'',rec.un?`미응답 ${rec.un}`:''].filter(Boolean).join(' · ');
   const hl=rec.heartsTotal>0?`<div class="rhearts"><span>남은 하트</span><div class="hearts">${heartsHTML(rec.heartsTotal,rec.hearts)}</div><span>${rec.hearts} / ${rec.heartsTotal}</span>${rec.hearts===0?'<span class="out">하트를 모두 잃었어요</span>':''}</div>`:'';
   const ban=(rec.status==='dq'?'<div class="banner dq">실격 처리되었어요</div>':rec.status==='zero'?'<div class="banner zero">0점 처리되었어요</div>':'')+(rec.rehearsal?'<div class="banner reh">리허설 결과예요 — 기록에 저장되지 않아요</div>':'');
@@ -2897,16 +2944,16 @@ function resultCardHTML(rec,adm){
 const RFOOT='<div class="rfoot"><div class="rcw"><div class="rcd-t" id="rcdT"></div><div class="rcd" id="rcd"><i></i></div></div><button class="btn primary" id="btnHome" type="button">끝내기</button></div>';
 function oneResultHTML(rec,adm){
   const d=rec.det[0],q=qById(d.id),e=eff(d),c=qcfg(q);
-  const ok=e==='ok'||(e==='void'&&rec.voidMode==='correct'),no=e==='no';
+  const ok=e==='ok'||e==='part'||(e==='void'&&rec.voidMode==='correct'),no=e==='no';
   const kind=rec.status==='dq'?'dq':ok?'ok':no?'no':'idk';
-  const title={ok:'정답이에요!',no:'아쉽지만 오답이에요',dq:'실격 처리되었어요',idk:e==='idk'?'모르겠어요로 제출했어요':e==='void'?'취소된 문제예요':'답을 쓰지 않았어요'}[kind];
+  const title={ok:e==='part'?'부분 정답이에요 ('+Math.round((d.pt||0)*100)+'점)':'정답이에요!',no:'아쉽지만 오답이에요',dq:'실격 처리되었어요',idk:e==='idk'?'모르겠어요로 제출했어요':e==='void'?'취소된 문제예요':'답을 쓰지 않았어요'}[kind];
   const mark=kind==='ok'?'<svg viewBox="0 0 120 120"><circle class="st" cx="60" cy="60" r="44" pathLength="1"/></svg>'
     :(kind==='no'||kind==='dq')?'<svg viewBox="0 0 120 120"><path class="st" d="M30 30L90 90" pathLength="1"/><path class="st" d="M90 30L30 90" pathLength="1"/></svg>'
     :'<svg viewBox="0 0 120 120"><text x="60" y="88" font-size="86" font-weight="900" text-anchor="middle" fill="#e0a020">?</text></svg>';
   let exp='';
   if(e==='void')exp=rec.voidMode==='correct'?'취소된 문제라 정답으로 처리했어요.':'취소된 문제라 채점에서 제외했어요.';
   else if(e==='ok')exp=c.ex||'';
-  else exp=(e==='idk'?'모르겠어요를 골랐어요. ':e==='un'?'답을 적지 않았어요. ':'')+(c.ex||'정답은 '+showAns(q)+' 입니다.');
+  else exp=(e==='part'?'정답을 일부만 맞혔어요. ':e==='idk'?'모르겠어요를 골랐어요. ':e==='un'?'답을 적지 않았어요. ':'')+(c.ex||'정답은 '+showAns(q)+' 입니다.');
   const ban=(rec.status==='dq'?'<div class="banner dq">실격 처리되었어요</div>':'')+(rec.rehearsal?'<div class="banner reh">리허설 결과예요 — 기록에 저장되지 않아요</div>':'');
   return `<div class="rcard one ${kind}">
     <div class="one-top"><div class="one-mark">${mark}</div><div><h2>${title}</h2><div class="who">${esc(whoRaw(rec))} · ${esc(S.title)}</div></div></div>${ban}
@@ -3242,7 +3289,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ===== 전체 관리자 화면 ===== */
-const TABS=[['set','일반 설정'],['mon','모니터링'],['link','연동'],['join','참여·입력'],['sec','보안'],['quiz','퀴즈 모드'],['resop','결과 모드'],['front','첫·끝 화면'],['qa','문제·정답'],['rec','참여 기록'],['cloud','클라우드'],['img','이미지·간편정답'],['ofm','오프라인 관리'],['exp','내보내기·백업'],['upd','업데이트'],['param','파라미터 안내']];
+const TABS=[['set','일반 설정'],['mon','모니터링'],['link','연동'],['join','참여·입력'],['sec','보안'],['quiz','퀴즈 모드'],['resop','결과 모드'],['front','화면 편집'],['qa','문제·정답'],['rec','참여 기록'],['cloud','클라우드'],['img','이미지·간편정답'],['ofm','오프라인 관리'],['exp','내보내기·백업'],['upd','업데이트'],['param','파라미터 안내']];
 let cloudOK=false,cloudAsk=false;
 let adTab='set';
 /* 관리자 모니터링 */
@@ -3582,13 +3629,14 @@ function frontHTML(){
       <div class="nm">${esc(m.n||'(이름 없음)')}<small>${isImg?'이미지 '+ni+' · ':m.k==='audio'?'노래(눌러 재생) · ':m.k==='font'?'내 글꼴 · ':'받기 파일 · '}${m.s?(m.s>1048576?(m.s/1048576).toFixed(1)+'MB':Math.max(1,Math.round(m.s/1024))+'KB'):''} · <span data-mstat="${esc(m.id)}" data-mid="${esc(m.id)}"></span></small></div>
       ${isImg?`<button class="btn ghost sm" data-frm="ins" data-i="${i}" type="button">본문에 넣기</button>`:''}
       <button class="btn ghost sm" data-frm="up" data-i="${i}" type="button" ${i?'':'disabled'}>▲</button><button class="btn ghost sm" data-frm="dn" data-i="${i}" type="button" ${i<F.media.length-1?'':'disabled'}>▼</button><button class="btn danger sm" data-frm="del" data-i="${i}" type="button">삭제</button></div>`}).join('')||'<div class="note-box">아직 넣은 이미지·파일이 없어요.</div>';
-  const tgt=`<div class="fr-tgt"><button class="btn ${FK==='front'?'primary':'ghost'} sm" data-frt="front" type="button">첫 화면 (설명)</button><button class="btn ${FK==='end'?'primary':'ghost'} sm" data-frt="end" type="button">끝 화면 (마무리)</button></div>`;
-  return `${tgt}${FK==='end'?'<div class="note-box info"><b>끝 화면</b>: 퀴즈를 끝내고 결과를 본 뒤 “끝내기”를 누르거나 자동으로 돌아갈 때 나오는 마무리 화면이에요. 화면 아무 곳이나 누르면 처음(시작 화면 또는 첫 화면)으로 돌아가요. 글꼴·꾸밈은 첫 화면과 똑같이 편집해요.</div>':''}<div class="note-box info" style="${FK==='end'?'display:none':''}"><b>첫 화면(설명)</b>: 화면을 계속 켜 두는 기기에서 설명서처럼 쓰는 화면이에요. <b>화면 아무 곳이나 누르면 → 시작 화면(참여하기 버튼) → 퀴즈</b> 순서로 넘어가요. 켜면 “참여하기”를 눌러도 이용 안내 창이 먼저 뜨지 않아요.<br>주소: <code>/front/</code> 로 열면 이 설정과 상관없이 첫 화면부터 시작해요. 퀴즈가 끝나거나 그만두면 이 화면으로 돌아와요.</div>
-  ${set(FK==='end'?'끝 화면 사용':'첫 화면 사용',FK==='end'?'켜면 결과 화면에서 “끝내기”를 누르거나 시간이 지났을 때 이 화면이 나와요. (기본 꺼짐)':'끄면 예전처럼 시작 화면에서 바로 시작해요. (기본 꺼짐)',sw('__frOn',F.on).replace('data-k="__frOn" data-t="bool"','data-fr="on" data-t="bool"'))}
+  const tgt=`<div class="fr-tgt"><button class="btn ${FK==='front'?'primary':'ghost'} sm" data-frt="front" type="button">첫 화면 (설명)</button><button class="btn ${FK==='idx'?'primary':'ghost'} sm" data-frt="idx" type="button">인덱스 화면 (참여하기)</button><button class="btn ${FK==='end'?'primary':'ghost'} sm" data-frt="end" type="button">끝 화면 (마무리)</button></div>`;
+  return `${tgt}${FK==='end'?'<div class="note-box info"><b>끝 화면</b>: 퀴즈를 끝내고 결과를 본 뒤 “끝내기”를 누르거나 자동으로 돌아갈 때 나오는 마무리 화면이에요. 화면 아무 곳이나 누르면 처음(시작 화면 또는 첫 화면)으로 돌아가요. 글꼴·꾸밈은 첫 화면과 똑같이 편집해요.</div>':''}${FK==='idx'?'<div class="note-box info"><b>인덱스 화면</b>: 깃발과 “참여하기” 버튼이 있는 맨 처음 화면이에요. 이 화면을 끄면 첫 화면을 누르자마자 바로 퀴즈 입력으로 넘어가요. (첫 화면과 인덱스 화면을 둘 다 끌 수는 없어요) 아래에서 보일 것만 골라 켜고 끄고, 글자·버튼 크기·추가 글을 바꿔요.</div>':''}<div class="note-box info" style="${FK!=='front'?'display:none':''}"><b>첫 화면(설명)</b>: 화면을 계속 켜 두는 기기에서 설명서처럼 쓰는 화면이에요. <b>화면 아무 곳이나 누르면 → 시작 화면(참여하기 버튼) → 퀴즈</b> 순서로 넘어가요. 켜면 “참여하기”를 눌러도 이용 안내 창이 먼저 뜨지 않아요.<br>주소: <code>/front/</code> 로 열면 이 설정과 상관없이 첫 화면부터 시작해요. 퀴즈가 끝나거나 그만두면 이 화면으로 돌아와요.</div>
+  ${set(FK==='end'?'끝 화면 사용':FK==='idx'?'인덱스 화면 보이기':'첫 화면 사용',FK==='end'?'켜면 결과 화면에서 “끝내기”를 누르거나 시간이 지났을 때 이 화면이 나와요. (기본 꺼짐)':FK==='idx'?'끄면 이 화면 없이 곧바로 시작해요. (기본 켜짐 · 첫 화면이 꺼져 있으면 끌 수 없어요)':'끄면 예전처럼 시작 화면에서 바로 시작해요. (기본 꺼짐)',sw('__frOn',F.on).replace('data-k="__frOn" data-t="bool"','data-fr="on" data-t="bool"'))}
+  ${FK==='idx'?`<h3>보일 것 고르기</h3>${[['showFlag','폴란드 깃발'],['showEyebrow','작은 영문 글씨'],['showTitle','큰 제목'],['showDate','날짜'],['showSub','작은 글씨(부제)'],['showGuide','“이용 안내 보기” 링크'],['showVer','맨 아래 버전 표시']].map(([k,l])=>set(l+' 보이기','끄면 이 화면에서 숨겨요.',sw('__i'+k,F[k]).replace('data-k="__i'+k+'" data-t="bool"','data-fr="'+k+'" data-t="bool"'))).join('')}<div class="set"><div class="lb"><b>작은 영문 글씨</b><span>깃발 아래 작은 글씨 (기본 WORLD EXPO · POLAND)</span></div><input type="text" class="wide" data-fr="eyebrow" value="${esc(F.eyebrow)}" maxlength="60"></div>`:''}
   <h3>내용</h3>
-  ${set('제목 보이기','끄면 아래 제목은 화면에 나오지 않아요. 제목 없이 본문만 쓰고 싶을 때 끄세요. (기본 꺼짐)',sw('__frST',F.showTitle).replace('data-k="__frST" data-t="bool"','data-fr="showTitle" data-t="bool"'))}
-  <div class="set"><div class="lb"><b>제목</b><span>“제목 보이기”를 켰을 때만 맨 위 큰 글씨로 나와요</span></div><input type="text" class="wide" data-fr="title" value="${esc(F.title)}" maxlength="120"></div>
-  <div class="lbl">본문</div>
+  ${FK==='idx'?'':set('제목 보이기','끄면 아래 제목은 화면에 나오지 않아요. 제목 없이 본문만 쓰고 싶을 때 끄세요. (기본 꺼짐)',sw('__frST',F.showTitle).replace('data-k="__frST" data-t="bool"','data-fr="showTitle" data-t="bool"'))}
+  <div class="set"><div class="lb"><b>제목</b><span>${FK==='idx'?'비우면 일반 설정의 행사 제목을 써요':'“제목 보이기”를 켰을 때만 맨 위 큰 글씨로 나와요'}</span></div><input type="text" class="wide" data-fr="title" value="${esc(F.title)}" maxlength="120"></div>
+  <div class="lbl">${FK==='idx'?'추가 안내 글 (제목 아래에 들어가요 · 비우면 없음)':'본문'}</div>
   ${F.html?frWysHTML(F):`<div class="note-box info" style="font-size:12.5px">지금은 <b>글자로 쓰는 방식</b>이에요. 워드처럼 글꼴·크기·색·정렬을 자유롭게 바꾸려면 아래 버튼을 누르세요. (지금 내용은 그대로 옮겨져요)</div><button class="btn primary sm" data-frm="wys" type="button">워드처럼 편집하기로 바꾸기</button>
   <div class="fr-tb"><button data-frfmt="b" type="button"><b>굵게</b></button><button data-frfmt="hl" type="button">강조</button><button data-frfmt="u" type="button"><u>밑줄</u></button><button data-frfmt="i" type="button"><i>기울임</i></button><button data-frfmt="h1" type="button">큰 제목</button><button data-frfmt="h2" type="button">소제목</button><button data-frfmt="li" type="button">목록</button><button data-frfmt="hr" type="button">구분선</button><select id="frFontPick" style="font:800 13px 'Noto Sans KR',sans-serif;border:1px solid var(--line);border-radius:8px;padding:7px 8px"><option value="">글자 일부 글꼴…</option>${Object.keys(frFontList(F)).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>
    ${['빨강','파랑','초록','노랑','주황'].map(c=>`<button data-frfmt="c:${c}" type="button" style="color:${FR_COL[c]};text-shadow:0 0 1px #000">${c}</button>`).join('')}</div>
@@ -3599,19 +3647,22 @@ function frontHTML(){
    <label class="btn primary sm" style="cursor:pointer">추가<input type="file" id="frFile" multiple style="display:none"></label> <button class="btn ghost sm" data-frm="repo" type="button">리포 파일로 추가 (GB)</button></div>
   <div id="frMedia">${med}</div>
   <h3>시작 문구 · 버튼</h3>
-  <div class="set"><div class="lb"><b>눌러서 시작 안내 문구</b><span>첫 화면 아래에 깜빡이는 문구 (비우면 안 보여요)</span></div><input type="text" class="wide" data-fr="startText" value="${esc(F.startText)}" maxlength="80"></div>
-  ${FK==='front'?`<div class="set"><div class="lb"><b>시작 화면 버튼 이름</b><span>두 번째 화면의 큰 버튼 글자 (기본 “참여하기”)</span></div><input type="text" data-fr="btnText" value="${esc(F.btnText)}" maxlength="20"></div>`:''}
-  ${FK==='front'?`<div class="set"><div class="lb"><b>시작 화면 작은 글씨</b><span>비우면 “폴란드 퀴즈 · 초등학교 6학년”</span></div><input type="text" class="wide" data-fr="sub" value="${esc(F.sub)}" maxlength="80"></div>`:''}
+  ${FK==='idx'?'':`<div class="set"><div class="lb"><b>눌러서 시작 안내 문구</b><span>첫 화면 아래에 깜빡이는 문구 (비우면 안 보여요)</span></div><input type="text" class="wide" data-fr="startText" value="${esc(F.startText)}" maxlength="80"></div>`}
+  <div class="set"><div class="lb"><b>${FK==='idx'?'참여하기 버튼':'안내 문구'} 크기</b><span>${FK==='idx'?'인덱스 화면의 큰 버튼 크기':'화면 아래 깜빡이는 문구 버튼의 크기'}</span></div>${sel('btnSize',[['s','작게'],['m','보통'],['l','크게'],['xl','아주 크게']])}</div>
+  ${FK!=='end'?`<div class="set"><div class="lb"><b>${FK==='idx'?'참여하기 버튼 이름':'시작 화면 버튼 이름'}</b><span>${FK==='idx'?'비우면 첫 화면에서 정한 이름(기본 “참여하기”)':'인덱스 화면의 큰 버튼 글자 (기본 “참여하기”)'}</span></div><input type="text" data-fr="btnText" value="${esc(F.btnText)}" maxlength="20"></div>`:''}
+  ${FK!=='end'?`<div class="set"><div class="lb"><b>${FK==='idx'?'부제(작은 글씨)':'시작 화면 작은 글씨'}</b><span>비우면 “폴란드 퀴즈 · 초등학교 6학년”</span></div><input type="text" class="wide" data-fr="sub" value="${esc(F.sub)}" maxlength="80"></div>`:''}
   <h3>모양</h3>
-  ${(()=>{const o=[['sans','기본 고딕'],['malgun','맑은고딕'],['dotum','돋움'],['gulim','굴림'],['batang','명조(바탕)'],['gungsuh','궁서'],['mono','고정폭']].concat(BFONTS.map(n=>['b:'+n,'폴더 글꼴 · '+n])).concat(['front','end'].reduce((a,k)=>a.concat(((S[k]&&S[k].media)||[]).filter(m=>m.k==='font')),[]).filter((m,i,ar)=>ar.findIndex(x=>x.id===m.id)===i).map(m=>['u:'+m.id,'내 글꼴 · '+(m.n||'').replace(/\.[^.]+$/,'')]));const sl=(k)=>`<select data-fr="${k}">${o.map(([v,l])=>`<option value="${esc(v)}" ${F[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  ${(()=>{const o=[['sans','기본 고딕'],['malgun','맑은고딕'],['dotum','돋움'],['gulim','굴림'],['batang','명조(바탕)'],['gungsuh','궁서'],['mono','고정폭']].concat(BFONTS.map(n=>['b:'+n,'폴더 글꼴 · '+n])).concat(['front','end','idx'].reduce((a,k)=>a.concat(((S[k]&&S[k].media)||[]).filter(m=>m.k==='font')),[]).filter((m,i,ar)=>ar.findIndex(x=>x.id===m.id)===i).map(m=>['u:'+m.id,'내 글꼴 · '+(m.n||'').replace(/\.[^.]+$/,'')]));const sl=(k)=>`<select data-fr="${k}">${o.map(([v,l])=>`<option value="${esc(v)}" ${F[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
     return `<div class="set"><div class="lb"><b>글꼴</b><span>제목 · 본문을 따로 고를 수 있어요. 글꼴 파일(.ttf .otf .woff .woff2, 4MB까지)을 “이미지·파일”에서 추가하면 여기에 나타나요. 본문 안에서는 <code>{명조:이 글자만}</code> 처럼 일부만 바꿀 수도 있어요. (컴퓨터에 없는 글꼴은 기본 글꼴로 보여요)</span></div><span style="display:flex;gap:8px;flex-wrap:wrap">제목 ${sl('fontT')} 본문 ${sl('fontB')}</span></div>`})()}
   ${set('첫 화면·시작 화면 구석 표시 숨기기','왼쪽 아래의 “온라인 · 모든 기기 동기화” 표시와 “전체화면” 버튼을 첫 화면과 시작 화면에서 숨겨요. (기본 켜짐)',sw('__frHC',F.hideCorner).replace('data-k="__frHC" data-t="bool"','data-fr="hideCorner" data-t="bool"'))}
   <div class="set"><div class="lb"><b>글자 크기</b></div>${sel('size',[['s','작게'],['m','보통'],['l','크게'],['xl','아주 크게']])}</div>
   <div class="set"><div class="lb"><b>정렬</b></div>${sel('align',[['center','가운데'],['left','왼쪽']])}</div>
-  <div class="set"><div class="lb"><b>화면 색 모드</b><span>누르면 아래 색이 한 번에 바뀌어요 (기본: 화이트)</span></div><span style="display:flex;gap:8px"><button class="btn ghost sm" data-frm="white" type="button">화이트</button><button class="btn ghost sm" data-frm="dark" type="button">다크</button></span></div>
-  <div class="set"><div class="lb"><b>색</b><span>배경 · 글자 · 강조</span></div><span style="display:flex;gap:8px;align-items:center"><input type="color" data-fr="bg" value="${F.bg}"><input type="color" data-fr="fg" value="${F.fg}"><input type="color" data-fr="ac" value="${F.ac}"></span></div>
-  ${FK==='front'?`<div class="set"><div class="lb"><b>자동으로 첫 화면으로 돌아가기(초)</b><span>시작 화면에서 아무도 안 만지면 이 시간 뒤에 첫 화면으로 돌아가요. 0이면 끄기.</span></div><input type="number" data-fr="idleSec" data-t="num" min="0" max="3600" value="${F.idleSec}"></div>`:`<div class="set"><div class="lb"><b>자동으로 처음으로 돌아가기(초)</b><span>끝 화면을 이 시간 동안 아무도 안 만지면 시작 화면(또는 첫 화면)으로 돌아가요. 0이면 끄기.</span></div><input type="number" data-fr="endSec" data-t="num" min="0" max="3600" value="${F.endSec}"></div>`}
+  ${FK==='idx'?'':`<div class="set"><div class="lb"><b>화면 색 모드</b><span>누르면 아래 색이 한 번에 바뀌어요 (기본: 화이트)</span></div><span style="display:flex;gap:8px"><button class="btn ghost sm" data-frm="white" type="button">화이트</button><button class="btn ghost sm" data-frm="dark" type="button">다크</button></span></div>
+  <div class="set"><div class="lb"><b>색</b><span>배경 · 글자 · 강조</span></div><span style="display:flex;gap:8px;align-items:center"><input type="color" data-fr="bg" value="${F.bg}"><input type="color" data-fr="fg" value="${F.fg}"><input type="color" data-fr="ac" value="${F.ac}"></span></div>`}
+  ${FK==='idx'?'':FK==='front'?`<div class="set"><div class="lb"><b>자동으로 첫 화면으로 돌아가기(초)</b><span>시작 화면에서 아무도 안 만지면 이 시간 뒤에 첫 화면으로 돌아가요. 0이면 끄기.</span></div><input type="number" data-fr="idleSec" data-t="num" min="0" max="3600" value="${F.idleSec}"></div>`:`<div class="set"><div class="lb"><b>자동으로 처음으로 돌아가기(초)</b><span>끝 화면을 이 시간 동안 아무도 안 만지면 시작 화면(또는 첫 화면)으로 돌아가요. 0이면 끄기.</span></div><input type="number" data-fr="endSec" data-t="num" min="0" max="3600" value="${F.endSec}"></div>`}
   ${FK==='front'?set('시작 화면에 “‹ 첫 화면으로” 버튼 보이기','시작 화면(참여하기)에서 첫 화면으로 되돌아가는 작은 버튼이에요. 끄면 숨겨요. (기본 켜짐)',sw('__frBB',F.backBtn).replace('data-k="__frBB" data-t="bool"','data-fr="backBtn" data-t="bool"')):''}
+  <h3>전체화면 · 앱 고정 안내</h3>
+  <div class="note-box info" style="font-size:12.5px;line-height:1.75"><b>컴퓨터(크롬)</b>: 화면을 한 번 누르면 전체화면이 켜지고, 왼쪽 아래 3번 연타로 켜고 꺼요. 더 확실히 하려면 크롬 바로가기 속성의 대상 끝에 <code>--kiosk</code>를 붙여 열어요. 주소창 오른쪽 “설치” 아이콘으로 앱처럼 설치해도 전체화면으로 열려요.<br><b>안드로이드</b>: 크롬 메뉴 ▸ “홈 화면에 추가(앱 설치)” 후 앱으로 열면 전체화면이에요. “앱 고정(화면 고정)”은 웹이 직접 켤 수 없어서, 기기 설정 ▸ 보안 ▸ 화면 고정을 켜고 최근 앱 화면에서 이 앱을 고정해 주세요.<br><b>아이패드·아이폰</b>: 공유 ▸ “홈 화면에 추가” 후 앱으로 열고, 설정 ▸ 손쉬운 사용 ▸ <b>안내 접근(Guided Access)</b>을 켠 뒤 홈 버튼(또는 측면 버튼) 3번 눌러 시작해요.<br>화면이 꺼지지 않게 전체화면 중에는 자동으로 “화면 켜 두기”를 요청해요.</div>
   <h3>미리 보기</h3>
   <div class="fr-pbox" id="frPbox"><section class="frs" id="frPrev"></section></div>
   <div style="margin-top:10px"><button class="btn primary" data-frm="view" type="button">실제 화면으로 보기</button> <small style="color:var(--mut)">(눌러 시작하면 시작 화면으로 넘어가요)</small></div>`;
@@ -3668,7 +3719,7 @@ document.addEventListener('paste',e=>{
   if(h)document.execCommand('insertHTML',false,frClean(h));else document.execCommand('insertText',false,cd.getData('text/plain'));
   wySave();
 });
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-frt]');if(!t||!$('#admin').contains(t))return;FK=t.dataset.frt==='end'?'end':'front';renderAdmin()});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-frt]');if(!t||!$('#admin').contains(t))return;FK=t.dataset.frt==='end'?'end':t.dataset.frt==='idx'?'idx':'front';renderAdmin()});
 async function addRepoFront(){
   const F=S[FK];if(F.media.length>=FR_MAX){toast(FR_MAX+'개까지예요');return}
   const names=await repoList();
@@ -3679,7 +3730,7 @@ async function addRepoFront(){
   let k=repoKind(name);k=(k==='img'||k==='gif'||k==='audio')?k:'file';
   const r=repoBase('media')+'media/'+name,id=repoId(r);
   F.media.push({k,id,r,n:name.slice(0,60)});Media.rp.set(id,r);
-  S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:Front).sig='';toast('넣었어요. 이 기기에 받아 저장하는 중…');Media.prefetch();renderAdmin();
+  S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:FK==='idx'?Idx:Front).sig='';toast('넣었어요. 이 기기에 받아 저장하는 중…');Media.prefetch();renderAdmin();
 }
 function frPrevPaint(){
   const p=$('#frPrev'),box=$('#frPbox');if(!p||!box)return;
@@ -3689,14 +3740,16 @@ function frPrevPaint(){
 function frontAfter(){frPrevPaint();Media.hydrate();Media.paint()}
 window.addEventListener('resize',()=>{if(adTab==='front')frPrevPaint()});
 let frT=0;
-function frSave(msg){clearTimeout(frT);frT=setTimeout(()=>{saveS();toast(msg||'저장됨');(FK==='end'?End:Front).sig=''},450)}
+function frSave(msg){clearTimeout(frT);frT=setTimeout(()=>{saveS();toast(msg||'저장됨');(FK==='end'?End:FK==='idx'?Idx:Front).sig=''},450)}
 document.addEventListener('input',e=>{
   const t=e.target;if(!t.dataset||t.dataset.fr==null||!$('#admin').contains(t))return;
   const k=t.dataset.fr;let v=t.value;
   if(t.dataset.t==='bool')v=t.checked;
   else if(t.dataset.t==='num'){v=Math.max(+t.min,Math.min(+t.max,Math.round(+v)||0))}
-  S[FK][k]=v;S[FK]=fixFront(S[FK],FK);frPrevPaint();frSave();
-  if(k==='on'||k==='size'||k==='align')chrome();
+  S[FK][k]=v;S[FK]=fixFront(S[FK],FK);
+  if((FK==='idx'||FK==='front')&&!S.front.on&&!S.idx.on){S[FK==='idx'?'idx':'front'].on=true;toast('첫 화면과 인덱스 화면을 둘 다 끌 수는 없어요');renderAdmin()}
+  frPrevPaint();frSave();
+  if(k==='on'||k==='size'||k==='align'||k==='btnSize'||FK==='idx')chrome();
 });
 function frInsert(kind){
   const ta=$('#frBody');if(!ta)return;
@@ -3729,7 +3782,7 @@ async function addFrontFiles(files){
       F.media.push({k,id,n:f.name.slice(0,60),s:blob.size});Media.queue(id);n++;
     }catch(err){toast('파일을 읽지 못했어요: '+f.name)}
   }
-  if(n){S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:Front).sig='';toast(n+'개를 넣었어요');renderAdmin()}
+  if(n){S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:FK==='idx'?Idx:Front).sig='';toast(n+'개를 넣었어요');renderAdmin()}
 }
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -3740,17 +3793,17 @@ document.addEventListener('click',e=>{
   const t=e.target.closest&&e.target.closest('[data-frfmt],[data-frm]');if(!t||!$('#admin').contains(t))return;
   if(t.dataset.frfmt){frInsert(t.dataset.frfmt);return}
   const a=t.dataset.frm,i=+t.dataset.i,F=S[FK];
-  if(a==='white'||a==='dark'){Object.assign(F,a==='white'?{bg:'#ffffff',fg:'#1c1c1f',ac:'#c8102e'}:{bg:'#1c1c20',fg:'#ffffff',ac:'#ff5a73'});S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:Front).sig='';toast('저장됨');renderAdmin();return}
-  if(a==='view'){$('#adExit').click();if(FK==='end'){show('end');return}Front.prev=true;show('splash');return}
+  if(a==='white'||a==='dark'){Object.assign(F,a==='white'?{bg:'#ffffff',fg:'#1c1c1f',ac:'#c8102e'}:{bg:'#1c1c20',fg:'#ffffff',ac:'#ff5a73'});S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:FK==='idx'?Idx:Front).sig='';toast('저장됨');renderAdmin();return}
+  if(a==='view'){$('#adExit').click();if(FK==='end'){show('end');return}if(FK==='idx'){Front.prev=false;show('splash',{pass:true});return}Front.prev=true;show('splash');return}
   if(a==='repo'){addRepoFront();return}
-  if(a==='wys'){const h=frClean(frMdToHtml(F));F.html=h||'<p><br></p>';S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:Front).sig='';toast('서식 편집기로 바꿨어요');renderAdmin();return}
-  if(a==='md'){F.html='';S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:Front).sig='';toast('글자로 쓰는 방식으로 돌아왔어요');renderAdmin();return}
+  if(a==='wys'){const h=frClean(frMdToHtml(F));F.html=h||'<p><br></p>';S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:FK==='idx'?Idx:Front).sig='';toast('서식 편집기로 바꿨어요');renderAdmin();return}
+  if(a==='md'){F.html='';S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:FK==='idx'?Idx:Front).sig='';toast('글자로 쓰는 방식으로 돌아왔어요');renderAdmin();return}
   if(a==='ins'){const m=F.media[i];if(!m)return;const ni=F.media.slice(0,i).filter(x=>x.k==='img'||x.k==='gif').length+1;if(F.html&&$('#frWys')){wyFocus();document.execCommand('insertText',false,'{이미지'+ni+'}');wySave();toast('본문에 넣었어요');return}const ta=$('#frBody');const p=ta.selectionEnd||ta.value.length;ta.value=ta.value.slice(0,p)+(p&&ta.value[p-1]!=='\n'?'\n':'')+'{이미지'+ni+'}\n'+ta.value.slice(p);ta.dispatchEvent(new Event('input',{bubbles:true}));toast('본문에 넣었어요');return}
   if(a==='up'&&i>0){[F.media[i-1],F.media[i]]=[F.media[i],F.media[i-1]]}
   else if(a==='dn'&&i<F.media.length-1){[F.media[i+1],F.media[i]]=[F.media[i],F.media[i+1]]}
   else if(a==='del'){F.media.splice(i,1)}
   else return;
-  S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:Front).sig='';toast('저장됨');renderAdmin();
+  S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:FK==='idx'?Idx:Front).sig='';toast('저장됨');renderAdmin();
 });
 function linkHTML(){
   if(LinkV.code){
@@ -4415,7 +4468,7 @@ function _renderAdmin(){
     h=`<h3>참여 기록 (${recs.length}건)</h3>
     <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap"><button class="btn primary sm" id="btnCsv" ${recs.length?'':'disabled'}>CSV로 내려받기</button><button class="btn warn sm" id="btnRegrade" ${recs.length?'':'disabled'}>현재 정답 기준 전체 재채점</button><button class="btn danger sm" id="btnDelAll" ${recs.length?'':'disabled'}>기록 전체 삭제</button></div>
     <table class="at"><thead><tr><th>제출 시각</th><th>학적</th><th>이름</th><th>맞은/틀린</th><th>정답률</th><th>상태</th><th>서명</th><th></th></tr></thead><tbody>
-    ${recs.length?recs.map(r=>`<tr><td>${new Date(r.ts).toLocaleString('ko-KR')}</td><td>${esc(idLabel(r))}</td><td>${esc(r.name)}</td><td>${r.correct} / ${r.total-r.correct}</td><td>${r.rate}%</td><td>${r.status==='dq'?'실격':r.status==='zero'?'0점':'정상'}</td><td>${r.sig?`<img class="sg" src="${r.sig}" data-lb="1" alt="서명">`:'-'}</td><td><button class="btn ghost sm" data-monrec="${r.id}">보기·조작</button> <button class="btn ghost sm" data-rename="${r.id}">이름·학적</button> <button class="btn ghost sm" data-delrec="${r.id}">삭제</button></td></tr>`).join(''):'<tr><td colspan="8" style="color:#858591">아직 제출 기록이 없어요.</td></tr>'}
+    ${recs.length?recs.map(r=>`<tr><td>${new Date(r.ts).toLocaleString('ko-KR')}</td><td>${esc(idLabel(r))}</td><td>${esc(r.name)}</td><td>${r.correct} / ${Math.round((r.total-r.correct)*100)/100}</td><td>${r.rate}%</td><td>${r.status==='dq'?'실격':r.status==='zero'?'0점':'정상'}</td><td>${r.sig?`<img class="sg" src="${r.sig}" data-lb="1" alt="서명">`:'-'}</td><td><button class="btn ghost sm" data-monrec="${r.id}">보기·조작</button> <button class="btn ghost sm" data-rename="${r.id}">이름·학적</button> <button class="btn ghost sm" data-delrec="${r.id}">삭제</button></td></tr>`).join(''):'<tr><td colspan="8" style="color:#858591">아직 제출 기록이 없어요.</td></tr>'}
     </tbody></table>${histHTML(recs)}`;
   }
   if(adTab==='exp'){h='<div id="expHost"></div>'}
@@ -4618,7 +4671,7 @@ function qSetupHTML(){
 const qProb=q=>{
   if(!q.text||!String(q.text).trim())return'문제 문장을 입력하세요';
   if(q.type==='text'&&!(q.accept&&q.accept.length))return'정답을 1개 이상 넣어 주세요';
-  if(q.type==='choice'||q.type==='pick'){if(q.options.some(o=>!String(o).trim()))return'비어 있는 보기가 있어요';if(!q.accept.length)return'정답 보기를 골라 주세요'}
+  if(q.type==='choice'||q.type==='pick'){if(q.options.some((o,k)=>!String(o).trim()&&!(q.media||[]).some(m=>m.w===k+1)))return'비어 있는 보기가 있어요(글이나 미디어 중 하나는 있어야 해요)';if(!q.accept.length)return'정답 보기를 골라 주세요'}
   return'';
 };
 const bankNo=id=>{const i=Q.findIndex(q=>q.id===id);return i<0?'삭제':String(i+1)};
@@ -4674,7 +4727,9 @@ function qeCardHTML(q,i){
       h+=`<div class="lbl">정답을 눌러 고르세요</div><div class="oxpick">${['O','X'].map(v=>`<button type="button" class="${c.accept.includes(v)?'on':''}" data-qe="ox" data-id="${id}" data-v="${v}">${v}</button>`).join('')}</div>`;
     }else{
       h+=`<div class="lbl">보기 — 왼쪽 동그라미를 눌러 정답을 고르세요 (여러 개 가능)</div><div class="optlist">${q.options.map((t,k)=>`<div class="optrow"><button type="button" class="tick${c.accept.map(String).includes(String(k+1))?' on':''}" data-qe="tick" data-id="${id}" data-i="${k+1}" aria-label="정답으로 선택"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><span class="on-n">${q.type==='pick'?(k+1):CIR[k]}</span><input type="text" data-qf="opt" data-i="${k}" value="${esc(t)}" placeholder="보기 ${k+1}"><button type="button" class="x" data-qe="delopt" data-id="${id}" data-i="${k+1}" title="이 보기 삭제">✕</button></div>`).join('')}</div>
-       <div class="addrow"><button class="btn ghost sm" type="button" data-qe="addopt" data-id="${id}" ${q.options.length>=8?'disabled':''}>＋ 보기 추가</button>${q.type==='choice'?`<div class="seg" style="margin-left:auto"><button type="button" class="${q.cols===4?'':'on'}" data-qe="cols" data-id="${id}" data-v="2">보기 2칸</button><button type="button" class="${q.cols===4?'on':''}" data-qe="cols" data-id="${id}" data-v="4">보기 한 줄</button></div>`:''}</div>`;
+       <div class="addrow"><button class="btn ghost sm" type="button" data-qe="addopt" data-id="${id}" ${q.options.length>=8?'disabled':''}>＋ 보기 추가</button>${q.type==='choice'?`<div class="seg" style="margin-left:auto"><button type="button" class="${q.cols===4?'':'on'}" data-qe="cols" data-id="${id}" data-v="2">보기 2칸</button><button type="button" class="${q.cols===4?'on':''}" data-qe="cols" data-id="${id}" data-v="4">보기 한 줄</button></div>`:''}</div>
+       ${q.type==='choice'?`<div class="multibox"><div class="lbl">복수 정답</div><div class="seg"><button type="button" class="${q.multi?'':'on'}" data-qe="multi" data-id="${id}" data-v="0">정답 하나 고르기</button><button type="button" class="${q.multi?'on':''}" data-qe="multi" data-id="${id}" data-v="1">여러 개 고르기 (복수 정답)</button></div>
+        ${q.multi?`<div class="lbl" style="margin-top:8px">채점 방식 — 정답 보기를 위에서 모두 체크해 두세요</div><div class="seg"><button type="button" class="${(q.score||'all')==='all'?'on':''}" data-qe="mscore" data-id="${id}" data-v="all">모두 맞아야 정답</button><button type="button" class="${q.score==='any'?'on':''}" data-qe="mscore" data-id="${id}" data-v="any">하나만 맞아도 정답</button><button type="button" class="${q.score==='part'?'on':''}" data-qe="mscore" data-id="${id}" data-v="part">부분 점수 (자동 계산)</button></div><div style="font-size:12.5px;color:#6b6b73;font-weight:600;margin-top:6px;line-height:1.5">${q.score==='part'?'맞힌 정답 수에서 틀린 선택 수를 빼고 정답 수로 나눠요. 예) 정답 2개 중 1개만 고르면 50%, 정답 1개 + 오답 1개를 고르면 0%.':q.score==='any'?'정답 보기 중 하나라도 고르면 정답이에요.':'정답 보기를 빠짐없이 고르고 다른 보기는 고르지 않아야 정답이에요.'}</div>`:''}</div>`:''}`;
     }
     h+=`<div class="lbl">해설 (비워두면 ‘정답은 ○○입니다’로 표시)</div><input type="text" data-qf="ex" value="${esc(c.ex||'')}" placeholder="학생이 결과에서 보는 설명">
      <div class="lbl" style="margin-top:14px">문제 미디어 — 이미지 · GIF · 영상 · 음성 (최대 12개 · 학생이 누르면 크게 보거나 재생해요)</div>
@@ -4756,6 +4811,8 @@ $('#adBody').addEventListener('click',e=>{
     qCommit('보기를 지웠어요');return;
   }
   if(a==='cols'){if(t.dataset.v==='4')q.cols=4;else delete q.cols;qCommit('배치 저장됨');return}
+  if(a==='multi'){if(t.dataset.v==='1'){q.multi=true;q.score=q.score||'all'}else{delete q.multi;delete q.score}qCommit(q.multi?'복수 정답으로 바꿨어요':'정답 하나 고르기로 바꿨어요');return}
+  if(a==='mscore'){q.score=['all','any','part'].includes(t.dataset.v)?t.dataset.v:'all';qCommit('채점 방식 저장됨');return}
   if(a==='link2file'){linkToFile(q,+t.dataset.i);return}
   if(a==='delmed'){(q.media=q.media||[]).splice(+t.dataset.i,1);if(!q.media.length)delete q.media;qCommit('미디어를 뺐어요');return}
   if(a==='mvmed'){const k=+t.dataset.i,j=k+(+t.dataset.d);const L=q.media||[];if(j<0||j>=L.length)return;[L[k],L[j]]=[L[j],L[k]];qCommit('순서를 바꿨어요');return}
@@ -5010,7 +5067,7 @@ const OfM={rows:[],run:false,stop:false,t0:0,t1:0,cur:'',hosts:new Set(),raf:0,n
     const add=(m,where)=>{if(!m)return;if(m.k==='embed'){out.push({emb:1,label:where+' · 링크 '+(m.n||''),u:m.u});return}
       if(!m.id||seen.has(m.id))return;seen.add(m.id);if(m.r&&Media.rp)Media.rp.set(m.id,m.r);out.push({id:m.id,k:m.k,label:where+' · '+(m.n||m.id)+(m.w?' (보기 '+m.w+'번)':''),s:m.s||0})};
     try{Q.forEach(q=>(q.media||[]).forEach(m=>add(m,q.id+'번 문제')))}catch(_){}
-    try{['front','end'].forEach(k=>((S&&S[k]&&S[k].media)||[]).forEach(m=>add(m,k==='end'?'끝 화면':'첫 화면')))}catch(_){}
+    try{['front','end','idx'].forEach(k=>((S&&S[k]&&S[k].media)||[]).forEach(m=>add(m,k==='end'?'끝 화면':k==='idx'?'인덱스 화면':'첫 화면')))}catch(_){}
     try{Sync.ent.forEach(e=>{if(!seen.has(e.id)&&!/\.json$/i.test(e.n)&&Sync.all()){seen.add(e.id);out.push({id:e.id,k:'',label:'리포 media/'+e.n+' (아직 문제에 안 넣음)',s:e.s})}})}catch(_){}
     if(OfM._extra)OfM._extra.forEach(m=>add(m,'시험'));
     return out;
@@ -5148,7 +5205,7 @@ const OfM={rows:[],run:false,stop:false,t0:0,t1:0,cur:'',hosts:new Set(),raf:0,n
     OfM.run=false;OfM.t1=Date.now();OfM.cur='';OfM.paint();toast('빠진 미디어 '+ok+'/'+miss.length+'개 받았어요');
   }
 };
-window.__OfM=OfM;
+window.__OfM=OfM;window.__GQ={gradeQ,fixFront,fixS,show:(n,o)=>show(n,o),cur:()=>cur,get S(){return S}};
 /* ===== 압축(ZIP·7z) 만들기: 브라우저 안에서 인터넷 없이 만들어요 (저장만 하고 압축은 안 해서 빠르고 GB 단위도 돼요) ===== */
 const Pack={
   T:(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})(),
@@ -5245,7 +5302,7 @@ const ADX={
   reg:new Map(),
   SEED:[
     ['mon','모니터링','실시간으로 학생 진행 상황과 결과를 봐요'],['link','연동','다른 기기와 연결하는 코드와 QR'],['qa','문제·정답','문제 내용, 정답, 해설, 보기 미디어를 고쳐요'],
-    ['front','첫·끝 화면 편집','첫 화면과 끝 화면을 워드처럼 꾸며요 (글꼴·이미지·시작 버튼)'],['rec','참여 기록','제출 기록과 서명을 봐요'],['cloud','클라우드','Firebase 연결과 규칙 안내'],
+    ['front','화면 편집','인덱스·첫·끝 화면을 켜고 끄고, 글자·워드 스타일로 꾸며요 (글꼴·이미지·버튼 크기)'],['rec','참여 기록','제출 기록과 서명을 봐요'],['cloud','클라우드','Firebase 연결과 규칙 안내'],
     ['img','이미지·간편정답','문제 이미지와 정답표를 한 번에 넣어요'],['upd','업데이트','설정·앱 업데이트와 저장소 진단·강제 복구'],['ofm','오프라인 관리','저장된 앱·글꼴·미디어를 하나씩 점검하고 속도를 재요'],
     ['exp','내보내기·백업','미디어를 zip·7z로 내려받고, 다시 인증하면 앱·설정 파일을 내보내요'],['param','파라미터 안내','주소 뒤에 붙이는 ?admin ?repair 같은 기능 주소'],
     ['sec','관리자 세션 설정','관리자 로그인 유지 시간과 자동 로그아웃'],['set','앱 전체 글꼴','모든 화면의 글꼴을 바꿔요'],['front','첫 화면 돌아가기 버튼','시작 화면에서 첫 화면으로 돌아가는 버튼 표시 여부']
