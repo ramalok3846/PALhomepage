@@ -322,7 +322,8 @@ const CLEAN_URL_MAP = {
 
 function isAllowedAsset(pathname) {
   // /poland-quiz/ : 세계박람회 폴란드 퀴즈(오프라인 설치형 정적 앱) 폴더 전체 허용
-  return pathname.startsWith("/poland-quiz/") || pathname.startsWith("/css/") || pathname.startsWith("/js/") || /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
+  // /pal-canva/ : PAL Canva(디자인 에디터) 폴더 전체 허용 - 페이지마다 폴더/index.html 구조
+  return pathname.startsWith("/poland-quiz/") || pathname.startsWith("/pal-canva/") || pathname.startsWith("/css/") || pathname.startsWith("/js/") || /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
 }
 
 function serveAsset(request, env, assetPath) {
@@ -383,6 +384,22 @@ export default {
       const redirectUrl = new URL(request.url);
       redirectUrl.pathname = "/poland-quiz/";
       return Response.redirect(redirectUrl.toString(), 308);
+    }
+
+    // PAL Canva: 슬래시 없는 주소는 슬래시 있는 주소로 맞춰줍니다(상대경로 안정화).
+    // 마지막 조각에 점(.)이 있으면 css/js 같은 실제 파일이므로 건드리지 않습니다.
+    if (url.pathname === "/pal-canva") {
+      const redirectUrl = new URL(request.url);
+      redirectUrl.pathname = "/pal-canva/";
+      return Response.redirect(redirectUrl.toString(), 308);
+    }
+    if (url.pathname.startsWith("/pal-canva/") && !url.pathname.endsWith("/")) {
+      const lastSegment = url.pathname.slice(url.pathname.lastIndexOf("/") + 1);
+      if (lastSegment && !lastSegment.includes(".")) {
+        const redirectUrl = new URL(request.url);
+        redirectUrl.pathname = url.pathname + "/";
+        return Response.redirect(redirectUrl.toString(), 308);
+      }
     }
 
     if (url.pathname === "/api/download") return handleDownload(request, env);

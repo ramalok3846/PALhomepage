@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그인 – PAL Design</title>
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pal-canva/assets/canva.css">
+</head>
+<body class="auth-page">
+<main class="auth-card">
+  <a class="brand" href="/pal-canva/"><span class="brand-mark">P</span>PAL Design</a>
+  <h1 id="ttl">다시 오신 걸 환영해요</h1>
+  <p class="sub" id="sub">로그인하고 내 디자인을 이어서 만들어요.</p>
+  <div class="tabs" role="tablist">
+    <button type="button" id="tabIn" class="on" role="tab">로그인</button>
+    <button type="button" id="tabUp" role="tab">회원가입</button>
+  </div>
+  <button type="button" class="btn-google" id="gBtn">
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.5l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.4-4.6 7l7.2 5.6c4.3-3.9 6.8-9.7 6.8-17.1z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.3.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.6 2.2-8.7 2.2-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+    Google로 계속하기
+  </button>
+  <div class="divider">또는 이메일로</div>
+  <form id="form" novalidate>
+    <div id="nameWrap" hidden><label class="label" for="name">이름</label><input class="field" id="name" type="text" autocomplete="name" placeholder="표시될 이름" maxlength="30"></div>
+    <label class="label" for="email">이메일</label>
+    <input class="field" id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+    <label class="label" for="pw">비밀번호</label>
+    <input class="field" id="pw" type="password" autocomplete="current-password" placeholder="6자 이상" required>
+    <p class="auth-msg" id="msg" role="alert"></p>
+    <button class="btn primary lg" style="width:100%;margin-top:6px" id="submit" type="submit">로그인</button>
+  </form>
+  <div class="auth-links"><button type="button" id="forgot">비밀번호를 잊으셨나요?</button><a href="/pal-canva/">← 소개 페이지</a></div>
+</main>
+<script type="module" src="/pal-canva/assets/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>편집 중 – PAL Design</title>
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pal-canva/assets/canva.css">
+<link rel="stylesheet" href="/pal-canva/assets/editor.css">
+</head>
+<body class="pc-editor">
+<div class="ed" id="ed">
+  <header class="ed-top" id="top"></header>
+  <div class="ed-body" id="body">
+    <nav class="ed-rail" id="rail"></nav>
+    <aside class="ed-panel" id="panel"></aside>
+    <main class="ed-canvas" id="canvas"><div class="pages" id="pages"></div><div class="ed-drop-hint">이미지를 여기에 놓아 추가</div></main>
+    <aside class="ed-inspector" id="inspector"></aside>
+  </div>
+</div>
+<input type="file" id="fileInput" accept="image/*" multiple hidden>
+<script type="module" src="/pal-canva/assets/js/editor.js"></script>
+</body>
+</html>

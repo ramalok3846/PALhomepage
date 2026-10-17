@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 디자인 – PAL Design</title>
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pal-canva/assets/canva.css">
+<link rel="stylesheet" href="/pal-canva/assets/editor.css">
+<style>html,body{height:auto;overflow:auto}body{user-select:auto}</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/pal-canva/"><span class="brand-mark">P</span>PAL Design</a>
+  <span class="spacer"></span>
+  <button class="btn primary" id="newBtn" type="button"></button>
+  <div style="position:relative"><button class="avatar" id="avatarBtn" type="button" aria-label="내 계정">?</button></div>
+</header>
+<main class="dash">
+  <p class="hello" id="hello">내 디자인</p>
+  <p class="hello-sub">무엇을 만들어 볼까요?</p>
+
+  <h2>새 디자인 만들기</h2>
+  <div class="hscroll" id="presets"></div>
+
+  <h2>템플릿으로 시작</h2>
+  <div class="hscroll" id="tpls"></div>
+
+  <div class="toolrow">
+    <h2>내 디자인</h2>
+    <div class="search"><span id="sIcon"></span><input class="field" id="q" type="search" placeholder="제목 검색"></div>
+  </div>
+  <div class="design-grid" id="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+</main>
+<script type="module" src="/pal-canva/assets/js/dashboard.js"></script>
+</body>
+</html>

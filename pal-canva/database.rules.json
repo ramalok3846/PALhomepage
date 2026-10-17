@@ -1,0 +1,20 @@
+{
+  "_설명": "Firebase 콘솔 > Realtime Database > 규칙에서, 기존 규칙의 \"rules\" 안에 아래 \"pal_canva\" 블록만 추가(병합)하세요. 기존 규칙(sections/users/pq 등)은 그대로 둡니다. 이 파일 전체를 덮어쓰면 안 됩니다.",
+  "rules": {
+    "pal_canva": {
+      "meta": {
+        "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+      },
+      "data": {
+        "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+      },
+      "shared": {
+        "$shareId": {
+          ".read": true,
+          ".write": "auth != null && (!data.exists() || data.child('ownerUid').val() === auth.uid)",
+          ".validate": "newData.child('ownerUid').val() === auth.uid"
+        }
+      }
+    }
+  }
+}

@@ -48,6 +48,21 @@ export default function middleware(request) {
     return Response.redirect(url, 308);
   }
 
+  // 1.9. PAL Canva(/pal-canva/): 페이지마다 폴더/index.html 구조라서 슬래시 없는
+  //      주소(/pal-canva, /pal-canva/editor 등)는 슬래시 있는 주소로 맞춰줍니다.
+  //      마지막 조각에 점(.)이 있으면(css/js 같은 실제 파일) 건드리지 않습니다.
+  if (pathname === '/pal-canva') {
+    url.pathname = '/pal-canva/';
+    return Response.redirect(url, 308);
+  }
+  if (pathname.startsWith('/pal-canva/') && !pathname.endsWith('/')) {
+    const lastSegment = pathname.slice(pathname.lastIndexOf('/') + 1);
+    if (lastSegment && !lastSegment.includes('.')) {
+      url.pathname = `${pathname}/`;
+      return Response.redirect(url, 308);
+    }
+  }
+
   // 2. 허용 경로(화이트리스트) 목록
   //    주의: auxiliary_server.exe / .apk, pal_main.exe / .apk 실제 설치 파일은
   //    더 이상 이 저장소에 두지 않습니다. 로그인한 사용자에게만 다운로드를
@@ -96,6 +111,7 @@ export default function middleware(request) {
     pathname.startsWith('/putreceipt/') ||
     pathname === '/bbald_ai' ||
     pathname.startsWith('/poland-quiz/') ||
+    pathname.startsWith('/pal-canva/') ||
     pathname.startsWith('/bbald_ai/') ||
     /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
   // 4. 허용되지 않은 파일 접근(예: /favicon.png, /임시페이지... 등) 차단 후 404 리다이렉트
