@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>요금제 – PAL Design</title>
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pal-canva/assets/canva.css">
+<link rel="stylesheet" href="/pal-canva/assets/editor.css">
+<link rel="stylesheet" href="/pal-canva/assets/billing.css">
+<style>html,body{height:auto;overflow:auto}body{user-select:auto}</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/pal-canva/"><span class="brand-mark">P</span>PAL Design</a>
+  <span class="spacer"></span>
+  <a class="btn ghost" href="/pal-canva/pricing/">요금제</a>
+  <a class="btn ghost" id="navMy" href="/pal-canva/dashboard/">내 디자인</a>
+</header>
+<main class="bill">
+  <div class="bill-hero">
+    <span class="test-chip">테스트 모드 · 실제 결제 없음</span>
+    <h1>PRO로 더 자유롭게 디자인하세요</h1>
+    <p>프리미엄 템플릿을 모두 쓰고, 첫 1개월은 무료로 체험해 보세요.</p>
+  </div>
+  <div id="coupons"></div>
+  <div class="plans">
+    <section class="plan">
+      <h2>Free</h2>
+      <div class="price"><b>₩0</b><small>/ 월</small></div>
+      <ul>
+        <li>기본 템플릿 · 도형 · 글꼴 전체</li>
+        <li>디자인 저장 · 공유 링크</li>
+        <li>PNG · JPG · PDF · ZIP 내보내기</li>
+        <li>HWP · PPTX · DOCX · PDF 등 파일 가져오기</li>
+      </ul>
+      <a class="btn ghost" id="freeBtn" href="/pal-canva/dashboard/">무료로 계속 쓰기</a>
+    </section>
+    <section class="plan pro">
+      <span class="ribbon">1개월 무료체험</span>
+      <h2>PRO</h2>
+      <div class="price"><b>₩9,900</b><small>/ 월 · 부가세 포함</small></div>
+      <ul>
+        <li><b>PRO 템플릿 전체</b> 무제한 사용</li>
+        <li>Free의 모든 기능</li>
+        <li>앞으로 추가되는 PRO 기능을 먼저 사용</li>
+        <li>언제든 해지 · 체험 기간 안에 해지하면 청구 없음</li>
+      </ul>
+      <a class="btn primary" id="proBtn" href="/pal-canva/checkout/">1개월 무료로 시작하기</a>
+      <p class="hint" id="proHint">체험이 끝나면 월 ₩9,900이 (테스트로) 결제돼요.</p>
+    </section>
+  </div>
+  <p class="hint center">이 서비스의 결제는 테스트 모드예요. 실제 청구가 일어나지 않고 카드 정보도 저장하지 않아요.</p>
+</main>
+<script type="module" src="/pal-canva/assets/js/pricing.js"></script>
+</body>
+</html>

@@ -10,18 +10,23 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/pal-canva/assets/canva.css">
 <link rel="stylesheet" href="/pal-canva/assets/editor.css">
+<link rel="stylesheet" href="/pal-canva/assets/billing.css">
 <style>html,body{height:auto;overflow:auto}body{user-select:auto}</style>
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="/pal-canva/"><span class="brand-mark">P</span>PAL Design</a>
   <span class="spacer"></span>
+  <a class="btn ghost pro-link" id="proLink" href="/pal-canva/pricing/">PRO</a>
+  <button class="btn soft" id="importBtn" type="button"></button>
   <button class="btn primary" id="newBtn" type="button"></button>
+  <input type="file" id="importInput" multiple hidden>
   <div style="position:relative"><button class="avatar" id="avatarBtn" type="button" aria-label="내 계정">?</button></div>
 </header>
 <main class="dash">
   <p class="hello" id="hello">내 디자인</p>
   <p class="hello-sub">무엇을 만들어 볼까요?</p>
+  <div id="promo"></div>
 
   <h2>새 디자인 만들기</h2>
   <div class="hscroll" id="presets"></div>

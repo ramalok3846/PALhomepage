@@ -8,6 +8,9 @@
       "data": {
         "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
       },
+      "billing": {
+        "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+      },
       "shared": {
         "$shareId": {
           ".read": true,

@@ -11,6 +11,9 @@ import { applyPageBg, createElementNode, syncElementNode, buildPreview } from '.
 import { TEMPLATES } from './templates.js';
 import { makeThumb } from './export.js';
 import { showExportModal } from './exportui.js';
+import { isProTemplate } from './billing.js';
+import { gateTemplate, proBadge } from './billingui.js';
+import { ACCEPT, SUPPORT_TEXT, fileKind, importFiles, fitResult, prepareMedia } from './importers.js';
 import { $, h, icon, toast, modal, confirmBox, promptBox, debounce, clamp, copyText, userInitial } from './ui.js';
 
 ensureFontsCss();
@@ -1002,12 +1005,113 @@ function addImageAsset(id, w, hh) {
   const k = Math.min(maxW / w, maxH / hh);
   addEl(newEl('image', { img: id, w: r1(w * k), h: r1(hh * k), _center: true }));
 }
-async function handleFiles(files, asBg) {
-  const list = Array.from(files).filter((f) => f.type.startsWith('image/'));
-  if (!list.length) {
-    toast('이미지 파일만 추가할 수 있어요.', 'error');
+async function addMediaFile(f) {
+  try {
+    toast('미디어를 처리하는 중…');
+    const m = await prepareMedia(f);
+    const mid = 'a' + uid(8);
+    S.doc.assets[mid] = m.media;
+    let pid = '';
+    if (m.poster) {
+      pid = 'a' + uid(8);
+      S.doc.assets[pid] = m.poster;
+    }
+    let w, hh;
+    if (m.kind === 'audio') {
+      w = Math.min(S.doc.w * 0.6, 520);
+      hh = Math.round(w * 0.42);
+    } else {
+      const k = Math.min((S.doc.w * 0.7) / m.vw, (S.doc.h * 0.6) / m.vh);
+      w = Math.round(m.vw * k);
+      hh = Math.round(m.vh * k);
+    }
+    addEl(newEl('media', { kind: m.kind, media: mid, img: pid, name: f.name.slice(0, 60), w, h: hh, _center: true }));
+    toast(m.kind === 'audio' ? '오디오를 넣었어요. 공유 링크에서 재생할 수 있어요.' : '영상을 넣었어요. 공유 링크에서 재생할 수 있어요.', 'ok');
+  } catch (e) {
+    console.error(e);
+    toast((e && e.message) || `“${f.name}”을(를) 넣을 수 없어요.`, 'error', 5500);
+  }
+}
+
+async function importDocFiles(files) {
+  toast('파일을 읽는 중…', 'info', 4000);
+  let out;
+  try {
+    out = await importFiles(files, { progress: (m) => toast(m, 'info', 4000) });
+  } catch (e) {
+    out = { result: null, errors: [(e && e.message) || '파일을 가져오지 못했어요.'] };
+  }
+  const { result, errors } = out;
+  if (!result) {
+    toast(errors[0] || '가져올 수 있는 내용이 없어요.', 'error', 7000);
     return;
   }
+  const notes = Array.from(new Set(result.notes.concat(errors)));
+  const hwpLike = Array.from(files).some((f) => /\.hwpx?$/i.test(f.name));
+  const body = h('div', {},
+    h('p', { style: { margin: '0 0 8px' } }, `${result.pages.length}쪽 분량을 읽었어요. 어떻게 넣을까요?`),
+    notes.length ? h('ul', { class: 'hint', style: { margin: '0 0 8px', paddingLeft: '18px' } }, ...notes.map((n) => h('li', {}, n))) : null,
+    hwpLike ? h('p', { class: 'hint', style: { margin: 0 } }, '※ 편집한 결과는 PNG · PDF · JPG로 내보낼 수 있어요. .hwp 파일로 다시 저장하는 것은 지원하지 않아요.') : null
+  );
+  modal({
+    title: '파일 가져오기',
+    body,
+    actions: [
+      { label: '취소', kind: 'ghost' },
+      {
+        label: '새 디자인으로 열기', kind: 'soft',
+        onClick: async () => {
+          try {
+            toast('새 디자인을 만드는 중…');
+            const doc = { title: result.title, w: result.w, h: result.h, pages: result.pages, assets: result.assets };
+            const id = await store.createDesign(user.uid, doc);
+            location.href = `/pal-canva/editor/?id=${encodeURIComponent(id)}`;
+          } catch (e) {
+            toast(isPermissionError(e) ? RULES_HELP : '만들지 못했어요: ' + ((e && e.message) || ''), 'error', 7000);
+          }
+        },
+      },
+      {
+        label: '이 디자인에 페이지로 추가', kind: 'primary',
+        onClick: () => {
+          const r = fitResult(result, S.doc.w, S.doc.h);
+          const at = S.page + 1;
+          S.doc.pages.splice(at, 0, ...r.pages);
+          Object.assign(S.doc.assets, r.assets);
+          S.page = at;
+          S.sel = [];
+          commit();
+          buildPages();
+          refreshUI();
+          scrollToPage(S.page);
+          toast(`${r.pages.length}개 페이지를 추가했어요`, 'ok');
+          if (assetBytes() > store.MAX_DOC_BYTES * 0.85) toast('용량이 거의 한계예요. 저장이 안 되면 페이지를 줄여 주세요.', 'error', 5000);
+        },
+      },
+    ],
+  });
+}
+
+async function handleFiles(files, asBg) {
+  const all = Array.from(files);
+  if (asBg) {
+    const imgs = all.filter((f) => fileKind(f) === 'image');
+    if (!imgs.length) {
+      toast('배경에는 이미지 파일만 쓸 수 있어요.', 'error');
+      return;
+    }
+    return handleImages(imgs, true);
+  }
+  const imgs = all.filter((f) => fileKind(f) === 'image');
+  const media = all.filter((f) => ['audio', 'video'].includes(fileKind(f)));
+  const docs = all.filter((f) => !['image', 'audio', 'video'].includes(fileKind(f)));
+  if (!all.length) return;
+  if (imgs.length) await handleImages(imgs, false);
+  for (const f of media) await addMediaFile(f);
+  if (docs.length) await importDocFiles(docs);
+  if (S.tab === 'uploads') renderPanel(true);
+}
+async function handleImages(list, asBg) {
   for (const f of list) {
     try {
       toast('이미지를 처리하는 중…');
@@ -1035,6 +1139,7 @@ fileInput.addEventListener('change', () => {
 });
 function pickFile(asBg) {
   S.bgPick = !!asBg;
+  fileInput.accept = asBg ? 'image/*' : ACCEPT;
   fileInput.multiple = !asBg;
   fileInput.click();
 }
@@ -1142,6 +1247,7 @@ function resizeDoc(w, hh, scaleContent) {
   refreshUI();
 }
 async function applyTemplate(t) {
+  if (!(await gateTemplate(user.uid, t))) return;
   const page = curPage();
   if (page.els.length) {
     const ok = await confirmBox('템플릿 적용', '현재 페이지의 내용이 템플릿으로 바뀌어요. (되돌리기로 복구할 수 있어요)', '적용');
@@ -1221,7 +1327,7 @@ function panelTemplates(box) {
   TEMPLATES.forEach((t) => {
     const p = t.make();
     const doc = { w: t.w, h: t.h, assets: {}, pages: [p] };
-    grid.appendChild(h('div', { class: 'tpl-item', role: 'button', tabindex: '0', onclick: () => applyTemplate(t) }, buildPreview(doc, p, 128), h('span', {}, t.name)));
+    grid.appendChild(h('div', { class: 'tpl-item', role: 'button', tabindex: '0', onclick: () => applyTemplate(t) }, isProTemplate(t) ? proBadge() : null, buildPreview(doc, p, 128), h('span', {}, t.name)));
   });
   box.appendChild(grid);
 }
@@ -1304,10 +1410,10 @@ async function addFromAsset(id) {
 }
 function panelUploads(box) {
   box.append(h('h4', {}, '업로드'));
-  const drop = h('div', { class: 'drop' }, '사진을 여기로 끌어다 놓거나\n붙여넣기(Ctrl+V)도 돼요', h('br'), h('button', { class: 'btn primary sm', type: 'button', html: icon('upload', 15) + '파일 선택', onclick: () => pickFile(false) }));
+  const drop = h('div', { class: 'drop' }, '파일을 여기로 끌어다 놓거나\n붙여넣기(Ctrl+V)도 돼요', h('br'), h('button', { class: 'btn primary sm', type: 'button', html: icon('upload', 15) + '파일 선택', onclick: () => pickFile(false) }));
   drop.style.whiteSpace = 'pre-line';
   box.appendChild(drop);
-  box.appendChild(h('p', { class: 'panel-hint' }, '큰 사진은 자동으로 줄여서 저장해요. (최대 1600px)'));
+  box.appendChild(h('p', { class: 'panel-hint' }, SUPPORT_TEXT + '. 문서는 페이지로, 사진은 요소로 들어가요. 큰 사진은 자동으로 줄여서 저장해요.'));
   const ids = Object.keys(S.doc.assets);
   if (ids.length) {
     box.appendChild(h('h5', {}, '이 디자인의 이미지'));
@@ -1337,6 +1443,7 @@ function panelBg(box) {
 function layerLabel(el) {
   if (el.type === 'text') return (el.text || '').replace(/\s+/g, ' ').slice(0, 16) || '텍스트';
   if (el.type === 'image') return '이미지';
+  if (el.type === 'media') return el.name || (el.kind === 'audio' ? '오디오' : '영상');
   if (el.type === 'line') return el.arrow && el.arrow !== 'none' ? '화살표' : '선';
   return (SHAPE_LIST.find((s) => s.id === el.type) || { name: '도형' }).name;
 }
@@ -1346,7 +1453,7 @@ function panelLayers(box) {
   if (!page.els.length) box.appendChild(h('p', { class: 'panel-hint' }, '아직 요소가 없어요.'));
   let dragId = null;
   [...page.els].reverse().forEach((el) => {
-    const ic = el.type === 'text' ? 'text' : el.type === 'image' ? 'image' : 'shapes';
+    const ic = el.type === 'text' ? 'text' : el.type === 'image' || el.type === 'media' ? 'image' : 'shapes';
     const row = h('div', { class: 'layer-item' + (S.sel.includes(el.id) ? ' on' : ''), draggable: 'true', dataset: { id: el.id } },
       h('span', { class: 'ticon', html: icon(ic, 14) }),
       h('span', { class: 'lname' }, layerLabel(el)),
@@ -1577,6 +1684,18 @@ function renderInspector() {
     const ar = h('select', {}, ...[['none', '없음'], ['end', '끝에 화살표'], ['both', '양쪽 화살표']].map(([v, t]) => h('option', { value: v, selected: (first.arrow || 'none') === v }, t)));
     ar.addEventListener('change', () => setProps({ arrow: ar.value }));
     root.appendChild(row('화살표', h('div', { class: 'grow' }, ar)));
+  }
+
+  // ---------- 오디오 / 비디오
+  if (same('media')) {
+    root.appendChild(h('h6', {}, first.kind === 'audio' ? '오디오' : '영상'));
+    const srcUrl = S.doc.assets[first.media];
+    if (srcUrl && single) {
+      const pl = h(first.kind === 'audio' ? 'audio' : 'video', { controls: true, src: srcUrl, style: { width: '100%', borderRadius: '8px' } });
+      root.appendChild(pl);
+    }
+    root.appendChild(h('p', { class: 'hint' }, '디자인 안에서는 미리보기 이미지로 보이고, 공유 링크에서 재생돼요. PNG·PDF로 내보내면 첫 화면만 담겨요.'));
+    root.appendChild(cRange('둥글기', () => Math.round((first.rr || 0) * 100), 0, 100, 1, (v) => live({ rr: v / 100 }), done, (v) => v + '%'));
   }
 
   // ---------- 이미지

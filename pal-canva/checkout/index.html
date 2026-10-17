@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRO 시작하기 – PAL Design</title>
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pal-canva/assets/canva.css">
+<link rel="stylesheet" href="/pal-canva/assets/editor.css">
+<link rel="stylesheet" href="/pal-canva/assets/billing.css">
+<style>html,body{height:auto;overflow:auto}body{user-select:auto}</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/pal-canva/"><span class="brand-mark">P</span>PAL Design</a>
+  <span class="spacer"></span>
+  <a class="btn ghost" href="/pal-canva/pricing/">요금제</a>
+  <a class="btn ghost" id="navMy" href="/pal-canva/dashboard/">내 디자인</a>
+</header>
+<main class="bill narrow">
+  <h1 class="ck-h">PRO 시작하기</h1>
+  <div class="ck-grid">
+    <section class="ck-card" id="summary"></section>
+    <section class="ck-card">
+      <h3>1. 약관 동의</h3>
+      <label class="chk all"><input type="checkbox" id="agAll">전체 동의</label>
+      <div class="agree-list">
+        <label class="chk"><input type="checkbox" class="ag" data-k="terms">[필수] 서비스 이용약관 <button type="button" class="lnk" data-doc="terms">보기</button></label>
+        <label class="chk"><input type="checkbox" class="ag" data-k="privacy">[필수] 개인정보 수집·이용 <button type="button" class="lnk" data-doc="privacy">보기</button></label>
+        <label class="chk"><input type="checkbox" class="ag" data-k="renew">[필수] 정기결제 · 자동 갱신 <button type="button" class="lnk" data-doc="renew">보기</button></label>
+      </div>
+      <h3 style="margin-top:22px">2. 결제 수단 <span class="test-chip sm">TEST</span></h3>
+      <div id="gpay" class="gpay"></div>
+      <p class="hint" id="gpayNote"></p>
+      <div class="or"><span>또는 카드로 결제 (테스트)</span></div>
+      <form id="cardForm" autocomplete="off" novalidate>
+        <div class="zero-note">테스트 모드예요. 카드번호 · 유효기간 · CVC를 <b>모두 0</b>으로 입력해야 통과돼요.</div>
+        <label class="label" for="cn">카드번호</label>
+        <input class="field" id="cn" inputmode="numeric" autocomplete="off" placeholder="0000-0000-0000-0000" maxlength="19">
+        <div class="row2">
+          <div><label class="label" for="ce">유효기간 (월/연)</label><input class="field" id="ce" inputmode="numeric" autocomplete="off" placeholder="00/00" maxlength="5"></div>
+          <div><label class="label" for="cc">CVC</label><input class="field" id="cc" inputmode="numeric" autocomplete="off" placeholder="000" maxlength="3"></div>
+        </div>
+        <p class="err" id="cardErr" role="alert" hidden></p>
+        <button class="btn primary lg full" id="payBtn" type="submit"></button>
+      </form>
+      <p class="hint center" id="payHint"></p>
+    </section>
+  </div>
+  <section class="ck-card done" id="done" hidden></section>
+</main>
+<script type="module" src="/pal-canva/assets/js/checkout.js"></script>
+</body>
+</html>

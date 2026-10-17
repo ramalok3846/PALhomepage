@@ -43,7 +43,7 @@ function sigOf(el, assetKey) {
   const o = [
     el.type, el.w, el.type === 'text' ? 0 : el.h, el.fill, el.fill2, el.angle, el.stroke, el.strokeW, el.rr, el.ring, el.dash, el.arrow,
     el.text, el.font, el.size, el.weight, el.italic, el.underline, el.align, el.color, el.lh, el.ls,
-    el.img, assetKey, el.fit, el.filt, el.shadow, el.flip,
+    el.img, assetKey, el.media, el.kind, el.name, el.fit, el.filt, el.shadow, el.flip,
   ];
   return JSON.stringify(o);
 }
@@ -148,9 +148,67 @@ function rebuildInner(node, el, assets) {
       wrap.classList.add('pc-imgmissing');
     }
     inner.appendChild(wrap);
+  } else if (el.type === 'media') {
+    inner.appendChild(buildMedia(el, assets, !!node.closest('.pc-static')));
   } else {
     inner.appendChild(buildShapeSvg(el));
   }
+}
+
+function buildMedia(el, assets, interactive) {
+  const wrap = document.createElement('div');
+  wrap.className = 'pc-media pc-media-' + (el.kind === 'audio' ? 'audio' : 'video');
+  wrap.style.borderRadius = (el.rr || 0) * (Math.min(el.w, el.h) / 2) + 'px';
+  const poster = el.img && assets ? assets[el.img] : '';
+  const src = el.media && assets ? assets[el.media] : '';
+  if (poster) {
+    const img = document.createElement('img');
+    img.src = poster;
+    img.alt = '';
+    img.draggable = false;
+    img.style.objectFit = el.fit === 'contain' ? 'contain' : 'cover';
+    wrap.appendChild(img);
+  }
+  const sz = Math.max(24, Math.min(el.w, el.h) * 0.22);
+  if (el.kind === 'audio') {
+    const note = document.createElement('div');
+    note.className = 'pc-media-note';
+    note.textContent = '♪';
+    note.style.fontSize = Math.max(18, Math.min(el.w, el.h) * 0.36) + 'px';
+    const nm = document.createElement('div');
+    nm.className = 'pc-media-name';
+    nm.textContent = el.name || '오디오';
+    nm.style.fontSize = Math.max(11, Math.min(el.h * 0.12, 26)) + 'px';
+    wrap.append(note, nm);
+    if (interactive && src) {
+      const a = document.createElement('audio');
+      a.controls = true;
+      a.src = src;
+      a.className = 'pc-media-ctl';
+      wrap.appendChild(a);
+    }
+    return wrap;
+  }
+  const play = document.createElement('div');
+  play.className = 'pc-play';
+  play.style.width = play.style.height = sz + 'px';
+  play.style.fontSize = sz * 0.45 + 'px';
+  play.textContent = '▶';
+  wrap.appendChild(play);
+  if (interactive && src) {
+    play.classList.add('live');
+    play.addEventListener('click', () => {
+      const v = document.createElement('video');
+      v.src = src;
+      v.controls = true;
+      v.autoplay = true;
+      v.playsInline = true;
+      v.style.objectFit = el.fit === 'contain' ? 'contain' : 'cover';
+      wrap.innerHTML = '';
+      wrap.appendChild(v);
+    });
+  }
+  return wrap;
 }
 
 /**
@@ -185,7 +243,7 @@ export function syncElementNode(node, el, assets) {
 /** 페이지 하나를 읽기 전용 DOM으로 만듭니다 (공유 보기/템플릿 미리보기). */
 export function buildStaticPage(doc, page) {
   const root = document.createElement('div');
-  root.className = 'pc-page';
+  root.className = 'pc-page pc-static';
   root.style.width = doc.w + 'px';
   root.style.height = doc.h + 'px';
   applyPageBg(root, page, doc.assets);

@@ -133,6 +133,8 @@ export function newEl(type, props = {}) {
     };
   } else if (type === 'image') {
     d = { img: '', fit: 'cover', rr: 0, filt: { b: 100, c: 100, s: 100, bl: 0, g: 0 } };
+  } else if (type === 'media') {
+    d = { kind: 'video', media: '', img: '', name: '', w: 640, h: 360, fit: 'cover', rr: 0.06 };
   }
   const el = Object.assign(base, d, props);
   Object.keys(el).forEach((k) => el[k] === undefined && delete el[k]);

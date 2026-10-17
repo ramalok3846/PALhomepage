@@ -177,3 +177,15 @@ body.pc-editor { background: #ece9f5; user-select: none; -webkit-user-select: no
   .hide-sm { display: none !important; }
   .pages { padding: 16px 12px 120px; }
 }
+
+/* 미디어(오디오·비디오) 요소 */
+.pc-media { position: relative; width: 100%; height: 100%; overflow: hidden; background: #1f1b2e; }
+.pc-media img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.pc-media-audio { background: linear-gradient(135deg, #7b5cf0, #ff6b8b); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+.pc-media-note { line-height: 1; font-weight: 700; opacity: .95; }
+.pc-media-name { max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.pc-media-ctl { position: absolute; left: 6%; right: 6%; bottom: 6%; width: 88%; height: 32px; pointer-events: auto; }
+.pc-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(31, 27, 46, .62); color: #fff; display: grid; place-items: center; padding-left: 4%; pointer-events: none; }
+.pc-static .pc-play.live { pointer-events: auto; cursor: pointer; }
+.pc-media video { width: 100%; height: 100%; display: block; background: #000; }
+.pc-static .pc-media video { pointer-events: auto; }

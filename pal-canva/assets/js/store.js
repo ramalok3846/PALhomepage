@@ -58,7 +58,10 @@ export function cleanDoc(doc) {
   const used = new Set();
   doc.pages.forEach((p) => {
     if (p.bg && p.bg.img) used.add(p.bg.img);
-    p.els.forEach((e) => e.img && used.add(e.img));
+    p.els.forEach((e) => {
+      if (e.img) used.add(e.img);
+      if (e.media) used.add(e.media);
+    });
   });
   const assets = {};
   used.forEach((id) => {

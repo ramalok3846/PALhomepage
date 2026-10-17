@@ -6,6 +6,10 @@ import { PRESETS, ensureFontsCss } from './shapes.js';
 import { TEMPLATES, templateDoc } from './templates.js';
 import { buildPreview } from './render.js';
 import { makeThumb } from './export.js';
+import { loadBilling, statusOf, tplCouponLeft, memberCouponUnused, isProTemplate } from './billing.js';
+import { gateTemplate, proBadge, ACCOUNT_URL, PRICING_URL } from './billingui.js';
+import { ACCEPT, SUPPORT_TEXT, fileKind, importFiles, prepareMedia } from './importers.js';
+import { newEl, uid } from './shapes.js';
 import { $, h, icon, toast, modal, confirmBox, promptBox, fmtDate, copyText, userInitial } from './ui.js';
 
 ensureFontsCss();
@@ -49,6 +53,7 @@ avatar.dataset.popbtn = '1';
 avatar.onclick = () =>
   popAt(avatar, [
     h('div', { class: 'who' }, user.email || user.displayName || ''),
+    h('a', { href: ACCOUNT_URL, html: icon('file', 16) + '내 요금제 · 쿠폰' }),
     h('a', { href: '/pal-canva/' , html: icon('file', 16) + '소개 페이지' }),
     h('button', {
       html: icon('logout', 16) + '로그아웃',
@@ -139,7 +144,8 @@ function renderTemplates() {
     const doc = templateDoc(t);
     const wTarget = t.w > t.h ? 230 : t.w === t.h ? 190 : 150;
     box.appendChild(
-      h('div', { class: 'tpl', role: 'button', tabindex: '0', onclick: () => createAndOpen(templateDoc(t), true) },
+      h('div', { class: 'tpl', role: 'button', tabindex: '0', onclick: async () => { if (await gateTemplate(user.uid, t)) createAndOpen(templateDoc(t), true); } },
+        isProTemplate(t) ? proBadge() : null,
         buildPreview(doc, doc.pages[0], wTarget),
         h('b', {}, t.name)
       )
@@ -155,6 +161,72 @@ document.getElementById('newBtn').onclick = () => {
   );
   grid.appendChild(h('button', { class: 'opt', type: 'button', onclick: () => (m.close(), customSizeModal()) }, '사용자 지정', h('small', {}, '직접 입력')));
 };
+
+// ---------------------------------------------------------------- 파일 가져오기
+const importBtn = document.getElementById('importBtn');
+const importInput = document.getElementById('importInput');
+importInput.accept = ACCEPT;
+importBtn.innerHTML = icon('upload', 16) + '파일 가져오기';
+importBtn.onclick = () => {
+  modal({
+    title: '파일 가져오기',
+    body: h('div', {},
+      h('p', { class: 'modal-text' }, '파일을 고르면 새 디자인으로 열어요.'),
+      h('p', { class: 'hint' }, SUPPORT_TEXT),
+      h('p', { class: 'hint' }, 'HWP는 글과 그림을 가져와 편집한 뒤 PNG · PDF로 내보낼 수 있어요. (.hwp로 다시 저장은 지원하지 않아요)')
+    ),
+    actions: [{ label: '닫기', kind: 'ghost' }, { label: '파일 선택', kind: 'primary', onClick: () => importInput.click() }],
+  });
+};
+importInput.addEventListener('change', async () => {
+  const files = Array.from(importInput.files);
+  importInput.value = '';
+  if (!files.length || busy) return;
+  busy = true;
+  try {
+    toast('파일을 읽는 중…', 'info', 4000);
+    const media = files.find((f) => ['audio', 'video'].includes(fileKind(f)));
+    let doc;
+    const notes = [];
+    if (media && files.length === 1) {
+      const m = await prepareMedia(media);
+      const mid = 'a' + uid(8);
+      const assets = { [mid]: m.media };
+      let pid = '';
+      if (m.poster) {
+        pid = 'a' + uid(8);
+        assets[pid] = m.poster;
+      }
+      const W = m.kind === 'audio' ? 1080 : 1280, H = m.kind === 'audio' ? 1080 : 720;
+      let w, hh;
+      if (m.kind === 'audio') {
+        w = 760;
+        hh = 320;
+      } else {
+        const k = Math.min((W * 0.9) / m.vw, (H * 0.9) / m.vh);
+        w = Math.round(m.vw * k);
+        hh = Math.round(m.vh * k);
+      }
+      const el = newEl('media', { kind: m.kind, media: mid, img: pid, name: media.name.slice(0, 60), w, h: hh, x: Math.round((W - w) / 2), y: Math.round((H - hh) / 2) });
+      doc = { title: media.name.replace(/\.[^.]+$/, '').slice(0, 60), w: W, h: H, pages: [{ id: 'p' + uid(6), bg: { fill: '#ffffff' }, els: [el] }], assets };
+    } else {
+      const { result, errors } = await importFiles(files, { progress: (m2) => toast(m2, 'info', 4000) });
+      if (!result) {
+        busy = false;
+        toast(errors[0] || '가져올 수 있는 내용이 없어요.', 'error', 7000);
+        return;
+      }
+      doc = { title: result.title, w: result.w, h: result.h, pages: result.pages, assets: result.assets };
+      notes.push(...errors);
+    }
+    busy = false;
+    await createAndOpen(doc, true);
+  } catch (e) {
+    console.error(e);
+    busy = false;
+    toast((e && e.message) || '파일을 가져오지 못했어요.', 'error', 7000);
+  }
+});
 
 // ---------------------------------------------------------------- 내 디자인 목록
 function menuFor(d, anchor) {
@@ -270,3 +342,29 @@ document.getElementById('q').addEventListener('input', renderGrid);
 renderPresets();
 renderTemplates();
 refresh();
+
+// ---------------------------------------------------------------- PRO 상태 / 쿠폰 안내
+(async () => {
+  try {
+    const b = await loadBilling(user.uid); // 처음이면 회원가입 기념 쿠폰 2장이 들어와요
+    const st = statusOf(b);
+    const link = document.getElementById('proLink');
+    link.innerHTML = '';
+    link.append(proBadge(), st.pro ? (st.trialActive ? `체험 ${st.daysLeft}일 남음` : 'PRO 이용 중') : 'PRO 시작');
+    link.href = st.pro ? ACCOUNT_URL : PRICING_URL;
+    const left = tplCouponLeft(b), mem = memberCouponUnused(b);
+    const promo = document.getElementById('promo');
+    if ((left > 0 || mem) && !st.pro) {
+      promo.appendChild(
+        h('div', { class: 'promo' },
+          h('span', { html: '🎁' }),
+          h('span', { class: 't' }, h('b', {}, '회원가입 기념 쿠폰이 있어요 '), `· PRO 템플릿 무료 사용권 ${left}회${mem ? ' · 멤버십 3개월 무료 쿠폰 1장' : ''}`),
+          h('span', { class: 'spacer' }),
+          h('a', { class: 'btn primary sm', href: ACCOUNT_URL }, '쿠폰 보기')
+        )
+      );
+    }
+  } catch (e) {
+    console.warn('billing', e);
+  }
+})();

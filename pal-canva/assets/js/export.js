@@ -129,6 +129,23 @@ function fillStyleFor(ctx, el, w, h) {
   return el.fill;
 }
 
+function drawPlayBadge(ctx, el) {
+  const r = Math.max(14, Math.min(el.w, el.h) * 0.11);
+  ctx.save();
+  ctx.fillStyle = 'rgba(31,27,46,0.62)';
+  ctx.beginPath();
+  ctx.arc(el.w / 2, el.h / 2, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.moveTo(el.w / 2 - r * 0.28, el.h / 2 - r * 0.45);
+  ctx.lineTo(el.w / 2 + r * 0.5, el.h / 2);
+  ctx.lineTo(el.w / 2 - r * 0.28, el.h / 2 + r * 0.45);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawElement(ctx, el, imgs, scale) {
   ctx.save();
   ctx.translate(el.x + el.w / 2, el.y + el.h / 2);
@@ -140,7 +157,28 @@ function drawElement(ctx, el, imgs, scale) {
   if (el.type === 'text') {
     setShadow(ctx, el.shadow, el.rot || 0, scale);
     drawText(ctx, el);
-  } else if (el.type === 'image') {
+  } else if (el.type === 'media' && !(el.kind !== 'audio' && imgs[el.img])) {
+    // 포스터가 없는 비디오 / 오디오: 카드로 그림
+    const r = Math.min(el.w, el.h) * 0.5 * (el.rr || 0);
+    const path = new Path2D(geometry({ type: 'rect', w: el.w, h: el.h, strokeW: 0, rr: el.rr || 0 }).d);
+    const g = ctx.createLinearGradient(0, 0, el.w, el.h);
+    g.addColorStop(0, el.kind === 'audio' ? '#7b5cf0' : '#2a2540');
+    g.addColorStop(1, el.kind === 'audio' ? '#ff6b8b' : '#1f1b2e');
+    ctx.fillStyle = g;
+    setShadow(ctx, el.shadow, el.rot || 0, scale);
+    ctx.fill(path);
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (el.kind === 'audio') {
+      ctx.font = `700 ${Math.max(18, Math.min(el.w, el.h) * 0.36)}px sans-serif`;
+      ctx.fillText('♪', el.w / 2, el.h * 0.42);
+      ctx.font = `700 ${Math.max(11, Math.min(el.h * 0.12, 26))}px "Noto Sans KR", sans-serif`;
+      ctx.fillText(String(el.name || '오디오').slice(0, 40), el.w / 2, el.h * 0.78, el.w * 0.9);
+    } else drawPlayBadge(ctx, el);
+    void r;
+  } else if (el.type === 'media' || el.type === 'image') {
     const img = imgs[el.img];
     if (img) {
       // 둥근 모서리/맞춤을 먼저 임시 캔버스에 그린 뒤, 그 결과를 그림자와 함께 올린다
@@ -158,6 +196,10 @@ function drawElement(ctx, el, imgs, scale) {
       t.drawImage(img, (el.w - dw) / 2, (el.h - dh) / 2, dw, dh);
       setShadow(ctx, el.shadow, el.rot || 0, scale);
       ctx.drawImage(tmp, 0, 0, el.w, el.h);
+      if (el.type === 'media') {
+        ctx.shadowColor = 'transparent';
+        drawPlayBadge(ctx, el);
+      }
     }
   } else {
     const g = geometry(el);
@@ -199,7 +241,7 @@ export async function renderPage(doc, pageIdx, scale = 1, opts = {}) {
   await loadDocFonts(doc, [pageIdx]);
 
   const ids = new Set();
-  page.els.forEach((e) => e.type === 'image' && e.img && !e.hidden && ids.add(e.img));
+  page.els.forEach((e) => (e.type === 'image' || e.type === 'media') && e.img && !e.hidden && ids.add(e.img));
   if (page.bg && page.bg.img) ids.add(page.bg.img);
   const imgs = {};
   await Promise.all(
