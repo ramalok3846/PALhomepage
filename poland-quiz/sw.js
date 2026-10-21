@@ -3,7 +3,7 @@
    - 인터넷이 되면 '서버 최신본 우선'(최대 4초 기다림) → 느리거나 끊기면 저장본으로 즉시 실행
    - 새 버전을 받으면 화면에 알려 안전한 때(시작 화면)에 자동 새로고침
    - 리다이렉트(/index.html -> /poland-quiz/ 등)된 응답은 복사본으로 바꿔 저장해야 오프라인에서 열려요 */
-const V='pq-v'+'10.6.0';
+const V='pq-v'+'10.7.0';
 const ASSETS=['./','manifest.webmanifest','icon-192.png','icon-512.png','guide.pdf','guide.png','guide.jpg'];
 const SCOPE=new URL('./',self.location).pathname;
 const ROUTES={admin:'?admin',front:'?front',repair:'?repair','front-edit':'?admin=front',monitor:'?admin=mon',link:'?admin=link',questions:'?admin=qa',records:'?admin=rec',settings:'?admin=set',cloud:'?admin=cloud',answers:'?admin=img',guide:'?guide',one:'?n=1',reset:'?reset',offline:'?ofm',export:'?admin=exp','update-settings':'?update=settings','update-app':'?update=app'};
