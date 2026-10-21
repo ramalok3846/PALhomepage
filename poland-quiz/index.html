@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="pq-build" content="89bc20cfbb1e"><meta name="pq-ver" content="Poland-Quiz v.10.8.5"><meta name="pq-date" content="2026-10-21 18:07 KST">
+<meta name="pq-build" content="74b8c7e82798"><meta name="pq-ver" content="Poland-Quiz v.10.8.13"><meta name="pq-date" content="2026-10-21 19:26 KST">
 <title>세계박람회 폴란드 퀴즈</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -544,7 +544,7 @@ img{-webkit-user-drag:none}
 .g-head .mflag i{flex:1;display:block}.g-head .mflag i:first-child{background:#fff}.g-head .mflag i:last-child{background:var(--rd)}
 .g-t{flex:1}.g-t h2{font-size:clamp(20px,3.4vw,28px);font-weight:900}.g-t small{opacity:.9;font-weight:700}
 #guideX{border:0;background:rgba(255,255,255,.22);color:#fff;width:40px;height:40px;border-radius:50%;font-size:18px;font-weight:900}
-.g-body{padding:18px 22px;overflow:auto;flex:1;background:linear-gradient(#fff,#faf5ff)}
+.g-body{padding:18px 22px;overflow:auto;flex:1;zoom:var(--gz,1);background:linear-gradient(#fff,#faf5ff)}
 .g-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .g-sec{display:flex;gap:14px;background:#fff;border:1px solid var(--line);border-left:7px solid var(--pu2);border-radius:18px;padding:13px 16px;box-shadow:0 4px 14px rgba(72,72,79,.08)}
 .g-sec:nth-child(even){border-left-color:var(--rd)}
@@ -558,6 +558,8 @@ img{-webkit-user-drag:none}
 .g-foot .sp{flex:1}
 .g-foot a.btn{text-decoration:none;display:inline-block}
 .btn.big2{font-size:19px;padding:13px 30px}
+.lk-mv{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}.lk-card{border:2px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;cursor:pointer}.lk-card:hover{border-color:var(--rd)}.lk-ch{padding:7px 12px;font-size:13px;background:#f6f6f8;display:flex;justify-content:space-between;gap:8px}.lk-fw{overflow:hidden;position:relative}
+.lk-chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
 .rn-row{display:flex;align-items:center;gap:8px;margin:8px 0}
 .rn-row label{width:44px;font-weight:800;color:var(--pu);font-size:14px}
 .rn-row input,.rn-row select{padding:9px 11px;border:2px solid var(--line);border-radius:11px;font-size:15px;outline:0;background-color:#fff}
@@ -1372,7 +1374,7 @@ const OVR={n:QP.has('n')?Math.max(0,Math.min(99,parseInt(QP.get('n'))||0)):null,
 /* 주소 파라미터로 웨이팅 설정을 이 기기에서만 임시로 바꾸기 (저장·서버 전송에는 들어가지 않아요) */
 const WQ=(()=>{
   const bo=v=>!/^(0|false|off|no)$/i.test(String(v||'1')),ci=(a,b)=>v=>{v=Math.round(+v);return isNaN(v)?undefined:Math.max(a,Math.min(b,v))},en=a=>v=>a.includes(String(v).toLowerCase())?String(v).toLowerCase():undefined;
-  const defs=[['flagSize','wflag',ci(50,400)],['ui.ac','wac',v=>/^[0-9a-fA-F]{6}$/.test(v)?'#'+v:undefined],['ui.size','wsize',en(['s','m','l','xl'])],['ui.btn','wbtn',en(['s','m','l','xl'])],['ui.slideSec','wslide',ci(2,60)],['pplOn','wppl',bo],['pplMax','wpplmax',ci(1,99)],['slotPpl','wslotppl',ci(0,999)],['capPpl','wcapppl',ci(0,999)],['resLead','wlead',ci(0,600)],['slotMin','wslotmin',ci(1,180)],['slotCap','wslotcap',ci(1,99)],['resRanges','wranges',v=>String(v).slice(0,200)],['resOff','woff',v=>String(v).slice(0,200)],['resCaps','wcaps',v=>String(v).slice(0,200)],['retBtn','wret',bo],['retDelay','wretdelay',ci(0,120)],['ticketSec','wticket',ci(5,300)],['nm.W.mode','wnum',en(['alpha','range'])],['nm.R.mode','wnum',en(['alpha','range'])],['nm.E.mode','wnum',en(['alpha','range'])],['nm.W.digits','wdigits',ci(1,6)],['nm.R.digits','wdigits',ci(1,6)],['nm.E.digits','wdigits',ci(1,6)],['nm.W.start','wstartw',ci(0,999999)],['nm.R.start','wstartr',ci(0,999999)],['sep','wsep',en(['-','.','_'])],['slotMin','wslot',ci(1,180)],['slotCap','wcap',ci(1,99)],['pause','wpause',bo],['same','wsame',bo],['im.wait','wim',en(['both','select','key'])],['im.idx','im',en(['both','select','key'])],['promo.on','wpromo',bo],['voice.on','wvoice',bo]];
+  const defs=[['flagSize','wflag',ci(50,400)],['ticketAuto','wtauto',bo],['ticketTo','wtto',en(['auto','form','promo'])],['retTo','wretto',en(['auto','form','promo'])],['formBtn','wformbtn',bo],['formAuto','wformauto',bo],['ui.ac','wac',v=>/^[0-9a-fA-F]{6}$/.test(v)?'#'+v:undefined],['ui.size','wsize',en(['s','m','l','xl'])],['ui.btn','wbtn',en(['s','m','l','xl'])],['ui.slideSec','wslide',ci(2,60)],['pplOn','wppl',bo],['pplMax','wpplmax',ci(1,99)],['slotPpl','wslotppl',ci(0,999)],['capPpl','wcapppl',ci(0,999)],['resLead','wlead',ci(0,600)],['slotMin','wslotmin',ci(1,180)],['slotCap','wslotcap',ci(1,99)],['resRanges','wranges',v=>String(v).slice(0,200)],['resOff','woff',v=>String(v).slice(0,200)],['resCaps','wcaps',v=>String(v).slice(0,200)],['retBtn','wret',bo],['retDelay','wretdelay',ci(0,120)],['ticketSec','wticket',ci(5,300)],['nm.W.mode','wnum',en(['alpha','range'])],['nm.R.mode','wnum',en(['alpha','range'])],['nm.E.mode','wnum',en(['alpha','range'])],['nm.W.digits','wdigits',ci(1,6)],['nm.R.digits','wdigits',ci(1,6)],['nm.E.digits','wdigits',ci(1,6)],['nm.W.start','wstartw',ci(0,999999)],['nm.R.start','wstartr',ci(0,999999)],['sep','wsep',en(['-','.','_'])],['slotMin','wslot',ci(1,180)],['slotCap','wcap',ci(1,99)],['pause','wpause',bo],['same','wsame',bo],['im.wait','wim',en(['both','select','key'])],['im.idx','im',en(['both','select','key'])],['promo.on','wpromo',bo],['voice.on','wvoice',bo]];
   const get=(o,p)=>p.split('.').reduce((a,k)=>a&&a[k],o),set=(o,p,v)=>{const q=p.split('.');let a=o;for(let i=0;i<q.length-1;i++)a=a[q[i]];a[q[q.length-1]]=v};
   const W={orig:{},applied:{},on:false,list:[],
     apply(w){
@@ -1454,7 +1456,7 @@ function fixWait0(o){
     f:{grade:md4(f.grade,'off'),cls:md4(f.cls,'req'),num:md4(f.num,'req'),name:md(f.name,'opt')},
     fv:{grade:dg((o.fv||{}).grade,'6'),cls:dg((o.fv||{}).cls,''),num:dg((o.fv||{}).num,'')},
     fl:{grade:ls((o.fl||{}).grade),cls:ls((o.fl||{}).cls),num:ls((o.fl||{}).num)},
-    flagSize:ni(o.flagSize,50,400,170),retBtn:o.retBtn!==false,retDelay:ni(o.retDelay,0,120,0),retSec:ni(o.retSec,0,300,0),
+    flagSize:ni(o.flagSize,50,400,170),retBtn:o.retBtn!==false,retDelay:ni(o.retDelay,0,120,0),retSec:ni(o.retSec,0,300,0),ticketTo:['auto','form','promo'].includes(o.ticketTo)?o.ticketTo:'auto',ticketAuto:o.ticketAuto!==false,retTo:['auto','form','promo'].includes(o.retTo)?o.retTo:'auto',retText:st(o.retText,20,'')||'처음 화면으로',formBtn:o.formBtn===true,formBtnText:st(o.formBtnText,20,'')||'홍보 화면으로',formAuto:o.formAuto!==false,
     sep:['-','','.',' ','_'].includes(o.sep)?o.sep:'-',nm:nmFix(o),
     resAuto:o.resAuto!==false,resStart:tm(o.resStart,'10:00'),resEnd:tm(o.resEnd,'14:00'),slotMin:ni(o.slotMin,1,180,10),slotCap:ni(o.slotCap,1,99,3),resLate:ni(o.resLate,0,120,0),resNear:o.resNear!==false,resRanges:st(o.resRanges,200,''),resOff:st(o.resOff,200,''),resCaps:st(o.resCaps,200,''),resLead:ni(o.resLead,0,600,0),pplOn:o.pplOn===true,pplMin:ni(o.pplMin,1,50,1),pplMax:ni(o.pplMax,1,99,10),pplDef:ni(o.pplDef,1,99,1),slotPpl:ni(o.slotPpl,0,999,0),capPpl:ni(o.capPpl,0,999,0),
     kinds:{W:kd.W!==false,R:kd.R===true},resTimes:st(o.resTimes,300,'10:00, 10:30, 11:00, 11:30, 13:00, 13:30, 14:00'),
@@ -1598,7 +1600,7 @@ function fixS(o){
   const d=DEF,r=Object.assign(JSON.parse(JSON.stringify(d)),(o&&typeof o==='object'&&!Array.isArray(o))?o:{});
   const ni=(v,mn,mx,df)=>{v=Math.round(+v);return isNaN(v)?df:Math.max(mn,Math.min(mx,v))};
   r.autoHomeSec=ni(r.autoHomeSec,0,600,d.autoHomeSec);r.admSessMin=ni(r.admSessMin,0,240,d.admSessMin);r.hearts=ni(r.hearts,0,10,d.hearts);r.timeSec=ni(r.timeSec,0,999*60+59,0);r.maxAttempts=ni(r.maxAttempts,0,99,d.maxAttempts);
-  r.wait=fixWait(r.wait);r.priv=fixPriv(r.priv);r.prof=fixProf(r.prof);r.front=fixFront(r.front);r.end=fixFront(r.end,'end');r.idx=fixFront(r.idx,'idx');if(!r.front.on&&!r.idx.on)r.idx.on=true;
+  r.wait=fixWait(r.wait);r.priv=fixPriv(r.priv);r.prof=fixProf(r.prof);r.front=fixFront(r.front);r.end=fixFront(r.end,'end');r.idx=fixFront(r.idx,'idx');r.wp=fixFront(r.wp,'wp');if(!r.front.on&&!r.idx.on)r.idx.on=true;
   if(!(typeof r.appFont==='string'&&/^(sans|u:[0-9a-zA-Z]{6,40}|b:[0-9A-Za-z가-힣_ -]{1,40})$/.test(r.appFont)))r.appFont='sans';
   r.classCount=ni(r.classCount,1,30,d.classCount);r.numCount=ni(r.numCount,1,60,d.numCount);
   ['rehearsal','offlineOK','guestOK','skipInfo','requireSign','skipCostsHeart','autoPauseOnAdmin','blockCapture','blockPrint','blockContext','blockDevKeys','showFs','autoFs','openFs','keepAwake','showAnswers','showExplain','confetti','fastUI','qShuffle','qAvoid'].forEach(k=>{if(typeof r[k]!=='boolean')r[k]=d[k]});
@@ -2329,7 +2331,7 @@ function frFontList(F){
 }
 Front.fl=new Set();
 async function frLoadFonts(){
-  let ch=false;const ms=['front','end','idx'].reduce((a,k)=>a.concat(((S[k]&&S[k].media)||[]).filter(m=>m.k==='font')),[]);
+  let ch=false;const ms=['front','end','idx','wp'].reduce((a,k)=>a.concat(((S[k]&&S[k].media)||[]).filter(m=>m.k==='font')),[]);
   for(const m of ms){
     if(Front.fl.has(m.id))continue;
     try{const u=await Media.url(m.id);if(!u)continue;const ff=new FontFace('pqf'+m.id,`url(${u})`);await ff.load();document.fonts.add(ff);Front.fl.add(m.id);FontCss.add('pqf'+m.id,u);ch=true}catch(e){}
@@ -2605,9 +2607,10 @@ function openGuide(o){
   o=o||{};guideGo=!!o.gate;
   $('#guideBody').innerHTML=guideHTML(!!o.gen);
   const http=/^https?:$/.test(location.protocol);
-  $('#guideFoot').innerHTML=(http?`<a class="btn ghost" href="guide.pdf" target="_blank" rel="noopener">PDF로 보기</a><button class="btn ghost" type="button" id="guideDl">다운로드</button>`:'')+`<button class="btn ghost" type="button" id="guidePrint">인쇄·PDF 저장</button><span class="sp"></span>`+(o.gate?`<button class="btn primary big2" type="button" id="guideGo">알겠어요! 시작하기 ▶</button>`:`<button class="btn primary" type="button" id="guideClose">닫기</button>`);
+  $('#guideFoot').innerHTML=(http?`<a class="btn ghost" href="guide.pdf" target="_blank" rel="noopener">PDF로 보기</a><button class="btn ghost" type="button" id="guideDl">다운로드</button>`:'')+`<button class="btn ghost" type="button" id="guidePrint">인쇄·PDF 저장</button><span class="sp"></span>`+(o.gate?`<button class="btn primary big2" type="button" id="guideGo">확인</button>`:`<button class="btn primary" type="button" id="guideClose">닫기</button>`);
   $('#guideOv').classList.add('on');urlSync('guide',o.gen?'pdf':'');
   const gb=$('#guideBody');if(gb)gb.scrollTop=0;
+  fitGuide();
 }
 async function guideDownload(){
   const F=[['pdf','PDF','문서 파일 (인쇄·공유에 좋아요)'],['jpg','JPG','사진 파일 (용량이 작아요)'],['png','PNG','사진 파일 (더 선명해요)']];
@@ -2617,6 +2620,11 @@ async function guideDownload(){
   const a=document.createElement('a');a.href='guide.'+f;a.download='폴란드퀴즈_이용안내.'+f;document.body.appendChild(a);a.click();a.remove();
   toast(f.toUpperCase()+' 파일을 내려받아요');
 }
+function fitGuide(){
+  try{const b=$('#guideBody');if(!b||!$('#guideOv').classList.contains('on'))return;b.style.setProperty('--gz','1');
+    let z=1;for(let i=0;i<12&&b.scrollHeight>b.clientHeight+2&&z>.45;i++){z=Math.max(.45,+(z-.05).toFixed(2));b.style.setProperty('--gz',String(z))}}catch(_){}
+}
+window.addEventListener('resize',()=>{if($('#guideOv')&&$('#guideOv').classList.contains('on'))fitGuide()});
 function closeGuide(){$('#guideOv').classList.remove('on');guideSeen=true;urlSync('guide',null)}
 function printGuide(){
   const b=document.body,np=b.classList.contains('noprint');b.classList.add('printguide');b.classList.remove('noprint');
@@ -3691,6 +3699,8 @@ const Sse={
   }
 };
 
+const linkAuto=()=>{const u=navigator.userAgent||'',os=/Android/i.test(u)?'안드로이드':/iPhone|iPad|iPod/i.test(u)?'iOS':/Windows/i.test(u)?'윈도우':/Mac/i.test(u)?'맥':/Linux/i.test(u)?'리눅스':'기기',br=/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':/Firefox\//.test(u)?'Firefox':'';return os+(br?' · '+br:'')+' · '+(Math.min(screen.width,screen.height)>=600?'큰 화면':'작은 화면')};
+const linkName=()=>{const n=store.get('pq_devname','');return (typeof n==='string'&&n.trim())?n.trim().slice(0,24):linkAuto()};
 const Link={
   code:'',on:false,obs:null,t:0,pl:0,dirty:true,last:'',lastAt:0,busy:false,done:[],err:'',okAt:0,
   gen(){let s='';const a=new Uint8Array(6);(window.crypto||window.msCrypto).getRandomValues(a);a.forEach(x=>s+=LA[x%LA.length]);return s},
@@ -3735,7 +3745,7 @@ const Link={
     const key=f.h+'|'+f.c+'|'+f.vw+'x'+f.vh+'|'+JSON.stringify(Object.assign({},st,{left:0}));
     if(key===Link.last&&now-Link.lastAt<9000){Link.dirty=false;return}
     Link.busy=true;Link.dirty=false;
-    try{await dbReq('PUT','link/'+Link.code+'/frame',{j:JSON.stringify({h:f.h,c:f.c,vw:f.vw,vh:f.vh,cur,st}),ts:now},'dev',{ms:8000});Link.last=key;Link.lastAt=now;Link.err='';Link.okAt=now}
+    try{await dbReq('PUT','link/'+Link.code+'/frame',{j:JSON.stringify({h:f.h,c:f.c,vw:f.vw,vh:f.vh,cur,st}),ts:now,n:linkName(),d:cur},'dev',{ms:8000});Link.last=key;Link.lastAt=now;Link.err='';Link.okAt=now}
     catch(e){Link.err=e.code==='perm'?'권한 없음 (Firebase 규칙에 link 블록 추가 필요)':'전송 실패 (인터넷 확인)'}
     finally{Link.busy=false;if(Link.dirty)Link.soon()}
     if(adTab==='link'&&$('#admin').classList.contains('on')&&$('#lkState'))$('#lkState').textContent=Link.stateText();
@@ -3757,13 +3767,13 @@ const Link={
   }
 };
 
-const LinkV={code:store.get('pq_linkv',''),es:null,esCode:'',again:false,ts:0,fr:null,tab:'view',err:'',busy:false,sent:'',sig:'',ackv:null,seen:0};
+const LinkV={multi:false,mf:{},mbusy:false,add:false,list:(()=>{let l=store.get('pq_linkl',[]);l=Array.isArray(l)?l.filter(x=>x&&typeof x.code==='string').slice(0,12):[];const c=store.get('pq_linkv','');if(c&&!l.some(x=>x.code===c))l.push({code:c,n:''});return l})(),code:store.get('pq_linkv',''),es:null,esCode:'',again:false,ts:0,fr:null,tab:'view',err:'',busy:false,sent:'',sig:'',ackv:null,seen:0};
 async function linkSend(type,arg){
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   await dbReq('PUT','link/'+LinkV.code+'/cmds/'+id,{id,type,arg:arg==null?'':arg,ts:Date.now()},'adm',{ms:6000});
   LinkV.sent=id;
 }
-async function linkConnect(raw){
+async function linkConnect(raw,nm){
   const code=linkNorm(raw);
   if(code.length!==6){toast('코드는 6자리예요');return}
   if(!fbReady()){toast('클라우드 설정이 필요해요');return}
@@ -3772,9 +3782,68 @@ async function linkConnect(raw){
     const ts=await dbReq('GET','link/'+code+'/frame/ts',undefined,'adm',{ms:6000});
     if(ts==null){toast('이 코드를 쓰는 기기를 찾지 못했어요. 코드를 다시 확인해 주세요');return}
   }catch(e){toast(e.code==='perm'||e.code==='auth'?'권한이 없어요 (관리자 로그인·규칙 확인)':'연결하지 못했어요 (인터넷 확인)');return}
-  LinkV.code=code;LinkV.ts=0;LinkV.fr=null;LinkV.err='';LinkV.sig='';LinkV.tab='view';store.set('pq_linkv',code);renderAdmin();linkTick();
+  if(!LinkV.list.some(x=>x.code===code)){if(LinkV.list.length>=12){toast('연결은 12개까지예요');return}LinkV.list.push({code,n:nm||(Dev.map[code]&&Dev.map[code].n)||''})}
+  LinkV.multi=false;LinkV.add=false;LinkV.code=code;LinkV.ts=0;LinkV.fr=null;LinkV.err='';LinkV.sig='';LinkV.tab='view';store.set('pq_linkv',code);store.set('pq_linkl',LinkV.list);renderAdmin();linkTick();
 }
-function linkOff(){LinkV.code='';LinkV.fr=null;LinkV.ts=0;LinkV.sent='';store.set('pq_linkv','');renderAdmin()}
+const Dev={map:{},at:0,busy:false,err:'',t:0};
+async function linkScan(){
+  if(Dev.busy||!fbReady()||!Auth.id.adm)return;Dev.busy=true;
+  try{
+    const k=await dbReq('GET','link',undefined,'adm',{q:'shallow=true',ms:6000})||{},codes=Object.keys(k).filter(c=>/^[A-Z0-9]{6}$/.test(c)).slice(0,24),m={};
+    await Promise.all(codes.map(async c=>{try{const[ts,n,d]=await Promise.all([dbReq('GET','link/'+c+'/frame/ts',undefined,'adm',{ms:5000}),dbReq('GET','link/'+c+'/frame/n',undefined,'adm',{ms:5000}),dbReq('GET','link/'+c+'/frame/d',undefined,'adm',{ms:5000})]);if(ts!=null)m[c]={code:c,ts,n:n||'',d:d||''}}catch(_){}}));
+    Dev.map=m;Dev.at=Date.now();Dev.err='';
+    LinkV.list.forEach(x=>{const v=m[x.code];if(v&&v.n&&x.n!==v.n)x.n=v.n});
+  }catch(e){Dev.err=e.code==='perm'||e.code==='auth'?'권한이 없어요 (관리자 로그인 확인)':'기기를 찾지 못했어요 (인터넷 확인)'}
+  finally{Dev.busy=false;linkDevPaint()}
+}
+async function mvTick(){
+  if(!LinkV.multi||LinkV.mbusy||adTab!=='link'||!$('#admin').classList.contains('on')||!fbReady())return;
+  LinkV.mbusy=true;
+  try{
+    await Promise.all(LinkV.list.slice(0,6).map(async d=>{
+      try{
+        const ts=await dbReq('GET','link/'+d.code+'/frame/ts',undefined,'adm',{ms:5000}),m=LinkV.mf[d.code]||(LinkV.mf[d.code]={fr:null,ts:0,gone:false});
+        if(ts==null){m.gone=true;return}m.gone=false;m.at=ts;
+        if(ts!==m.ts){const o=await dbReq('GET','link/'+d.code+'/frame',undefined,'adm',{ms:9000});if(o&&o.j){try{m.fr=JSON.parse(o.j);m.ts=o.ts;m.dirty=true}catch(_){}}}
+      }catch(_){}
+    }));
+  }finally{LinkV.mbusy=false}
+  mvPaint();
+}
+function mvPaint(){
+  if(!LinkV.multi)return;
+  LinkV.list.slice(0,6).forEach(d=>{
+    const f=document.querySelector(`iframe[data-mvc="${d.code}"]`),m=LinkV.mf[d.code],w=$('#mvw'+d.code),sg=$('#mvs'+d.code);if(!f)return;
+    if(sg)sg.textContent=m?(m.gone?'공유 끝남':(m.at?ago(m.at):'')+(m.at&&Date.now()-m.at>20000?' · 끊김':'')):'받는 중…';
+    if(!m||!m.fr)return;
+    const doc=f.contentDocument;
+    if(doc&&!f.dataset.init){doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; media-src blob:; style-src \'unsafe-inline\'; font-src data: blob: https: \'self\'"><style id="lkcss">'+linkFrameCss()+'</style></head><body></body></html>');doc.close();f.dataset.init='1';m.dirty=true}
+    const d2=f.contentDocument;
+    if(d2&&f.dataset.fv!==String(FontCss.ver)){f.dataset.fv=String(FontCss.ver);const sc=d2.getElementById('lkcss');if(sc)sc.textContent=linkFrameCss()}
+    if(d2&&d2.body&&m.dirty){m.dirty=false;d2.body.className=m.fr.c||'';d2.body.innerHTML=m.fr.h||'';try{Media.hydrate(d2)}catch(_){}}
+    const vw=m.fr.vw||1280,vh=m.fr.vh||720,card=w&&w.parentElement,sc=card?Math.max(.1,(card.clientWidth-2)/vw):.3;
+    f.style.width=vw+'px';f.style.height=vh+'px';f.style.transform=`scale(${sc})`;if(w)w.style.height=(vh*sc)+'px';
+  });
+  try{frLoadFonts()}catch(_){}
+}
+setInterval(()=>{if(LinkV.multi)mvTick()},1500);
+window.addEventListener('resize',()=>{if(LinkV.multi)mvPaint()});
+const DEV_SCR={splash:'시작 화면',front:'첫 화면',info:'정보 입력',exam:'문제 푸는 중',result:'결과',end:'끝 화면',kiosk:'웨이팅 화면'};
+function devRowsHTML(){
+  const l=Object.values(Dev.map).sort((a,b)=>b.ts-a.ts);
+  if(!l.length)return `<div class="note-box">${esc(Dev.err||(Dev.at?'지금 화면을 공유 중인 기기가 없어요. 다른 기기에서 “코드 받기”를 눌러 주세요.':'기기를 찾는 중이에요…'))}</div>`;
+  return `<table class="at"><thead><tr><th>기기명</th><th>코드</th><th>화면</th><th>최신 신호</th><th></th></tr></thead><tbody>`+l.map(v=>{const age=Date.now()-v.ts,mine=Link.on&&Link.code===v.code,has=LinkV.list.some(x=>x.code===v.code),cur=has&&LinkV.code===v.code&&!LinkV.add;
+    return `<tr><td><b>${esc(v.n||'이름 없는 기기')}</b>${mine?' <small>(이 기기)</small>':''}</td><td><code style="letter-spacing:2px;font-weight:800">${esc(v.code)}</code></td><td>${esc(DEV_SCR[v.d]||v.d||'')}</td><td style="color:${age>20000?'#c8102e':'#128a4a'}">${new Date(v.ts).toLocaleTimeString('ko-KR',{hour12:false})} <small>(${ago(v.ts)}${age>20000?' · 끊김':''})</small></td><td>${mine?'':cur?'<small>보는 중</small>':`<button class="btn primary sm" type="button" data-lkjoin="${esc(v.code)}" data-lkn="${esc(v.n||'')}">${has?'보기':'연결'}</button>`}</td></tr>`}).join('')+`</tbody></table>`;
+}
+function linkDevPaint(){const e=$('#lkDevs');if(e&&!e.contains(document.activeElement))e.innerHTML=devRowsHTML();const c=$('#lkChips');if(c)c.innerHTML=linkChipsHTML()}
+function linkChipsHTML(){
+  if(!LinkV.list.length)return '';
+  return LinkV.list.map(d=>{const v=Dev.map[d.code],on=d.code===LinkV.code&&!LinkV.add,bad=!v||Date.now()-v.ts>20000;
+    return `<button class="btn ${on?'primary':'ghost'} sm" type="button" data-lkgo="${esc(d.code)}">${esc((v&&v.n)||d.n||d.code)} <small style="opacity:.8">${v?ago(v.ts)+(bad?' · 끊김':''):'신호 없음'}</small></button>`}).join('')+`<button class="btn ${LinkV.add?'primary':'ghost'} sm" type="button" data-lk="add">+ 기기 추가</button>`;
+}
+const scanSec=()=>{const v=store.get('pq_scansec',7);return (typeof v==='number'&&v>=0&&v<=300)?Math.round(v):7};
+setInterval(()=>{const sc=scanSec();if(sc>0&&adTab==='link'&&$('#admin').classList.contains('on')&&Date.now()-Dev.at>sc*1000)linkScan()},1000);
+function linkOff(){LinkV.list=LinkV.list.filter(x=>x.code!==LinkV.code);const nx=LinkV.list[0];LinkV.code=nx?nx.code:'';LinkV.fr=null;LinkV.ts=0;LinkV.sent='';LinkV.err='';LinkV.sig='';store.set('pq_linkv',LinkV.code);store.set('pq_linkl',LinkV.list);renderAdmin();if(LinkV.code)linkTick()}
 const FontCss={m:{},ver:0,add(fam,url){if(!url||FontCss.m[fam]===url)return;FontCss.m[fam]=url;FontCss.ver++},text(){return Object.keys(FontCss.m).map(f=>`@font-face{font-family:"${f}";src:url("${FontCss.m[f]}")}`).join('\n')}};
 function linkFrameCss(){return Array.from(document.querySelectorAll('style')).map(x=>x.textContent).join('\n')+'\n'+FontCss.text()}
 
@@ -3787,7 +3856,7 @@ function profHTML(){
   const cards=P.list.map((p,i)=>{
     if(p.main)return `<div class="note-box" style="margin:6px 0"><b>${esc(p.label)}</b> <small>(아이디 ${p.id} · 위의 “학적 입력 항목” 설정을 그대로 사용 · 이름만 바꿀 수 있어요)</small><br><input type="text" maxlength="12" data-pf="${i}.label" value="${esc(p.label)}" style="width:140px"></div>`;
     const f=p.fld;
-    return `<div class="note-box" style="margin:6px 0"><b>${esc(p.label)}</b> <small>(아이디 ${p.id})</small> <button class="btn ghost xs" type="button" data-pfdel="${i}">삭제</button><br>
+    return `<div class="note-box" style="margin:6px 0"><b>${esc(p.label)}</b> <small>(아이디 ${p.id})</small> <button class="btn ghost xs" type="button" data-pfdel="${i}">삭제</button> <button class="btn ghost xs" type="button" data-pfrst="${i}">이름만 받기로 되돌리기</button><br>
      <input type="text" maxlength="12" data-pf="${i}.label" value="${esc(p.label)}" style="width:140px">
      <table class="at"><tbody>
       <tr><td>학교급</td><td>${sel(i,'school.mode',['off','fixed','ask'],f.school.mode)}${f.school.mode==='fixed'?`<select data-pf="${i}.school.val">${['초','중','고'].map(x=>`<option value="${x}" ${f.school.val===x?'selected':''}>${SCHN[x]}</option>`).join('')}</select>`:''}</td></tr>
@@ -3800,7 +3869,7 @@ function profHTML(){
       <tr><td>자녀 학년·반·번호</td><td>${sel(i,'child.mode',['off','opt','req'],f.child.mode)}</td></tr>
      </tbody></table></div>`}).join('');
   return `<h3>참여 유형 (고정값 여러 개 중 고르기)</h3>
-   <div class="set"><div class="lb"><b>참여 유형 선택 사용</b><span>켜면 “참여하기”를 누를 때 먼저 유형(예: 초6 학생 / 학부모)을 고르게 해요. 끄면 지금까지와 똑같이 동작해요</span></div><label class="sw"><input type="checkbox" data-pf="on" ${P.on?'checked':''}><span class="sl"></span></label></div>
+   <div class="set"><div class="lb"><b>참여 유형 선택 사용</b><span>켜면 “참여하기”를 누를 때 먼저 유형(예: 초6 학생 / 학부모)을 고르게 해요. 끄면 지금까지와 똑같이 동작해요</span></div><label class="sw"><input type="checkbox" data-pf="on" ${P.on?'checked':''}><b></b></label></div>
    ${cards}
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button class="btn ghost sm" type="button" data-pfadd="1" ${P.list.length>=4?'disabled':''}>+ 유형 추가 (최대 4개)</button></div>
    <div class="set"><div class="lb"><b>관계 목록</b><span>쉼표로 구분. “관계”를 쓰는 유형에서 고르는 목록이에요</span></div><input type="text" data-pf="rels" value="${esc(P.rels)}" style="width:260px"></div>
@@ -3832,6 +3901,14 @@ const FLD_PRESET={
   nameonly:{grade:{mode:'off'},cls:{mode:'off'},num:{mode:'off'},name:{mode:'req'},sign:{mode:'off'}}
 };
 document.addEventListener('click',e=>{
+  const w=e.target.closest&&e.target.closest('[data-wpedit]');if(w&&$('#admin').contains(w)){FK='wp';adTab='front';ADX.useTab&&ADX.useTab('front');urlSync('admin','front');renderAdmin();return}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(!t||!t.dataset||t.dataset.wpon==null||!$('#admin').contains(t))return;
+  S.wp.on=t.checked;S.wp=fixFront(S.wp,'wp');saveS();toast('저장됨');if(KS.on)KS.paint(true)
+});
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-pfrst]');if(r&&$('#admin').contains(r)){const P=JSON.parse(JSON.stringify(S.prof)),it=P.list[+r.dataset.pfrst];if(it&&it.fld){it.fld=pfDefPar();S.prof=fixProf(P);saveS();renderAdmin();toast('저장됨')}return}
   const a=e.target.closest('[data-pfadd]'),d=e.target.closest('[data-pfdel]');if((!a&&!d)||!$('#admin').contains(e.target))return;
   const P=JSON.parse(JSON.stringify(S.prof));
   if(a&&P.list.length<4){let n=1;while(P.list.some(x=>x.id==='n'+n))n++;P.list.push({id:'n'+n,label:'새 유형',fld:pfDefPar()})}
@@ -3856,7 +3933,7 @@ function paramHTML(){
   </tbody></table>
   <div class="note-box">아래 값은 <b>이 기기에서만 임시로</b> 바꿔요 (저장·전송 안 됨). 웨이팅 주소(?waiting) 뒤에 붙여 써요. 예: <code>${esc(base)}?waiting&amp;wflag=250&amp;wret=0&amp;wim=key</code></div>
   <table><tbody>
-  ${R('wflag=숫자','국기 크기 % (50~400, 기본 170)')}${R('wac=c8102e','대표 색 (# 없이 6자리)')}${R('wsize=s|m|l|xl','접수·번호표 글자 크기')}${R('wbtn=s|m|l|xl','버튼 크기')}${R('wslide=초','홍보 문구 바뀌는 간격')}${R('wranges=10:00-11:30,13:00-14:30','예약 가능 구간 여러 개 (쉼표)')}${R('woff=12:00-13:00','예약 안 받는 시간')}${R('wppl=0 / 1','접수할 때 인원수 고르기 끄기 / 켜기')}${R('wpplmax=명','고를 수 있는 최대 인원')}${R('wslotppl=명','시간대 제한 인원 (0 = 제한 없음)')}${R('wcapppl=명','대기 제한 인원 (0 = 제한 없음)')}${R('wcaps=10:30=1,11:00=0','시간대마다 다른 최대 팀 수 (0 = 예약 불가)')}${R('wlead=분','예약 마감: 시작 N분 전부터 못 받기')}${R('wslotmin=분 · wslotcap=팀','예약 시간 간격 · 시간대 최대 팀 수')}${R('wret=0 / 1','번호표 화면의 “처음 화면으로” 버튼 숨기기 / 보이기')}${R('wretdelay=초','버튼이 나타나기까지 걸리는 시간')}${R('wticket=초','번호표 화면을 보여주는 시간 (지나면 자동으로 처음 화면)')}${R('wpromo=0 / 1','홍보 모드 끄기 / 켜기')}${R('wvoice=0 / 1','호출 음성 끄기 / 켜기')}${R('wpause=1','접수 일시중지')}
+  ${R('wflag=숫자','국기 크기 % (50~400, 기본 170)')}${R('wtauto=0 / 1','번호표가 자동으로 넘어가기 끄기 / 켜기')}${R('wtto=auto|form|promo','번호표가 끝나면 갈 화면 (자동 · 접수 · 홍보)')}${R('wretto=auto|form|promo','번호표 버튼을 누르면 갈 화면')}${R('wformbtn=0 / 1','접수 화면의 “홍보 화면으로” 버튼 보이기')}${R('wformauto=0 / 1','접수 화면에서 손님이 없을 때 홍보로 자동 이동')}${R('wac=c8102e','대표 색 (# 없이 6자리)')}${R('wsize=s|m|l|xl','접수·번호표 글자 크기')}${R('wbtn=s|m|l|xl','버튼 크기')}${R('wslide=초','홍보 문구 바뀌는 간격')}${R('wranges=10:00-11:30,13:00-14:30','예약 가능 구간 여러 개 (쉼표)')}${R('woff=12:00-13:00','예약 안 받는 시간')}${R('wppl=0 / 1','접수할 때 인원수 고르기 끄기 / 켜기')}${R('wpplmax=명','고를 수 있는 최대 인원')}${R('wslotppl=명','시간대 제한 인원 (0 = 제한 없음)')}${R('wcapppl=명','대기 제한 인원 (0 = 제한 없음)')}${R('wcaps=10:30=1,11:00=0','시간대마다 다른 최대 팀 수 (0 = 예약 불가)')}${R('wlead=분','예약 마감: 시작 N분 전부터 못 받기')}${R('wslotmin=분 · wslotcap=팀','예약 시간 간격 · 시간대 최대 팀 수')}${R('wret=0 / 1','번호표 화면의 “처음 화면으로” 버튼 숨기기 / 보이기')}${R('wretdelay=초','버튼이 나타나기까지 걸리는 시간')}${R('wticket=초','번호표 화면을 보여주는 시간 (지나면 자동으로 처음 화면)')}${R('wpromo=0 / 1','홍보 모드 끄기 / 켜기')}${R('wvoice=0 / 1','호출 음성 끄기 / 켜기')}${R('wpause=1','접수 일시중지')}
   ${R('wsame=0 / 1','웨이팅 항목을 인덱스와 같이 쓸지(1) 따로 쓸지(0)')}${R('im=both|select|key','인덱스 화면의 반·번호 입력 방식 (둘 다 · 목록만 · 키보드만)')}${R('wim=both|select|key','웨이팅 화면의 입력 방식 (웨이팅을 따로 쓸 때)')}
   ${R('wnum=alpha|range','번호 모양: 글자로 구분(W-001) / 숫자 범위로 구분(0001·1000번대)')}${R('wdigits=1~6','번호 자릿수')}${R('wstartw=숫자 · wstartr=숫자','숫자 범위 모드의 대기·예약 시작 번호 (예: wstartr=1000)')}${R('wsep=- | . | _','글자와 숫자 사이 기호')}${R('wslot=분','예약 시간 간격 (분 단위)')}${R('wcap=팀','한 시간대 최대 예약 팀 수')}
   </tbody></table>
@@ -3882,9 +3959,9 @@ function frontHTML(){
       <div class="nm">${esc(m.n||'(이름 없음)')}<small>${isImg?'이미지 '+ni+' · ':m.k==='audio'?'노래(눌러 재생) · ':m.k==='font'?'내 글꼴 · ':'받기 파일 · '}${m.s?(m.s>1048576?(m.s/1048576).toFixed(1)+'MB':Math.max(1,Math.round(m.s/1024))+'KB'):''} · <span data-mstat="${esc(m.id)}" data-mid="${esc(m.id)}"></span></small></div>
       ${isImg?`<button class="btn ghost sm" data-frm="ins" data-i="${i}" type="button">본문에 넣기</button>`:''}
       <button class="btn ghost sm" data-frm="up" data-i="${i}" type="button" ${i?'':'disabled'}>▲</button><button class="btn ghost sm" data-frm="dn" data-i="${i}" type="button" ${i<F.media.length-1?'':'disabled'}>▼</button><button class="btn danger sm" data-frm="del" data-i="${i}" type="button">삭제</button></div>`}).join('')||'<div class="note-box">아직 넣은 이미지·파일이 없어요.</div>';
-  const tgt=`<div class="fr-tgt"><button class="btn ${FK==='front'?'primary':'ghost'} sm" data-frt="front" type="button">첫 화면 (설명)</button><button class="btn ${FK==='idx'?'primary':'ghost'} sm" data-frt="idx" type="button">인덱스 화면 (참여하기)</button><button class="btn ${FK==='end'?'primary':'ghost'} sm" data-frt="end" type="button">끝 화면 (마무리)</button></div>`;
+  const tgt=`<div class="fr-tgt"><button class="btn ${FK==='front'?'primary':'ghost'} sm" data-frt="front" type="button">첫 화면 (설명)</button><button class="btn ${FK==='idx'?'primary':'ghost'} sm" data-frt="idx" type="button">인덱스 화면 (참여하기)</button><button class="btn ${FK==='end'?'primary':'ghost'} sm" data-frt="end" type="button">끝 화면 (마무리)</button><button class="btn ${FK==='wp'?'primary':'ghost'} sm" data-frt="wp" type="button">웨이팅 홍보 화면</button></div>`;
   return `${tgt}${FK==='end'?'<div class="note-box info"><b>끝 화면</b>: 퀴즈를 끝내고 결과를 본 뒤 “끝내기”를 누르거나 자동으로 돌아갈 때 나오는 마무리 화면이에요. 화면 아무 곳이나 누르면 처음(시작 화면 또는 첫 화면)으로 돌아가요. 글꼴·꾸밈은 첫 화면과 똑같이 편집해요.</div>':''}${FK==='idx'?'<div class="note-box info"><b>인덱스 화면</b>: 깃발과 “참여하기” 버튼이 있는 맨 처음 화면이에요. 이 화면을 끄면 첫 화면을 누르자마자 바로 퀴즈 입력으로 넘어가요. (첫 화면과 인덱스 화면을 둘 다 끌 수는 없어요) 아래에서 보일 것만 골라 켜고 끄고, 글자·버튼 크기·추가 글을 바꿔요.</div>':''}<div class="note-box info" style="${FK!=='front'?'display:none':''}"><b>첫 화면(설명)</b>: 화면을 계속 켜 두는 기기에서 설명서처럼 쓰는 화면이에요. <b>화면 아무 곳이나 누르면 → 시작 화면(참여하기 버튼) → 퀴즈</b> 순서로 넘어가요. 켜면 “참여하기”를 눌러도 이용 안내 창이 먼저 뜨지 않아요.<br>주소: <code>/front/</code> 로 열면 이 설정과 상관없이 첫 화면부터 시작해요. 퀴즈가 끝나거나 그만두면 이 화면으로 돌아와요.</div>
-  ${set(FK==='end'?'끝 화면 사용':FK==='idx'?'인덱스 화면 보이기':'첫 화면 사용',FK==='end'?'켜면 결과 화면에서 “끝내기”를 누르거나 시간이 지났을 때 이 화면이 나와요. (기본 꺼짐)':FK==='idx'?'끄면 이 화면 없이 곧바로 시작해요. (기본 켜짐 · 첫 화면이 꺼져 있으면 끌 수 없어요)':'끄면 예전처럼 시작 화면에서 바로 시작해요. (기본 꺼짐)',sw('__frOn',F.on).replace('data-k="__frOn" data-t="bool"','data-fr="on" data-t="bool"'))}
+  ${set(FK==='end'?'끝 화면 사용':FK==='idx'?'인덱스 화면 보이기':FK==='wp'?'웨이팅 홍보 화면에 이 편집 내용 쓰기':'첫 화면 사용',FK==='wp'?'켜면 웨이팅 화면의 홍보 모드에서 한 줄 문구 대신 여기서 꾸민 내용(글·이미지·GIF·노래)이 나와요. 끄면 기존 홍보 문구를 써요. 색·글꼴·글자 크기도 여기서 정해요.':FK==='end'?'켜면 결과 화면에서 “끝내기”를 누르거나 시간이 지났을 때 이 화면이 나와요. (기본 꺼짐)':FK==='idx'?'끄면 이 화면 없이 곧바로 시작해요. (기본 켜짐 · 첫 화면이 꺼져 있으면 끌 수 없어요)':'끄면 예전처럼 시작 화면에서 바로 시작해요. (기본 꺼짐)',sw('__frOn',F.on).replace('data-k="__frOn" data-t="bool"','data-fr="on" data-t="bool"'))}
   ${FK==='idx'?`<h3>보일 것 고르기</h3>${[['showFlag','폴란드 깃발'],['showEyebrow','작은 영문 글씨'],['showTitle','큰 제목'],['showDate','날짜'],['showSub','작은 글씨(부제)'],['showGuide','“이용 안내 보기” 링크'],['showVer','맨 아래 버전 표시']].map(([k,l])=>set(l+' 보이기','끄면 이 화면에서 숨겨요.',sw('__i'+k,F[k]).replace('data-k="__i'+k+'" data-t="bool"','data-fr="'+k+'" data-t="bool"'))).join('')}<div class="set"><div class="lb"><b>작은 영문 글씨</b><span>깃발 아래 작은 글씨 (기본 WORLD EXPO · POLAND)</span></div><input type="text" class="wide" data-fr="eyebrow" value="${esc(F.eyebrow)}" maxlength="60"></div>`:''}
   <h3>내용</h3>
   ${FK==='idx'?'':set('제목 보이기','끄면 아래 제목은 화면에 나오지 않아요. 제목 없이 본문만 쓰고 싶을 때 끄세요. (기본 꺼짐)',sw('__frST',F.showTitle).replace('data-k="__frST" data-t="bool"','data-fr="showTitle" data-t="bool"'))}
@@ -3972,7 +4049,7 @@ document.addEventListener('paste',e=>{
   if(h)document.execCommand('insertHTML',false,frClean(h));else document.execCommand('insertText',false,cd.getData('text/plain'));
   wySave();
 });
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-frt]');if(!t||!$('#admin').contains(t))return;FK=t.dataset.frt==='end'?'end':t.dataset.frt==='idx'?'idx':'front';renderAdmin()});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-frt]');if(!t||!$('#admin').contains(t))return;FK=t.dataset.frt==='end'?'end':t.dataset.frt==='idx'?'idx':t.dataset.frt==='wp'?'wp':'front';renderAdmin()});
 async function addRepoFront(){
   const F=S[FK];if(F.media.length>=FR_MAX){toast(FR_MAX+'개까지예요');return}
   const names=await repoList();
@@ -3987,7 +4064,10 @@ async function addRepoFront(){
 }
 function frPrevPaint(){
   const p=$('#frPrev'),box=$('#frPbox');if(!p||!box)return;
-  const F=S[FK];frApply(p,F,720);p.innerHTML=frHTML(F);
+  const F=S[FK];frApply(p,F,720);
+  if(FK==='idx'){const I=F,fl='<div style="width:260px;height:164px;margin:0 auto 18px;border:1px solid #d7d7da;border-radius:10px;overflow:hidden;display:flex;flex-direction:column"><i style="flex:1;background:#fff"></i><i style="flex:1;background:#dc143c"></i></div>';
+    p.innerHTML=`<div class="fr-in" style="text-align:center">${I.showFlag!==false?fl:''}${I.showEyebrow!==false&&I.eyebrow?`<div style="font-size:.5em;letter-spacing:.3em;font-weight:800;opacity:.7">${esc(I.eyebrow)}</div>`:''}${I.showTitle!==false?`<h1>${esc(I.title||S.title)}</h1>`:''}${I.showDate!==false?`<div style="display:inline-block;background:#f0f0f3;border-radius:999px;padding:6px 20px;font-weight:800;margin:6px 0">${esc(S.date)}</div>`:''}${I.showSub!==false?`<div style="font-size:.6em;opacity:.8">${esc(I.sub||(S.front||DEF.front).sub||'폴란드 퀴즈 · 초등학교 6학년')}</div>`:''}${frBody(I)}<div style="margin:22px auto 8px;display:inline-block;background:${esc(I.ac||'#c8102e')};color:#fff;border-radius:14px;padding:16px 56px;font-weight:900;font-size:${({s:.8,m:1,l:1.25,xl:1.5})[I.btnSize||'m']}em">${esc(I.btnText||'참여하기')}</div>${I.showGuide!==false?'<div style="text-decoration:underline;font-weight:700;font-size:.55em">이용 안내 보기</div>':''}</div>`}
+  else p.innerHTML=frHTML(F);
   const sc=box.clientWidth/1280;p.style.transform=`scale(${sc})`;box.style.height=(720*sc)+'px';
 }
 function frontAfter(){frPrevPaint();Media.hydrate();Media.paint()}
@@ -4059,11 +4139,18 @@ document.addEventListener('click',e=>{
   S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:FK==='idx'?Idx:Front).sig='';toast('저장됨');renderAdmin();
 });
 function linkHTML(){
-  if(LinkV.code){
+  const chips=LinkV.list.length?`<div class="lk-chips" id="lkChips">${linkChipsHTML()}</div>`:'';
+  if(LinkV.code&&!LinkV.add&&LinkV.multi){
+    return `${chips}<div class="mon-top"><b style="font-size:16px">멀티뷰</b><span class="pill">연결한 ${LinkV.list.length}대를 한눈에</span>
+      <button class="btn ghost sm" data-lk="single" type="button">한 기기만 크게 보기</button><button class="btn ghost sm" data-lk="add" type="button">연동 메인 메뉴</button></div>
+      <div class="note-box" style="font-size:12.5px">화면을 누르면 그 기기만 크게 보고 조작할 수 있어요. 최대 6대까지 한 번에 보여요.</div>
+      <div class="lk-mv" id="lkMv">${LinkV.list.slice(0,6).map(d=>`<div class="lk-card" data-lkgo="${esc(d.code)}"><div class="lk-ch"><b>${esc(d.n||d.code)}</b> <small id="mvs${esc(d.code)}"></small></div><div class="lk-fw" id="mvw${esc(d.code)}"><iframe data-mvc="${esc(d.code)}" title="${esc(d.n||d.code)}" sandbox="allow-same-origin" style="border:0;background:#fff;display:block;transform-origin:0 0;pointer-events:none"></iframe></div></div>`).join('')}</div>`;
+  }
+  if(LinkV.code&&!LinkV.add){
     const fr=LinkV.fr,st=fr&&fr.st;
-    return `<div class="mon-top"><b style="font-size:16px">연동 화면</b><span class="pill" id="lkPill">${LinkV.err?esc(LinkV.err):'코드 '+esc(LinkV.code)}</span>
+    return `${chips}<div class="mon-top"><b style="font-size:16px">연동 화면</b><span class="pill" id="lkPill">${LinkV.err?esc(LinkV.err):'코드 '+esc(LinkV.code)}</span>
       <button class="btn ${LinkV.tab==='view'?'primary':'ghost'} sm" data-lk="view" type="button">상대 화면</button><button class="btn ${LinkV.tab==='ans'?'primary':'ghost'} sm" data-lk="ans" type="button">정답 보기</button>
-      <button class="btn ghost sm" data-lk="off" type="button">연결 끊기</button></div>
+      <button class="btn ghost sm" data-lk="add" type="button">연동 메인 메뉴</button>${LinkV.list.length>1?'<button class="btn primary sm" data-lk="multi" type="button">멀티뷰 (여러 기기 동시에)</button>':''}<button class="btn ghost sm" data-lk="off" type="button">이 기기 연결 끊기</button></div>
      <div class="mon-grid"><div class="mon-left" id="lkLeft">${LinkV.tab==='ans'?`<div id="lkAns" style="background:#fff">${quickAnsHTML(st?stList(st):null)}</div>`:`<div id="lkWrap"><iframe id="lkFrame" title="상대 화면" sandbox="allow-same-origin" style="border:0;background:#fff;display:block;transform-origin:0 0"></iframe></div>`}</div>
       <div class="mon-ctl" id="lkCtl">${linkCtlHTML(st,fr&&LinkV.ts)}</div></div>`;
   }
@@ -4072,8 +4159,14 @@ function linkHTML(){
        <button class="btn ghost sm" data-lk="regen" type="button">코드 다시 만들기</button><button class="btn danger sm" data-lk="stop" type="button">공유 끝내기</button></div>`
     :`<div class="set"><div class="lb"><b>공유 안 하는 중</b><span>이 기기가 문제를 푸는 기기라면 코드를 받아 두세요. 받은 코드는 이 기기를 다시 켜도 유지돼요.</span></div><button class="btn primary sm" data-lk="get" type="button">코드 받기</button></div>`;
   return `<div class="note-box info">두 기기를 <b>6자리 코드</b>로 연결해요. 인터넷이 연결되어 있어야 하고, 보는 기기는 <b>관리자 로그인</b>이 필요해요. 보기만 하는 게 아니라 오른쪽 관리자 패널로 일시정지·시간·문제 조작도 할 수 있어요.</div>
+   ${chips}${LinkV.code?'<div style="margin:4px 0 8px"><button class="btn primary sm" data-lk="back" type="button">연동 화면으로 돌아가기</button>'+(LinkV.list.length>1?' <button class="btn ghost sm" data-lk="multi" type="button">멀티뷰</button>':'')+'</div>':''}
+   <h3>주변 연동 기기 <button class="btn ghost xs" type="button" data-lk="scan">새로 찾기</button></h3>
+   <div class="set"><div class="lb"><b>자동 탐색 간격 (초)</b><span>이 기기에서 주변 기기를 몇 초마다 새로 찾을지 정해요. 3~300초, 0이면 자동 탐색을 끄고 “새로 찾기” 버튼으로만 찾아요 (이 기기에만 저장)</span></div><input type="number" id="lkScanSec" min="0" max="300" value="${scanSec()}" style="width:90px"></div>
+   <div class="note-box" style="font-size:12.5px">화면을 공유 중인 기기가 자동으로 나타나요 (${scanSec()>0?scanSec()+'초마다':'자동 탐색 꺼짐'}). <b>연결</b>을 누르면 바로 연결돼요. 여러 기기를 동시에 연결해 두고 위쪽 이름 버튼으로 바꿔 볼 수 있어요.</div>
+   <div id="lkDevs">${devRowsHTML()}</div>
    <h3>코드 받기 (문제를 푸는 기기)</h3>${me}
-   <h3>코드 입력 (정답을 보는 기기)</h3>
+   <div class="set"><div class="lb"><b>이 기기 이름</b><span>다른 기기의 목록에 이 이름으로 보여요 (비우면 자동 이름)</span></div><input type="text" id="lkName" maxlength="24" value="${esc(store.get('pq_devname',''))}" placeholder="${esc(linkAuto())}" style="width:200px"></div>
+   <h3>코드 입력 (직접 연결)</h3>
    <div class="set"><div class="lb"><b>상대 기기의 코드</b><span>${Auth.id.adm?'코드를 입력하면 그 기기의 화면이 이 기기에 보여요.':'먼저 클라우드 탭에서 관리자 로그인을 해 주세요.'}</span></div>
     <input type="text" id="lkIn" maxlength="7" placeholder="예: K7M2QX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:130px;text-transform:uppercase;letter-spacing:3px;font-weight:800;font-size:18px;text-align:center"><button class="btn primary sm" data-lk="join" type="button">연결</button></div>`;
 }
@@ -4082,6 +4175,7 @@ function linkCtlHTML(st,ts){
   return monLiveCtl('',st,ts);
 }
 function linkAfter(){
+  if(!LinkV.code||LinkV.add)linkScan();
   const i=$('#lkIn');if(i)i.oninput=()=>{i.value=linkNorm(i.value)};
   if(LinkV.code){LinkV.sig='';linkPaint(true)}
 }
@@ -4108,6 +4202,7 @@ function linkPaint(first){
     const ae=d2&&d2.activeElement,typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&d2.body.contains(ae);
     if(d2&&d2.body&&!typing&&Date.now()-Touch.typeAt>3500){d2.body.className=fr.c||'';d2.body.innerHTML=fr.h||'';Media.hydrate(d2)}
     fitLink();
+    if(first||!f.dataset.fl){f.dataset.fl='1';try{frLoadFonts()}catch(_){}}
   }
   const pill=$('#lkPill');if(pill)pill.textContent=LinkV.err?LinkV.err:'코드 '+LinkV.code;
   const ctl=$('#lkCtl');
@@ -4119,6 +4214,7 @@ function linkPaint(first){
   const ak=$('#monAck');if(ak)ak.textContent=LinkV.sent?(LinkV.ackv===LinkV.sent?'✓ 마지막 명령이 상대 기기에 적용됐어요':'… 명령 전달 중 (상대 기기가 3초마다 확인해요)'):'';
 }
 async function linkTick(){
+  if(LinkV.multi)return;
   if(LinkV.busy||!LinkV.code||adTab!=='link'||!$('#admin').classList.contains('on')||!fbReady())return;
   LinkV.busy=true;
   try{
@@ -4154,9 +4250,21 @@ document.addEventListener('click',async e=>{
     if(await modal({title:'화면 공유를 끝낼까요?',html:'<p>보고 있던 기기의 연결이 끊어져요.</p>',buttons:[{t:'취소',v:false,cls:'ghost'},{t:'끝내기',v:true,cls:'primary'}]})){Link.stop(false);renderAdmin()}
   }
   if(a==='join')linkConnect($('#lkIn').value);
+  if(a==='add'){LinkV.add=true;LinkV.multi=false;renderAdmin();linkScan();return}
+  if(a==='back'){LinkV.add=false;LinkV.sig='';renderAdmin();if(!LinkV.multi)linkTick();return}
+  if(a==='multi'){LinkV.multi=true;LinkV.add=false;LinkV.mf={};renderAdmin();mvTick();return}
+  if(a==='single'){LinkV.multi=false;LinkV.sig='';renderAdmin();linkTick();return}
+  if(a==='scan'){Dev.at=0;linkScan();toast('다시 찾는 중이에요');return}
   if(a==='off')linkOff();
   if(a==='view'||a==='ans'){LinkV.tab=a;LinkV.sig='';renderAdmin()}
 });
+document.addEventListener('click',e=>{
+  const j=e.target.closest&&e.target.closest('[data-lkjoin],[data-lkgo]');if(!j||!$('#admin').contains(j))return;
+  if(j.dataset.lkjoin){linkConnect(j.dataset.lkjoin,j.dataset.lkn);return}
+  const c=j.dataset.lkgo;LinkV.multi=false;LinkV.add=false;LinkV.code=c;LinkV.ts=0;LinkV.fr=null;LinkV.err='';LinkV.sig='';LinkV.tab='view';LinkV.sent='';store.set('pq_linkv',c);renderAdmin();linkTick();
+});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='lkScanSec'&&$('#admin').contains(t)){let v=Math.round(+t.value);if(isNaN(v))v=7;if(v>0&&v<3)v=3;v=Math.max(0,Math.min(300,v));t.value=v;store.set('pq_scansec',v);toast(v?'자동 탐색 '+v+'초마다':'자동 탐색 끔');renderAdmin();return}
+  if(t&&t.id==='lkName'&&$('#admin').contains(t)){store.set('pq_devname',t.value.trim().slice(0,24));toast('저장됨');if(Link.on){Link.dirty=true;Link.push()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='lkIn')linkConnect(e.target.value)});
 const csel=(id,max,val,lb)=>`<select id="${id}"><option value="">모름</option>${Array.from({length:max},(_,i)=>`<option value="${i+1}" ${String(i+1)===String(val)?'selected':''}>${i+1}${lb==='반'?'반':'번'}</option>`).join('')}</select>`;
 async function renameRec(id){
@@ -5333,7 +5441,7 @@ const OfM={rows:[],run:false,stop:false,t0:0,t1:0,cur:'',hosts:new Set(),raf:0,n
     const add=(m,where)=>{if(!m)return;if(m.k==='embed'){out.push({emb:1,label:where+' · 링크 '+(m.n||''),u:m.u});return}
       if(!m.id||seen.has(m.id))return;seen.add(m.id);if(m.r&&Media.rp)Media.rp.set(m.id,m.r);out.push({id:m.id,k:m.k,label:where+' · '+(m.n||m.id)+(m.w?' (보기 '+m.w+'번)':''),s:m.s||0})};
     try{Q.forEach(q=>(q.media||[]).forEach(m=>add(m,q.id+'번 문제')))}catch(_){}
-    try{['front','end','idx'].forEach(k=>((S&&S[k]&&S[k].media)||[]).forEach(m=>add(m,k==='end'?'끝 화면':k==='idx'?'인덱스 화면':'첫 화면')))}catch(_){}
+    try{['front','end','idx','wp'].forEach(k=>((S&&S[k]&&S[k].media)||[]).forEach(m=>add(m,k==='end'?'끝 화면':k==='idx'?'인덱스 화면':k==='wp'?'웨이팅 홍보 화면':'첫 화면')))}catch(_){}
     try{Sync.ent.forEach(e=>{if(!seen.has(e.id)&&!/\.json$/i.test(e.n)&&Sync.all()){seen.add(e.id);out.push({id:e.id,k:'',label:'리포 media/'+e.n+' (아직 문제에 안 넣음)',s:e.s})}})}catch(_){}
     if(OfM._extra)OfM._extra.forEach(m=>add(m,'시험'));
     return out;
@@ -5810,7 +5918,7 @@ KS.waitingPpl=function(k){const m=KS.pubMap();return Object.values(m).filter(x=>
 KS.waiting=function(k){const m=KS.pubMap();return Object.values(m).filter(x=>x.k===(k||'W')&&x.st==='wait').length};
 KS.loop=function(){
   clearInterval(KS.t);KS.t=setInterval(()=>KS.tick(),3000);KS.tick();
-  clearInterval(KS.cdT);KS.cdT=setInterval(()=>{if(KS.on&&cur==='kiosk'&&KS.mode==='ticket'){KS.paintLive();if(Date.now()-(KS.ticketT||KS.act)>S.wait.ticketSec*1000)KS.tick()}},1000);
+  clearInterval(KS.cdT);KS.cdT=setInterval(()=>{if(KS.on&&cur==='kiosk'&&KS.mode==='ticket'){KS.paintLive();if(S.wait.ticketAuto&&Date.now()-(KS.ticketT||KS.act)>S.wait.ticketSec*1000)KS.tick()}},1000);
   clearInterval(KS.slideT);KS.slideT=setInterval(()=>{if(KS.mode==='promo'){KS.slide++;KS.paintPromo()}},Math.max(2,S.wait.ui.slideSec)*1000);
   clearInterval(KS.promoVT);const pm=S.wait.promo.voiceMin;if(pm>0)KS.promoVT=setInterval(()=>{if(KS.mode==='promo'&&!KS.calls.length)Say.promo()},pm*60000);
 };
@@ -5823,11 +5931,12 @@ KS.tick=async function(){
   if(KS.calls.length&&!KS.callT)KS.showCall();
   const idle=Date.now()-KS.act;
   try{if(!wlk)wakeOn();if(NoSlp.v&&NoSlp.v.paused)NoSlp.on()}catch(_){}
-  if(KS.mode==='ticket'&&Date.now()-(KS.ticketT||KS.act)>S.wait.ticketSec*1000){KS.mode=S.wait.promo.on?'promo':'form';KS.form={};KS.paint(true)}
-  else if(KS.mode==='form'&&S.wait.promo.on&&idle>S.wait.promo.idle*1000&&!KS.hasInput()){KS.mode='promo';KS.paint(true)}
+  if(KS.mode==='ticket'&&S.wait.ticketAuto&&Date.now()-(KS.ticketT||KS.act)>S.wait.ticketSec*1000){KS.mode=KS.dest(S.wait.ticketTo);KS.form={};KS.paint(true)}
+  else if(KS.mode==='form'&&S.wait.promo.on&&S.wait.formAuto&&idle>S.wait.promo.idle*1000&&!KS.hasInput()){KS.mode='promo';KS.paint(true)}
   else KS.paintLive();
   try{await Priv.sweep(false,true)}catch(e){}
 };
+KS.dest=to=>{const p=S.wait.promo.on;return to==='form'?'form':to==='promo'?(p?'promo':'form'):(p?'promo':'form')};
 KS.hasInput=()=>!!document.querySelector('#s-kiosk input:focus,#s-kiosk select:focus');
 KS.showCall=function(){
   const e=KS.calls.shift();if(!e){KS.callT=0;const ov=$('#kioCall');if(ov)ov.classList.remove('on');return}
@@ -5838,6 +5947,10 @@ KS.showCall=function(){
 };
 KS.promoLines=()=>{const a=S.wait.promo.lines.split('\n').map(x=>x.trim()).filter(Boolean);return a.length?a:['웨이팅 접수']};
 KS.paintPromo=function(){
+  const wp=S.wp;
+  if(wp&&wp.on){const pr=$('.k-promo');if(pr&&!$('#kioWp')){const sl=$('#kioSlide');if(sl){const d=document.createElement('div');d.id='kioWp';d.style.cssText='width:min(1100px,100%);flex:1;min-height:0;overflow:auto';sl.replaceWith(d)}}
+    const w=$('#kioWp');if(w){const sg=JSON.stringify(wp);if(w._sg!==sg){w._sg=sg;const pr2=$('.k-promo');if(pr2){pr2.style.background=wp.bg;pr2.style.color=wp.fg}frApply(w,wp,Math.min(window.innerWidth,window.innerHeight));w.innerHTML='<div class="fr-in">'+(wp.title&&wp.showTitle?`<h1>${frInline(wp.title)}</h1>`:'')+frBody(wp)+'</div>';try{Media.prefetch();Media.hydrate&&Media.hydrate();frLoadFonts()}catch(_){}}}
+    return}
   const el=$('#kioSlide');if(!el)return;const L=KS.promoLines();el.textContent=L[KS.slide%L.length];
 };
 KS.recent=function(){
@@ -5846,7 +5959,7 @@ KS.recent=function(){
 KS.paintLive=function(){
   const r=$('#kioRecent');if(r){const rc=KS.recent();r.innerHTML=rc.length?'<span>최근 호출</span>'+rc.map(x=>`<b>${NUM.lab(x.k,x.n)}</b>`).join(''):'<span>아직 호출한 번호가 없어요</span>'}
   const w=$('#kioWaitN');if(w)w.textContent=KS.waiting(KS.kind);
-  const rb=$('#kioRet');if(rb){const el=(Date.now()-(KS.ticketT||0))/1000,W=S.wait;rb.style.display=el>=W.retDelay?'':'none';const left=Math.max(0,Math.ceil(W.ticketSec-el));rb.textContent='처음 화면으로'+(W.ticketSec>0?` · ${left}초 뒤 자동`:'')}
+  const rb=$('#kioRet');if(rb){const el=(Date.now()-(KS.ticketT||0))/1000,W=S.wait;rb.style.display=el>=W.retDelay?'':'none';const left=Math.max(0,Math.ceil(W.ticketSec-el));rb.textContent=W.retText+(W.ticketAuto?` · ${left}초 뒤 자동`:'')}
   if(KS.mode==='ticket'&&KS.ticket){const a=$('#kioAhead');if(a){const e=WT.list().find(x=>x.id===KS.ticket.id)||KS.ticket;const m=KS.pubMap()[e.id];
       if(m&&m.st==='called'){a.innerHTML='호출됐어요! 지금 입장해 주세요'}
       else if(m&&(m.st==='done'||m.st==='cancel'||m.st==='noshow')){a.innerHTML='처리가 끝난 번호예요'}
@@ -5863,7 +5976,7 @@ KS.paint=function(force){
     body=`<div class="k-promo" data-k="wake">${U.showFlag?'<div class="k-pflag"><i></i><i></i></div>':''}<div class="k-slide" id="kioSlide"></div>${U.showTap?`<div class="k-tap">${esc(U.tap)}</div>`:''}${U.showWn?'<div class="k-pn">지금 기다리는 팀 <b id="kioWaitN">0</b></div>':''}</div>${foot}`;
   }else if(KS.mode==='ticket'&&KS.ticket){
     const e=KS.ticket;
-    body=`<div class="k-ticket"><div class="k-tl">${e.k==='W'?'대기 번호 · WAITING':'예약 번호 · RESERVE'}</div><div class="k-tn">${NUM.lab(e.k,e.n)}</div>${e.slot?`<div class="k-ts">예약 시간 <b>${esc(e.slot)}</b></div>`:''}<div class="k-ta" id="kioAhead"></div><div class="k-tm">${esc([e.grade?e.grade+'학년':'',e.cls?e.cls+'반':'',e.num?e.num+'번':'',e.name].filter(Boolean).join(' '))}</div><div class="k-tt">${esc(U.tick)}</div>${W.retBtn?`<button class="k-btn o" id="kioRet" data-k="next" type="button" style="display:none">처음 화면으로</button>`:''}</div>${foot}`;
+    body=`<div class="k-ticket"><div class="k-tl">${e.k==='W'?'대기 번호 · WAITING':'예약 번호 · RESERVE'}</div><div class="k-tn">${NUM.lab(e.k,e.n)}</div>${e.slot?`<div class="k-ts">예약 시간 <b>${esc(e.slot)}</b></div>`:''}<div class="k-ta" id="kioAhead"></div><div class="k-tm">${esc([e.grade?e.grade+'학년':'',e.cls?e.cls+'반':'',e.num?e.num+'번':'',e.name].filter(Boolean).join(' '))}</div><div class="k-tt">${esc(U.tick)}</div>${W.retBtn?`<button class="k-btn o" id="kioRet" data-k="next" type="button" style="display:none">${esc(W.retText)}</button>`:''}</div>${foot}`;
   }else{
     const F=KS.form,kinds=W.kinds,im=W.same?W.im.idx:W.im.wait;
     const fixed=[];
@@ -5885,9 +5998,9 @@ KS.paint=function(force){
       ${nm==='off'?'':`<div class="k-f"><label>이름${nm==='opt'?' (선택)':''}</label><input data-kf="name" type="text" autocomplete="off" maxlength="20" value="${esc(F.name||'')}"></div>`}${slots}${W.pplOn?`<div class="k-f"><label>인원 (명)</label><select data-kf="pp">${Array.from({length:Math.max(0,W.pplMax-W.pplMin)+1},(_,i)=>W.pplMin+i).map(n=>`<option value="${n}" ${String(F.pp||W.pplDef)===String(n)?'selected':''}>${n}명</option>`).join('')}</select></div>`:''}${pv}
       ${cons}<label class="k-ck"><input type="checkbox" data-kf="ok" ${F.ok?'checked':''}> <span>${cons?'위 내용을 읽었고 개인정보 수집·이용에 동의해요':'이용 안내를 확인했어요'}</span></label>
       <div class="k-err" id="kioErr">${esc(KS.err||closed)}</div>
-      <button class="k-btn" data-k="submit" type="button" ${closed?'disabled':''}>${esc(U.submit)}</button></div>${foot}`;
+      <button class="k-btn" data-k="submit" type="button" ${closed?'disabled':''}>${esc(U.submit)}</button>${W.formBtn&&W.promo.on?`<button class="k-btn o" data-k="topromo" type="button">${esc(W.formBtnText)}</button>`:''}</div>${foot}`;
   }
-  const sig=KS.mode+'|'+KS.kind+'|'+(KS.ticket&&KS.ticket.id)+'|'+JSON.stringify(W)+'|'+JSON.stringify(S.fld)+'|'+KS.err+'|'+(KS.mode==='form'&&KS.kind==='R'?KS.form.slot:'');
+  const sig=KS.mode+'|'+KS.kind+'|'+(KS.ticket&&KS.ticket.id)+'|'+JSON.stringify(W)+'|'+JSON.stringify(S.wp)+'|'+JSON.stringify(S.fld)+'|'+KS.err+'|'+(KS.mode==='form'&&KS.kind==='R'?KS.form.slot:'');
   if(!force&&sig===KS.sig)return;KS.sig=sig;
   const keep=document.activeElement&&el.contains(document.activeElement)?document.activeElement:null;
   const kd=keep&&(keep.dataset.kf||keep.dataset.kx);
@@ -5936,7 +6049,8 @@ document.addEventListener('click',e=>{
     if(a==='wake'){KS.mode='form';KS.paint(true)}
     else if(a==='kind'){KS.kind=t.dataset.v;KS.err='';KS.paint(true)}
     else if(a==='submit')KS.submit();
-    else if(a==='next'){KS.mode=S.wait.promo.on?'promo':'form';KS.ticket=null;KS.form={};KS.paint(true)}
+    else if(a==='topromo'){KS.mode='promo';KS.ticket=null;KS.form={};KS.paint(true)}
+    else if(a==='next'){KS.mode=KS.dest(S.wait.retTo);KS.ticket=null;KS.form={};KS.paint(true)}
     else if(a==='slot'){KS.form.slot=t.dataset.v;KS.err='';KS.paint(true)}
     else if(a==='near'){KS.form.slot=WT.nearest();KS.err='';KS.paint(true)}
   }
@@ -6067,7 +6181,14 @@ WT.adminHTML=function(){
       +st('지난 시간 허용 (분)','시각이 지나도 이 시간 안에는 예약할 수 있어요',inp('resLate',W.resLate,{num:1,min:0,max:120}))
       +st('“가장 가까운 시간” 버튼','지금 이후 비어 있는 첫 시간을 한 번에 골라 줘요',bool('resNear',W.resNear));
     h+=`<h4>화면</h4>`+st('폴란드 국기 크기 (%)','웨이팅 화면 위쪽과 홍보 화면의 국기예요. 100이 기본 크기',`<input type="range" data-wk="flagSize" data-t="num" min="50" max="400" step="10" value="${W.flagSize}" style="width:200px"> <b>${W.flagSize}%</b>`)
-      +st('번호표 화면 유지 시간 (초)','접수 후 이 시간이 지나면 처음 화면으로 자동으로 돌아가요',inp('ticketSec',W.ticketSec,{num:1,min:5,max:300}))
+      +st('번호표 → 자동으로 넘어가기','끄면 번호표가 계속 떠 있고, 버튼으로만 넘어가요',bool('ticketAuto',W.ticketAuto))
+      +st('번호표 화면 유지 시간 (초)','접수 후 이 시간이 지나면 자동으로 넘어가요 (위 자동이 켜져 있을 때)',inp('ticketSec',W.ticketSec,{num:1,min:5,max:300}))
+      +st('번호표가 끝나면 갈 곳','자동으로 넘어갈 때의 화면',sel('ticketTo',W.ticketTo,[['auto','홍보 화면 (홍보를 껐으면 접수 화면)'],['form','접수 화면'],['promo','홍보 화면']]))
+      +st('버튼을 누르면 갈 곳','번호표의 버튼',sel('retTo',W.retTo,[['auto','홍보 화면 (홍보를 껐으면 접수 화면)'],['form','접수 화면'],['promo','홍보 화면']]))
+      +st('번호표 버튼 글자','',`<input type="text" class="wide" data-wk="retText" value="${esc(W.retText)}" maxlength="20">`)
+      +st('접수 화면 → 홍보 화면: 자동','손님이 없으면 홍보 화면으로 돌아가요 (시간은 아래 홍보 모드의 “몇 초 뒤”)',bool('formAuto',W.formAuto))
+      +st('접수 화면 → 홍보 화면: 버튼','접수 화면에 “홍보 화면으로” 버튼을 보여줘요',bool('formBtn',W.formBtn))
+      +st('접수 화면 버튼 글자','',`<input type="text" class="wide" data-wk="formBtnText" value="${esc(W.formBtnText)}" maxlength="20">`)
       +st('“처음 화면으로” 버튼 보이기','번호표 화면의 버튼이에요. 끄면 자동으로만 돌아가요',bool('retBtn',W.retBtn))
       +st('버튼이 나타나기까지 (초)','번호표가 나온 뒤 이 시간이 지나야 버튼이 보여요. 0이면 바로',inp('retDelay',W.retDelay,{num:1,min:0,max:120}));
 
@@ -6144,7 +6265,7 @@ WT.adminHTML=function(){
       +st('호출 문구','<code>{종류}</code> 대기/예약 · <code>{숫자}</code> 번호 숫자 · <code>{번호}</code> W 9',inp('voice.tpl',V.tpl,{wide:1,max:120}))
       +st('이 관리자 기기에서도 소리 내기','호출 버튼을 누른 기기에서도 같이 불러요',bool('voice.adm',V.adm))
       +`<div class="set"><div class="lb"><b>미리 듣기</b><span>소리가 안 나면 기기 볼륨과 한국어 음성을 확인해요</span></div><span><button class="btn primary sm" data-wta="say" type="button">호출음 듣기</button> <button class="btn ghost sm" data-wta="saypromo" type="button">홍보 음성 듣기</button></span></div>`;
-    h+=`<h4>홍보 모드</h4>`+st('홍보 모드 사용','손님이 없으면 홍보 화면이 계속 돌아요. 화면을 누르면 접수 화면으로 와요',bool('promo.on',P.on))+st('몇 초 동안 손님이 없으면 홍보 시작','',inp('promo.idle',P.idle,{num:1,min:5,max:600}))
+    h+=`<h4>홍보 모드</h4>`+st('홍보 화면을 편집기로 꾸미기','첫 화면과 같은 편집기(워드식·글자식, 이미지·GIF·노래)로 홍보 화면을 꾸며요',`<span style="display:flex;gap:8px;align-items:center"><label class="sw"><input type="checkbox" data-wpon="1" ${S.wp.on?'checked':''}><b></b></label><button class="btn primary sm" type="button" data-wpedit="1">편집기 열기</button></span>`)+st('홍보 모드 사용','손님이 없으면 홍보 화면이 계속 돌아요. 화면을 누르면 접수 화면으로 와요',bool('promo.on',P.on))+st('몇 초 동안 손님이 없으면 홍보 시작','',inp('promo.idle',P.idle,{num:1,min:5,max:600}))
       +`<div class="set"><div class="lb"><b>홍보 문구</b><span>한 줄이 한 화면이에요. 여러 줄로 쓰면 번갈아 보여요</span></div><textarea data-wk="promo.lines" style="width:100%;min-height:90px" maxlength="600">${esc(P.lines)}</textarea></div>`
       +st('음성 홍보 간격 (분)','0이면 소리 안내를 하지 않아요',inp('promo.voiceMin',P.voiceMin,{num:1,min:0,max:60}))+st('음성 홍보 문구','',inp('promo.voiceText',P.voiceText,{wide:1,max:200}));
     return h;
