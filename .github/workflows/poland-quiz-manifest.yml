@@ -9,6 +9,9 @@ on:
       - 'fonts/**'
       - 'media/**'
   workflow_dispatch:
+concurrency:
+  group: poland-quiz-manifest
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -21,7 +24,7 @@ jobs:
           python3 - <<'PY'
           import os, json
           FONT_EXT = ('.ttf', '.otf', '.woff', '.woff2')
-          MEDIA_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg', '.avif', '.mp4', '.webm', '.mov', '.m4v', '.ogv', '.mp3', '.wav', '.ogg', '.oga', '.m4a', '.aac', '.flac')
+          MEDIA_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg', '.avif', '.mp4', '.webm', '.mov', '.m4v', '.ogv', '.pdf', '.mp3', '.wav', '.ogg', '.oga', '.m4a', '.aac', '.flac')
           def build(folder, exts, with_size):
               if not os.path.isdir(folder):
                   return
@@ -47,4 +50,4 @@ jobs:
           git config user.name "poland-quiz-bot"
           git config user.email "poland-quiz-bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || (git commit -m "poland-quiz: fonts/media 목록 자동 갱신" && git push)
+          git diff --cached --quiet || (git commit -m "poland-quiz: fonts/media 목록 자동 갱신" && git pull --rebase && git push)
