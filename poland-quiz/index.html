@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="pq-build" content="74b8c7e82798"><meta name="pq-ver" content="Poland-Quiz v.10.8.13"><meta name="pq-date" content="2026-10-21 19:26 KST">
+<meta name="pq-build" content="b89ec13885a6"><meta name="pq-ver" content="Poland-Quiz v.11.0.0"><meta name="pq-date" content="2026-10-22 08:25 KST">
 <title>세계박람회 폴란드 퀴즈</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -1587,10 +1587,10 @@ function fixFront(f,which){
   const col=(v,df)=>/^#[0-9a-fA-F]{6}$/.test(v||'')?v:df;
   r.on=which==='idx'?o.on!==false:!!o.on;r.showTitle=((which==='end'||which==='idx')&&o.showTitle===undefined)?true:!!o.showTitle;r.hideCorner=o.hideCorner!==false;r.backBtn=o.backBtn!==false;r.html=frClean(typeof o.html==='string'?o.html:'');r.endSec=Math.max(0,Math.min(3600,Math.round(+o.endSec)||0));
   const fv=v=>(typeof v==='string'&&/^(sans|malgun|dotum|gulim|batang|gungsuh|mono|u:[0-9a-zA-Z]{6,40}|b:[0-9A-Za-z가-힣_ -]{1,40})$/.test(v))?v:'sans';r.fontT=fv(o.fontT);r.fontB=fv(o.fontB);
-  r.title=st(o.title,120,which==='end'&&o.title===undefined?d.title:d.title);r.body=st(o.body,6000,d.body);r.startText=st(o.startText,80,d.startText);r.btnText=st(o.btnText,20,d.btnText)||d.btnText;r.sub=st(o.sub,80,'');
+  r.title=st(o.title,120,which==='end'&&o.title===undefined?d.title:d.title);r.body=st(o.body,6000,which==='wp'?'':d.body);r.startText=st(o.startText,80,d.startText);r.btnText=st(o.btnText,20,d.btnText)||d.btnText;r.sub=st(o.sub,80,'');
   r.bg=col(o.bg,d.bg);r.fg=col(o.fg,d.fg);r.ac=col(o.ac,d.ac);
   r.btnSize=['s','m','l','xl'].includes(o.btnSize)?o.btnSize:'m';
-  if(which==='idx'){r.eyebrow=st(o.eyebrow,60,d.eyebrow);['showFlag','showEyebrow','showDate','showSub','showGuide','showVer'].forEach(k=>{r[k]=o[k]!==false})}
+  if(which==='idx'){r.dateText=st(o.dateText,40,'');r.guideText=st(o.guideText,20,'');r.eyebrow=st(o.eyebrow,60,d.eyebrow);['showFlag','showEyebrow','showDate','showSub','showGuide','showVer'].forEach(k=>{r[k]=o[k]!==false})}
   r.size=['s','m','l','xl'].includes(o.size)?o.size:d.size;r.align=o.align==='left'?'left':'center';
   r.idleSec=Math.max(0,Math.min(3600,Math.round(+o.idleSec)||(o.idleSec===0?0:d.idleSec)));
   r.media=(Array.isArray(o.media)?o.media:[]).filter(m=>m&&typeof m==='object'&&['img','gif','file','audio','font'].includes(m.k)&&typeof m.id==='string'&&/^[0-9a-z]{6,40}$/i.test(m.id)).slice(0,12).map(m=>{const e={k:m.k,id:m.id,n:st(m.n,60,''),s:Math.max(0,Math.round(+m.s)||0)};if(typeof m.r==='string'&&/^media\/[^\s"'<>?#\\]{1,120}$/.test(m.r))e.r=m.r;return e});
@@ -2465,11 +2465,12 @@ function applyAppFont(){
 function chrome(){
   applyAppFont();
   $('#fsBtn').style.display=S.showFs?'flex':'none';
-  $('#spTitle').textContent=S.title;$('#spDate').textContent=S.date;
+  $('#spTitle').textContent=S.title;$('#spDate').textContent=((S.idx||DEF.idx).dateText)||S.date;
   $('#rehBanner').classList.toggle('on',!!S.rehearsal);
   $('#syncBadge').style.display=(cur==='splash'||cur==='front')?'block':'none';
   {const F=S.front||DEF.front,I=S.idx||DEF.idx,b=$('#btnStart'),dp=(id,on)=>{const e=$(id);if(e)e.style.display=on?'':'none'};
    if(b){b.textContent=I.btnText||F.btnText||'참여하기';b.dataset.sz=I.btnSize||'m'}
+   {const g=$('#btnGuide');if(g)g.textContent=I.guideText||'이용 안내 보기'}
    const sb=$('#spSub');if(sb)sb.textContent=I.sub||F.sub||'폴란드 퀴즈 · 초등학교 6학년';
    $('#spTitle').textContent=I.title||S.title;$('#spEye').textContent=I.eyebrow;
    dp('#spSub',I.showSub!==false);dp('#spTitle',I.showTitle!==false);dp('#spDate',I.showDate!==false);dp('#spEye',I.showEyebrow!==false&&!!I.eyebrow);dp('#spFlag',I.showFlag!==false);
@@ -3859,10 +3860,10 @@ function profHTML(){
     return `<div class="note-box" style="margin:6px 0"><b>${esc(p.label)}</b> <small>(아이디 ${p.id})</small> <button class="btn ghost xs" type="button" data-pfdel="${i}">삭제</button> <button class="btn ghost xs" type="button" data-pfrst="${i}">이름만 받기로 되돌리기</button><br>
      <input type="text" maxlength="12" data-pf="${i}.label" value="${esc(p.label)}" style="width:140px">
      <table class="at"><tbody>
-      <tr><td>학교급</td><td>${sel(i,'school.mode',['off','fixed','ask'],f.school.mode)}${f.school.mode==='fixed'?`<select data-pf="${i}.school.val">${['초','중','고'].map(x=>`<option value="${x}" ${f.school.val===x?'selected':''}>${SCHN[x]}</option>`).join('')}</select>`:''}</td></tr>
-      <tr><td>학년</td><td>${sel(i,'grade.mode',['off','fixed','ask'],f.grade.mode)}${f.grade.mode==='fixed'?`<input type="number" min="1" max="6" data-pf="${i}.grade.val" value="${esc(f.grade.val)}" style="width:70px">`:''}</td></tr>
-      <tr><td>반</td><td>${sel(i,'cls.mode',['off','req','opt','fixed'],f.cls.mode)}${f.cls.mode==='fixed'?`<input type="number" min="1" max="99" data-pf="${i}.cls.val" value="${esc(f.cls.val)}" style="width:70px">`:''}</td></tr>
-      <tr><td>번호</td><td>${sel(i,'num.mode',['off','req','opt','fixed'],f.num.mode)}${f.num.mode==='fixed'?`<input type="number" min="1" max="99" data-pf="${i}.num.val" value="${esc(f.num.val)}" style="width:70px">`:''}</td></tr>
+      <tr><td>학교급</td><td>${sel(i,'school.mode',['off','fixed','ask'],f.school.mode)}${f.school.mode==='fixed'?` <select data-pf="${i}.school.val">${['초','중','고'].map(x=>`<option value="${x}" ${f.school.val===x?'selected':''}>${SCHN[x]}</option>`).join('')}</select>`:''}</td></tr>
+      <tr><td>학년</td><td>${sel(i,'grade.mode',['off','fixed','ask'],f.grade.mode)}${f.grade.mode==='fixed'?` <input type="number" min="1" max="6" data-pf="${i}.grade.val" value="${esc(f.grade.val)}" style="width:70px"> <small>고정 값</small>`:''}${f.grade.mode==='ask'?` <input type="text" data-pf="${i}.grade.list" value="${esc(f.grade.list)}" placeholder="예: 1-6" style="width:130px"> <small>선택지 (비우면 전체)</small>`:''}</td></tr>
+      <tr><td>반</td><td>${sel(i,'cls.mode',['off','req','opt','fixed'],f.cls.mode)}${f.cls.mode==='fixed'?` <input type="number" min="1" max="99" data-pf="${i}.cls.val" value="${esc(f.cls.val)}" style="width:70px"> <small>고정 값</small>`:''}${(f.cls.mode==='req'||f.cls.mode==='opt')?` <input type="text" data-pf="${i}.cls.list" value="${esc(f.cls.list)}" placeholder="예: 1-5,7" style="width:130px"> <small>선택지 (비우면 전체)</small>`:''}</td></tr>
+      <tr><td>번호</td><td>${sel(i,'num.mode',['off','req','opt','fixed'],f.num.mode)}${f.num.mode==='fixed'?` <input type="number" min="1" max="99" data-pf="${i}.num.val" value="${esc(f.num.val)}" style="width:70px"> <small>고정 값</small>`:''}${(f.num.mode==='req'||f.num.mode==='opt')?` <input type="text" data-pf="${i}.num.list" value="${esc(f.num.list)}" placeholder="예: 1-25" style="width:130px"> <small>선택지 (비우면 전체)</small>`:''}</td></tr>
       <tr><td>이름</td><td>${sel(i,'name.mode',['req','opt','off'],f.name.mode)}</td></tr>
       <tr><td>전자서명</td><td>${sel(i,'sign.mode',['off','opt','req'],f.sign.mode)}</td></tr>
       <tr><td>관계</td><td>${sel(i,'rel.mode',['off','opt','req'],f.rel.mode)}</td></tr>
@@ -3961,11 +3962,13 @@ function frontHTML(){
       <button class="btn ghost sm" data-frm="up" data-i="${i}" type="button" ${i?'':'disabled'}>▲</button><button class="btn ghost sm" data-frm="dn" data-i="${i}" type="button" ${i<F.media.length-1?'':'disabled'}>▼</button><button class="btn danger sm" data-frm="del" data-i="${i}" type="button">삭제</button></div>`}).join('')||'<div class="note-box">아직 넣은 이미지·파일이 없어요.</div>';
   const tgt=`<div class="fr-tgt"><button class="btn ${FK==='front'?'primary':'ghost'} sm" data-frt="front" type="button">첫 화면 (설명)</button><button class="btn ${FK==='idx'?'primary':'ghost'} sm" data-frt="idx" type="button">인덱스 화면 (참여하기)</button><button class="btn ${FK==='end'?'primary':'ghost'} sm" data-frt="end" type="button">끝 화면 (마무리)</button><button class="btn ${FK==='wp'?'primary':'ghost'} sm" data-frt="wp" type="button">웨이팅 홍보 화면</button></div>`;
   return `${tgt}${FK==='end'?'<div class="note-box info"><b>끝 화면</b>: 퀴즈를 끝내고 결과를 본 뒤 “끝내기”를 누르거나 자동으로 돌아갈 때 나오는 마무리 화면이에요. 화면 아무 곳이나 누르면 처음(시작 화면 또는 첫 화면)으로 돌아가요. 글꼴·꾸밈은 첫 화면과 똑같이 편집해요.</div>':''}${FK==='idx'?'<div class="note-box info"><b>인덱스 화면</b>: 깃발과 “참여하기” 버튼이 있는 맨 처음 화면이에요. 이 화면을 끄면 첫 화면을 누르자마자 바로 퀴즈 입력으로 넘어가요. (첫 화면과 인덱스 화면을 둘 다 끌 수는 없어요) 아래에서 보일 것만 골라 켜고 끄고, 글자·버튼 크기·추가 글을 바꿔요.</div>':''}<div class="note-box info" style="${FK!=='front'?'display:none':''}"><b>첫 화면(설명)</b>: 화면을 계속 켜 두는 기기에서 설명서처럼 쓰는 화면이에요. <b>화면 아무 곳이나 누르면 → 시작 화면(참여하기 버튼) → 퀴즈</b> 순서로 넘어가요. 켜면 “참여하기”를 눌러도 이용 안내 창이 먼저 뜨지 않아요.<br>주소: <code>/front/</code> 로 열면 이 설정과 상관없이 첫 화면부터 시작해요. 퀴즈가 끝나거나 그만두면 이 화면으로 돌아와요.</div>
-  ${set(FK==='end'?'끝 화면 사용':FK==='idx'?'인덱스 화면 보이기':FK==='wp'?'웨이팅 홍보 화면에 이 편집 내용 쓰기':'첫 화면 사용',FK==='wp'?'켜면 웨이팅 화면의 홍보 모드에서 한 줄 문구 대신 여기서 꾸민 내용(글·이미지·GIF·노래)이 나와요. 끄면 기존 홍보 문구를 써요. 색·글꼴·글자 크기도 여기서 정해요.':FK==='end'?'켜면 결과 화면에서 “끝내기”를 누르거나 시간이 지났을 때 이 화면이 나와요. (기본 꺼짐)':FK==='idx'?'끄면 이 화면 없이 곧바로 시작해요. (기본 켜짐 · 첫 화면이 꺼져 있으면 끌 수 없어요)':'끄면 예전처럼 시작 화면에서 바로 시작해요. (기본 꺼짐)',sw('__frOn',F.on).replace('data-k="__frOn" data-t="bool"','data-fr="on" data-t="bool"'))}
-  ${FK==='idx'?`<h3>보일 것 고르기</h3>${[['showFlag','폴란드 깃발'],['showEyebrow','작은 영문 글씨'],['showTitle','큰 제목'],['showDate','날짜'],['showSub','작은 글씨(부제)'],['showGuide','“이용 안내 보기” 링크'],['showVer','맨 아래 버전 표시']].map(([k,l])=>set(l+' 보이기','끄면 이 화면에서 숨겨요.',sw('__i'+k,F[k]).replace('data-k="__i'+k+'" data-t="bool"','data-fr="'+k+'" data-t="bool"'))).join('')}<div class="set"><div class="lb"><b>작은 영문 글씨</b><span>깃발 아래 작은 글씨 (기본 WORLD EXPO · POLAND)</span></div><input type="text" class="wide" data-fr="eyebrow" value="${esc(F.eyebrow)}" maxlength="60"></div>`:''}
+  ${FK==='wp'?'<div class="note-box info" style="font-size:12.5px"><b>빨간 홍보 화면</b>: 아래에 글·이미지·GIF·노래를 채우면 웨이팅 화면에 나와요. 모두 지우면 한 줄 홍보 문구가 나와요. 색·글꼴·글자 크기도 여기서 정해요.</div>':set(FK==='end'?'끝 화면 사용':FK==='idx'?'인덱스 화면 보이기':FK==='wp'?'웨이팅 홍보 화면 (스위치 없음)':'첫 화면 사용',FK==='wp'?'여기에 글·이미지·GIF·노래를 채우면 웨이팅 화면의 빨간 홍보 화면에 나와요. 모두 지우면 한 줄 홍보 문구가 나와요. 색·글꼴·글자 크기도 여기서 정해요.':FK==='end'?'켜면 결과 화면에서 “끝내기”를 누르거나 시간이 지났을 때 이 화면이 나와요. (기본 꺼짐)':FK==='idx'?'끄면 이 화면 없이 곧바로 시작해요. (기본 켜짐 · 첫 화면이 꺼져 있으면 끌 수 없어요)':'끄면 예전처럼 시작 화면에서 바로 시작해요. (기본 꺼짐)',sw('__frOn',F.on).replace('data-k="__frOn" data-t="bool"','data-fr="on" data-t="bool"'))}
+  ${FK==='idx'?`<h3>글씨 바꾸기 · 비우기</h3><div class="note-box info" style="font-size:12.5px">칸의 글씨를 <b>고치면 그대로 바뀌고</b>, <b>지우면(비우면) 그 줄이 화면에서 사라져요</b>. 스위치는 필요 없어요.</div>
+   ${[['eyebrow','작은 영문 글씨','깃발 아래 작은 글씨',F.eyebrow,60],['title','큰 제목','',F.title||S.title,120],['dateText','날짜 글씨','',F.dateText||S.date,40],['sub','부제(작은 글씨)','',F.sub||(S.front||DEF.front).sub||'폴란드 퀴즈 · 초등학교 6학년',80],['guideText','이용 안내 링크 글씨','',F.guideText||'이용 안내 보기',20]].map(([k,l,d,v,n])=>`<div class="set"><div class="lb"><b>${l}</b><span>${d||'비우면 숨겨요'}</span></div><input type="text" class="wide" data-fr="${k}" value="${esc(v)}" maxlength="${n}"></div>`).join('')}
+   ${[['showFlag','폴란드 깃발'],['showVer','맨 아래 버전 표시']].map(([k,l])=>set(l,'글씨가 없어서 켜고 끄는 것만 가능해요.',sw('__i'+k,F[k]).replace('data-k="__i'+k+'" data-t="bool"','data-fr="'+k+'" data-t="bool"'))).join('')}`:''}
   <h3>내용</h3>
   ${FK==='idx'?'':set('제목 보이기','끄면 아래 제목은 화면에 나오지 않아요. 제목 없이 본문만 쓰고 싶을 때 끄세요. (기본 꺼짐)',sw('__frST',F.showTitle).replace('data-k="__frST" data-t="bool"','data-fr="showTitle" data-t="bool"'))}
-  <div class="set"><div class="lb"><b>제목</b><span>${FK==='idx'?'비우면 일반 설정의 행사 제목을 써요':'“제목 보이기”를 켰을 때만 맨 위 큰 글씨로 나와요'}</span></div><input type="text" class="wide" data-fr="title" value="${esc(F.title)}" maxlength="120"></div>
+  ${FK==='idx'?'':`<div class="set"><div class="lb"><b>제목</b><span>“제목 보이기”를 켰을 때만 맨 위 큰 글씨로 나와요</span></div><input type="text" class="wide" data-fr="title" value="${esc(F.title)}" maxlength="120"></div>`}
   <div class="lbl">${FK==='idx'?'추가 안내 글 (제목 아래에 들어가요 · 비우면 없음)':'본문'}</div>
   ${F.html?frWysHTML(F):`<div class="note-box info" style="font-size:12.5px">지금은 <b>글자로 쓰는 방식</b>이에요. 워드처럼 글꼴·크기·색·정렬을 자유롭게 바꾸려면 아래 버튼을 누르세요. (지금 내용은 그대로 옮겨져요)</div><button class="btn primary sm" data-frm="wys" type="button">워드처럼 편집하기로 바꾸기</button>
   <div class="fr-tb"><button data-frfmt="b" type="button"><b>굵게</b></button><button data-frfmt="hl" type="button">강조</button><button data-frfmt="u" type="button"><u>밑줄</u></button><button data-frfmt="i" type="button"><i>기울임</i></button><button data-frfmt="h1" type="button">큰 제목</button><button data-frfmt="h2" type="button">소제목</button><button data-frfmt="li" type="button">목록</button><button data-frfmt="hr" type="button">구분선</button><select id="frFontPick" style="font:800 13px 'Noto Sans KR',sans-serif;border:1px solid var(--line);border-radius:8px;padding:7px 8px"><option value="">글자 일부 글꼴…</option>${Object.keys(frFontList(F)).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>
@@ -3980,7 +3983,7 @@ function frontHTML(){
   ${FK==='idx'?'':`<div class="set"><div class="lb"><b>눌러서 시작 안내 문구</b><span>첫 화면 아래에 깜빡이는 문구 (비우면 안 보여요)</span></div><input type="text" class="wide" data-fr="startText" value="${esc(F.startText)}" maxlength="80"></div>`}
   <div class="set"><div class="lb"><b>${FK==='idx'?'참여하기 버튼':'안내 문구'} 크기</b><span>${FK==='idx'?'인덱스 화면의 큰 버튼 크기':'화면 아래 깜빡이는 문구 버튼의 크기'}</span></div>${sel('btnSize',[['s','작게'],['m','보통'],['l','크게'],['xl','아주 크게']])}</div>
   ${FK!=='end'?`<div class="set"><div class="lb"><b>${FK==='idx'?'참여하기 버튼 이름':'시작 화면 버튼 이름'}</b><span>${FK==='idx'?'비우면 첫 화면에서 정한 이름(기본 “참여하기”)':'인덱스 화면의 큰 버튼 글자 (기본 “참여하기”)'}</span></div><input type="text" data-fr="btnText" value="${esc(F.btnText)}" maxlength="20"></div>`:''}
-  ${FK!=='end'?`<div class="set"><div class="lb"><b>${FK==='idx'?'부제(작은 글씨)':'시작 화면 작은 글씨'}</b><span>비우면 “폴란드 퀴즈 · 초등학교 6학년”</span></div><input type="text" class="wide" data-fr="sub" value="${esc(F.sub)}" maxlength="80"></div>`:''}
+  ${(FK!=='end'&&FK!=='idx')?`<div class="set"><div class="lb"><b>${FK==='idx'?'부제(작은 글씨)':'시작 화면 작은 글씨'}</b><span>비우면 “폴란드 퀴즈 · 초등학교 6학년”</span></div><input type="text" class="wide" data-fr="sub" value="${esc(F.sub)}" maxlength="80"></div>`:''}
   <h3>모양</h3>
   ${(()=>{const o=[['sans','기본 고딕'],['malgun','맑은고딕'],['dotum','돋움'],['gulim','굴림'],['batang','명조(바탕)'],['gungsuh','궁서'],['mono','고정폭']].concat(BFONTS.map(n=>['b:'+n,'폴더 글꼴 · '+n])).concat(['front','end','idx'].reduce((a,k)=>a.concat(((S[k]&&S[k].media)||[]).filter(m=>m.k==='font')),[]).filter((m,i,ar)=>ar.findIndex(x=>x.id===m.id)===i).map(m=>['u:'+m.id,'내 글꼴 · '+(m.n||'').replace(/\.[^.]+$/,'')]));const sl=(k)=>`<select data-fr="${k}">${o.map(([v,l])=>`<option value="${esc(v)}" ${F[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
     return `<div class="set"><div class="lb"><b>글꼴</b><span>제목 · 본문을 따로 고를 수 있어요. 글꼴 파일(.ttf .otf .woff .woff2, 4MB까지)을 “이미지·파일”에서 추가하면 여기에 나타나요. 본문 안에서는 <code>{명조:이 글자만}</code> 처럼 일부만 바꿀 수도 있어요. (컴퓨터에 없는 글꼴은 기본 글꼴로 보여요)</span></div><span style="display:flex;gap:8px;flex-wrap:wrap">제목 ${sl('fontT')} 본문 ${sl('fontB')}</span></div>`})()}
@@ -4062,11 +4065,12 @@ async function addRepoFront(){
   F.media.push({k,id,r,n:name.slice(0,60)});Media.rp.set(id,r);
   S[FK]=fixFront(F,FK);saveS();(FK==='end'?End:FK==='idx'?Idx:Front).sig='';toast('넣었어요. 이 기기에 받아 저장하는 중…');Media.prefetch();renderAdmin();
 }
+const wpActive=()=>!!(S.wp&&(S.wp.html||(S.wp.body&&S.wp.body.trim())||(S.wp.media&&S.wp.media.length)));
 function frPrevPaint(){
   const p=$('#frPrev'),box=$('#frPbox');if(!p||!box)return;
   const F=S[FK];frApply(p,F,720);
   if(FK==='idx'){const I=F,fl='<div style="width:260px;height:164px;margin:0 auto 18px;border:1px solid #d7d7da;border-radius:10px;overflow:hidden;display:flex;flex-direction:column"><i style="flex:1;background:#fff"></i><i style="flex:1;background:#dc143c"></i></div>';
-    p.innerHTML=`<div class="fr-in" style="text-align:center">${I.showFlag!==false?fl:''}${I.showEyebrow!==false&&I.eyebrow?`<div style="font-size:.5em;letter-spacing:.3em;font-weight:800;opacity:.7">${esc(I.eyebrow)}</div>`:''}${I.showTitle!==false?`<h1>${esc(I.title||S.title)}</h1>`:''}${I.showDate!==false?`<div style="display:inline-block;background:#f0f0f3;border-radius:999px;padding:6px 20px;font-weight:800;margin:6px 0">${esc(S.date)}</div>`:''}${I.showSub!==false?`<div style="font-size:.6em;opacity:.8">${esc(I.sub||(S.front||DEF.front).sub||'폴란드 퀴즈 · 초등학교 6학년')}</div>`:''}${frBody(I)}<div style="margin:22px auto 8px;display:inline-block;background:${esc(I.ac||'#c8102e')};color:#fff;border-radius:14px;padding:16px 56px;font-weight:900;font-size:${({s:.8,m:1,l:1.25,xl:1.5})[I.btnSize||'m']}em">${esc(I.btnText||'참여하기')}</div>${I.showGuide!==false?'<div style="text-decoration:underline;font-weight:700;font-size:.55em">이용 안내 보기</div>':''}</div>`}
+    p.innerHTML=`<div class="fr-in" style="text-align:center">${I.showFlag!==false?fl:''}${I.showEyebrow!==false&&I.eyebrow?`<div style="font-size:.5em;letter-spacing:.3em;font-weight:800;opacity:.7">${esc(I.eyebrow)}</div>`:''}${I.showTitle!==false?`<h1>${esc(I.title||S.title)}</h1>`:''}${I.showDate!==false?`<div style="display:inline-block;background:#f0f0f3;border-radius:999px;padding:6px 20px;font-weight:800;margin:6px 0">${esc(I.dateText||S.date)}</div>`:''}${I.showSub!==false?`<div style="font-size:.6em;opacity:.8">${esc(I.sub||(S.front||DEF.front).sub||'폴란드 퀴즈 · 초등학교 6학년')}</div>`:''}${frBody(I)}<div style="margin:22px auto 8px;display:inline-block;background:${esc(I.ac||'#c8102e')};color:#fff;border-radius:14px;padding:16px 56px;font-weight:900;font-size:${({s:.8,m:1,l:1.25,xl:1.5})[I.btnSize||'m']}em">${esc(I.btnText||'참여하기')}</div>${I.showGuide!==false?`<div style="text-decoration:underline;font-weight:700;font-size:.55em">${esc(I.guideText||'이용 안내 보기')}</div>`:''}</div>`}
   else p.innerHTML=frHTML(F);
   const sc=box.clientWidth/1280;p.style.transform=`scale(${sc})`;box.style.height=(720*sc)+'px';
 }
@@ -4079,7 +4083,9 @@ document.addEventListener('input',e=>{
   const k=t.dataset.fr;let v=t.value;
   if(t.dataset.t==='bool')v=t.checked;
   else if(t.dataset.t==='num'){v=Math.max(+t.min,Math.min(+t.max,Math.round(+v)||0))}
-  S[FK][k]=v;S[FK]=fixFront(S[FK],FK);
+  S[FK][k]=v;
+  if(FK==='idx'){const SH={eyebrow:'showEyebrow',title:'showTitle',dateText:'showDate',sub:'showSub',guideText:'showGuide'};if(SH[k])S.idx[SH[k]]=!!String(v).trim()}
+  S[FK]=fixFront(S[FK],FK);
   if((FK==='idx'||FK==='front')&&!S.front.on&&!S.idx.on){S[FK==='idx'?'idx':'front'].on=true;toast('첫 화면과 인덱스 화면을 둘 다 끌 수는 없어요');renderAdmin()}
   frPrevPaint();frSave();
   if(k==='on'||k==='size'||k==='align'||k==='btnSize'||FK==='idx')chrome();
@@ -5948,7 +5954,7 @@ KS.showCall=function(){
 KS.promoLines=()=>{const a=S.wait.promo.lines.split('\n').map(x=>x.trim()).filter(Boolean);return a.length?a:['웨이팅 접수']};
 KS.paintPromo=function(){
   const wp=S.wp;
-  if(wp&&wp.on){const pr=$('.k-promo');if(pr&&!$('#kioWp')){const sl=$('#kioSlide');if(sl){const d=document.createElement('div');d.id='kioWp';d.style.cssText='width:min(1100px,100%);flex:1;min-height:0;overflow:auto';sl.replaceWith(d)}}
+  if(wp&&wpActive()){const pr=$('.k-promo');if(pr&&!$('#kioWp')){const sl=$('#kioSlide');if(sl){const d=document.createElement('div');d.id='kioWp';d.style.cssText='width:min(1100px,100%);flex:1;min-height:0;overflow:auto';sl.replaceWith(d)}}
     const w=$('#kioWp');if(w){const sg=JSON.stringify(wp);if(w._sg!==sg){w._sg=sg;const pr2=$('.k-promo');if(pr2){pr2.style.background=wp.bg;pr2.style.color=wp.fg}frApply(w,wp,Math.min(window.innerWidth,window.innerHeight));w.innerHTML='<div class="fr-in">'+(wp.title&&wp.showTitle?`<h1>${frInline(wp.title)}</h1>`:'')+frBody(wp)+'</div>';try{Media.prefetch();Media.hydrate&&Media.hydrate();frLoadFonts()}catch(_){}}}
     return}
   const el=$('#kioSlide');if(!el)return;const L=KS.promoLines();el.textContent=L[KS.slide%L.length];
@@ -6265,7 +6271,7 @@ WT.adminHTML=function(){
       +st('호출 문구','<code>{종류}</code> 대기/예약 · <code>{숫자}</code> 번호 숫자 · <code>{번호}</code> W 9',inp('voice.tpl',V.tpl,{wide:1,max:120}))
       +st('이 관리자 기기에서도 소리 내기','호출 버튼을 누른 기기에서도 같이 불러요',bool('voice.adm',V.adm))
       +`<div class="set"><div class="lb"><b>미리 듣기</b><span>소리가 안 나면 기기 볼륨과 한국어 음성을 확인해요</span></div><span><button class="btn primary sm" data-wta="say" type="button">호출음 듣기</button> <button class="btn ghost sm" data-wta="saypromo" type="button">홍보 음성 듣기</button></span></div>`;
-    h+=`<h4>홍보 모드</h4>`+st('홍보 화면을 편집기로 꾸미기','첫 화면과 같은 편집기(워드식·글자식, 이미지·GIF·노래)로 홍보 화면을 꾸며요',`<span style="display:flex;gap:8px;align-items:center"><label class="sw"><input type="checkbox" data-wpon="1" ${S.wp.on?'checked':''}><b></b></label><button class="btn primary sm" type="button" data-wpedit="1">편집기 열기</button></span>`)+st('홍보 모드 사용','손님이 없으면 홍보 화면이 계속 돌아요. 화면을 누르면 접수 화면으로 와요',bool('promo.on',P.on))+st('몇 초 동안 손님이 없으면 홍보 시작','',inp('promo.idle',P.idle,{num:1,min:5,max:600}))
+    h+=`<h4>홍보 모드</h4>`+st('빨간 홍보 화면 편집','첫 화면과 같은 편집기(워드식·글자식, 이미지·GIF·노래)로 꾸며요. 내용을 채우면 그게 나오고, 모두 지우면 아래 한 줄 홍보 문구가 나와요',`<span style="display:flex;gap:8px;align-items:center"><small>${wpActive()?'내용이 있어서 지금 쓰는 중':'비어 있어요 (아래 홍보 문구가 나와요)'}</small><button class="btn primary sm" type="button" data-wpedit="1">편집기 열기</button></span>`)+st('홍보 모드 사용','손님이 없으면 홍보 화면이 계속 돌아요. 화면을 누르면 접수 화면으로 와요',bool('promo.on',P.on))+st('몇 초 동안 손님이 없으면 홍보 시작','',inp('promo.idle',P.idle,{num:1,min:5,max:600}))
       +`<div class="set"><div class="lb"><b>홍보 문구</b><span>한 줄이 한 화면이에요. 여러 줄로 쓰면 번갈아 보여요</span></div><textarea data-wk="promo.lines" style="width:100%;min-height:90px" maxlength="600">${esc(P.lines)}</textarea></div>`
       +st('음성 홍보 간격 (분)','0이면 소리 안내를 하지 않아요',inp('promo.voiceMin',P.voiceMin,{num:1,min:0,max:60}))+st('음성 홍보 문구','',inp('promo.voiceText',P.voiceText,{wide:1,max:200}));
     return h;
