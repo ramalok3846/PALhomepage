@@ -18,6 +18,13 @@ export default function middleware(request) {
       return;
     }
   }
+  // 1.1. Vercel 미리보기 배포 주소(배포별 해시 주소, 브랜치 주소)에서는 /admin 으로 관리자 화면을 열어 볼 수 있습니다.
+  //      (palhomepage.vercel.app 같은 운영 주소와 www.ramalok.kr 에서는 열리지 않습니다.)
+  //      화면 자체는 Firebase 로그인 + admins 등록 계정만 쓸 수 있습니다.
+  const isPreviewHost = /^[a-z0-9-]+-(git-[a-z0-9-]+|[a-z0-9]{9})-[a-z0-9-]+\.vercel\.app$/.test(host);
+  if (isPreviewHost && (pathname === '/admin' || pathname === '/admin.html' || pathname === '/admin-sections' || pathname === '/admin-sections.html')) {
+    return;
+  }
   // 1.5. putreceipt는 하위 페이지들이 "login/", "main/" 같은 상대경로로
   //      이동합니다. 슬래시 없는 /putreceipt로 들어오면 그 상대경로가
   //      /putreceipt/login/이 아니라 엉뚱하게 /login/로 풀려버리므로,

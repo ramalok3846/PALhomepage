@@ -11,6 +11,10 @@ const db = getDatabase(app);
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
+// admin 서브도메인이 아닌 주소(미리보기·개발)에서 열렸는지 — 이때도 저장 대상은 실제 서비스 데이터입니다.
+const ON_ADMIN_HOST = /^admin\./i.test(location.hostname);
+if (!ON_ADMIN_HOST) $('#envbar').hidden = false;
+
 const HOME_PATH = 'settings/home';
 const HIST_PATH = 'settings/homeHistory';
 const HIST_KEEP = 20;
@@ -613,6 +617,7 @@ async function publish() {
   if (busy || !state) return;
   const bad = validate();
   if (bad.length) { toast(bad[0], 'err'); return; }
+  if (!ON_ADMIN_HOST && !confirm('지금은 미리보기 주소예요.\n게시하면 실제 홈페이지(www.ramalok.kr)에 바로 반영돼요. 계속할까요?')) return;
   busy = true; setStatus();
   $('#btn-publish').textContent = '게시 중…';
   try {
