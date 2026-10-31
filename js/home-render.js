@@ -39,6 +39,7 @@
     var meta = obj(r.meta), brand = obj(r.brand), banner = obj(r.banner), hero = obj(r.hero);
     var services = obj(r.services), footer = obj(r.footer);
     var pri = obj(hero.primary), sec = obj(hero.secondary);
+    var gt = obj(r.gate), gs = obj(gt.secret);
     var th = obj(r.theme), allowed = themeList(th.allowed);
     var mode = THEMES.indexOf(th.mode) > -1 ? th.mode : 'system';
     if (allowed.indexOf(mode) < 0) mode = allowed[0];
@@ -46,6 +47,12 @@
       v: 1,
       meta: { title: str(meta.title), description: str(meta.description), favicon: str(meta.favicon) },
       theme: { mode: mode, allowSwitch: th.allowSwitch !== false, allowed: allowed },
+      gate: {
+        enabled: gt.enabled !== false,
+        mode: ['none', 'password', 'photo'].indexOf(gt.mode) > -1 ? gt.mode : 'none',
+        adminUrl: str(gt.adminUrl), photoUrl: str(gt.photoUrl),
+        secret: { kind: str(gs.kind), salt: str(gs.salt), hash: str(gs.hash), iter: Number(gs.iter) || 0 }
+      },
       brand: { name: str(brand.name, 'PAL'), mark: str(brand.mark, 'P') },
       banner: {
         enabled: banner.enabled !== false && (banner.title != null || banner.text != null || banner.enabled === true),
@@ -80,6 +87,7 @@
     return t.allowed.indexOf(stored) > -1 ? stored : t.mode;
   }
   var allowedNow = THEMES.slice();
+  var currentData = null;
   var previewMode = false;
   function applyTheme(mode) {
     var de = document.documentElement;
@@ -109,6 +117,7 @@
   // 정적 기본 화면이든 JS가 다시 그린 화면이든 같은 방식으로 맞춥니다.
   function syncPage(d) {
     if (previewMode) return;
+    currentData = d;
     allowedNow = d.theme.allowSwitch && d.theme.allowed.length > 1 ? d.theme.allowed : [d.theme.mode];
     applyTheme(resolveTheme(d, storedTheme()));
     setFavicon(d.meta.favicon);
@@ -330,6 +339,7 @@
   g.PalHome = {
     normalize: normalize, mount: mount, hash: hash, safeUrl: safeUrl,
     sync: function (raw) { syncPage(normalize(raw)); },
+    current: function () { return currentData || normalize(null); },
     THEMES: THEMES, resolveTheme: resolveTheme, applyTheme: applyTheme, setTheme: setTheme, setFavicon: setFavicon
   };
 })(window);

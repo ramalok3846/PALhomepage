@@ -13,16 +13,14 @@ export default function middleware(request) {
       url.search = ''; // 지저분한 URL 파라미터 완전 삭제
       return fetch(url);
     }
-    // 구버전 섹션 편집기는 admin 서브도메인에서만 열어줍니다 (www에서는 허용 목록에 없어 404).
-    if (pathname === '/admin-sections' || pathname === '/admin-sections.html') {
-      return;
-    }
   }
-  // 1.1. Vercel 미리보기 배포 주소(배포별 해시 주소, 브랜치 주소)에서는 /admin 으로 관리자 화면을 열어 볼 수 있습니다.
-  //      (palhomepage.vercel.app 같은 운영 주소와 www.ramalok.kr 에서는 열리지 않습니다.)
+  // 1.1. 실제 홈페이지(www.ramalok.kr 등)에서는 /admin 이 열리지 않고, admin 서브도메인으로만 들어올 수 있습니다.
+  //      예외: Vercel "미리보기" 배포 주소(배포별 해시 주소·브랜치 주소)에서는 확인용으로 /admin 을 열어 둡니다.
+  //      운영(production) 배포에서는 VERCEL_ENV 가 'production' 이라 이 예외가 꺼집니다.
   //      화면 자체는 Firebase 로그인 + admins 등록 계정만 쓸 수 있습니다.
+  const vercelEnv = (typeof process !== 'undefined' && process.env && process.env.VERCEL_ENV) || '';
   const isPreviewHost = /^[a-z0-9-]+-(git-[a-z0-9-]+|[a-z0-9]{9})-[a-z0-9-]+\.vercel\.app$/.test(host);
-  if (isPreviewHost && (pathname === '/admin' || pathname === '/admin.html' || pathname === '/admin-sections' || pathname === '/admin-sections.html')) {
+  if (isPreviewHost && (vercelEnv ? vercelEnv === 'preview' : true) && (pathname === '/admin' || pathname === '/admin.html')) {
     return;
   }
   // 1.5. putreceipt는 하위 페이지들이 "login/", "main/" 같은 상대경로로

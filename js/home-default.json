@@ -14,6 +14,18 @@
       "dark"
     ]
   },
+  "gate": {
+    "enabled": true,
+    "mode": "none",
+    "adminUrl": "",
+    "photoUrl": "",
+    "secret": {
+      "kind": "",
+      "salt": "",
+      "hash": "",
+      "iter": 0
+    }
+  },
   "brand": {
     "name": "PAL",
     "mark": "P"

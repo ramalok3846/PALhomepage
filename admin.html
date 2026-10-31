@@ -120,7 +120,6 @@
             </div>
           </div>
           <a href="https://www.ramalok.kr/" target="_blank" rel="noopener">사이트 보기 ↗</a>
-          <a href="/admin-sections">구버전 섹션 편집기</a>
           <button type="button" id="btn-logout">로그아웃</button>
         </div>
       </div>
@@ -153,6 +152,11 @@
       </div>
       <div class="pv-stage" id="pv-stage" data-dev="desktop">
         <iframe id="pv-frame" title="홈페이지 미리보기" sandbox="allow-scripts"></iframe>
+        <div class="pv-error" id="pv-error" role="alert" hidden>
+          <b>미리보기를 불러오지 못했어요</b>
+          <p id="pv-error-msg"></p>
+          <button class="btn btn-primary btn-sm" id="pv-retry" type="button">다시 시도</button>
+        </div>
       </div>
     </section>
   </div>
@@ -170,6 +174,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/js/home-render.js"></script>
+<script src="/js/gate.js"></script>
 <script type="module" src="/js/admin-home.js"></script>
 </body>
 </html>

@@ -34,16 +34,8 @@
       "destination": "/verify-email.html"
     },
     {
-      "source": "/index1",
-      "destination": "/index1.html"
-    },
-    {
       "source": "/temp",
       "destination": "/temp.html"
-    },
-    {
-      "source": "/admin-sections",
-      "destination": "/admin-sections.html"
     },
     {
       "source": "/putreceipt",

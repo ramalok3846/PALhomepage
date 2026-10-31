@@ -236,10 +236,22 @@ function setStatus() {
 // ============================================================
 const frame = $('#pv-frame');
 let frameReady = false;
-const FRAME_DOC = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+// 미리보기 화면은 CSS/JS를 <style>/<script>로 직접 넣어서 만듭니다.
+// (sandbox 안의 iframe은 쿠키 없이 다시 요청하므로, Vercel 미리보기 보호나 캐시 때문에 외부 파일을 못 받아 빈 화면이 되는 문제를 피합니다.)
+let frameDocPromise = null;
+async function fetchAsset(url, kind) {
+  const r = await fetch(url, { credentials: 'same-origin', cache: 'no-cache' });
+  if (!r.ok) throw new Error(`${url} (${r.status})`);
+  const text = await r.text();
+  if (/^\s*<(!doctype|html)/i.test(text)) throw new Error(`${url} 대신 다른 페이지가 내려왔어요`);
+  return text;
+}
+function loadFrameDoc() {
+  if (!frameDocPromise) {
+    frameDocPromise = Promise.all([fetchAsset('/css/home.css'), fetchAsset('/js/home-render.js')]).then(([css, js]) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/home.css"></head><body class="is-preview"><div id="app"></div>
-<script src="/js/home-render.js"><\/script>
+<style>${css}</style></head><body class="is-preview"><div id="app"></div>
+<script>${js.replace(/<\/script/gi, '<\\/script')}<\/script>
 <script>
 var app = document.getElementById('app');
 addEventListener('message', function (e) {
@@ -250,11 +262,33 @@ addEventListener('message', function (e) {
   if (m && m.type === 'pal-theme') PalHome.applyTheme(m.mode);
 });
 parent.postMessage({ type: 'pal-ready' }, '*');
-<\/script></body></html>`;
+<\/script></body></html>`).catch((err) => { frameDocPromise = null; throw err; });
+  }
+  return frameDocPromise;
+}
+
+let pvWatch = 0;
+function pvError(msg) {
+  $('#pv-error-msg').textContent = msg || '';
+  $('#pv-error').hidden = false;
+}
+async function mountPreview() {
+  frameReady = false;
+  $('#pv-error').hidden = true;
+  clearTimeout(pvWatch);
+  try {
+    frame.srcdoc = await loadFrameDoc();
+    pvWatch = setTimeout(() => { if (!frameReady) pvError('미리보기 화면이 응답하지 않아요.'); }, 6000);
+  } catch (err) {
+    console.error(err);
+    pvError('미리보기에 필요한 파일을 불러오지 못했어요: ' + (err.message || err));
+  }
+}
+$('#pv-retry').addEventListener('click', mountPreview);
 
 window.addEventListener('message', (e) => {
   if (e.source !== frame.contentWindow || !e.data) return;
-  if (e.data.type === 'pal-ready') { frameReady = true; pushPreview(); sendPreviewTheme(); }
+  if (e.data.type === 'pal-ready') { frameReady = true; clearTimeout(pvWatch); $('#pv-error').hidden = true; pushPreview(); sendPreviewTheme(); }
   if (e.data.type === 'pal-edit') focusPath(String(e.data.path || ''));
 });
 
@@ -413,6 +447,7 @@ function buildForm() {
   ], true));
 
   ed.appendChild(themeCard());
+  ed.appendChild(gateCard());
 
   ed.appendChild(section('footer', '🔻', '하단', [
     field('저작권 문구', () => s.footer.text, (v) => (s.footer.text = v), { help: '앞에 "© 올해 연도"가 자동으로 붙어요.' })
@@ -480,6 +515,82 @@ function themeCard() {
   };
   render();
   return section('theme', '🌗', '테마 (라이트 · 다크 · 시스템)', body);
+}
+
+const GATE_MODES = [['none', '확인만'], ['password', '비밀번호'], ['photo', '사진 암호']];
+function gateCard() {
+  const gt = state.gate;
+  const body = h('div');
+
+  const secretOk = () => !!(gt.secret.hash && gt.secret.kind === gt.mode);
+
+  const render = () => {
+    body.textContent = '';
+    body.appendChild(h('p', { class: 'help', text: '홈페이지 오른쪽 아래 모서리를 5번 연달아 누르면, 관리자 화면(admin 서브도메인)으로 갈지 물어본 뒤 이동해요.' }));
+    body.appendChild(toggle('5번 터치로 관리자 진입 허용', () => gt.enabled, (v) => { gt.enabled = v; render(); }));
+    if (!gt.enabled) return;
+
+    body.appendChild(h('div', { class: 'sub-h', text: '이동 전 추가 인증' }));
+    body.appendChild(h('div', { class: 'opts', role: 'radiogroup' }, GATE_MODES.map(([m, label]) => {
+      const inp = h('input', { type: 'radio', name: 'gate-mode', value: m });
+      inp.checked = gt.mode === m;
+      inp.addEventListener('change', () => { if (inp.checked) { gt.mode = m; render(); touch(); } });
+      return h('label', { class: 'opt' }, inp, h('span', { text: label }));
+    })));
+
+    if (gt.mode === 'password') {
+      body.appendChild(h('p', { class: 'stat ' + (secretOk() ? 'ok' : 'no'), text: secretOk() ? '✓ 비밀번호가 설정돼 있어요 (원문은 저장되지 않아요)' : '아직 비밀번호가 설정되지 않았어요' }));
+      const pw1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: `새 비밀번호 (${window.PalGate.MIN_PASSWORD}자 이상)` });
+      const pw2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '새 비밀번호 한 번 더' });
+      const apply = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: secretOk() ? '비밀번호 바꾸기' : '비밀번호 설정' });
+      apply.addEventListener('click', async () => {
+        if (pw1.value.length < window.PalGate.MIN_PASSWORD) return toast(`비밀번호는 ${window.PalGate.MIN_PASSWORD}자 이상으로 해 주세요.`, 'err');
+        if (pw1.value !== pw2.value) return toast('두 비밀번호가 달라요.', 'err');
+        apply.disabled = true;
+        try {
+          gt.secret = await window.PalGate.hashSecret('password', pw1.value);
+          pw1.value = pw2.value = '';
+          toast('비밀번호를 적용했어요. 게시해야 홈페이지에 반영돼요.');
+          render(); touch();
+        } catch (e) { toast('비밀번호를 만들지 못했어요. https 주소에서 열었는지 확인해 주세요.', 'err'); apply.disabled = false; }
+      });
+      body.appendChild(h('div', { class: 'pwrow' }, pw1, pw2, apply));
+    }
+
+    if (gt.mode === 'photo') {
+      body.appendChild(h('p', { class: 'stat ' + (secretOk() ? 'ok' : 'no'), text: secretOk() ? '✓ 사진 암호가 설정돼 있어요 (원문은 저장되지 않아요)' : '아직 사진 암호가 설정되지 않았어요' }));
+      body.appendChild(field('사진 주소 (선택)', () => gt.photoUrl, (v) => (gt.photoUrl = v), {
+        url: true, ph: '/css/사진.jpg',
+        help: '비워 두면 기본 그림 12개가 나와요. 사진을 넣으면 그 사진이 4×3칸으로 잘려 나오고, 칸을 순서대로 누르는 게 암호가 돼요. (사진을 바꾸면 사진 암호를 다시 정해야 해요)'
+      }));
+      const setBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: secretOk() ? '사진 암호 바꾸기' : '사진 암호 정하기' });
+      setBtn.addEventListener('click', async () => {
+        const seq = await window.PalGate.setupPhoto(gt);
+        if (!seq) return;
+        try {
+          gt.secret = await window.PalGate.hashSecret('photo', seq);
+          toast(seq.length < 5 ? '적용했어요. 다만 5번 이상 누르는 편이 더 안전해요. 게시해야 반영돼요.' : '사진 암호를 적용했어요. 게시해야 홈페이지에 반영돼요.');
+          render(); touch();
+        } catch (e) { toast('사진 암호를 만들지 못했어요. https 주소에서 열었는지 확인해 주세요.', 'err'); }
+      });
+      body.appendChild(setBtn);
+    }
+
+    body.appendChild(field('이동할 주소 (선택)', () => gt.adminUrl, (v) => (gt.adminUrl = v), {
+      url: true, ph: 'https://admin.ramalok.kr/', help: '비워 두면 ramalok.kr에서는 admin.ramalok.kr 로, 미리보기 주소에서는 /admin 으로 가요.'
+    }));
+
+    const test = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '지금 설정으로 테스트' });
+    test.addEventListener('click', () => {
+      if (gt.mode !== 'none' && !secretOk()) return toast('먼저 ' + (gt.mode === 'password' ? '비밀번호' : '사진 암호') + '를 설정해 주세요.', 'err');
+      window.PalGate.start(clone(gt), { test: true, onSuccess: () => toast('통과! (테스트라 이동하지 않아요)') });
+    });
+    body.appendChild(h('div', { class: 'sub-h', text: ' ' }));
+    body.appendChild(test);
+    body.appendChild(h('p', { class: 'summary warn', text: '이 잠금은 관리자 주소로 가기 전의 "문"이에요. 설정값이 공개 홈페이지 데이터에 들어 있어서 보안 경계는 아니고, 실제 보호는 admin 로그인과 관리자 등록(admins)이 맡아요.' }));
+  };
+  render();
+  return section('gate', '🔐', '관리자 진입 (오른쪽 아래 5번 터치)', body);
 }
 
 function itemCard(it, i, items, rerender) {
@@ -569,7 +680,7 @@ async function enterApp(user) {
   else { img.hidden = true; $('#user-ini').hidden = false; }
 
   show('app');
-  if (!appReady) { appReady = true; frame.srcdoc = FRAME_DOC; }
+  if (!appReady) { appReady = true; mountPreview(); }
 
   try {
     const snap = await get(ref(db, HOME_PATH));
@@ -603,6 +714,12 @@ function validate() {
   chk('메인 버튼 주소', s.hero.primary.url);
   chk('보조 버튼 주소', s.hero.secondary.url);
   chk('파비콘 주소', s.meta.favicon);
+  const gt = s.gate;
+  if (gt.enabled && gt.mode !== 'none' && !(gt.secret.hash && gt.secret.kind === gt.mode)) {
+    bad.push('관리자 진입: ' + (gt.mode === 'password' ? '비밀번호' : '사진 암호') + '를 먼저 설정해 주세요.');
+  }
+  chk('관리자 진입 이동 주소', gt.adminUrl);
+  chk('사진 암호용 사진 주소', gt.photoUrl);
   s.services.items.forEach((it, i) => {
     const nm = it.name || `${i + 1}번째 카드`;
     if (it.visible !== false && !it.name.trim()) bad.push(`${i + 1}번째 카드: 이름을 입력하거나 표시를 꺼 주세요.`);
