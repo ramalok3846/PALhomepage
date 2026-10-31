@@ -1,0 +1,667 @@
+// PAL 관리자 — 홈페이지(인덱스) 편집기
+// - 로그인: 홈페이지와 같은 Firebase Auth (이메일/비밀번호, Google)
+// - 권한: Realtime Database의 admins/{uid} === true 인 계정만 편집 가능
+// - 저장: settings/home (게시본), settings/homeHistory (이전 버전 최근 20개)
+// 렌더링은 메인 페이지와 같은 js/home-render.js를 써서 미리보기가 실제 화면과 같습니다.
+import { app } from './firebase-init.js';
+import { getDatabase, ref, get, set, push, update } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+const P = window.palAuth;
+const db = getDatabase(app);
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+const HOME_PATH = 'settings/home';
+const HIST_PATH = 'settings/homeHistory';
+const HIST_KEEP = 20;
+const DEFAULT_URL = '/js/home-default.json';
+
+// ============================================================
+// 공통 도우미
+// ============================================================
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+  }
+  (function add(list) {
+    for (const c of list) {
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) add(c);
+      else el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+  })(kids);
+  return el;
+}
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const uid8 = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const fmtTime = (ts) => {
+  try { return new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ts)); }
+  catch (e) { return String(ts); }
+};
+
+let toastTimer;
+function toast(msg, kind) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.dataset.k = kind || '';
+  t.classList.add('is-on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('is-on'), kind === 'err' ? 5200 : 2600);
+}
+
+function authMessage(err) {
+  const c = (err && err.code) || '';
+  const map = {
+    'auth/invalid-email': '이메일 형식이 올바르지 않아요.',
+    'auth/missing-password': '비밀번호를 입력해 주세요.',
+    'auth/invalid-credential': '이메일 또는 비밀번호가 맞지 않아요.',
+    'auth/wrong-password': '이메일 또는 비밀번호가 맞지 않아요.',
+    'auth/user-not-found': '가입되지 않은 이메일이에요. "계정 만들기"를 눌러 주세요.',
+    'auth/email-already-in-use': '이미 가입된 이메일이에요. 로그인해 주세요.',
+    'auth/weak-password': '비밀번호는 6자 이상으로 해 주세요.',
+    'auth/too-many-requests': '시도가 너무 많아요. 잠시 후 다시 해 주세요.',
+    'auth/network-request-failed': '네트워크 연결을 확인해 주세요.',
+    'auth/popup-closed-by-user': '로그인 창이 닫혔어요.',
+    'auth/cancelled-popup-request': '로그인 창이 닫혔어요.',
+    'auth/popup-blocked': '팝업이 차단됐어요. 팝업을 허용하고 다시 눌러 주세요.',
+    'auth/unauthorized-domain': '이 주소는 Firebase 승인된 도메인에 등록되어 있지 않아요.',
+    'auth/operation-not-allowed': 'Firebase 콘솔에서 이 로그인 방식이 꺼져 있어요.',
+    'auth/user-disabled': '사용이 중지된 계정이에요.'
+  };
+  return map[c] || ('로그인 중 문제가 생겼어요' + (c ? ' (' + c + ')' : '') + '.');
+}
+
+// ============================================================
+// 화면 전환
+// ============================================================
+const views = { loading: $('#view-loading'), gate: $('#view-gate'), denied: $('#view-denied'), app: $('#view-app') };
+function show(name) {
+  for (const [k, el] of Object.entries(views)) el.hidden = k !== name;
+}
+
+// ============================================================
+// 로그인 게이트
+// ============================================================
+let gateMode = 'in';
+const gEmail = $('#g-email'), gPw = $('#g-pw'), gMsg = $('#g-msg'), gSubmit = $('#g-submit');
+
+function gateNote(text, kind) {
+  gMsg.hidden = !text;
+  gMsg.textContent = text || '';
+  gMsg.dataset.k = kind || 'err';
+}
+function setGateMode(mode) {
+  gateMode = mode;
+  $('#tab-in').classList.toggle('is-on', mode === 'in');
+  $('#tab-up').classList.toggle('is-on', mode === 'up');
+  $('#tab-in').setAttribute('aria-selected', mode === 'in');
+  $('#tab-up').setAttribute('aria-selected', mode === 'up');
+  gSubmit.textContent = mode === 'in' ? '로그인' : '계정 만들기';
+  gPw.autocomplete = mode === 'in' ? 'current-password' : 'new-password';
+  $('#g-forgot').hidden = mode !== 'in';
+  gateNote('');
+}
+$('#tab-in').addEventListener('click', () => setGateMode('in'));
+$('#tab-up').addEventListener('click', () => setGateMode('up'));
+
+function gateBusy(on) {
+  $$('#gate-form button').forEach((b) => (b.disabled = on));
+}
+
+$('#gate-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = gEmail.value.trim();
+  const pw = gPw.value;
+  if (!email) return gateNote('이메일을 입력해 주세요.');
+  if (!pw) return gateNote('비밀번호를 입력해 주세요.');
+  gateNote('');
+  gateBusy(true);
+  try {
+    if (gateMode === 'in') await P.signIn(email, pw);
+    else await P.signUp(email, pw);
+  } catch (err) {
+    console.error(err);
+    gateNote(authMessage(err));
+  } finally {
+    gateBusy(false);
+  }
+});
+
+$('#g-google').addEventListener('click', async () => {
+  gateNote('');
+  gateBusy(true);
+  try { await P.signInWithGoogle(); }
+  catch (err) { console.error(err); gateNote(authMessage(err)); }
+  finally { gateBusy(false); }
+});
+
+$('#g-forgot').addEventListener('click', async () => {
+  const email = gEmail.value.trim();
+  if (!email) return gateNote('비밀번호를 재설정할 이메일을 먼저 입력해 주세요.');
+  gateBusy(true);
+  try {
+    await P.resetPassword(email);
+    gateNote('재설정 메일을 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.', 'ok');
+  } catch (err) {
+    console.error(err);
+    gateNote(authMessage(err));
+  } finally { gateBusy(false); }
+});
+
+// ============================================================
+// 권한 확인
+// ============================================================
+let currentUser = null;
+let appReady = false;
+
+function showDenied(user, err) {
+  $('#d-email').textContent = user.email || user.displayName || '이 계정';
+  $('#d-uid').textContent = user.uid;
+  const m = $('#d-msg');
+  m.hidden = !err;
+  m.dataset.k = 'err';
+  m.textContent = err ? '권한을 확인하지 못했어요: ' + (err.message || err) : '';
+  show('denied');
+}
+$('#d-copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#d-uid').textContent); toast('UID를 복사했어요'); }
+  catch (e) { toast('복사하지 못했어요. 직접 선택해서 복사해 주세요.', 'err'); }
+});
+$('#d-logout').addEventListener('click', () => P.signOut());
+$('#d-retry').addEventListener('click', () => { if (currentUser) check(currentUser); });
+
+async function check(user) {
+  show('loading');
+  try {
+    const snap = await get(ref(db, 'admins/' + user.uid));
+    if (snap.val() === true) await enterApp(user);
+    else showDenied(user);
+  } catch (err) {
+    console.error(err);
+    showDenied(user, err);
+  }
+}
+
+P.onAuthStateChanged((user) => {
+  currentUser = user;
+  if (!user) { appReady = false; show('gate'); return; }
+  check(user);
+});
+
+// ============================================================
+// 편집 상태
+// ============================================================
+let state = null;          // 지금 편집 중인 내용(normalize 된 모양)
+let savedStr = '';         // 마지막으로 게시된(또는 불러온) 내용의 JSON
+let remoteStamp = 0;       // 불러올 때 서버에 있던 updatedAt (동시 수정 감지용)
+let published = false;     // 서버에 게시본이 있는지
+let busy = false;
+let isDirtyAfterEdit = false; // 이 세션에서 사용자가 실제로 편집했는지
+
+const N = (d) => window.PalHome.normalize(d);
+const clean = (s) => clone(N(s));
+const isDirty = () => !published || JSON.stringify(clean(state)) !== savedStr;
+
+function setStatus() {
+  const chip = $('#status-chip');
+  if (!published && !isDirtyAfterEdit) {
+    chip.dataset.s = 'draft'; chip.textContent = '게시 전 (현재 인덱스 내용)';
+  } else if (isDirty()) {
+    chip.dataset.s = 'dirty'; chip.textContent = '게시되지 않은 변경사항';
+  } else {
+    chip.dataset.s = 'clean'; chip.textContent = '게시됨 · ' + (remoteStamp ? fmtTime(remoteStamp) : '');
+  }
+  $('#btn-publish').disabled = busy || (published && !isDirty());
+}
+
+// ============================================================
+// 미리보기 (iframe)
+// ============================================================
+const frame = $('#pv-frame');
+let frameReady = false;
+const FRAME_DOC = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/css/home.css"></head><body class="is-preview"><div id="app"></div>
+<script src="/js/home-render.js"><\/script>
+<script>
+var app = document.getElementById('app');
+addEventListener('message', function (e) {
+  var m = e.data;
+  if (m && m.type === 'pal-home') {
+    PalHome.mount(app, m.data, { preview: true, onEdit: function (p) { parent.postMessage({ type: 'pal-edit', path: p }, '*'); } });
+  }
+});
+parent.postMessage({ type: 'pal-ready' }, '*');
+<\/script></body></html>`;
+
+window.addEventListener('message', (e) => {
+  if (e.source !== frame.contentWindow || !e.data) return;
+  if (e.data.type === 'pal-ready') { frameReady = true; pushPreview(); }
+  if (e.data.type === 'pal-edit') focusPath(String(e.data.path || ''));
+});
+
+let pvQueued = false;
+function pushPreview() {
+  if (!frameReady || !state || pvQueued) return;
+  pvQueued = true;
+  requestAnimationFrame(() => {
+    pvQueued = false;
+    frame.contentWindow.postMessage({ type: 'pal-home', data: clean(state) }, '*');
+  });
+}
+
+function touch() {
+  isDirtyAfterEdit = true;
+  pushPreview();
+  setStatus();
+}
+
+// ============================================================
+// 입력 도우미
+// ============================================================
+const urlOk = (u) => !u || !!window.PalHome.safeUrl(u);
+const URL_HINT = '/ 로 시작하는 사이트 안 주소이거나 https:// 로 시작하는 주소여야 해요.';
+
+function field(label, get_, set_, o = {}) {
+  const input = o.rows
+    ? h('textarea', { rows: o.rows, placeholder: o.ph || '' })
+    : h('input', { type: o.type || 'text', placeholder: o.ph || '', maxlength: o.max, inputmode: o.mode });
+  input.value = get_() || '';
+  const hint = h('small', { class: 'hint', hidden: true });
+  const upd = () => {
+    if (o.url) {
+      const bad = !urlOk(input.value.trim());
+      hint.hidden = !bad;
+      hint.textContent = bad ? URL_HINT : '';
+      input.classList.toggle('is-bad', bad);
+    }
+  };
+  input.addEventListener('input', () => { set_(input.value); upd(); if (o.onInput) o.onInput(input.value); touch(); });
+  upd();
+  return h('label', { class: 'fld' + (o.cls ? ' ' + o.cls : '') }, h('span', null, label), input,
+    o.help ? h('small', { class: 'help', text: o.help }) : null, hint);
+}
+
+function toggle(label, get_, set_) {
+  const cb = h('input', { type: 'checkbox' });
+  cb.checked = !!get_();
+  cb.addEventListener('change', () => { set_(cb.checked); touch(); });
+  return h('label', { class: 'sw' }, cb, h('i', { 'aria-hidden': 'true' }), h('span', { text: label }));
+}
+
+function section(id, icon, title, body, open) {
+  const d = h('details', { class: 'card', 'data-sec': id },
+    h('summary', null, h('span', { class: 'ci', text: icon }), h('b', { text: title }), h('i', { class: 'chev', 'aria-hidden': 'true' })),
+    h('div', { class: 'card-body' }, body));
+  if (open) d.open = true;
+  return d;
+}
+
+function moveIn(list, i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= list.length) return false;
+  [list[i], list[j]] = [list[j], list[i]];
+  return true;
+}
+
+// ============================================================
+// 편집 폼
+// ============================================================
+const openItems = new Set();
+
+function buildForm() {
+  const ed = $('#editor');
+  ed.textContent = '';
+  const s = state;
+
+  ed.appendChild(section('banner', '📣', '상단 공지 배너', [
+    toggle('배너 표시', () => s.banner.enabled, (v) => (s.banner.enabled = v)),
+    h('div', { class: 'grid2' },
+      field('아이콘(이모지)', () => s.banner.icon, (v) => (s.banner.icon = v), { max: 8, ph: '🔧' }),
+      field('굵은 제목', () => s.banner.title, (v) => (s.banner.title = v))),
+    field('안내 문구', () => s.banner.text, (v) => (s.banner.text = v), { rows: 3 }),
+    h('div', { class: 'grid2' },
+      field('링크 글자 (선택)', () => s.banner.linkLabel, (v) => (s.banner.linkLabel = v), { ph: '자세히 보기' }),
+      field('링크 주소 (선택)', () => s.banner.linkUrl, (v) => (s.banner.linkUrl = v), { url: true, ph: '/changelog' }))
+  ]));
+
+  ed.appendChild(section('brand', '🅿️', '로고', [
+    h('div', { class: 'grid2' },
+      field('로고 이름', () => s.brand.name, (v) => (s.brand.name = v), { max: 30 }),
+      field('로고 글자(1~2자)', () => s.brand.mark, (v) => (s.brand.mark = v), { max: 2 }))
+  ]));
+
+  const paraBox = h('div', { class: 'list' });
+  const renderParas = () => {
+    paraBox.textContent = '';
+    s.hero.paragraphs.forEach((p, i) => {
+      const ta = h('textarea', { rows: 3 });
+      ta.value = p;
+      ta.addEventListener('input', () => { s.hero.paragraphs[i] = ta.value; touch(); });
+      paraBox.appendChild(h('div', { class: 'row' }, ta,
+        h('div', { class: 'row-btns' },
+          h('button', { type: 'button', class: 'ib', title: '위로', 'aria-label': '위로', text: '↑', disabled: i === 0, onclick: () => { moveIn(s.hero.paragraphs, i, -1); renderParas(); touch(); } }),
+          h('button', { type: 'button', class: 'ib', title: '아래로', 'aria-label': '아래로', text: '↓', disabled: i === s.hero.paragraphs.length - 1, onclick: () => { moveIn(s.hero.paragraphs, i, 1); renderParas(); touch(); } }),
+          h('button', { type: 'button', class: 'ib ib-danger', title: '삭제', 'aria-label': '문단 삭제', text: '✕', onclick: () => { s.hero.paragraphs.splice(i, 1); renderParas(); touch(); } }))));
+    });
+    paraBox.appendChild(h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '+ 문단 추가', onclick: () => { s.hero.paragraphs.push(''); renderParas(); touch(); const t = $$('textarea', paraBox).pop(); if (t) t.focus(); } }));
+  };
+  renderParas();
+
+  ed.appendChild(section('hero', '✨', '메인 안내', [
+    field('작은 라벨', () => s.hero.badge, (v) => (s.hero.badge = v), { ph: '긴급 안내', max: 30 }),
+    field('큰 제목', () => s.hero.title, (v) => (s.hero.title = v), { help: '**이렇게** 감싸면 그 부분이 보라색 그라데이션으로 강조돼요.' }),
+    h('div', { class: 'sub-h', text: '설명 문단' }), paraBox,
+    h('div', { class: 'sub-h', text: '버튼 (둘 다 비워 두면 표시되지 않아요)' }),
+    h('div', { class: 'grid2' },
+      field('메인 버튼 글자', () => s.hero.primary.label, (v) => (s.hero.primary.label = v)),
+      field('메인 버튼 주소', () => s.hero.primary.url, (v) => (s.hero.primary.url = v), { url: true })),
+    h('div', { class: 'grid2' },
+      field('보조 버튼 글자', () => s.hero.secondary.label, (v) => (s.hero.secondary.label = v)),
+      field('보조 버튼 주소', () => s.hero.secondary.url, (v) => (s.hero.secondary.url = v), { url: true }))
+  ], true));
+
+  const listBox = h('div', { class: 'list' });
+  const renderItems = () => {
+    listBox.textContent = '';
+    const items = s.services.items;
+    items.forEach((it, i) => listBox.appendChild(itemCard(it, i, items, renderItems)));
+    listBox.appendChild(h('button', {
+      type: 'button', class: 'btn btn-ghost btn-sm', text: '+ 바로가기 카드 추가',
+      onclick: () => {
+        const it = { id: uid8(), icon: '✨', image: '', name: '새 서비스', desc: '', url: '/', visible: true };
+        items.push(it); openItems.add(it.id); renderItems(); touch();
+        const d = $(`[data-item-id="${it.id}"]`, listBox); if (d) d.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }));
+  };
+  renderItems();
+  ed.appendChild(section('services', '🧩', '바로가기 카드', [
+    h('div', { class: 'grid2' },
+      field('섹션 제목', () => s.services.title, (v) => (s.services.title = v), { ph: '바로가기' }),
+      field('섹션 설명 (선택)', () => s.services.subtitle, (v) => (s.services.subtitle = v))),
+    listBox
+  ], true));
+
+  ed.appendChild(section('footer', '🔻', '하단', [
+    field('저작권 문구', () => s.footer.text, (v) => (s.footer.text = v), { help: '앞에 "© 올해 연도"가 자동으로 붙어요.' })
+  ]));
+
+  ed.appendChild(section('meta', '🔎', '검색·탭 제목', [
+    field('브라우저 탭 제목', () => s.meta.title, (v) => (s.meta.title = v)),
+    field('검색 설명', () => s.meta.description, (v) => (s.meta.description = v), { rows: 2 })
+  ]));
+}
+
+function itemCard(it, i, items, rerender) {
+  const nameEl = h('b', { class: 'it-name', text: it.name || '(이름 없음)' });
+  const iconEl = h('span', { class: 'it-ico' });
+  const paintIcon = () => {
+    iconEl.textContent = '';
+    if (it.image && urlOk(it.image) && it.image.trim()) iconEl.appendChild(h('img', { src: it.image.trim(), alt: '' }));
+    else iconEl.textContent = it.icon || '✨';
+  };
+  paintIcon();
+
+  const vis = h('input', { type: 'checkbox' });
+  vis.checked = it.visible !== false;
+  vis.addEventListener('change', () => { it.visible = vis.checked; d.classList.toggle('is-off', !it.visible); touch(); });
+  const stop = (e) => { e.stopPropagation(); };
+  const btn = (txt, title, fn, extra) => h('button', {
+    type: 'button', class: 'ib' + (extra ? ' ' + extra : ''), title, 'aria-label': title, text: txt,
+    onclick: (e) => { e.preventDefault(); e.stopPropagation(); fn(); }
+  });
+
+  const head = h('summary', null, iconEl, nameEl,
+    h('span', { class: 'it-tools', onclick: stop },
+      h('label', { class: 'sw sw-sm', title: '홈페이지에 표시', onclick: stop }, vis, h('i', { 'aria-hidden': 'true' })),
+      btn('↑', '위로', () => { if (moveIn(items, i, -1)) { rerender(); touch(); } }),
+      btn('↓', '아래로', () => { if (moveIn(items, i, 1)) { rerender(); touch(); } }),
+      btn('🗑', '삭제', () => { if (confirm(`"${it.name || '이 카드'}" 카드를 삭제할까요?`)) { items.splice(i, 1); rerender(); touch(); } }, 'ib-danger')));
+
+  const d = h('details', { class: 'item' + (it.visible === false ? ' is-off' : ''), 'data-item-id': it.id }, head,
+    h('div', { class: 'item-body' },
+      h('div', { class: 'grid2' },
+        field('이름', () => it.name, (v) => (it.name = v), { onInput: (v) => (nameEl.textContent = v || '(이름 없음)') }),
+        field('이모지 아이콘', () => it.icon, (v) => (it.icon = v), { max: 8, onInput: paintIcon })),
+      field('설명', () => it.desc, (v) => (it.desc = v)),
+      field('이동할 주소', () => it.url, (v) => (it.url = v), { url: true, ph: '/download 또는 https://…' }),
+      field('이미지 아이콘 주소 (선택)', () => it.image, (v) => (it.image = v), { url: true, ph: '/css/아이콘.png', help: '입력하면 이모지 대신 이미지가 표시돼요.', onInput: paintIcon })));
+  d.open = openItems.has(it.id);
+  d.addEventListener('toggle', () => { d.open ? openItems.add(it.id) : openItems.delete(it.id); });
+  return d;
+}
+
+// 미리보기에서 요소를 눌렀을 때 해당 편집 칸으로 이동
+function focusPath(path) {
+  let sec = path, itemIdx = -1;
+  if (path.startsWith('service:')) { sec = 'services'; itemIdx = parseInt(path.slice(8), 10); }
+  const card = $(`[data-sec="${sec}"]`);
+  if (!card) return;
+  setPane('edit');
+  card.open = true;
+  let target = card;
+  if (itemIdx >= 0 && state.services.items[itemIdx]) {
+    const id = state.services.items[itemIdx].id;
+    const d = $(`[data-item-id="${id}"]`);
+    if (d) { d.open = true; openItems.add(id); target = d; }
+  }
+  target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  target.classList.add('flash');
+  setTimeout(() => target.classList.remove('flash'), 1400);
+  const inp = $('input, textarea', target.querySelector('.card-body, .item-body') || target);
+  if (inp && matchMedia('(min-width: 900px)').matches) inp.focus({ preventScroll: true });
+}
+
+// ============================================================
+// 불러오기 / 게시
+// ============================================================
+async function fetchDefault() {
+  const r = await fetch(DEFAULT_URL, { cache: 'no-store' });
+  if (!r.ok) throw new Error('기본 내용을 불러오지 못했어요 (' + r.status + ')');
+  return r.json();
+}
+
+function loadState(data, opts = {}) {
+  state = clean(data);
+  openItems.clear();
+  buildForm();
+  pushPreview();
+  isDirtyAfterEdit = !!opts.dirty;
+  setStatus();
+}
+
+async function enterApp(user) {
+  $('#user-name').textContent = user.displayName || (user.email || '').split('@')[0] || '관리자';
+  $('#user-mail').textContent = user.email || '';
+  $('#user-ini').textContent = (user.displayName || user.email || 'A').trim().charAt(0).toUpperCase();
+  const img = $('#user-img');
+  if (user.photoURL) { img.src = user.photoURL; img.hidden = false; $('#user-ini').hidden = true; }
+  else { img.hidden = true; $('#user-ini').hidden = false; }
+
+  show('app');
+  if (!appReady) { appReady = true; frame.srcdoc = FRAME_DOC; }
+
+  try {
+    const snap = await get(ref(db, HOME_PATH));
+    if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
+      const val = snap.val();
+      published = true;
+      remoteStamp = Number(val.updatedAt) || 0;
+      loadState(val);
+      savedStr = JSON.stringify(clean(state));
+      setStatus();
+    } else {
+      published = false;
+      remoteStamp = 0;
+      loadState(await fetchDefault());
+      savedStr = '';
+      setStatus();
+      toast('아직 게시된 내용이 없어서, 현재 인덱스 화면의 내용을 불러왔어요.');
+    }
+  } catch (err) {
+    console.error(err);
+    toast('내용을 불러오지 못했어요: ' + (err.message || err), 'err');
+    try { published = false; loadState(await fetchDefault()); savedStr = ''; setStatus(); } catch (e2) { console.error(e2); }
+  }
+}
+
+function validate() {
+  const bad = [];
+  const s = state;
+  const chk = (label, v) => { if (v && !urlOk(String(v).trim())) bad.push(`${label}: ${URL_HINT}`); };
+  chk('배너 링크 주소', s.banner.linkUrl);
+  chk('메인 버튼 주소', s.hero.primary.url);
+  chk('보조 버튼 주소', s.hero.secondary.url);
+  s.services.items.forEach((it, i) => {
+    const nm = it.name || `${i + 1}번째 카드`;
+    if (it.visible !== false && !it.name.trim()) bad.push(`${i + 1}번째 카드: 이름을 입력하거나 표시를 꺼 주세요.`);
+    if (it.visible !== false && !it.url.trim()) bad.push(`${nm}: 이동할 주소가 비어 있어요.`);
+    chk(`${nm} 주소`, it.url);
+    chk(`${nm} 이미지 주소`, it.image);
+  });
+  return bad;
+}
+
+async function publish() {
+  if (busy || !state) return;
+  const bad = validate();
+  if (bad.length) { toast(bad[0], 'err'); return; }
+  busy = true; setStatus();
+  $('#btn-publish').textContent = '게시 중…';
+  try {
+    const cur = await get(ref(db, HOME_PATH));
+    const serverStamp = cur.exists() && cur.val() ? Number(cur.val().updatedAt) || 0 : 0;
+    if (serverStamp !== remoteStamp && !confirm('다른 곳에서 먼저 수정·게시한 내용이 있어요.\n그래도 내 내용으로 덮어쓸까요?')) return;
+
+    const data = clean(state);
+    const stamp = Date.now();
+    await set(ref(db, HOME_PATH), { ...data, updatedAt: stamp });
+    await set(push(ref(db, HIST_PATH)), { ts: stamp, data });
+    pruneHistory().catch(() => {});
+
+    published = true;
+    remoteStamp = stamp;
+    savedStr = JSON.stringify(data);
+    isDirtyAfterEdit = false;
+    toast('게시했어요. 홈페이지에 바로 반영돼요 ✨');
+  } catch (err) {
+    console.error(err);
+    const denied = /permission|PERMISSION/.test(String(err && (err.code || err.message)));
+    toast(denied ? '게시 권한이 없어요. Firebase 규칙과 admins 등록을 확인해 주세요.' : '게시하지 못했어요: ' + (err.message || err), 'err');
+  } finally {
+    busy = false;
+    $('#btn-publish').textContent = '게시하기';
+    setStatus();
+  }
+}
+
+async function pruneHistory() {
+  const snap = await get(ref(db, HIST_PATH));
+  const val = snap.val() || {};
+  const keys = Object.keys(val).sort();
+  const drop = keys.slice(0, Math.max(0, keys.length - HIST_KEEP));
+  if (!drop.length) return;
+  const upd = {};
+  drop.forEach((k) => (upd[k] = null));
+  await update(ref(db, HIST_PATH), upd);
+}
+
+// ============================================================
+// 이전 버전
+// ============================================================
+const modal = $('#modal-history');
+function closeModal() { modal.hidden = true; }
+modal.addEventListener('click', (e) => { if (e.target === modal || e.target.closest('[data-close]')) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+
+async function openHistory() {
+  const box = $('#hist-list');
+  box.textContent = '';
+  box.appendChild(h('div', { class: 'empty', text: '불러오는 중…' }));
+  modal.hidden = false;
+  try {
+    const snap = await get(ref(db, HIST_PATH));
+    const val = snap.val() || {};
+    const rows = Object.keys(val).sort().reverse().map((k) => ({ k, ...val[k] }));
+    box.textContent = '';
+    if (!rows.length) { box.appendChild(h('div', { class: 'empty', text: '아직 저장된 이전 버전이 없어요. 게시하면 여기에 쌓여요.' })); return; }
+    rows.forEach((r, idx) => {
+      const n = N(r.data);
+      const title = n.hero.title || n.banner.title || '(제목 없음)';
+      box.appendChild(h('div', { class: 'hist-row' },
+        h('div', { class: 'hist-main' },
+          h('b', { text: fmtTime(r.ts) }), idx === 0 ? h('span', { class: 'tag', text: '최신' }) : null,
+          h('small', { text: `${title} · 카드 ${n.services.items.length}개` })),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '불러오기', onclick: () => restore(r.data) })));
+    });
+  } catch (err) {
+    box.textContent = '';
+    box.appendChild(h('div', { class: 'empty', text: '이전 버전을 불러오지 못했어요: ' + (err.message || err) }));
+  }
+}
+
+function restore(data) {
+  if (isDirty() && published && !confirm('편집 중인 게시 전 변경사항이 사라져요. 계속할까요?')) return;
+  loadState(data, { dirty: true });
+  closeModal();
+  toast('편집 화면에 불러왔어요. "게시하기"를 눌러야 홈페이지에 반영돼요.');
+}
+
+async function resetToDefault() {
+  if (isDirtyAfterEdit && !confirm('지금 편집 중인 내용이 현재 인덱스 화면의 기본 내용으로 바뀌어요.\n계속할까요?')) return;
+  try {
+    loadState(await fetchDefault(), { dirty: true });
+    toast('현재 인덱스 내용을 불러왔어요. "게시하기"를 눌러야 반영돼요.');
+  } catch (err) { toast(err.message || String(err), 'err'); }
+}
+
+// ============================================================
+// 상단 버튼 · 메뉴 · 화면 전환
+// ============================================================
+$('#btn-publish').addEventListener('click', publish);
+$('#btn-history').addEventListener('click', openHistory);
+$('#btn-default').addEventListener('click', resetToDefault);
+$('#btn-logout').addEventListener('click', () => P.signOut());
+
+const pop = $('#user-pop'), userBtn = $('#user-btn');
+userBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  pop.hidden = !pop.hidden;
+  userBtn.setAttribute('aria-expanded', String(!pop.hidden));
+});
+document.addEventListener('click', (e) => { if (!pop.hidden && !e.target.closest('#user-menu')) { pop.hidden = true; userBtn.setAttribute('aria-expanded', 'false'); } });
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    if (views.app.hidden) return;
+    e.preventDefault();
+    publish();
+  }
+});
+
+window.addEventListener('beforeunload', (e) => {
+  if (!views.app.hidden && state && isDirtyAfterEdit && isDirty()) { e.preventDefault(); e.returnValue = ''; }
+});
+
+function setPane(p) {
+  $('#view-app').dataset.pane = p;
+  $$('#mtabs button').forEach((b) => b.classList.toggle('is-on', b.dataset.pane === p));
+}
+$$('#mtabs button').forEach((b) => b.addEventListener('click', () => setPane(b.dataset.pane)));
+setPane('edit');
+
+$$('[data-dev]').forEach((b) => b.addEventListener('click', () => {
+  $('#pv-stage').dataset.dev = b.dataset.dev;
+  $$('[data-dev]').forEach((x) => x.classList.toggle('is-on', x === b));
+}));
+
+setGateMode('in');

@@ -125,3 +125,6 @@ window.palAuth = {
 
 // 초기화 완료 이벤트 (다른 스크립트가 window.palAuth 준비를 기다릴 때 사용)
 window.dispatchEvent(new Event("pal-firebase-ready"));
+
+// 관리자 페이지(js/admin-home.js)가 같은 앱 인스턴스로 Realtime Database를 쓰도록 내보냅니다.
+export { app };

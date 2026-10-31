@@ -92,6 +92,8 @@ export default function middleware(request) {
     '/verify-email.html',
     '/temp',
     '/temp.html',
+    '/admin-sections',
+    '/admin-sections.html',
     '/404',
     '/404.html',
     '/oauth/callback/google',

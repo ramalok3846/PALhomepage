@@ -299,6 +299,8 @@ const ALLOWED_PATHS = new Set([
   "/index1.html",
   "/temp",
   "/temp.html",
+  "/admin-sections",
+  "/admin-sections.html",
   "/404",
   "/404.html",
   "/oauth/callback/google",
@@ -318,6 +320,7 @@ const CLEAN_URL_MAP = {
   "/verify-email": "/verify-email.html",
   "/index1": "/index1.html",
   "/temp": "/temp.html",
+  "/admin-sections": "/admin-sections.html",
 };
 
 function isAllowedAsset(pathname) {

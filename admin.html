@@ -3,114 +3,128 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#7C5CFC">
 <title>PAL 관리자</title>
-<link rel="stylesheet" href="css/admin.css">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="css/admin-home.css">
 </head>
 <body>
 
-<!-- 로그인 게이트 -->
-<div class="gate" id="gate">
-  <div class="gate-card">
-    <div class="mark">P</div>
+<!-- 불러오는 중 -->
+<div class="splash" id="view-loading"><div class="spinner" aria-label="불러오는 중"></div></div>
+
+<!-- 로그인 (이메일 / Google — 홈페이지와 같은 Firebase 계정) -->
+<div class="gate" id="view-gate" hidden>
+  <form class="gate-card" id="gate-form" novalidate>
+    <div class="gate-logo"><span class="mark">P</span></div>
     <h1>PAL 관리자</h1>
-    <p>Google 계정으로 로그인하면<br>홈페이지 내용을 바로 편집할 수 있어요.</p>
-    <button class="btn btn-google" id="gate-login-btn">
-      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="">
-      Google로 로그인
+    <p class="gate-sub">홈페이지와 같은 PAL 계정으로 로그인하세요.</p>
+
+    <div class="seg" role="tablist" aria-label="로그인 방식">
+      <button type="button" role="tab" class="is-on" id="tab-in" aria-selected="true">로그인</button>
+      <button type="button" role="tab" id="tab-up" aria-selected="false">계정 만들기</button>
+    </div>
+
+    <label class="fld"><span>이메일</span><input id="g-email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required></label>
+    <label class="fld"><span>비밀번호</span><input id="g-pw" type="password" autocomplete="current-password" placeholder="6자 이상" required></label>
+
+    <div class="msg" id="g-msg" role="alert" hidden></div>
+
+    <button class="btn btn-primary btn-block" id="g-submit" type="submit">로그인</button>
+    <button class="link-btn" id="g-forgot" type="button">비밀번호를 잊으셨나요?</button>
+
+    <div class="or"><span>또는</span></div>
+
+    <button class="btn btn-google btn-block" id="g-google" type="button">
+      <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Google로 계속하기
     </button>
-    <div class="gate-error" id="gate-error"></div>
+  </form>
+</div>
+
+<!-- 관리자 권한 없음 -->
+<div class="gate" id="view-denied" hidden>
+  <div class="gate-card">
+    <div class="gate-logo gate-logo-warn"><span class="mark">!</span></div>
+    <h1>관리자 권한이 필요해요</h1>
+    <p class="gate-sub"><b id="d-email"></b> 계정은 아직 관리자로 등록되지 않았어요.</p>
+    <ol class="steps">
+      <li>Firebase 콘솔 → <b>Realtime Database → 데이터</b>를 엽니다.</li>
+      <li><code>admins</code> 아래에 아래 UID를 이름으로 하고 값을 <code>true</code>로 추가합니다.</li>
+      <li>아래 <b>다시 확인</b>을 누르세요.</li>
+    </ol>
+    <div class="uid-row"><code id="d-uid"></code><button class="btn btn-ghost btn-sm" id="d-copy" type="button">복사</button></div>
+    <div class="msg" id="d-msg" role="alert" hidden></div>
+    <div class="row-2">
+      <button class="btn btn-primary" id="d-retry" type="button">다시 확인</button>
+      <button class="btn btn-ghost" id="d-logout" type="button">로그아웃</button>
+    </div>
   </div>
 </div>
 
 <!-- 관리자 앱 -->
-<div class="admin-app" id="admin-app">
-  <aside class="admin-sidebar">
-    <div class="admin-topbar">
-      <div class="admin-logo"><span class="mark">P</span>PAL 관리자</div>
+<div class="app" id="view-app" hidden>
+  <header class="topbar">
+    <div class="tb-left">
+      <span class="mark">P</span>
+      <div class="tb-title"><b>PAL 관리자</b><small>홈페이지 편집</small></div>
     </div>
-    <div class="admin-user">
-      <img id="admin-user-img" alt="">
-      <span id="admin-user-name"></span>
-    </div>
-
-    <div class="panel">
-      <h2>섹션 구성</h2>
-      <div class="section-list" id="section-list"></div>
-      <div class="add-section-select">
-        <select id="add-section-type">
-          <option value="hero">히어로(첫 화면)</option>
-          <option value="about">소개</option>
-          <option value="notice">소식/공지</option>
-          <option value="tests">테스트/서비스 목록</option>
-          <option value="gallery">갤러리</option>
-          <option value="contact">문의</option>
-          <option value="custom">자유 텍스트</option>
-        </select>
-        <button class="btn btn-primary btn-sm" id="add-section-btn">+ 추가</button>
+    <div class="tb-mid"><span class="chip" id="status-chip" data-s="loading">불러오는 중</span></div>
+    <div class="tb-right">
+      <button class="btn btn-ghost btn-sm" id="btn-default" type="button" title="현재 인덱스 화면의 기본 내용을 불러옵니다">현재 인덱스 불러오기</button>
+      <button class="btn btn-ghost btn-sm" id="btn-history" type="button">이전 버전</button>
+      <button class="btn btn-primary btn-sm" id="btn-publish" type="button">게시하기</button>
+      <div class="user" id="user-menu">
+        <button class="avatar" id="user-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="계정 메뉴"><img id="user-img" alt="" hidden><span id="user-ini">A</span></button>
+        <div class="menu" id="user-pop" hidden>
+          <div class="menu-who"><b id="user-name"></b><small id="user-mail"></small></div>
+          <a href="https://www.ramalok.kr/" target="_blank" rel="noopener">사이트 보기 ↗</a>
+          <a href="/admin-sections">구버전 섹션 편집기</a>
+          <button type="button" id="btn-logout">로그아웃</button>
+        </div>
       </div>
     </div>
+  </header>
 
-    <div class="panel">
-      <h2>사이트 설정</h2>
-      <div class="setting-row field">
-        <label>사이트 타이틀</label>
-        <input type="text" id="setting-site-title" placeholder="PAL">
+  <nav class="mtabs" id="mtabs" aria-label="화면 전환">
+    <button type="button" class="is-on" data-pane="edit">편집</button>
+    <button type="button" data-pane="preview">미리보기</button>
+  </nav>
+
+  <div class="workspace" id="workspace">
+    <aside class="editor" id="editor" aria-label="내용 편집"></aside>
+
+    <section class="preview" aria-label="미리보기">
+      <div class="pv-bar">
+        <b>실시간 미리보기</b>
+        <span class="pv-hint">화면의 요소를 누르면 그 항목을 바로 편집해요</span>
+        <div class="seg seg-sm" role="group" aria-label="화면 크기">
+          <button type="button" class="is-on" data-dev="desktop">PC</button>
+          <button type="button" data-dev="mobile">모바일</button>
+        </div>
       </div>
-
-      <div class="toggle-row">
-        <label style="margin-bottom:0;">오픈 기념 팝업 표시</label>
-        <label class="switch">
-          <input type="checkbox" id="popup-enabled">
-          <span class="track"></span>
-        </label>
+      <div class="pv-stage" id="pv-stage" data-dev="desktop">
+        <iframe id="pv-frame" title="홈페이지 미리보기" sandbox="allow-scripts"></iframe>
       </div>
-      <div class="field"><label>이모지</label><input type="text" id="popup-emoji" placeholder="🎉"></div>
-      <div class="field"><label>팝업 제목</label><input type="text" id="popup-title" placeholder="PAL 홈페이지 오픈!"></div>
-      <div class="field"><label>팝업 메시지</label><textarea id="popup-message" rows="3"></textarea></div>
-      <div class="field"><label>버튼 텍스트</label><input type="text" id="popup-btn-label" placeholder="둘러보기"></div>
-      <div class="field"><label>버튼 링크</label><input type="text" id="popup-btn-url" placeholder="#"></div>
-
-      <button class="btn btn-primary" id="save-settings-btn" style="width:100%; justify-content:center;">설정 저장</button>
-    </div>
-
-    <button class="logout-link" id="logout-link">로그아웃</button>
-  </aside>
-
-  <section class="admin-preview">
-    <div class="preview-toolbar">
-      <strong>실시간 미리보기</strong>
-      <span class="hint">섹션을 탭하면 바로 편집할 수 있어요</span>
-    </div>
-    <div class="preview-frame-wrap">
-      <div class="preview-surface">
-        <div id="preview-sections"></div>
-      </div>
-    </div>
-  </section>
-</div>
-
-<!-- 편집 모달 -->
-<div class="modal-overlay" id="modal-overlay">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h2 id="modal-title">섹션 편집</h2>
-      <button id="modal-close" aria-label="닫기">✕</button>
-    </div>
-    <div class="modal-body" id="modal-body"></div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" id="modal-cancel">취소</button>
-      <button class="btn btn-primary" id="modal-save">저장하기</button>
-    </div>
+    </section>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<!-- 이전 버전 -->
+<div class="modal" id="modal-history" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mh-title">
+    <div class="modal-head"><h2 id="mh-title">이전 버전</h2><button class="x" type="button" data-close aria-label="닫기">✕</button></div>
+    <p class="modal-sub">게시할 때마다 최근 20개가 저장돼요. 불러오면 편집 화면에 올라오고, <b>게시하기</b>를 눌러야 홈페이지에 반영돼요.</p>
+    <div class="hist" id="hist-list"></div>
+  </div>
+</div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="js/firebase-config.js"></script>
-<script src="js/render-sections.js"></script>
-<script src="js/admin.js"></script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/home-render.js"></script>
+<script type="module" src="js/admin-home.js"></script>
 </body>
 </html>

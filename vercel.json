@@ -42,6 +42,10 @@
       "destination": "/temp.html"
     },
     {
+      "source": "/admin-sections",
+      "destination": "/admin-sections.html"
+    },
+    {
       "source": "/putreceipt",
       "destination": "https://putreceipt.lagem1535.workers.dev/"
     },
