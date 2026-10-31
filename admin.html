@@ -4,50 +4,74 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#7C5CFC">
+<meta name="theme-color" content="#F4F2FB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0B1A" media="(prefers-color-scheme: dark)">
 <title>PAL 관리자</title>
-<link rel="icon" href="favicon.png">
+<link rel="icon" href="/favicon.png">
+<script>
+/* 첫 화면 깜빡임 방지: 저장된 관리자 테마(라이트/다크)를 CSS보다 먼저 적용합니다. */
+(function(){try{var m=localStorage.getItem("pal_admin_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="css/admin-home.css">
+<link rel="stylesheet" href="/css/admin-home.css">
 </head>
 <body>
 
 <!-- 불러오는 중 -->
 <div class="splash" id="view-loading"><div class="spinner" aria-label="불러오는 중"></div></div>
 
-<!-- 로그인 (이메일 / Google — 홈페이지와 같은 Firebase 계정) -->
+<!-- 관리자 로그인 (admin 서브도메인 전용 · 회원가입 없음) -->
 <div class="gate" id="view-gate" hidden>
-  <form class="gate-card" id="gate-form" novalidate>
-    <div class="gate-logo"><span class="mark">P</span></div>
-    <h1>PAL 관리자</h1>
-    <p class="gate-sub">홈페이지와 같은 PAL 계정으로 로그인하세요.</p>
-
-    <div class="seg" role="tablist" aria-label="로그인 방식">
-      <button type="button" role="tab" class="is-on" id="tab-in" aria-selected="true">로그인</button>
-      <button type="button" role="tab" id="tab-up" aria-selected="false">계정 만들기</button>
+  <div class="gate-top">
+    <div class="seg seg-sm" role="group" aria-label="화면 테마">
+      <button type="button" data-admin-theme="system" aria-pressed="false">시스템</button>
+      <button type="button" data-admin-theme="light" aria-pressed="false">라이트</button>
+      <button type="button" data-admin-theme="dark" aria-pressed="false">다크</button>
     </div>
+  </div>
 
-    <label class="fld"><span>이메일</span><input id="g-email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required></label>
-    <label class="fld"><span>비밀번호</span><input id="g-pw" type="password" autocomplete="current-password" placeholder="6자 이상" required></label>
+  <div class="gate-shell">
+    <aside class="gate-brand" aria-hidden="true">
+      <div class="gb-top"><span class="mark">P</span><b>PAL ADMIN</b></div>
+      <div class="gb-mid">
+        <span class="lock">🔒 관리자 전용 공간</span>
+        <h2>홈페이지를<br>한 곳에서 관리하세요</h2>
+        <ul>
+          <li>메인 화면 내용 · 링크 · 테마 편집</li>
+          <li>실시간 미리보기 후 한 번에 게시</li>
+          <li>이전 버전으로 되돌리기</li>
+        </ul>
+      </div>
+      <code class="gb-host" id="host-chip">admin</code>
+    </aside>
 
-    <div class="msg" id="g-msg" role="alert" hidden></div>
+    <form class="gate-card" id="gate-form" novalidate>
+      <span class="eyebrow">ADMIN SIGN IN</span>
+      <h1>관리자 로그인</h1>
+      <p class="gate-sub">관리자로 등록된 계정만 들어올 수 있어요.<br>별도의 회원가입은 필요하지 않아요.</p>
 
-    <button class="btn btn-primary btn-block" id="g-submit" type="submit">로그인</button>
-    <button class="link-btn" id="g-forgot" type="button">비밀번호를 잊으셨나요?</button>
+      <label class="fld"><span>이메일</span><input id="g-email" type="email" autocomplete="username" inputmode="email" placeholder="name@example.com" required></label>
+      <label class="fld"><span>비밀번호</span><input id="g-pw" type="password" autocomplete="current-password" placeholder="비밀번호" required></label>
 
-    <div class="or"><span>또는</span></div>
+      <div class="msg" id="g-msg" role="alert" hidden></div>
 
-    <button class="btn btn-google btn-block" id="g-google" type="button">
-      <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-      Google로 계속하기
-    </button>
-  </form>
+      <button class="btn btn-primary btn-block" id="g-submit" type="submit">로그인</button>
+      <button class="link-btn" id="g-forgot" type="button">비밀번호를 잊으셨나요?</button>
+
+      <div class="or"><span>또는</span></div>
+
+      <button class="btn btn-google btn-block" id="g-google" type="button">
+        <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Google로 로그인
+      </button>
+    </form>
+  </div>
 </div>
 
 <!-- 관리자 권한 없음 -->
 <div class="gate" id="view-denied" hidden>
-  <div class="gate-card">
+  <div class="gate-card gate-card-solo">
     <div class="gate-logo gate-logo-warn"><span class="mark">!</span></div>
     <h1>관리자 권한이 필요해요</h1>
     <p class="gate-sub"><b id="d-email"></b> 계정은 아직 관리자로 등록되지 않았어요.</p>
@@ -81,6 +105,14 @@
         <button class="avatar" id="user-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="계정 메뉴"><img id="user-img" alt="" hidden><span id="user-ini">A</span></button>
         <div class="menu" id="user-pop" hidden>
           <div class="menu-who"><b id="user-name"></b><small id="user-mail"></small></div>
+          <div class="menu-theme">
+            <small>관리자 화면 테마</small>
+            <div class="seg seg-sm" role="group" aria-label="관리자 화면 테마">
+              <button type="button" data-admin-theme="system" aria-pressed="false">시스템</button>
+              <button type="button" data-admin-theme="light" aria-pressed="false">라이트</button>
+              <button type="button" data-admin-theme="dark" aria-pressed="false">다크</button>
+            </div>
+          </div>
           <a href="https://www.ramalok.kr/" target="_blank" rel="noopener">사이트 보기 ↗</a>
           <a href="/admin-sections">구버전 섹션 편집기</a>
           <button type="button" id="btn-logout">로그아웃</button>
@@ -100,10 +132,17 @@
     <section class="preview" aria-label="미리보기">
       <div class="pv-bar">
         <b>실시간 미리보기</b>
-        <span class="pv-hint">화면의 요소를 누르면 그 항목을 바로 편집해요</span>
-        <div class="seg seg-sm" role="group" aria-label="화면 크기">
-          <button type="button" class="is-on" data-dev="desktop">PC</button>
-          <button type="button" data-dev="mobile">모바일</button>
+        <span class="pv-hint">요소를 누르면 그 항목을 바로 편집해요</span>
+        <div class="pv-ctrls">
+          <div class="seg seg-sm" role="group" aria-label="미리보기 테마">
+            <button type="button" class="is-on" data-pvtheme="system" aria-pressed="true">시스템</button>
+            <button type="button" data-pvtheme="light" aria-pressed="false">라이트</button>
+            <button type="button" data-pvtheme="dark" aria-pressed="false">다크</button>
+          </div>
+          <div class="seg seg-sm" role="group" aria-label="화면 크기">
+            <button type="button" class="is-on" data-dev="desktop">PC</button>
+            <button type="button" data-dev="mobile">모바일</button>
+          </div>
         </div>
       </div>
       <div class="pv-stage" id="pv-stage" data-dev="desktop">
@@ -124,7 +163,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/home-render.js"></script>
-<script type="module" src="js/admin-home.js"></script>
+<script src="/js/home-render.js"></script>
+<script type="module" src="/js/admin-home.js"></script>
 </body>
 </html>

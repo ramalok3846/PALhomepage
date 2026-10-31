@@ -13,6 +13,10 @@ export default function middleware(request) {
       url.search = ''; // 지저분한 URL 파라미터 완전 삭제
       return fetch(url);
     }
+    // 구버전 섹션 편집기는 admin 서브도메인에서만 열어줍니다 (www에서는 허용 목록에 없어 404).
+    if (pathname === '/admin-sections' || pathname === '/admin-sections.html') {
+      return;
+    }
   }
   // 1.5. putreceipt는 하위 페이지들이 "login/", "main/" 같은 상대경로로
   //      이동합니다. 슬래시 없는 /putreceipt로 들어오면 그 상대경로가
@@ -92,8 +96,6 @@ export default function middleware(request) {
     '/verify-email.html',
     '/temp',
     '/temp.html',
-    '/admin-sections',
-    '/admin-sections.html',
     '/404',
     '/404.html',
     '/oauth/callback/google',

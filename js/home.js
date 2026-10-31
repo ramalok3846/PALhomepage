@@ -21,10 +21,13 @@
     return !!(n.hero.title || n.services.items.length);
   }
 
+  var shown = false;
   try {
     var cached = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (cached && usable(cached.data)) window.PalHome.mount(root, cached.data);
+    if (cached && usable(cached.data)) { window.PalHome.mount(root, cached.data); shown = true; }
   } catch (e) {}
+  // 기본 화면 그대로일 때도 테마 버튼 상태·파비콘·닫은 공지를 맞춰 둡니다.
+  if (!shown) window.PalHome.sync(null);
 
   var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : 0;

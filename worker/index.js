@@ -299,8 +299,6 @@ const ALLOWED_PATHS = new Set([
   "/index1.html",
   "/temp",
   "/temp.html",
-  "/admin-sections",
-  "/admin-sections.html",
   "/404",
   "/404.html",
   "/oauth/callback/google",
@@ -320,7 +318,6 @@ const CLEAN_URL_MAP = {
   "/verify-email": "/verify-email.html",
   "/index1": "/index1.html",
   "/temp": "/temp.html",
-  "/admin-sections": "/admin-sections.html",
 };
 
 function isAllowedAsset(pathname) {
@@ -341,6 +338,11 @@ async function handleStatic(request, env) {
   // admin.ramalok.kr 접속 시 admin.html 서빙.
   if (host.startsWith("admin.") && (pathname === "/" || pathname === "/admin" || pathname === "/admin.html")) {
     return serveAsset(request, env, "/admin.html");
+  }
+
+  // 구버전 섹션 편집기는 admin 서브도메인에서만 열어줍니다 (www에서는 허용 목록에 없어 404).
+  if (host.startsWith("admin.") && (pathname === "/admin-sections" || pathname === "/admin-sections.html")) {
+    return serveAsset(request, env, "/admin-sections.html");
   }
 
   if (CLEAN_URL_MAP[pathname]) {

@@ -24,15 +24,28 @@
   }
   function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
 
+  var THEMES = ['system', 'light', 'dark'];
+  var THEME_KEY = 'pal_theme';
+  var THEME_COLOR = { light: '#F7F5FF', dark: '#0F0C1C' };
+  function themeList(v) {
+    var a = arr(v);
+    var out = THEMES.filter(function (t) { return a.indexOf(t) > -1; });
+    return out.length ? out : THEMES.slice();
+  }
+
   // RTDB는 빈 배열/빈 값을 저장하지 않으므로, 읽을 때마다 항상 같은 모양으로 맞춰줍니다.
   function normalize(raw) {
     var r = obj(raw);
     var meta = obj(r.meta), brand = obj(r.brand), banner = obj(r.banner), hero = obj(r.hero);
     var services = obj(r.services), footer = obj(r.footer);
     var pri = obj(hero.primary), sec = obj(hero.secondary);
+    var th = obj(r.theme), allowed = themeList(th.allowed);
+    var mode = THEMES.indexOf(th.mode) > -1 ? th.mode : 'system';
+    if (allowed.indexOf(mode) < 0) mode = allowed[0];
     return {
       v: 1,
-      meta: { title: str(meta.title), description: str(meta.description) },
+      meta: { title: str(meta.title), description: str(meta.description), favicon: str(meta.favicon) },
+      theme: { mode: mode, allowSwitch: th.allowSwitch !== false, allowed: allowed },
       brand: { name: str(brand.name, 'PAL'), mark: str(brand.mark, 'P') },
       banner: {
         enabled: banner.enabled !== false && (banner.title != null || banner.text != null || banner.enabled === true),
@@ -57,6 +70,50 @@
       },
       footer: { text: str(footer.text) }
     };
+  }
+
+  // ---- 테마: 방문자 선택은 관리자가 정한 범위(allowed) 안에서만 적용됩니다. ----
+  function storedTheme() { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } }
+  function resolveTheme(raw, stored) {
+    var t = normalize(raw).theme;
+    if (!t.allowSwitch || t.allowed.length < 2) return t.mode;
+    return t.allowed.indexOf(stored) > -1 ? stored : t.mode;
+  }
+  var allowedNow = THEMES.slice();
+  var previewMode = false;
+  function applyTheme(mode) {
+    var de = document.documentElement;
+    var explicit = mode === 'light' || mode === 'dark';
+    if (explicit) de.setAttribute('data-theme', mode); else de.removeAttribute('data-theme');
+    Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) {
+      if (!m.hasAttribute('data-orig')) m.setAttribute('data-orig', m.getAttribute('content') || '');
+      m.setAttribute('content', explicit ? THEME_COLOR[mode] : m.getAttribute('data-orig'));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.theme-sw button'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === mode));
+    });
+  }
+  function setTheme(mode) {
+    if (allowedNow.indexOf(mode) < 0) return;
+    try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
+    applyTheme(mode);
+  }
+
+  function setFavicon(url) {
+    var href = safeUrl(url) || '/favicon.png';
+    var link = document.querySelector('link[rel~="icon"]');
+    if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+    if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+  }
+
+  // 정적 기본 화면이든 JS가 다시 그린 화면이든 같은 방식으로 맞춥니다.
+  function syncPage(d) {
+    if (previewMode) return;
+    allowedNow = d.theme.allowSwitch && d.theme.allowed.length > 1 ? d.theme.allowed : [d.theme.mode];
+    applyTheme(resolveTheme(d, storedTheme()));
+    setFavicon(d.meta.favicon);
+    var bn = document.querySelector('.banner[data-bk]');
+    if (bn) { try { if (sessionStorage.getItem(bn.getAttribute('data-bk'))) bn.remove(); } catch (e) {} }
   }
 
   function hash(data) {
@@ -115,21 +172,42 @@
       b.text ? document.createTextNode(b.text) : null
     );
     var link = safeUrl(b.linkUrl) && b.linkLabel ? h('a', Object.assign({ class: 'banner-link', text: b.linkLabel }, linkAttrs(b.linkUrl))) : null;
-    var el = h('div', { class: 'banner', role: 'region', 'aria-label': '공지', 'data-edit': 'banner' },
+    var el = h('div', { class: 'banner', role: 'region', 'aria-label': '공지', 'data-edit': 'banner', 'data-bk': key },
       h('div', { class: 'banner-in' },
         b.icon ? h('span', { class: 'banner-ic', 'aria-hidden': 'true', text: b.icon }) : null,
         textBox, link
       )
     );
-    if (!opts.preview) {
-      var x = h('button', { class: 'banner-x', type: 'button', 'aria-label': '공지 닫기', text: '×' });
-      x.addEventListener('click', function () {
-        el.remove();
-        try { sessionStorage.setItem(key, '1'); } catch (e) {}
-      });
-      el.appendChild(x);
-    }
+    if (!opts.preview) el.appendChild(h('button', { class: 'banner-x', type: 'button', 'aria-label': '공지 닫기', text: '×' }));
     return el;
+  }
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var THEME_META = {
+    system: { label: '시스템', title: '기기 설정 따라가기', d: 'M3 5h18v11H3zM8 20h8M12 16v4' },
+    light: { label: '라이트', title: '라이트 모드', d: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41' },
+    dark: { label: '다크', title: '다크 모드', d: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z' }
+  };
+  function themeIcon(d) {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+    return svg;
+  }
+  // 방문자가 테마를 고르는 버튼. 관리자가 허용한 항목만, 허용 여부(allowSwitch)가 꺼져 있으면 아예 그리지 않습니다.
+  function buildThemeSwitch(d) {
+    var t = d.theme;
+    if (!t.allowSwitch || t.allowed.length < 2) return null;
+    return h('div', { class: 'theme-sw', role: 'group', 'aria-label': '화면 테마', 'data-edit': 'theme' },
+      t.allowed.map(function (m) {
+        var b = h('button', { type: 'button', 'data-mode': m, 'aria-pressed': 'false', 'aria-label': '테마: ' + THEME_META[m].label, title: THEME_META[m].title });
+        b.appendChild(themeIcon(THEME_META[m].d));
+        return b;
+      })
+    );
   }
 
   function buildHeader(d, visibleItems) {
@@ -139,7 +217,10 @@
           h('span', { class: 'mark', 'aria-hidden': 'true', text: d.brand.mark }),
           h('span', { class: 'brand-name', text: d.brand.name })
         ),
-        visibleItems.length ? h('nav', { 'aria-label': '주요 메뉴' }, h('a', { class: 'nav-link', href: '#services', text: d.services.title || '서비스' })) : null
+        h('div', { class: 'top-r' },
+          visibleItems.length ? h('nav', { 'aria-label': '주요 메뉴' }, h('a', { class: 'nav-link', href: '#services', text: d.services.title || '서비스' })) : null,
+          buildThemeSwitch(d)
+        )
       )
     );
   }
@@ -193,7 +274,8 @@
     opts = opts || {};
     var d = normalize(raw);
     var key = hash(d) + (opts.preview ? 'p' : '');
-    if (!opts.force && root.getAttribute('data-h') === key) return false;
+    if (opts.preview) previewMode = true;
+    if (!opts.force && root.getAttribute('data-h') === key) { syncPage(d); return false; }
 
     var items = [];
     d.services.items.forEach(function (it, i) {
@@ -213,6 +295,7 @@
     root.appendChild(frag);
     root.setAttribute('data-h', key);
 
+    syncPage(d);
     if (d.meta.title) document.title = d.meta.title;
     var md = document.querySelector('meta[name="description"]');
     if (md && d.meta.description) md.setAttribute('content', d.meta.description);
@@ -229,5 +312,24 @@
     return true;
   }
 
-  g.PalHome = { normalize: normalize, mount: mount, hash: hash, safeUrl: safeUrl };
+  // 정적으로 미리 그려 둔 화면의 버튼도 동작하도록 클릭은 문서 전체에서 한 번만 받습니다.
+  document.addEventListener('click', function (e) {
+    if (previewMode || !e.target.closest) return;
+    var tb = e.target.closest('.theme-sw button');
+    if (tb) { setTheme(tb.getAttribute('data-mode')); return; }
+    var bx = e.target.closest('.banner-x');
+    if (bx) {
+      var bn = bx.closest('.banner');
+      if (bn) {
+        try { sessionStorage.setItem(bn.getAttribute('data-bk'), '1'); } catch (err) {}
+        bn.remove();
+      }
+    }
+  });
+
+  g.PalHome = {
+    normalize: normalize, mount: mount, hash: hash, safeUrl: safeUrl,
+    sync: function (raw) { syncPage(normalize(raw)); },
+    THEMES: THEMES, resolveTheme: resolveTheme, applyTheme: applyTheme, setTheme: setTheme, setFavicon: setFavicon
+  };
 })(window);

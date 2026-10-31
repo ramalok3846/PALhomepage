@@ -64,9 +64,7 @@ function authMessage(err) {
     'auth/missing-password': '비밀번호를 입력해 주세요.',
     'auth/invalid-credential': '이메일 또는 비밀번호가 맞지 않아요.',
     'auth/wrong-password': '이메일 또는 비밀번호가 맞지 않아요.',
-    'auth/user-not-found': '가입되지 않은 이메일이에요. "계정 만들기"를 눌러 주세요.',
-    'auth/email-already-in-use': '이미 가입된 이메일이에요. 로그인해 주세요.',
-    'auth/weak-password': '비밀번호는 6자 이상으로 해 주세요.',
+    'auth/user-not-found': '이메일 또는 비밀번호가 맞지 않아요.',
     'auth/too-many-requests': '시도가 너무 많아요. 잠시 후 다시 해 주세요.',
     'auth/network-request-failed': '네트워크 연결을 확인해 주세요.',
     'auth/popup-closed-by-user': '로그인 창이 닫혔어요.',
@@ -79,6 +77,28 @@ function authMessage(err) {
   return map[c] || ('로그인 중 문제가 생겼어요' + (c ? ' (' + c + ')' : '') + '.');
 }
 
+
+// ============================================================
+// 관리자 화면 테마 (시스템 / 라이트 / 다크) — 이 브라우저에만 저장됩니다.
+// ============================================================
+const ADMIN_THEME_KEY = 'pal_admin_theme';
+function getAdminTheme() {
+  try { const v = localStorage.getItem(ADMIN_THEME_KEY); return v === 'light' || v === 'dark' ? v : 'system'; }
+  catch (e) { return 'system'; }
+}
+function setAdminTheme(mode) {
+  const de = document.documentElement;
+  if (mode === 'light' || mode === 'dark') de.setAttribute('data-theme', mode); else de.removeAttribute('data-theme');
+  try { localStorage.setItem(ADMIN_THEME_KEY, mode); } catch (e) {}
+  $$('[data-admin-theme]').forEach((b) => {
+    const on = b.dataset.adminTheme === mode;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+$$('[data-admin-theme]').forEach((b) => b.addEventListener('click', () => setAdminTheme(b.dataset.adminTheme)));
+setAdminTheme(getAdminTheme());
+
 // ============================================================
 // 화면 전환
 // ============================================================
@@ -88,30 +108,16 @@ function show(name) {
 }
 
 // ============================================================
-// 로그인 게이트
+// 로그인 게이트 (관리자 전용: 로그인만 있고 회원가입은 없습니다)
 // ============================================================
-let gateMode = 'in';
-const gEmail = $('#g-email'), gPw = $('#g-pw'), gMsg = $('#g-msg'), gSubmit = $('#g-submit');
+const gEmail = $('#g-email'), gPw = $('#g-pw'), gMsg = $('#g-msg');
+$('#host-chip').textContent = location.host || 'admin';
 
 function gateNote(text, kind) {
   gMsg.hidden = !text;
   gMsg.textContent = text || '';
   gMsg.dataset.k = kind || 'err';
 }
-function setGateMode(mode) {
-  gateMode = mode;
-  $('#tab-in').classList.toggle('is-on', mode === 'in');
-  $('#tab-up').classList.toggle('is-on', mode === 'up');
-  $('#tab-in').setAttribute('aria-selected', mode === 'in');
-  $('#tab-up').setAttribute('aria-selected', mode === 'up');
-  gSubmit.textContent = mode === 'in' ? '로그인' : '계정 만들기';
-  gPw.autocomplete = mode === 'in' ? 'current-password' : 'new-password';
-  $('#g-forgot').hidden = mode !== 'in';
-  gateNote('');
-}
-$('#tab-in').addEventListener('click', () => setGateMode('in'));
-$('#tab-up').addEventListener('click', () => setGateMode('up'));
-
 function gateBusy(on) {
   $$('#gate-form button').forEach((b) => (b.disabled = on));
 }
@@ -125,8 +131,7 @@ $('#gate-form').addEventListener('submit', async (e) => {
   gateNote('');
   gateBusy(true);
   try {
-    if (gateMode === 'in') await P.signIn(email, pw);
-    else await P.signUp(email, pw);
+    await P.signIn(email, pw);
   } catch (err) {
     console.error(err);
     gateNote(authMessage(err));
@@ -238,15 +243,26 @@ addEventListener('message', function (e) {
   if (m && m.type === 'pal-home') {
     PalHome.mount(app, m.data, { preview: true, onEdit: function (p) { parent.postMessage({ type: 'pal-edit', path: p }, '*'); } });
   }
+  if (m && m.type === 'pal-theme') PalHome.applyTheme(m.mode);
 });
 parent.postMessage({ type: 'pal-ready' }, '*');
 <\/script></body></html>`;
 
 window.addEventListener('message', (e) => {
   if (e.source !== frame.contentWindow || !e.data) return;
-  if (e.data.type === 'pal-ready') { frameReady = true; pushPreview(); }
+  if (e.data.type === 'pal-ready') { frameReady = true; pushPreview(); sendPreviewTheme(); }
   if (e.data.type === 'pal-edit') focusPath(String(e.data.path || ''));
 });
+
+let pvTheme = 'system';
+function sendPreviewTheme() {
+  if (frameReady) frame.contentWindow.postMessage({ type: 'pal-theme', mode: pvTheme }, '*');
+}
+$$('[data-pvtheme]').forEach((b) => b.addEventListener('click', () => {
+  pvTheme = b.dataset.pvtheme;
+  $$('[data-pvtheme]').forEach((x) => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+  sendPreviewTheme();
+}));
 
 let pvQueued = false;
 function pushPreview() {
@@ -255,6 +271,7 @@ function pushPreview() {
   requestAnimationFrame(() => {
     pvQueued = false;
     frame.contentWindow.postMessage({ type: 'pal-home', data: clean(state) }, '*');
+    sendPreviewTheme();
   });
 }
 
@@ -391,14 +408,74 @@ function buildForm() {
     listBox
   ], true));
 
+  ed.appendChild(themeCard());
+
   ed.appendChild(section('footer', '🔻', '하단', [
     field('저작권 문구', () => s.footer.text, (v) => (s.footer.text = v), { help: '앞에 "© 올해 연도"가 자동으로 붙어요.' })
   ]));
 
-  ed.appendChild(section('meta', '🔎', '검색·탭 제목', [
+  const favImg = h('img', { alt: '', class: 'fav-img' });
+  const paintFav = () => { favImg.src = (urlOk(s.meta.favicon) && s.meta.favicon.trim()) || '/favicon.png'; };
+  paintFav();
+  ed.appendChild(section('meta', '🔎', '탭 제목 · 파비콘 · 검색', [
     field('브라우저 탭 제목', () => s.meta.title, (v) => (s.meta.title = v)),
-    field('검색 설명', () => s.meta.description, (v) => (s.meta.description = v), { rows: 2 })
+    field('검색 설명', () => s.meta.description, (v) => (s.meta.description = v), { rows: 2 }),
+    h('div', { class: 'fav-row' }, favImg,
+      field('파비콘 주소 (선택)', () => s.meta.favicon, (v) => (s.meta.favicon = v), {
+        url: true, ph: '/favicon.png', onInput: paintFav, cls: 'fav-fld',
+        help: '비워 두면 사이트의 /favicon.png 를 그대로 써요.'
+      }))
   ]));
+}
+
+
+const THEME_LABEL = { system: '시스템', light: '라이트', dark: '다크' };
+function themeCard() {
+  const t = state.theme;
+  const body = h('div');
+  const summary = h('p', { class: 'summary' });
+
+  const radios = (name, values, isOn, onPick, isDisabled) => h('div', { class: 'opts', role: 'radiogroup' }, values.map((m) => {
+    const inp = h('input', { type: 'radio', name, value: m });
+    inp.checked = isOn(m);
+    inp.disabled = !!(isDisabled && isDisabled(m));
+    inp.addEventListener('change', () => { if (inp.checked) onPick(m); });
+    return h('label', { class: 'opt' }, inp, h('span', { text: THEME_LABEL[m] }));
+  }));
+
+  const render = () => {
+    body.textContent = '';
+    const switchable = t.allowSwitch;
+    body.appendChild(h('p', { class: 'help', text: '홈페이지의 밝기(테마)를 정해요. "시스템"은 방문자 기기의 라이트/다크 설정을 그대로 따라가요.' }));
+    body.appendChild(toggle('방문자가 직접 테마를 고를 수 있게 하기 (홈페이지 상단 버튼)', () => t.allowSwitch, (v) => { t.allowSwitch = v; render(); }));
+
+    body.appendChild(h('div', { class: 'sub-h', text: '방문자가 고를 수 있는 범위' }));
+    body.appendChild(h('div', { class: 'opts' + (switchable ? '' : ' is-off') }, window.PalHome.THEMES.map((m) => {
+      const cb = h('input', { type: 'checkbox', value: m });
+      cb.checked = t.allowed.includes(m);
+      cb.disabled = !switchable;
+      cb.addEventListener('change', () => {
+        const next = window.PalHome.THEMES.filter((x) => (x === m ? cb.checked : t.allowed.includes(x)));
+        if (!next.length) { cb.checked = true; toast('테마는 최소 한 가지는 선택해야 해요.', 'err'); return; }
+        t.allowed = next;
+        if (!t.allowed.includes(t.mode)) t.mode = t.allowed[0];
+        render(); touch();
+      });
+      return h('label', { class: 'opt' }, cb, h('span', { text: THEME_LABEL[m] }));
+    })));
+
+    body.appendChild(h('div', { class: 'sub-h', text: switchable ? '처음 보여줄 기본 테마' : '모든 방문자에게 적용할 테마' }));
+    body.appendChild(radios('theme-default', window.PalHome.THEMES, (m) => t.mode === m,
+      (m) => { t.mode = m; render(); touch(); },
+      (m) => switchable && !t.allowed.includes(m)));
+
+    summary.textContent = switchable
+      ? `방문자는 ${t.allowed.map((m) => THEME_LABEL[m]).join(' · ')} 중에서 고를 수 있고, 처음에는 "${THEME_LABEL[t.mode]}"로 보여요.`
+      : `방문자는 테마를 바꿀 수 없고, 모두에게 "${THEME_LABEL[t.mode]}"로 보여요.`;
+    body.appendChild(summary);
+  };
+  render();
+  return section('theme', '🌗', '테마 (라이트 · 다크 · 시스템)', body);
 }
 
 function itemCard(it, i, items, rerender) {
@@ -521,6 +598,7 @@ function validate() {
   chk('배너 링크 주소', s.banner.linkUrl);
   chk('메인 버튼 주소', s.hero.primary.url);
   chk('보조 버튼 주소', s.hero.secondary.url);
+  chk('파비콘 주소', s.meta.favicon);
   s.services.items.forEach((it, i) => {
     const nm = it.name || `${i + 1}번째 카드`;
     if (it.visible !== false && !it.name.trim()) bad.push(`${i + 1}번째 카드: 이름을 입력하거나 표시를 꺼 주세요.`);
@@ -664,4 +742,3 @@ $$('[data-dev]').forEach((b) => b.addEventListener('click', () => {
   $$('[data-dev]').forEach((x) => x.classList.toggle('is-on', x === b));
 }));
 
-setGateMode('in');
