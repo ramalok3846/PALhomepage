@@ -357,10 +357,20 @@
   var wantsLogin = /[?&]login=1\b/.test(location.search) || location.hash === '#login';
   var hinted = false;
   try { hinted = localStorage.getItem(HINT) === '1'; } catch (e) {}
-  if (hinted || wantsLogin) attachState();
-  else document.addEventListener('click', function once(e) {
-    if (e.target.closest && e.target.closest('[data-auth="login"]')) { document.removeEventListener('click', once, true); attachState(); }
-  }, true);
+  var attached = false;
+  function attachOnce() { if (!attached) { attached = true; attachState(); } }
+  if (hinted || wantsLogin) attachOnce();
+  else {
+    document.addEventListener('click', function once(e) {
+      if (e.target.closest && e.target.closest('[data-auth="login"]')) { document.removeEventListener('click', once, true); attachOnce(); }
+    }, true);
+    // 다른 PAL 서비스·통합 로그인 화면에서 이미 로그인했을 수도 있으니, 이 브라우저에 Firebase 로그인 저장소가 있으면 상태를 확인한다.
+    try {
+      if (window.indexedDB && indexedDB.databases) indexedDB.databases().then(function (l) {
+        if (l.some(function (d) { return d.name === 'firebaseLocalStorageDb'; })) attachOnce();
+      }, function () {});
+    } catch (e) {}
+  }
   if (wantsLogin) setTimeout(function () { if (window.PalSSO) window.PalSSO.login(); else openLogin(); }, 200);
   window.addEventListener('pal-idle-logout', function () { toast('1시간 동안 활동이 없어 안전을 위해 로그아웃했어요.'); });
 })();

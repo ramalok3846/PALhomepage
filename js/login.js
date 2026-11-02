@@ -58,6 +58,7 @@ async function exchange(user) {
 }
 
 async function complete(user) {
+  try { localStorage.setItem('pal_auth_hint', '1'); } catch (e) {} // 홈페이지가 돌아왔을 때 바로 로그인 상태를 표시하도록
   show('#lg-done');
   const idToken = await user.getIdToken();
   const customToken = await exchange(user);
