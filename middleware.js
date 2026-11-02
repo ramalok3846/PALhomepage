@@ -42,7 +42,13 @@ export default function middleware(request) {
   //      마지막 조각에 점(.)이 없는(=파일이 아니라 페이지로 보이는) 경우에만 슬래시를
   //      붙여 리다이렉트합니다. 점이 있으면(예: icons/icon-192.png, manifest.json)
   //      실제 파일이므로 건드리지 않습니다.
-  if ((pathname.startsWith('/putreceipt/') || pathname.startsWith('/bbald_ai/')) && !pathname.endsWith('/')) {
+  //      단, /putreceipt/api/*, /bbald_ai/api/* 는 페이지가 아니라 fetch()로 호출하는
+  //      API 엔드포인트라서 건드리면 안 됩니다 — 여기에 슬래시를 붙여 308 리다이렉트하면
+  //      POST 바디는 유지된 채 .../api/chat/ 로 다시 요청이 가는데, bbald_ai Worker는
+  //      "/api/chat"(슬래시 없음)만 정확히 매칭해서 결국 정적 자산 취급되어 404가 났습니다
+  //      (실제로 이 버그 때문에 빨드 AI 채팅이 전부 404로 응답 못 하는 문제가 있었습니다).
+  const isNestedApiCall = /^\/(putreceipt|bbald_ai)\/api\//.test(pathname);
+  if (!isNestedApiCall && (pathname.startsWith('/putreceipt/') || pathname.startsWith('/bbald_ai/')) && !pathname.endsWith('/')) {
     const lastSegment = pathname.slice(pathname.lastIndexOf('/') + 1);
     if (lastSegment && !lastSegment.includes('.')) {
       url.pathname = `${pathname}/`;
