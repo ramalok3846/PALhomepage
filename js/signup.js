@@ -1,5 +1,5 @@
 // 회원가입 페이지: 이메일/비밀번호 또는 Google + 약관 동의(필수 항목을 모두 체크해야 가입 가능)
-import { app } from '/js/firebase-init.js';
+import { app } from '/js/firebase-init.js?v=20261102b';
 import { getDatabase, ref, set, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const P = window.palAuth;
