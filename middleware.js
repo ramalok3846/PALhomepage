@@ -109,6 +109,8 @@ export default function middleware(request) {
     '/temp.html',
     '/signup',
     '/signup.html',
+    '/login',
+    '/login.html',
     '/404',
     '/404.html',
     '/oauth/callback/google',

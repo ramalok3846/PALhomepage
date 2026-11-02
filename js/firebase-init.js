@@ -26,6 +26,7 @@ import {
   updatePassword,
   sendEmailVerification,
   reauthenticateWithPopup,
+  signInWithCustomToken,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
@@ -144,6 +145,8 @@ window.palAuth = {
     if (!user) return Promise.reject(new Error("로그인 상태가 아닙니다."));
     return deleteUser(user);
   },
+  // 통합 로그인(SSO): 다른 주소(서브도메인)에서 받은 커스텀 토큰으로 이 주소에도 로그인 (js/pal-sso.js 가 사용)
+  signInWithCustomToken: (token) => signInWithCustomToken(auth, token),
   currentUser: () => auth.currentUser,
   // ---- 비밀번호 재설정 링크(oobCode) 처리용 ----
   // PAL 자체 디자인의 /reset-password 페이지에서 사용합니다.
@@ -154,6 +157,56 @@ window.palAuth = {
   applyActionCode: (oobCode) => applyActionCode(auth, oobCode),
   checkActionCode: (oobCode) => checkActionCode(auth, oobCode),
 };
+
+// ---------- 자동 로그아웃 (통합 로그인 공통: 기본 1시간 동안 터치·키 입력이 없으면 로그아웃) ----------
+// 같은 주소의 모든 탭·서비스가 마지막 활동 시각(localStorage)을 공유하므로, 한 곳에서 활동하면 전체가 유지됩니다.
+// 시간을 바꾸려면 이 파일을 불러오기 전에 window.PAL_IDLE_MS = 밀리초 를 지정하세요.
+(function idleGuard() {
+  const IDLE_MS = Number(window.PAL_IDLE_MS) > 0 ? Number(window.PAL_IDLE_MS) : 60 * 60 * 1000;
+  const KEY = "pal_last_active";
+  const read = () => { try { return Number(localStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
+  let lastWrite = 0;
+  const touch = (force) => {
+    const now = Date.now();
+    if (!force && now - lastWrite < 10000) return;
+    lastWrite = now;
+    try { localStorage.setItem(KEY, String(now)); } catch (e) {}
+  };
+  let timer = null;
+  const check = async () => {
+    const last = read();
+    if (auth.currentUser && last && Date.now() - last > IDLE_MS) {
+      stop();
+      try { await signOut(auth); } catch (e) {}
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      window.dispatchEvent(new CustomEvent("pal-idle-logout", { detail: { idleMs: IDLE_MS } }));
+    }
+  };
+  const EVENTS = ["pointerdown", "keydown", "touchstart", "wheel", "scroll"];
+  const onAct = () => touch(false);
+  const onVis = () => { if (document.visibilityState === "visible") check(); };
+  function start() {
+    if (timer) return;
+    EVENTS.forEach((e) => window.addEventListener(e, onAct, { passive: true, capture: true }));
+    document.addEventListener("visibilitychange", onVis);
+    timer = setInterval(check, 20000);
+  }
+  function stop() {
+    if (!timer) return;
+    clearInterval(timer); timer = null;
+    EVENTS.forEach((e) => window.removeEventListener(e, onAct, { capture: true }));
+    document.removeEventListener("visibilitychange", onVis);
+  }
+  onAuthStateChanged(auth, async (u) => {
+    if (!u) { stop(); return; }
+    const last = read();
+    // 탭을 닫아 둔 사이 1시간이 지났으면 열자마자 로그아웃
+    if (last && Date.now() - last > IDLE_MS) { await check(); return; }
+    touch(true);
+    start();
+  });
+  window.palAuth.idleMs = IDLE_MS;
+})();
 
 // 초기화 완료 이벤트 (다른 스크립트가 window.palAuth 준비를 기다릴 때 사용)
 window.dispatchEvent(new Event("pal-firebase-ready"));

@@ -121,7 +121,7 @@
     var menu = $('.auth-menu');
     if (!t) { if (menu && !menu.hidden && !e.target.closest('.auth-slot')) menu.hidden = true; return; }
     var a = t.getAttribute('data-auth');
-    if (a === 'login') openLogin();
+    if (a === 'login') { if (window.PalSSO) window.PalSSO.login(); else openLogin(); }
     else if (a === 'menu') { if (menu) { menu.hidden = !menu.hidden; t.setAttribute('aria-expanded', String(!menu.hidden)); } }
     else if (a === 'me') { if (menu) menu.hidden = true; openProfile(); }
     else if (a === 'logout') { if (menu) menu.hidden = true; doLogout(); }
@@ -361,5 +361,6 @@
   else document.addEventListener('click', function once(e) {
     if (e.target.closest && e.target.closest('[data-auth="login"]')) { document.removeEventListener('click', once, true); attachState(); }
   }, true);
-  if (wantsLogin) setTimeout(openLogin, 200);
+  if (wantsLogin) setTimeout(function () { if (window.PalSSO) window.PalSSO.login(); else openLogin(); }, 200);
+  window.addEventListener('pal-idle-logout', function () { toast('1시간 동안 활동이 없어 안전을 위해 로그아웃했어요.'); });
 })();

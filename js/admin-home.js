@@ -456,9 +456,57 @@ function toggle(label, get_, set_) {
   return h('label', { class: 'sw' }, cb, h('i', { 'aria-hidden': 'true' }), h('span', { text: label }));
 }
 
+// 섹션 아이콘: 이모지는 기기·글꼴에 따라 깨져 보여서 SVG로 그립니다 (고정 문자열만 사용)
+const SEC_ICONS = {
+  banner: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>',
+  brand: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3"/>',
+  hero: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+  services: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  footer: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15h18"/>',
+  meta: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/>',
+  theme: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>',
+  gate: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  auth: '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>'
+};
+function secIcon(id) {
+  const sp = h('span', { class: 'ci', 'aria-hidden': 'true' });
+  sp.innerHTML = '<svg viewBox="0 0 24 24">' + (SEC_ICONS[id] || SEC_ICONS.hero) + '</svg>';
+  return sp;
+}
+
+// ---------- 자동 요약 (서버·AI 없이 브라우저에서 바로 동작하는 문장 추출 방식) ----------
+function plainText(t) { return String(t || '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(); }
+function summarize(text, max) {
+  const t = plainText(text);
+  if (t.length <= max) return t;
+  const sents = t.match(/[^.!?。]+(?:[.!?。]+|$)/g) || [t];
+  let out = '';
+  for (const raw of sents) {
+    const sn = raw.trim();
+    if (!sn) continue;
+    if (!out) {
+      if (sn.length <= max) out = sn; else break;
+    } else if ((out + ' ' + sn).length <= max) out += ' ' + sn;
+    else break;
+  }
+  if (out) return out;
+  // 첫 문장부터 너무 길면: 쉼표/공백 기준으로 자르고 말줄임
+  const cut = t.slice(0, max - 1);
+  const k = Math.max(cut.lastIndexOf(','), cut.lastIndexOf(' '));
+  return (k > max * 0.5 ? cut.slice(0, k) : cut).replace(/[,\s]+$/, '') + '…';
+}
+function setFieldValue(root, label, value) {
+  const f = $$('label.fld', root).find((l) => l.firstChild && l.firstChild.textContent === label);
+  const inp = f && $('input,textarea', f);
+  if (!inp) return false;
+  inp.value = value;
+  inp.dispatchEvent(new Event('input', { bubbles: true }));
+  return true;
+}
+
 function section(id, icon, title, body, open) {
   const d = h('details', { class: 'card', 'data-sec': id },
-    h('summary', null, h('span', { class: 'ci', text: icon }), h('b', { text: title }), h('i', { class: 'chev', 'aria-hidden': 'true' })),
+    h('summary', null, secIcon(id), h('b', { text: title }), h('i', { class: 'chev', 'aria-hidden': 'true' })),
     h('div', { class: 'card-body' }, body));
   if (open) d.open = true;
   return d;
@@ -487,6 +535,17 @@ function buildForm() {
       field('아이콘(이모지)', () => s.banner.icon, (v) => (s.banner.icon = v), { max: 8, ph: '🔧' }),
       field('굵은 제목', () => s.banner.title, (v) => (s.banner.title = v))),
     field('안내 문구', () => s.banner.text, (v) => (s.banner.text = v), { rows: 3 }),
+    h('div', { class: 'ai-row' },
+      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '안내 문구 줄이기', title: '지금 문구를 80자 안쪽 핵심만 남겨요',
+        onclick: () => { const r = summarize(s.banner.text, 80); if (!r) return toast('줄일 문구가 없어요.', 'err'); setFieldValue(ed, '안내 문구', r); toast('핵심만 남겼어요. 마음에 안 들면 다시 고쳐 쓰세요.'); } }),
+      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '메인 안내로 자동 요약', title: '메인 안내의 제목·본문을 요약해 배너에 채워요',
+        onclick: () => {
+          const body = s.hero.paragraphs.filter(Boolean).join(' ');
+          if (!plainText(s.hero.title) && !body) return toast('메인 안내가 비어 있어요.', 'err');
+          setFieldValue(ed, '굵은 제목', summarize(s.hero.title, 28));
+          setFieldValue(ed, '안내 문구', summarize(body, 90));
+          toast('메인 안내를 요약해 배너에 넣었어요.');
+        } })),
     h('div', { class: 'grid2' },
       field('링크 글자 (선택)', () => s.banner.linkLabel, (v) => (s.banner.linkLabel = v), { ph: '자세히 보기' }),
       field('링크 주소 (선택)', () => s.banner.linkUrl, (v) => (s.banner.linkUrl = v), { url: true, ph: '/changelog' }))
@@ -522,6 +581,13 @@ function buildForm() {
     field('작은 라벨', () => s.hero.badge, (v) => (s.hero.badge = v), { ph: '긴급 안내', max: 30 }),
     field('큰 제목', () => s.hero.title, (v) => (s.hero.title = v), { help: '**이렇게** 감싸면 그 부분이 보라색 그라데이션으로 강조돼요.' }),
     h('div', { class: 'sub-h', text: '설명 문단' }), paraBox,
+    h('div', { class: 'ai-row' },
+      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '본문 자동 요약', title: '모든 문단을 한 문단(120자 안쪽)으로 요약해요',
+        onclick: () => {
+          const all = s.hero.paragraphs.filter(Boolean).join(' ');
+          if (!plainText(all)) return toast('요약할 본문이 없어요.', 'err');
+          s.hero.paragraphs = [summarize(all, 120)]; renderParas(); touch(); toast('본문을 한 문단으로 요약했어요. 마음에 안 들면 직접 고쳐 쓰세요.');
+        } })),
     h('div', { class: 'sub-h', text: '버튼 (둘 다 비워 두면 표시되지 않아요)' }),
     h('div', { class: 'grid2' },
       field('메인 버튼 글자', () => s.hero.primary.label, (v) => (s.hero.primary.label = v)),

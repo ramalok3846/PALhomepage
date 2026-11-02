@@ -1,0 +1,163 @@
+// PAL 통합 로그인 화면: 홈페이지·서비스가 모두 여기로 와서 로그인하고, 로그인 정보를 받아 돌아갑니다.
+//   /login?redirect=<돌아갈 주소>            → 로그인 후 그 주소로 이동 (같은 사이트 또는 *.ramalok.kr 만 허용)
+//   /login?mode=popup&origin=<호출한 주소>    → 팝업: 결과를 호출한 창에 postMessage 로 전달하고 닫음
+//   handoff=1                                → 다른 서브도메인이 로그인을 이어받을 수 있게 커스텀 토큰도 발급(/api/sso-exchange)
+//   prompt=login                             → 이미 로그인돼 있어도 계정을 다시 고르게 함
+import { app } from '/js/firebase-init.js';
+import { getDatabase, ref, set, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+const P = window.palAuth;
+const db = getDatabase(app);
+const $ = (s) => document.querySelector(s);
+const q = new URLSearchParams(location.search);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const popupMode = q.get('mode') === 'popup';
+const target = window.PalSSO.safeTarget(q.get('redirect') || '/') || new URL('/', location.origin);
+const popupOrigin = (() => { const u = window.PalSSO.safeTarget(q.get('origin') || ''); return u ? u.origin : null; })();
+const handoff = q.get('handoff') === '1';
+
+const err = (c) => ({
+  'auth/invalid-email': '이메일 형식이 올바르지 않아요.',
+  'auth/missing-password': '비밀번호를 입력해 주세요.',
+  'auth/invalid-credential': '이메일 또는 비밀번호가 맞지 않아요.',
+  'auth/wrong-password': '이메일 또는 비밀번호가 맞지 않아요.',
+  'auth/user-not-found': '이메일 또는 비밀번호가 맞지 않아요.',
+  'auth/too-many-requests': '시도가 너무 많아요. 잠시 후 다시 해 주세요.',
+  'auth/network-request-failed': '네트워크 연결을 확인해 주세요.',
+  'auth/popup-closed-by-user': '로그인 창이 닫혔어요.',
+  'auth/cancelled-popup-request': '로그인 창이 닫혔어요.',
+  'auth/popup-blocked': '팝업이 차단됐어요. 팝업을 허용하고 다시 눌러 주세요.',
+  'auth/unauthorized-domain': '이 주소에서는 Google 로그인을 쓸 수 없어요. (Firebase 승인된 도메인에 없어요)',
+  'auth/user-disabled': '사용이 중지된 계정이에요. 문의해 주세요.'
+}[c] || '문제가 생겼어요. 잠시 후 다시 시도해 주세요.' + (c ? ` (${c})` : ''));
+
+const msg = $('#lg-msg');
+const say = (t, ok) => { msg.textContent = t || ''; msg.className = 'au-msg' + (ok ? ' ok' : ''); };
+const show = (id) => ['#lg-form', '#lg-have', '#lg-consent', '#lg-done'].forEach((s) => { $(s).hidden = s !== id; });
+const label = (u) => u.email || u.displayName || '현재 계정';
+
+// 어디로 돌아가는지 / 안내
+$('#lg-to').hidden = false;
+$('#lg-to').textContent = popupMode && popupOrigin ? `${new URL(popupOrigin).host} 에서 요청` : `${target.host} 로 돌아가요`;
+$('#lg-signup').href = '/signup?redirect=' + encodeURIComponent(target.href);
+$('#lg-google').innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Google로 로그인</span>';
+
+window.addEventListener('pal-idle-logout', () => { const n = $('#lg-note'); n.hidden = false; n.textContent = '1시간 동안 활동이 없어 안전을 위해 로그아웃했어요. 다시 로그인해 주세요.'; });
+
+// ---------- 로그인 완료 → 호출한 곳으로 ----------
+async function exchange(user) {
+  if (!handoff) return null;
+  try {
+    const idToken = await user.getIdToken();
+    const r = await fetch('/api/sso-exchange', { method: 'POST', headers: { Authorization: 'Bearer ' + idToken, 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store' });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && j.customToken ? j.customToken : null;
+  } catch (e) { return null; }
+}
+
+async function complete(user) {
+  show('#lg-done');
+  const idToken = await user.getIdToken();
+  const customToken = await exchange(user);
+  const pub = { uid: user.uid, email: user.email || '', displayName: user.displayName || '', photoURL: user.photoURL || '' };
+  if (popupMode && window.opener && popupOrigin) {
+    window.opener.postMessage({ type: 'pal-sso', ok: true, user: pub, idToken, customToken }, popupOrigin);
+    $('#lg-done-msg').textContent = '로그인됐어요. 이 창은 곧 닫혀요.';
+    setTimeout(() => window.close(), 400);
+    return;
+  }
+  let url = target.href;
+  if (customToken && target.origin !== location.origin) url += (url.includes('#') ? '&' : '#') + 'pal_sso=' + encodeURIComponent(customToken);
+  $('#lg-back').href = url;
+  $('#lg-done-msg').textContent = `${label(user)} 로 로그인됐어요. 돌아가는 중…`;
+  location.replace(url);
+}
+
+// ---------- 약관 ----------
+async function needConsent(user) {
+  try {
+    const cur = (await get(ref(db, `users/${user.uid}/consent`))).val();
+    return !window.PalConsent.isCurrent(cur);
+  } catch (e) { return false; } // 읽지 못하면 다음 접속 때 홈페이지에서 다시 확인
+}
+function buildConsent(onChange) {
+  const state = {}, wrap = $('#lg-consent-list'); wrap.textContent = '';
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const list = mk('div', 'cs-list'), boxes = {};
+  const allRow = mk('div', 'cs-item all'), allLab = mk('label'), all = document.createElement('input'); all.type = 'checkbox';
+  allLab.append(all, mk('span', '', '전체 동의')); allRow.append(allLab); list.append(allRow);
+  window.PalConsent.ITEMS.forEach((it) => {
+    const row = mk('div', 'cs-item'), lab = mk('label'), cb = document.createElement('input'); cb.type = 'checkbox'; boxes[it.id] = cb;
+    const txt = mk('span'); txt.append(mk('span', 'cs-tag ' + (it.required ? 'req' : 'opt'), it.required ? '필수' : '선택'), it.label);
+    lab.append(cb, txt); row.append(lab);
+    if (it.link) { const a = mk('a', 'cs-more', it.linkLabel || '자세히 보기'); a.href = it.link; a.target = '_blank'; a.rel = 'noopener'; row.append(a); }
+    list.append(row);
+  });
+  const sync = () => { Object.keys(boxes).forEach((k) => (state[k] = boxes[k].checked)); all.checked = Object.keys(boxes).every((k) => boxes[k].checked); onChange(window.PalConsent.requiredOk(state)); };
+  all.addEventListener('change', () => { Object.keys(boxes).forEach((k) => (boxes[k].checked = all.checked)); sync(); });
+  Object.keys(boxes).forEach((k) => boxes[k].addEventListener('change', sync));
+  wrap.append(list);
+  return state;
+}
+
+let pendingUser = null;
+async function afterLogin(user, via) {
+  pendingUser = user;
+  if (await needConsent(user)) {
+    show('#lg-consent');
+    const state = buildConsent((ok) => { $('#lg-agree').disabled = !ok; });
+    $('#lg-agree').onclick = async () => {
+      $('#lg-agree').disabled = true;
+      try { await set(ref(db, `users/${user.uid}/consent`), window.PalConsent.record(state, via || 'sso')); } catch (e) { /* 저장 실패해도 로그인은 진행, 다음 접속 때 다시 확인 */ }
+      complete(user);
+    };
+    return;
+  }
+  complete(user);
+}
+
+// ---------- 동작 ----------
+let busyNow = false;
+const busy = (on) => { busyNow = on; $('#lg-submit').disabled = on; $('#lg-google').disabled = on; };
+
+$('#lg-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#lg-email').value.trim(), pw = $('#lg-pw').value;
+  if (!EMAIL_RE.test(email)) return say('이메일 형식이 올바르지 않아요.');
+  if (!pw) return say('비밀번호를 입력해 주세요.');
+  if (busyNow) return;
+  busy(true); say('');
+  try { const c = await P.signIn(email, pw); await afterLogin((c && c.user) || P.currentUser(), 'email'); }
+  catch (er) { console.error(er); say(err(er && er.code)); }
+  busy(false);
+});
+$('#lg-google').addEventListener('click', async () => {
+  if (busyNow) return;
+  busy(true); say('');
+  try { const c = await P.signInWithGoogle(); await afterLogin((c && c.user) || P.currentUser(), 'google'); }
+  catch (er) { console.error(er); say(err(er && er.code)); }
+  busy(false);
+});
+$('#lg-reset').addEventListener('click', async () => {
+  const email = $('#lg-email').value.trim();
+  if (!EMAIL_RE.test(email)) return say('위 칸에 가입한 이메일을 먼저 적어 주세요.');
+  try { await P.resetPassword(email); } catch (er) { /* 가입 여부를 알려주지 않으려고 항상 같은 안내 */ }
+  say('비밀번호 재설정 메일을 보냈어요. (가입된 이메일이라면 곧 도착해요)', true);
+});
+$('#lg-go').addEventListener('click', () => afterLogin(P.currentUser(), 'sso'));
+$('#lg-other').addEventListener('click', async () => { await P.signOut(); $('#lg-have').hidden = true; show('#lg-form'); });
+$('#lg-decline').addEventListener('click', async () => { await P.signOut(); show('#lg-form'); });
+
+// ---------- 시작: 이미 로그인돼 있으면 바로 이어줌 ----------
+let started = false;
+P.onAuthStateChanged((u) => {
+  if (started) return;
+  started = true;
+  if (u && q.get('prompt') !== 'login') {
+    $('#lg-who').textContent = label(u);
+    show('#lg-have');
+    afterLogin(u, 'sso'); // 로그인돼 있으면 묻지 않고 바로 이어서 이동
+  } else show('#lg-form');
+});

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAL 통합 로그인</title>
+<meta name="description" content="PAL 통합 로그인 — 한 번 로그인하면 PAL의 모든 서비스를 이어서 쓸 수 있어요.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F7F5FF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F0C1C" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.png">
+<script>
+(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/css/home.css">
+<link rel="stylesheet" href="/css/auth.css">
+</head>
+<body class="su-body">
+<div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+
+<header class="su-top">
+  <a class="brand" href="/" aria-label="PAL 홈"><span class="mark" aria-hidden="true">P</span><span class="brand-name">PAL</span></a>
+  <span class="nav-link" id="lg-to" hidden></span>
+</header>
+
+<main class="su-wrap">
+  <div class="su-card" id="lg-card">
+    <h1>PAL 통합 로그인</h1>
+    <p class="au-sub" id="lg-sub">한 번 로그인하면 PAL의 모든 서비스에서 이어서 쓸 수 있어요.</p>
+    <div class="au-msg" id="lg-note" role="status" hidden></div>
+
+    <!-- 1) 로그인 -->
+    <form id="lg-form" novalidate hidden>
+      <label class="au-fld"><span>이메일</span><input id="lg-email" type="email" autocomplete="username" inputmode="email" placeholder="name@example.com" required></label>
+      <label class="au-fld"><span>비밀번호</span><input id="lg-pw" type="password" autocomplete="current-password" required></label>
+      <div class="au-msg" id="lg-msg" role="alert"></div>
+      <button class="au-btn pri" id="lg-submit" type="submit">로그인</button>
+      <div class="au-or"><span>또는</span></div>
+      <button class="au-btn" id="lg-google" type="button"></button>
+      <div class="au-links"><a id="lg-signup" href="/signup">회원가입</a><button id="lg-reset" type="button">비밀번호를 잊었어요</button></div>
+      <p class="au-sub" style="margin:14px 0 0;font-size:.78rem">1시간 동안 아무 활동이 없으면 안전을 위해 자동으로 로그아웃돼요.</p>
+    </form>
+
+    <!-- 2) 이미 로그인됨 -->
+    <div id="lg-have" hidden>
+      <p class="au-sub"><b id="lg-who"></b> 로 로그인돼 있어요.</p>
+      <div class="au-row"><button class="au-btn pri" id="lg-go" type="button">계속하기</button><button class="au-btn" id="lg-other" type="button">다른 계정</button></div>
+    </div>
+
+    <!-- 3) 약관 동의 (처음 오는 계정) -->
+    <div id="lg-consent" hidden>
+      <p class="au-sub">처음 오셨네요. 서비스를 쓰려면 약관에 동의해 주세요.</p>
+      <div id="lg-consent-list"></div>
+      <div class="au-row"><button class="au-btn pri" id="lg-agree" type="button" disabled>동의하고 계속하기</button><button class="au-btn" id="lg-decline" type="button">로그아웃</button></div>
+    </div>
+
+    <div id="lg-done" class="su-done" hidden>
+      <div class="big" aria-hidden="true">✅</div>
+      <p id="lg-done-msg">로그인됐어요.</p>
+      <a class="au-btn" id="lg-back" href="/">이동이 안 되면 눌러 주세요</a>
+    </div>
+  </div>
+</main>
+
+<script src="/js/consent.js"></script>
+<script src="/js/pal-sso.js"></script>
+<script type="module" src="/js/login.js"></script>
+</body>
+</html>

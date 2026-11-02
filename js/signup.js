@@ -73,9 +73,12 @@ $('#su-google').innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path f
 async function saveConsent(uid, via) {
   await set(ref(db, `users/${uid}/consent`), window.PalConsent.record(state, via));
 }
+const backTo = (() => { const u = window.PalSSO && window.PalSSO.safeTarget(new URLSearchParams(location.search).get('redirect') || ''); return u ? u.href : null; })();
+if (backTo) { const l = document.querySelector('#su-login'); if (l) l.href = '/login?redirect=' + encodeURIComponent(backTo); }
 function finish(text) {
   $('#su-form').hidden = true; $('#su-signed').hidden = true; $('#su-done').hidden = false; $('#su-done-msg').textContent = text;
   try { localStorage.setItem('pal_auth_hint', '1'); } catch (e) {}
+  if (backTo) { const a = document.querySelector('#su-done a.au-btn'); if (a) { a.href = backTo; a.textContent = '원래 가려던 곳으로'; } }
 }
 function busy(on) { ['#su-submit', '#su-google'].forEach((s) => { $(s).disabled = on || !window.PalConsent.requiredOk(state); }); }
 

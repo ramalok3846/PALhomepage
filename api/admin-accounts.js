@@ -297,3 +297,5 @@ async function audit(ctx) {
 module.exports = createHandler(realAdmin);
 module.exports.createHandler = createHandler;
 module.exports.userDataPaths = userDataPaths;
+module.exports.realAdmin = realAdmin;
+module.exports.missingEnv = missingEnv;
