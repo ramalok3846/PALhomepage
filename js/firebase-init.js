@@ -24,6 +24,8 @@ import {
   applyActionCode,
   checkActionCode,
   updatePassword,
+  sendEmailVerification,
+  reauthenticateWithPopup,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
@@ -121,6 +123,26 @@ window.palAuth = {
     }
     await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
     await updatePassword(user, newPassword);
+  },
+  // 가입 직후 이메일 인증 메일 발송 (인증 링크는 /verify-email 에서 처리)
+  sendVerificationEmail: () => {
+    const user = auth.currentUser;
+    if (!user) return Promise.reject(new Error("로그인 상태가 아닙니다."));
+    return sendEmailVerification(user);
+  },
+  // Google 계정 사용자가 탈퇴 등 민감 작업 전에 Google로 다시 인증
+  reauthenticateWithGoogle: () => {
+    const user = auth.currentUser;
+    if (!user) return Promise.reject(new Error("로그인 상태가 아닙니다."));
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    return reauthenticateWithPopup(user, provider);
+  },
+  // 현재 로그인한 계정을 Firebase Auth에서 삭제 (직전에 재인증이 되어 있어야 합니다)
+  deleteCurrentUser: () => {
+    const user = auth.currentUser;
+    if (!user) return Promise.reject(new Error("로그인 상태가 아닙니다."));
+    return deleteUser(user);
   },
   currentUser: () => auth.currentUser,
   // ---- 비밀번호 재설정 링크(oobCode) 처리용 ----

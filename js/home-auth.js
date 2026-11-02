@@ -1,0 +1,365 @@
+// 홈페이지 로그인 · 회원 메뉴 · 약관 동의 · 내 정보/탈퇴
+// - 로그인 버튼(헤더)은 home-render.js 가 그려 두고, 여기서 동작과 로그인 상태 표시를 맡습니다.
+// - Firebase SDK는 처음 필요할 때(또는 이전에 로그인한 적이 있을 때)만 불러옵니다.
+(function () {
+  'use strict';
+
+  var HINT = 'pal_auth_hint';
+  var DB_MOD = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+  var fbPromise = null;
+  var user = null;
+  var consentBusy = false;
+  var openCount = 0;
+
+  function loadFb() {
+    if (!fbPromise) {
+      fbPromise = Promise.all([import('/js/firebase-init.js'), import(DB_MOD)]).then(function (r) {
+        return { app: r[0].app, P: window.palAuth, m: r[1], db: r[1].getDatabase(r[0].app) };
+      });
+    }
+    return fbPromise;
+  }
+
+  // ---------- 도우미 ----------
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, k) || attrs[k] == null || attrs[k] === false) continue;
+      if (k === 'class') el.className = attrs[k]; else if (k === 'text') el.textContent = attrs[k]; else el.setAttribute(k, attrs[k] === true ? '' : attrs[k]);
+    }
+    (function add(list) {
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c == null || c === false) continue;
+        if (Array.isArray(c)) add(c); else el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+      }
+    })(Array.prototype.slice.call(arguments, 2));
+    return el;
+  }
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+
+  var toastTimer;
+  function toast(msg) {
+    var t = $('.au-toast');
+    if (!t) { t = h('div', { class: 'au-toast', role: 'status', 'aria-live': 'polite' }); document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2800);
+  }
+
+  function errText(err) {
+    var c = (err && err.code) || '';
+    var map = {
+      'auth/invalid-email': '이메일 형식이 올바르지 않아요.',
+      'auth/missing-password': '비밀번호를 입력해 주세요.',
+      'auth/invalid-credential': '이메일 또는 비밀번호가 맞지 않아요.',
+      'auth/wrong-password': '이메일 또는 비밀번호가 맞지 않아요.',
+      'auth/user-not-found': '이메일 또는 비밀번호가 맞지 않아요.',
+      'auth/too-many-requests': '시도가 너무 많아요. 잠시 후 다시 해 주세요.',
+      'auth/network-request-failed': '네트워크 연결을 확인해 주세요.',
+      'auth/popup-closed-by-user': '로그인 창이 닫혔어요.',
+      'auth/cancelled-popup-request': '로그인 창이 닫혔어요.',
+      'auth/popup-blocked': '팝업이 차단됐어요. 팝업을 허용하고 다시 눌러 주세요.',
+      'auth/unauthorized-domain': '이 주소에서는 Google 로그인을 쓸 수 없어요. (Firebase 승인된 도메인에 없어요)',
+      'auth/user-disabled': '사용이 중지된 계정이에요. 문의해 주세요.',
+      'auth/requires-recent-login': '보안을 위해 다시 로그인한 뒤 시도해 주세요.',
+      'auth/operation-not-allowed': '이 로그인 방식은 지금 사용할 수 없어요.'
+    };
+    return map[c] || ((err && err.message && !/^Firebase|auth\//.test(err.message)) ? err.message : '문제가 생겼어요. 잠시 후 다시 시도해 주세요.' + (c ? ' (' + c + ')' : ''));
+  }
+
+  var GOOGLE_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  function googleBtn(label) {
+    var b = h('button', { type: 'button', class: 'au-btn' });
+    b.innerHTML = GOOGLE_SVG + '<span></span>';
+    b.lastChild.textContent = label;
+    return b;
+  }
+
+  // ---------- 모달 ----------
+  function openModal() {
+    var prev = document.activeElement;
+    var card = h('div', { class: 'au-card', role: 'dialog', 'aria-modal': 'true' });
+    var ov = h('div', { class: 'au-ov' }, card);
+    openCount++;
+    function close() { document.removeEventListener('keydown', onKey, true); ov.remove(); openCount--; if (prev && prev.focus) try { prev.focus(); } catch (e) {} }
+    function onKey(e) { if (e.key === 'Escape' && !api.locked) { e.stopPropagation(); close(); } }
+    var api = { card: card, close: close, locked: false };
+    ov.addEventListener('mousedown', function (e) { if (e.target === ov && !api.locked) close(); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(ov);
+    return api;
+  }
+  function xBtn(m) { var x = h('button', { type: 'button', class: 'au-x', 'aria-label': '닫기', text: '✕' }); x.addEventListener('click', m.close); return x; }
+
+  // ---------- 헤더 표시 ----------
+  function initial(u) { return (u.displayName || u.email || 'U').trim().charAt(0).toUpperCase(); }
+  function avatar(u) {
+    var av = h('span', { class: 'au-av' });
+    if (u.photoURL) {
+      var img = h('img', { src: u.photoURL, alt: '', referrerpolicy: 'no-referrer' });
+      img.addEventListener('error', function () { av.textContent = initial(u); });
+      av.appendChild(img);
+    } else av.textContent = initial(u);
+    return av;
+  }
+  function renderSlot() {
+    var slot = $('.auth-slot');
+    if (!slot) return;
+    slot.textContent = '';
+    if (!user) { slot.appendChild(h('button', { type: 'button', class: 'auth-btn', 'data-auth': 'login', text: '로그인' })); return; }
+    var name = user.displayName || (user.email || '').split('@')[0] || '회원';
+    slot.appendChild(h('button', { type: 'button', class: 'auth-chip', 'data-auth': 'menu', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, avatar(user), h('span', { class: 'nm', text: name })));
+    slot.appendChild(h('div', { class: 'auth-menu', hidden: true },
+      h('div', { class: 'who' }, h('b', { text: name }), document.createTextNode(user.email || '')),
+      h('button', { type: 'button', 'data-auth': 'me', text: '내 정보' }),
+      h('button', { type: 'button', class: 'out', 'data-auth': 'logout', text: '로그아웃' })));
+  }
+  document.addEventListener('pal-home-mounted', renderSlot);
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-auth]');
+    var menu = $('.auth-menu');
+    if (!t) { if (menu && !menu.hidden && !e.target.closest('.auth-slot')) menu.hidden = true; return; }
+    var a = t.getAttribute('data-auth');
+    if (a === 'login') openLogin();
+    else if (a === 'menu') { if (menu) { menu.hidden = !menu.hidden; t.setAttribute('aria-expanded', String(!menu.hidden)); } }
+    else if (a === 'me') { if (menu) menu.hidden = true; openProfile(); }
+    else if (a === 'logout') { if (menu) menu.hidden = true; doLogout(); }
+  });
+
+  // ---------- 로그인 ----------
+  function signupAllowed() { try { return window.PalHome.current().auth.signup !== false; } catch (e) { return true; } }
+
+  function openLogin() {
+    if ($('.au-card[data-kind="login"]')) return;
+    var m = openModal();
+    m.card.setAttribute('data-kind', 'login');
+    var mode = 'login';
+    var email = h('input', { type: 'email', autocomplete: 'username', inputmode: 'email', placeholder: 'name@example.com', 'aria-label': '이메일' });
+    var pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: '비밀번호', 'aria-label': '비밀번호' });
+    var msg = h('div', { class: 'au-msg', role: 'alert' });
+    var title = h('h2', { text: '로그인' });
+    var sub = h('p', { class: 'au-sub', text: 'PAL 계정으로 로그인하세요.' });
+    var pwFld = h('label', { class: 'au-fld' }, h('span', { text: '비밀번호' }), pw);
+    var submit = h('button', { type: 'submit', class: 'au-btn pri', text: '로그인' });
+    var g = googleBtn('Google로 로그인');
+    var orEl = h('div', { class: 'au-or', text: '또는' });
+    var toggleReset = h('button', { type: 'button', text: '비밀번호를 잊으셨나요?' });
+    var links = h('div', { class: 'au-links' }, toggleReset, signupAllowed() ? h('a', { href: '/signup', text: '회원가입' }) : null);
+
+    function setMode(next) {
+      mode = next; msg.textContent = '';
+      var reset = mode === 'reset';
+      title.textContent = reset ? '비밀번호 재설정' : '로그인';
+      sub.textContent = reset ? '가입한 이메일로 재설정 링크를 보내 드려요.' : 'PAL 계정으로 로그인하세요.';
+      pwFld.hidden = reset; g.hidden = reset; orEl.hidden = reset;
+      submit.textContent = reset ? '재설정 메일 보내기' : '로그인';
+      toggleReset.textContent = reset ? '로그인으로 돌아가기' : '비밀번호를 잊으셨나요?';
+    }
+    function busy(on) { [submit, g, toggleReset].forEach(function (b) { b.disabled = on; }); }
+    function say(text, ok) { msg.textContent = text; msg.className = 'au-msg' + (ok ? ' ok' : ''); }
+
+    var form = h('form', { novalidate: true }, h('label', { class: 'au-fld' }, h('span', { text: '이메일' }), email), pwFld, msg, submit);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var em = email.value.trim();
+      if (!em) return say('이메일을 입력해 주세요.');
+      if (mode === 'login' && !pw.value) return say('비밀번호를 입력해 주세요.');
+      busy(true); say('');
+      loadFb().then(function (fb) {
+        if (mode === 'reset') return fb.P.resetPassword(em).then(function () { say('재설정 메일을 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.', true); });
+        return fb.P.signIn(em, pw.value).then(function () { m.close(); toast('로그인했어요.'); });
+      }).catch(function (err) { say(errText(err)); }).then(function () { busy(false); });
+    });
+    toggleReset.addEventListener('click', function () { setMode(mode === 'reset' ? 'login' : 'reset'); });
+    g.addEventListener('click', function () {
+      busy(true); say('');
+      loadFb().then(function (fb) { return fb.P.signInWithGoogle(); })
+        .then(function () { m.close(); toast('로그인했어요.'); })
+        .catch(function (err) { say(errText(err)); }).then(function () { busy(false); });
+    });
+
+    m.card.appendChild(xBtn(m)); m.card.appendChild(title); m.card.appendChild(sub);
+    m.card.appendChild(form); m.card.appendChild(orEl); m.card.appendChild(g); m.card.appendChild(links);
+    email.focus();
+    loadFb().catch(function () {}); // 미리 불러와 두면 로그인이 더 빨라요
+  }
+
+  // ---------- 로그아웃 ----------
+  function doLogout() {
+    loadFb().then(function (fb) { return fb.P.signOut(); }).then(function () { toast('로그아웃했어요.'); }).catch(function (err) { toast(errText(err)); });
+  }
+
+  // ---------- 약관 동의(가입 후 처음 로그인했거나 약관이 바뀐 경우) ----------
+  function consentList(state, onChange) {
+    var all = h('input', { type: 'checkbox', id: 'cs-all' });
+    var boxes = {};
+    var list = h('div', { class: 'cs-list' }, h('div', { class: 'cs-item all' }, h('label', null, all, h('span', { text: '전체 동의' }))));
+    window.PalConsent.ITEMS.forEach(function (it) {
+      var cb = h('input', { type: 'checkbox', 'data-consent': it.id });
+      boxes[it.id] = cb;
+      var row = h('div', { class: 'cs-item' },
+        h('label', null, cb, h('span', null, h('span', { class: 'cs-tag ' + (it.required ? 'req' : 'opt'), text: it.required ? '필수' : '선택' }), it.label)));
+      if (it.link) row.appendChild(h('a', { class: 'cs-more', href: it.link, target: '_blank', rel: 'noopener', text: it.linkLabel || '자세히 보기' }));
+      if (it.detail) {
+        var ul = h('ul', { class: 'cs-detail', hidden: true }, it.detail.map(function (d) { return h('li', { text: d }); }));
+        var more = h('button', { type: 'button', class: 'cs-more', text: '내용 보기' });
+        more.addEventListener('click', function () { ul.hidden = !ul.hidden; more.textContent = ul.hidden ? '내용 보기' : '내용 접기'; });
+        row.appendChild(more); row.appendChild(ul);
+      }
+      list.appendChild(row);
+    });
+    function sync() {
+      Object.keys(boxes).forEach(function (k) { state[k] = boxes[k].checked; });
+      all.checked = Object.keys(boxes).every(function (k) { return boxes[k].checked; });
+      onChange();
+    }
+    all.addEventListener('change', function () { Object.keys(boxes).forEach(function (k) { boxes[k].checked = all.checked; }); sync(); });
+    Object.keys(boxes).forEach(function (k) { boxes[k].addEventListener('change', sync); });
+    return list;
+  }
+
+  function ensureConsent(u) {
+    if (consentBusy) return;
+    consentBusy = true;
+    loadFb().then(function (fb) {
+      return fb.m.get(fb.m.ref(fb.db, 'users/' + u.uid + '/consent')).then(function (snap) {
+        if (window.PalConsent.isCurrent(snap.val())) return;
+        openConsent(fb, u);
+      });
+    }).catch(function () { /* 읽지 못하면 다음 접속 때 다시 확인합니다 */ }).then(function () { consentBusy = false; });
+  }
+
+  function openConsent(fb, u) {
+    var m = openModal(); m.locked = true;
+    var state = {};
+    var ok = h('button', { type: 'button', class: 'au-btn pri', text: '동의하고 계속', disabled: true });
+    var no = h('button', { type: 'button', class: 'au-btn', text: '동의하지 않고 로그아웃' });
+    var msg = h('div', { class: 'au-msg', role: 'alert' });
+    var list = consentList(state, function () { ok.disabled = !window.PalConsent.requiredOk(state); });
+    m.card.appendChild(h('h2', { text: '약관에 동의해 주세요' }));
+    m.card.appendChild(h('p', { class: 'au-sub', text: '서비스를 이용하려면 아래 필수 항목에 동의가 필요해요.' }));
+    m.card.appendChild(list); m.card.appendChild(msg); m.card.appendChild(h('div', { class: 'au-row' }, no, ok));
+    ok.addEventListener('click', function () {
+      ok.disabled = true;
+      var via = (u.providerData && u.providerData[0] && u.providerData[0].providerId === 'google.com') ? 'google' : 'login';
+      fb.m.set(fb.m.ref(fb.db, 'users/' + u.uid + '/consent'), window.PalConsent.record(state, via))
+        .then(function () { m.locked = false; m.close(); toast('동의가 저장됐어요.'); })
+        .catch(function () { msg.textContent = '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'; ok.disabled = false; });
+    });
+    no.addEventListener('click', function () { m.locked = false; m.close(); fb.P.signOut(); });
+  }
+
+  // ---------- 내 정보 / 탈퇴 ----------
+  function providers(u) { return (u.providerData || []).map(function (p) { return p.providerId; }); }
+
+  function openProfile() {
+    if (!user) return;
+    var u = user, ids = providers(u), hasPw = !ids.length || ids.indexOf('password') > -1;
+    var m = openModal();
+    var name = h('input', { type: 'text', maxlength: '40', value: u.displayName || '', 'aria-label': '이름' });
+    var msg = h('div', { class: 'au-msg', role: 'alert' });
+    var save = h('button', { type: 'button', class: 'au-btn', text: '이름 저장' });
+    function say(t, ok) { msg.textContent = t; msg.className = 'au-msg' + (ok ? ' ok' : ''); }
+    save.addEventListener('click', function () {
+      save.disabled = true;
+      loadFb().then(function (fb) { return fb.P.updateDisplayName(name.value.trim()); })
+        .then(function () { user = window.palAuth.currentUser(); renderSlot(); say('이름을 저장했어요.', true); })
+        .catch(function (e) { say(errText(e)); }).then(function () { save.disabled = false; });
+    });
+    var L = { password: '이메일/비밀번호', 'google.com': 'Google' };
+    var created = u.metadata && u.metadata.creationTime ? new Date(u.metadata.creationTime).toLocaleDateString('ko-KR') : '-';
+    m.card.appendChild(xBtn(m));
+    m.card.appendChild(h('h2', { text: '내 정보' }));
+    m.card.appendChild(h('div', { style: 'display:flex;align-items:center;gap:12px;margin:10px 0 14px' }, avatar(u), h('div', null, h('b', { text: u.displayName || '(이름 없음)' }), h('div', { class: 'au-sub', style: 'margin:0', text: u.email || '' }))));
+    m.card.appendChild(h('label', { class: 'au-fld' }, h('span', { text: '이름' }), name));
+    m.card.appendChild(save);
+    m.card.appendChild(msg);
+    m.card.appendChild(h('dl', { class: 'au-kv' },
+      h('dt', { text: '로그인 방식' }), h('dd', { text: (ids.length ? ids.map(function (i) { return L[i] || i; }) : ['이메일/비밀번호']).join(' · ') }),
+      h('dt', { text: '가입일' }), h('dd', { text: created }),
+      h('dt', { text: '이메일 인증' }), h('dd', { text: u.emailVerified ? '인증됨' : '아직 인증 전' })));
+
+    if (hasPw) {
+      var sec = h('div', { class: 'au-sec' }, h('h3', { text: '비밀번호 · 인증' }));
+      var rst = h('button', { type: 'button', class: 'au-btn', text: '비밀번호 재설정 메일 받기' });
+      rst.addEventListener('click', function () {
+        rst.disabled = true;
+        loadFb().then(function (fb) { return fb.P.resetPassword(u.email); }).then(function () { say(u.email + ' 로 재설정 메일을 보냈어요.', true); })
+          .catch(function (e) { say(errText(e)); }).then(function () { rst.disabled = false; });
+      });
+      sec.appendChild(rst);
+      if (!u.emailVerified) {
+        var ver = h('button', { type: 'button', class: 'au-btn', style: 'margin-top:8px', text: '이메일 인증 메일 다시 보내기' });
+        ver.addEventListener('click', function () {
+          ver.disabled = true;
+          loadFb().then(function (fb) { return fb.P.sendVerificationEmail(); }).then(function () { say('인증 메일을 보냈어요.', true); })
+            .catch(function (e) { say(errText(e)); }).then(function () { ver.disabled = false; });
+        });
+        sec.appendChild(ver);
+      }
+      m.card.appendChild(sec);
+    }
+    var del = h('button', { type: 'button', class: 'au-btn danger', text: '회원 탈퇴' });
+    del.addEventListener('click', function () { m.close(); openDelete(); });
+    m.card.appendChild(h('div', { class: 'au-sec' }, h('h3', { text: '계정 삭제' }), del));
+  }
+
+  function openDelete() {
+    if (!user) return;
+    var u = user, ids = providers(u), hasPw = !ids.length || ids.indexOf('password') > -1;
+    var m = openModal();
+    var word = h('input', { type: 'text', placeholder: '탈퇴', 'aria-label': '확인 문구', autocomplete: 'off' });
+    var pw = hasPw ? h('input', { type: 'password', autocomplete: 'current-password', placeholder: '현재 비밀번호', 'aria-label': '현재 비밀번호' }) : null;
+    var msg = h('div', { class: 'au-msg', role: 'alert' });
+    var go = h('button', { type: 'button', class: 'au-btn danger', text: '탈퇴하기' });
+    var cancel = h('button', { type: 'button', class: 'au-btn', text: '취소' });
+    m.card.appendChild(h('h2', { text: '정말 탈퇴할까요?' }));
+    m.card.appendChild(h('p', { class: 'au-sub', text: '계정과 저장된 정보가 삭제되고 되돌릴 수 없어요. 같은 이메일로 다시 가입은 할 수 있어요.' }));
+    m.card.appendChild(h('label', { class: 'au-fld' }, h('span', { text: '확인을 위해 "탈퇴"를 입력해 주세요' }), word));
+    if (pw) m.card.appendChild(h('label', { class: 'au-fld' }, h('span', { text: '현재 비밀번호' }), pw));
+    else m.card.appendChild(h('p', { class: 'au-sub', text: '탈퇴하기를 누르면 Google 계정으로 한 번 더 확인해요.' }));
+    m.card.appendChild(msg); m.card.appendChild(h('div', { class: 'au-row' }, cancel, go));
+    cancel.addEventListener('click', m.close);
+    go.addEventListener('click', function () {
+      if (word.value.trim() !== '탈퇴') { msg.textContent = '"탈퇴"라고 입력해 주세요.'; return; }
+      if (pw && !pw.value) { msg.textContent = '현재 비밀번호를 입력해 주세요.'; return; }
+      go.disabled = cancel.disabled = true; m.locked = true; msg.textContent = '';
+      var uid = u.uid;
+      loadFb().then(function (fb) {
+        // 1) 다시 인증 → 2) 내 DB 기록 정리 → 3) Firebase Auth 계정 삭제 (인증이 실패하면 아무것도 지우지 않아요)
+        return (pw ? fb.P.reauthenticateWithPassword(pw.value) : fb.P.reauthenticateWithGoogle()).then(function () {
+          var paths = ['users/' + uid, 'pal_canva/meta/' + uid, 'pal_canva/data/' + uid, 'pal_canva/billing/' + uid];
+          return Promise.all(paths.map(function (p) { return fb.m.set(fb.m.ref(fb.db, p), null).catch(function () {}); }));
+        }).then(function () { return fb.P.deleteCurrentUser(); });
+      }).then(function () {
+        try { localStorage.removeItem(HINT); } catch (e) {}
+        m.locked = false; m.close(); toast('탈퇴가 완료됐어요. 이용해 주셔서 감사합니다.');
+      }).catch(function (err) {
+        m.locked = false; go.disabled = cancel.disabled = false;
+        msg.textContent = (err && (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential')) ? '비밀번호가 맞지 않아요.' : errText(err);
+      });
+    });
+  }
+
+  // ---------- 시작 ----------
+  function attachState() {
+    loadFb().then(function (fb) {
+      fb.P.onAuthStateChanged(function (u) {
+        user = u;
+        renderSlot();
+        try { if (u) localStorage.setItem(HINT, '1'); else localStorage.removeItem(HINT); } catch (e) {}
+        if (u) ensureConsent(u);
+      });
+    }).catch(function () {});
+  }
+
+  var wantsLogin = /[?&]login=1\b/.test(location.search) || location.hash === '#login';
+  var hinted = false;
+  try { hinted = localStorage.getItem(HINT) === '1'; } catch (e) {}
+  if (hinted || wantsLogin) attachState();
+  else document.addEventListener('click', function once(e) {
+    if (e.target.closest && e.target.closest('[data-auth="login"]')) { document.removeEventListener('click', once, true); attachState(); }
+  }, true);
+  if (wantsLogin) setTimeout(openLogin, 200);
+})();

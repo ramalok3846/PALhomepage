@@ -101,6 +101,8 @@ export default function middleware(request) {
     '/verify-email.html',
     '/temp',
     '/temp.html',
+    '/signup',
+    '/signup.html',
     '/404',
     '/404.html',
     '/oauth/callback/google',

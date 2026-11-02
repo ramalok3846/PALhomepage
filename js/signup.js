@@ -1,0 +1,125 @@
+// 회원가입 페이지: 이메일/비밀번호 또는 Google + 약관 동의(필수 항목을 모두 체크해야 가입 가능)
+import { app } from '/js/firebase-init.js';
+import { getDatabase, ref, set, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+const P = window.palAuth;
+const db = getDatabase(app);
+const $ = (s) => document.querySelector(s);
+const state = {};
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function errText(err) {
+  const c = (err && err.code) || '';
+  const map = {
+    'auth/email-already-in-use': '이미 가입된 이메일이에요. 로그인해 주세요.',
+    'auth/invalid-email': '이메일 형식이 올바르지 않아요.',
+    'auth/weak-password': '비밀번호가 너무 약해요. 6자 이상으로 해 주세요.',
+    'auth/network-request-failed': '네트워크 연결을 확인해 주세요.',
+    'auth/popup-closed-by-user': '가입 창이 닫혔어요.',
+    'auth/cancelled-popup-request': '가입 창이 닫혔어요.',
+    'auth/popup-blocked': '팝업이 차단됐어요. 팝업을 허용하고 다시 눌러 주세요.',
+    'auth/unauthorized-domain': '이 주소에서는 Google 가입을 쓸 수 없어요. (Firebase 승인된 도메인에 없어요)',
+    'auth/operation-not-allowed': '이 가입 방식은 지금 사용할 수 없어요.',
+    'auth/too-many-requests': '시도가 너무 많아요. 잠시 후 다시 해 주세요.',
+    'auth/user-disabled': '사용이 중지된 계정이에요.'
+  };
+  return map[c] || '문제가 생겼어요. 잠시 후 다시 시도해 주세요.' + (c ? ` (${c})` : '');
+}
+
+const msg = $('#su-msg');
+const say = (t, ok) => { msg.textContent = t || ''; msg.className = 'au-msg' + (ok ? ' ok' : ''); };
+
+// ---------- 약관 동의 UI ----------
+function buildConsent() {
+  const wrap = $('#su-consent');
+  const list = document.createElement('div');
+  list.className = 'cs-list';
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+  const allRow = mk('div', 'cs-item all');
+  const allLab = mk('label'); const all = document.createElement('input'); all.type = 'checkbox';
+  allLab.append(all, mk('span', '', '전체 동의')); allRow.append(allLab); list.append(allRow);
+
+  const boxes = {};
+  window.PalConsent.ITEMS.forEach((it) => {
+    const row = mk('div', 'cs-item');
+    const lab = mk('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.setAttribute('data-consent', it.id); boxes[it.id] = cb;
+    const txt = mk('span'); txt.append(mk('span', 'cs-tag ' + (it.required ? 'req' : 'opt'), it.required ? '필수' : '선택'), it.label);
+    lab.append(cb, txt); row.append(lab);
+    if (it.link) { const a = mk('a', 'cs-more', it.linkLabel || '자세히 보기'); a.href = it.link; a.target = '_blank'; a.rel = 'noopener'; row.append(a); }
+    if (it.detail) {
+      const ul = mk('ul', 'cs-detail'); ul.hidden = true; it.detail.forEach((d) => ul.append(mk('li', '', d)));
+      const more = mk('button', 'cs-more', '내용 보기'); more.type = 'button';
+      more.addEventListener('click', () => { ul.hidden = !ul.hidden; more.textContent = ul.hidden ? '내용 보기' : '내용 접기'; });
+      row.append(more, ul);
+    }
+    list.append(row);
+  });
+  const sync = () => {
+    Object.keys(boxes).forEach((k) => (state[k] = boxes[k].checked));
+    all.checked = Object.keys(boxes).every((k) => boxes[k].checked);
+    const okc = window.PalConsent.requiredOk(state);
+    $('#su-submit').disabled = !okc; $('#su-google').disabled = !okc;
+  };
+  all.addEventListener('change', () => { Object.keys(boxes).forEach((k) => (boxes[k].checked = all.checked)); sync(); });
+  Object.keys(boxes).forEach((k) => boxes[k].addEventListener('change', sync));
+  wrap.append(list);
+}
+buildConsent();
+
+$('#su-google').innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Google로 가입하기</span>';
+
+// ---------- 가입 처리 ----------
+async function saveConsent(uid, via) {
+  await set(ref(db, `users/${uid}/consent`), window.PalConsent.record(state, via));
+}
+function finish(text) {
+  $('#su-form').hidden = true; $('#su-signed').hidden = true; $('#su-done').hidden = false; $('#su-done-msg').textContent = text;
+  try { localStorage.setItem('pal_auth_hint', '1'); } catch (e) {}
+}
+function busy(on) { ['#su-submit', '#su-google'].forEach((s) => { $(s).disabled = on || !window.PalConsent.requiredOk(state); }); }
+
+$('#su-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#su-email').value.trim(), pw = $('#su-pw').value, pw2 = $('#su-pw2').value, name = $('#su-name').value.trim();
+  if (!window.PalConsent.requiredOk(state)) return say('필수 약관에 모두 동의해 주세요.');
+  if (!EMAIL_RE.test(email)) return say('이메일 형식이 올바르지 않아요.');
+  if (pw.length < 6) return say('비밀번호는 6자 이상으로 해 주세요.');
+  if (pw !== pw2) return say('비밀번호 두 칸이 달라요.');
+  busy(true); say('');
+  try {
+    const cred = await P.signUp(email, pw, name);
+    let warn = '';
+    try { await saveConsent(cred.user.uid, 'email'); } catch (err) { warn = ' (동의 기록은 다음 로그인 때 다시 확인해요)'; }
+    let mailed = true;
+    try { await P.sendVerificationEmail(); } catch (err) { mailed = false; }
+    finish((mailed ? `${email} 로 인증 메일을 보냈어요. 메일의 링크를 눌러 인증을 마쳐 주세요.` : '가입이 완료됐어요.') + warn);
+  } catch (err) { console.error(err); say(errText(err)); busy(false); }
+});
+
+$('#su-google').addEventListener('click', async () => {
+  if (!window.PalConsent.requiredOk(state)) return say('필수 약관에 모두 동의해 주세요.');
+  busy(true); say('');
+  try {
+    const cred = await P.signInWithGoogle();
+    let warn = '';
+    try {
+      const cur = (await get(ref(db, `users/${cred.user.uid}/consent`))).val();
+      if (!window.PalConsent.isCurrent(cur)) await saveConsent(cred.user.uid, 'google');
+    } catch (err) { warn = ' (동의 기록은 다음 로그인 때 다시 확인해요)'; }
+    finish(`${cred.user.email || 'Google 계정'} 으로 가입·로그인했어요.` + warn);
+  } catch (err) { console.error(err); say(errText(err)); busy(false); }
+});
+
+// ---------- 시작: 가입 허용 여부 · 이미 로그인한 경우 ----------
+fetch('https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/home/auth/signup.json', { cache: 'no-store' })
+  .then((r) => (r.ok ? r.json() : null))
+  .then((v) => { if (v === false) { $('#su-closed').hidden = false; $('#su-form').hidden = true; } })
+  .catch(() => {});
+
+P.onAuthStateChanged((u) => {
+  if (!u || !$('#su-done').hidden) return;
+  $('#su-who').textContent = u.email || u.displayName || '현재 계정';
+  $('#su-signed').hidden = false; $('#su-form').hidden = true;
+});
+$('#su-logout').addEventListener('click', async () => { await P.signOut(); location.reload(); });

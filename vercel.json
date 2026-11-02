@@ -38,6 +38,10 @@
       "destination": "/temp.html"
     },
     {
+      "source": "/signup",
+      "destination": "/signup.html"
+    },
+    {
       "source": "/putreceipt",
       "destination": "https://putreceipt.lagem1535.workers.dev/"
     },

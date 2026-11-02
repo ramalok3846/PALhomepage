@@ -39,7 +39,7 @@
     var meta = obj(r.meta), brand = obj(r.brand), banner = obj(r.banner), hero = obj(r.hero);
     var services = obj(r.services), footer = obj(r.footer);
     var pri = obj(hero.primary), sec = obj(hero.secondary);
-    var gt = obj(r.gate), gs = obj(gt.secret);
+    var gt = obj(r.gate), gs = obj(gt.secret), au = obj(r.auth);
     var th = obj(r.theme), allowed = themeList(th.allowed);
     var mode = THEMES.indexOf(th.mode) > -1 ? th.mode : 'system';
     if (allowed.indexOf(mode) < 0) mode = allowed[0];
@@ -47,6 +47,7 @@
       v: 1,
       meta: { title: str(meta.title), description: str(meta.description), favicon: str(meta.favicon) },
       theme: { mode: mode, allowSwitch: th.allowSwitch !== false, allowed: allowed },
+      auth: { enabled: au.enabled !== false, signup: au.signup !== false },
       gate: {
         enabled: gt.enabled !== false,
         mode: ['none', 'password', 'photo'].indexOf(gt.mode) > -1 ? gt.mode : 'none',
@@ -219,22 +220,36 @@
     );
   }
 
-  function buildMark(brand) {
-    var logo = safeUrl(brand.logo);
+  // 미리보기처럼 다른 주소에서 그릴 때, 사이트 안 이미지(/css/..)를 실제 사이트 주소로 바꿔 줍니다.
+  function assetUrl(u, base) {
+    u = safeUrl(u);
+    return u && base && u.charAt(0) === '/' ? String(base).replace(/\/$/, '') + u : u;
+  }
+
+  function buildMark(brand, opts) {
+    var logo = assetUrl(brand.logo, opts && opts.assetBase);
     if (logo) return h('span', { class: 'mark mark-img', 'aria-hidden': 'true' }, h('img', { src: logo, alt: '', decoding: 'async' }));
     return h('span', { class: 'mark', 'aria-hidden': 'true', text: brand.mark });
   }
 
-  function buildHeader(d, visibleItems) {
+  // 로그인/회원 버튼 자리. 실제 동작(로그인 창, 로그인 상태 표시)은 js/home-auth.js 가 맡습니다.
+  function buildAuthSlot(d) {
+    if (!d.auth.enabled) return null;
+    return h('div', { class: 'auth-slot', 'data-edit': 'auth' },
+      h('button', { type: 'button', class: 'auth-btn', 'data-auth': 'login', text: '로그인' }));
+  }
+
+  function buildHeader(d, visibleItems, opts) {
     return h('header', { class: 'top' },
       h('div', { class: 'top-in' },
         h('a', { class: 'brand', href: '/', 'data-edit': 'brand', 'aria-label': d.brand.name + ' 홈' },
-          buildMark(d.brand),
+          buildMark(d.brand, opts),
           h('span', { class: 'brand-name', text: d.brand.name })
         ),
         h('div', { class: 'top-r' },
           visibleItems.length ? h('nav', { 'aria-label': '주요 메뉴' }, h('a', { class: 'nav-link', href: '#services', text: d.services.title || '서비스' })) : null,
-          buildThemeSwitch(d)
+          buildThemeSwitch(d),
+          buildAuthSlot(d)
         )
       )
     );
@@ -254,19 +269,19 @@
     );
   }
 
-  function buildIcon(it) {
-    var img = safeUrl(it.image);
+  function buildIcon(it, opts) {
+    var img = assetUrl(it.image, opts && opts.assetBase);
     if (img) return h('span', { class: 'ico ico-img', 'aria-hidden': 'true' }, h('img', { src: img, alt: '', decoding: 'async' }));
     return h('span', { class: 'ico', 'aria-hidden': 'true', text: it.icon || '✨' });
   }
 
-  function buildServices(d, items) {
+  function buildServices(d, items, opts) {
     if (!items.length) return null;
     var s = d.services;
     var grid = h('div', { class: 'grid' });
     items.forEach(function (it, n) {
       var card = h('a', Object.assign({ class: 'svc', 'data-edit': 'service:' + it.__i }, linkAttrs(it.url)),
-        buildIcon(it),
+        buildIcon(it, opts),
         h('span', { class: 'txt' }, h('b', { text: it.name }), it.desc ? h('small', { text: it.desc }) : null),
         h('span', { class: 'go', 'aria-hidden': 'true', text: '›' })
       );
@@ -302,8 +317,8 @@
     frag.appendChild(h('div', { class: 'bg', 'aria-hidden': 'true' }, h('i', { class: 'b1' }), h('i', { class: 'b2' }), h('i', { class: 'b3' })));
     var banner = buildBanner(d, opts);
     if (banner) frag.appendChild(banner);
-    frag.appendChild(buildHeader(d, items));
-    frag.appendChild(h('main', { id: 'main' }, buildHero(d), buildServices(d, items)));
+    frag.appendChild(buildHeader(d, items, opts));
+    frag.appendChild(h('main', { id: 'main' }, buildHero(d), buildServices(d, items, opts)));
     frag.appendChild(buildFooter(d));
 
     root.textContent = '';
@@ -311,6 +326,7 @@
     root.setAttribute('data-h', key);
 
     syncPage(d);
+    if (!opts.preview) { try { document.dispatchEvent(new Event('pal-home-mounted')); } catch (e) {} }
     if (d.meta.title) document.title = d.meta.title;
     var md = document.querySelector('meta[name="description"]');
     if (md && d.meta.description) md.setAttribute('content', d.meta.description);

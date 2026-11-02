@@ -1,0 +1,364 @@
+// 관리자 > 계정 설정: Firebase 인증(Auth) 계정을 콘솔처럼 조회·수정·삭제합니다.
+// 실제 처리는 서버(/api/admin-accounts, Admin SDK)가 하고, 여기서는 화면과 확인 절차만 맡습니다.
+// Auth가 원본이라서 별도 복사본이 없고, 계정을 삭제하면 Auth와 DB 기록이 함께 정리됩니다.
+
+export function init(ctx) {
+  const { h, $, $$, toast, askConfirm, fmtTime, P } = ctx;
+
+  let users = [];
+  let nextToken = null;
+  let loadedOnce = false;
+  let loading = false;
+  let selUid = null;
+  const detail = new Map(); // uid -> 서버에서 받은 상세(동의 정보 등)
+
+  const fmtDate = (ms) => {
+    if (!ms) return '-';
+    try { return new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(new Date(ms)); } catch (e) { return String(ms); }
+  };
+  const PROV = { password: '이메일', 'google.com': 'Google' };
+  const provLabel = (u) => (u.providers.length ? u.providers.map((p) => PROV[p] || p).join(' · ') : '-');
+  const meUid = () => (P.currentUser() ? P.currentUser().uid : '');
+
+  // ---------- 서버 호출 ----------
+  class ApiError extends Error {
+    constructor(status, data) { super((data && (data.message || data.error)) || `http_${status}`); this.status = status; this.data = data || {}; this.code = (data && data.error) || `http_${status}`; }
+  }
+  async function api(action, payload) {
+    const once = async (force) => {
+      const token = await P.getIdToken(force);
+      if (!token) throw new ApiError(401, { error: 'invalid_token' });
+      const r = await fetch('/api/admin-accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action, ...(payload || {}) })
+      });
+      let j = null;
+      try { j = await r.json(); } catch (e) { /* 서버가 JSON이 아닌 응답(404 페이지 등)을 준 경우 */ }
+      return { r, j };
+    };
+    let { r, j } = await once(false);
+    if (r.status === 401) ({ r, j } = await once(true));
+    if (!r.ok || !j || j.ok !== true) throw new ApiError(r.status, j);
+    return j;
+  }
+
+  const MESSAGES = {
+    not_admin: '관리자 권한이 없어요.',
+    invalid_token: '로그인이 만료됐어요. 다시 로그인해 주세요.',
+    missing_token: '로그인이 필요해요.',
+    email_exists: '이미 가입된 이메일이에요.',
+    invalid_email: '이메일 형식이 올바르지 않아요.',
+    weak_password: '비밀번호는 6자 이상이어야 해요.',
+    cannot_delete_self: '본인 계정은 여기서 삭제할 수 없어요.',
+    cannot_disable_self: '본인 계정은 비활성화할 수 없어요.',
+    cannot_change_self: '본인의 관리자 권한은 바꿀 수 없어요.',
+    last_admin: '마지막 관리자는 해제하거나 삭제할 수 없어요.',
+    user_not_found: '이 계정을 찾을 수 없어요. (이미 삭제됐을 수 있어요)',
+    invalid_photo_url: '사진 주소는 https:// 로 시작해야 해요.',
+    nothing_to_update: '바꿀 내용이 없어요.',
+    server_error: '서버에서 문제가 생겼어요. 잠시 후 다시 시도해 주세요.'
+  };
+  function explain(e) {
+    if (e && e.code === 'server_misconfigured') return '서버에 Firebase 서비스 계정 설정(환경변수)이 없어요.';
+    if (e && (e.code === 'not_supported_on_this_host' || e.status === 404 || e.status === 501)) return '이 주소에서는 계정 관리 서버(API)를 쓸 수 없어요. (Vercel에 배포된 주소에서만 동작해요)';
+    if (e && MESSAGES[e.code]) return MESSAGES[e.code];
+    return (e && e.message && !/^http_/.test(e.message)) ? e.message : '처리하지 못했어요. 잠시 후 다시 시도해 주세요.';
+  }
+  function banner(e) {
+    const el = $('#ac-msg');
+    if (!e) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    el.textContent = '';
+    el.appendChild(document.createTextNode(explain(e) + ' '));
+    if (e.code === 'server_misconfigured' && e.data && Array.isArray(e.data.missing)) {
+      el.appendChild(document.createTextNode('Vercel > Settings > Environment Variables 에 다음 값을 추가한 뒤 다시 배포해 주세요: '));
+      e.data.missing.forEach((n, i) => { if (i) el.appendChild(document.createTextNode(', ')); el.appendChild(h('code', { text: n })); });
+    }
+  }
+  async function guard(btn, fn) {
+    if (btn) btn.disabled = true;
+    try { return await fn(); }
+    catch (e) { console.error(e); toast(explain(e), 'err'); }
+    finally { if (btn) btn.disabled = false; }
+  }
+
+  // ---------- 목록 ----------
+  const statusPills = (u) => [
+    u.admin ? h('span', { class: 'pill', text: '관리자' }) : null,
+    u.disabled ? h('span', { class: 'pill off', text: '비활성' }) : null,
+    !u.emailVerified && u.providers.includes('password') ? h('span', { class: 'pill warn', text: '미인증' }) : null,
+    !u.disabled && !u.admin && (u.emailVerified || !u.providers.includes('password')) ? h('span', { class: 'pill ok', text: '정상' }) : null
+  ];
+  function avatar(u, big) {
+    const a = h('span', { class: 'avatar' + (big ? ' avatar-lg' : '') });
+    const ini = (u.displayName || u.email || '?').trim().charAt(0).toUpperCase();
+    if (u.photoURL) {
+      const img = h('img', { src: u.photoURL, alt: '', referrerpolicy: 'no-referrer' });
+      img.addEventListener('error', () => { a.textContent = ini; });
+      a.appendChild(img);
+    } else a.textContent = ini;
+    return a;
+  }
+
+  function filtered() {
+    const q = $('#ac-q').value.trim().toLowerCase();
+    const f = $('#ac-f').value;
+    return users.filter((u) => {
+      if (q && !(`${u.displayName} ${u.email} ${u.uid}`.toLowerCase().includes(q))) return false;
+      if (f === 'admin') return u.admin;
+      if (f === 'disabled') return u.disabled;
+      if (f === 'unverified') return !u.emailVerified;
+      if (f === 'google') return u.providers.includes('google.com');
+      if (f === 'password') return u.providers.includes('password');
+      return true;
+    }).sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  function renderRows() {
+    const rows = filtered();
+    const tb = $('#ac-rows');
+    tb.textContent = '';
+    rows.forEach((u) => {
+      const tr = h('tr', { class: u.uid === selUid ? 'is-sel' : '', 'data-uid': u.uid, tabindex: '0' },
+        h('td', null, h('div', { class: 'ac-user' }, avatar(u), h('div', null, h('b', { text: u.displayName || '(이름 없음)' }), h('small', { text: u.email || u.uid })))),
+        h('td', { text: provLabel(u) }),
+        h('td', { text: fmtDate(u.createdAt) }),
+        h('td', { text: u.lastSignInAt ? fmtDate(u.lastSignInAt) : '기록 없음' }),
+        h('td', null, statusPills(u)));
+      tr.addEventListener('click', () => openDrawer(u.uid));
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrawer(u.uid); } });
+      tb.appendChild(tr);
+    });
+    $('#ac-empty').hidden = rows.length > 0 || loading;
+    $('#ac-count').textContent = `${rows.length}명 표시 · 불러온 ${users.length}명` + (nextToken ? ' · 더 있어요' : '');
+    $('#ac-more').hidden = !nextToken;
+  }
+
+  async function load(reset) {
+    if (loading) return;
+    loading = true;
+    banner(null);
+    $('#ac-more').disabled = true;
+    try {
+      const r = await api('list', { pageSize: 50, pageToken: reset ? undefined : nextToken || undefined });
+      users = reset ? r.users : users.concat(r.users.filter((n) => !users.some((o) => o.uid === n.uid)));
+      nextToken = r.nextPageToken || null;
+      loadedOnce = true;
+    } catch (e) { console.error(e); banner(e); if (reset) { users = []; nextToken = null; } }
+    finally { loading = false; $('#ac-more').disabled = false; renderRows(); }
+  }
+
+  function upsert(u) {
+    const i = users.findIndex((x) => x.uid === u.uid);
+    if (i > -1) users[i] = { ...users[i], ...u }; else users.unshift(u);
+    renderRows();
+  }
+
+  // ---------- 상세 서랍 ----------
+  const drawer = () => $('#ac-drawer');
+  function closeDrawer() {
+    selUid = null; drawer().hidden = true; $('.ac-body').classList.remove('has-drawer'); renderRows();
+  }
+
+  async function openDrawer(uid) {
+    selUid = uid;
+    $('.ac-body').classList.add('has-drawer');
+    drawer().hidden = false;
+    drawer().textContent = '불러오는 중…';
+    renderRows();
+    try {
+      const r = await api('get', { uid });
+      detail.set(uid, r.user);
+      upsert(r.user);
+    } catch (e) { console.error(e); drawer().textContent = explain(e); return; }
+    if (selUid === uid) renderDrawer(uid);
+  }
+
+  function field(label, input, btn) {
+    return h('div', { class: 'fld' }, h('span', { text: label }), h('div', { class: 'inline' }, input, btn));
+  }
+
+  function renderDrawer(uid) {
+    const u = detail.get(uid) || users.find((x) => x.uid === uid);
+    if (!u) return;
+    const me = u.uid === meUid();
+    const box = drawer();
+    box.textContent = '';
+
+    const close = h('button', { type: 'button', class: 'x', 'aria-label': '닫기', text: '✕' });
+    close.addEventListener('click', closeDrawer);
+    box.appendChild(h('div', { class: 'ac-dh' }, avatar(u, true),
+      h('div', null, h('b', { text: u.displayName || '(이름 없음)' }), h('small', { text: u.email || '(이메일 없음)' }), h('div', null, statusPills(u))), close));
+
+    // 상세 정보
+    const c = u.consent;
+    const consentText = c ? `${c.version || '-'} · ${fmtTime(c.at)}${c.marketing ? ' · 소식 수신 동의' : ''}` : '동의 기록 없음 (다음 로그인 때 받아요)';
+    const copy = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '복사' });
+    copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(u.uid); toast('UID를 복사했어요'); } catch (e) { toast('복사하지 못했어요.', 'err'); } });
+    box.appendChild(h('div', { class: 'ac-sec' }, h('h4', { text: '상세 정보' }),
+      h('dl', { class: 'kv' },
+        h('dt', { text: 'UID' }), h('dd', null, h('code', { text: u.uid }), ' ', copy),
+        h('dt', { text: '로그인 방식' }), h('dd', { text: provLabel(u) }),
+        h('dt', { text: '이메일 인증' }), h('dd', { text: u.emailVerified ? '인증됨' : '인증 전' }),
+        h('dt', { text: '가입일' }), h('dd', { text: u.createdAt ? fmtTime(u.createdAt) : '-' }),
+        h('dt', { text: '마지막 로그인' }), h('dd', { text: u.lastSignInAt ? fmtTime(u.lastSignInAt) : '기록 없음' }),
+        h('dt', { text: '약관 동의' }), h('dd', { text: consentText }),
+        h('dt', { text: '프로필 사진' }), h('dd', { text: u.photoURL ? '주소로 설정됨' : (u.hasAvatar ? '관리자 화면용 업로드 사진' : '없음') }))));
+
+    // 프로필 수정
+    const nameIn = h('input', { type: 'text', maxlength: '80', value: u.displayName || '', 'aria-label': '표시 이름' });
+    const nameBtn = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '저장' });
+    nameBtn.addEventListener('click', () => guard(nameBtn, async () => {
+      const r = await api('update', { uid, displayName: nameIn.value.trim() });
+      merge(uid, r.user); toast('이름을 저장했어요.');
+    }));
+    const mailIn = h('input', { type: 'email', value: u.email || '', 'aria-label': '이메일' });
+    const mailBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '바꾸기' });
+    mailBtn.addEventListener('click', () => guard(mailBtn, async () => {
+      const next = mailIn.value.trim();
+      if (!next || next === u.email) { toast('바꿀 이메일을 입력해 주세요.', 'err'); return; }
+      if (!(await askConfirm({ title: '이메일을 바꿀까요?', message: `${u.email || '(없음)'} → ${next}\n이 계정은 앞으로 새 이메일로 로그인해요.`, okText: '바꾸기' }))) return;
+      const r = await api('update', { uid, email: next });
+      merge(uid, r.user); toast('이메일을 바꿨어요.');
+    }));
+    box.appendChild(h('div', { class: 'ac-sec' }, h('h4', { text: '프로필' }), field('표시 이름', nameIn, nameBtn), field('이메일', mailIn, mailBtn)));
+
+    // 인증 · 비밀번호
+    const verBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: u.emailVerified ? '인증 해제' : '인증됨으로 처리' });
+    verBtn.addEventListener('click', () => guard(verBtn, async () => {
+      if (!(await askConfirm({ title: u.emailVerified ? '이메일 인증을 해제할까요?' : '이메일 인증됨으로 처리할까요?', message: u.email || u.uid, okText: '확인' }))) return;
+      const r = await api('update', { uid, emailVerified: !u.emailVerified });
+      merge(uid, r.user); toast('이메일 인증 상태를 바꿨어요.');
+    }));
+    const pwIn = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '새 비밀번호 (6자 이상)', 'aria-label': '새 비밀번호' });
+    const pwBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '설정' });
+    pwBtn.addEventListener('click', () => guard(pwBtn, async () => {
+      if (pwIn.value.length < 6) { toast('비밀번호는 6자 이상으로 해 주세요.', 'err'); return; }
+      if (!(await askConfirm({ title: '비밀번호를 직접 설정할까요?', message: `${u.email || u.uid} 의 비밀번호가 바로 바뀌어요. 본인에게 안전하게 알려 주세요.`, okText: '설정', danger: true }))) return;
+      await api('update', { uid, password: pwIn.value });
+      pwIn.value = ''; toast('비밀번호를 설정했어요.');
+    }));
+    const resetBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '재설정 메일 보내기' });
+    resetBtn.addEventListener('click', () => guard(resetBtn, async () => {
+      if (!u.email) { toast('이메일이 없는 계정이에요.', 'err'); return; }
+      if (!(await askConfirm({ title: '재설정 메일을 보낼까요?', message: `${u.email} 로 비밀번호 재설정 링크가 발송돼요.`, okText: '보내기' }))) return;
+      await P.resetPassword(u.email); toast('재설정 메일을 보냈어요.');
+    }));
+    box.appendChild(h('div', { class: 'ac-sec' }, h('h4', { text: '인증 · 비밀번호' }),
+      verBtn, resetBtn, field('새 비밀번호 직접 설정', pwIn, pwBtn)));
+
+    // 권한 · 접근
+    const adminBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: u.admin ? '관리자 권한 해제' : '관리자 권한 부여', disabled: me });
+    adminBtn.addEventListener('click', () => guard(adminBtn, async () => {
+      if (!(await askConfirm({ title: u.admin ? '관리자 권한을 해제할까요?' : '관리자 권한을 줄까요?', message: `${u.email || u.uid} ${u.admin ? '는 더 이상 관리자 화면을 쓸 수 없어요.' : '는 이 관리자 화면에서 홈페이지와 모든 계정을 관리할 수 있게 돼요.'}`, okText: u.admin ? '해제' : '부여', danger: !u.admin }))) return;
+      await api('setAdmin', { uid, admin: !u.admin });
+      merge(uid, { admin: !u.admin }); toast('관리자 권한을 바꿨어요.');
+    }));
+    const disBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: u.disabled ? '계정 활성화' : '계정 비활성화', disabled: me });
+    disBtn.addEventListener('click', () => guard(disBtn, async () => {
+      if (!(await askConfirm({ title: u.disabled ? '계정을 다시 활성화할까요?' : '계정을 비활성화할까요?', message: u.disabled ? '다시 로그인할 수 있게 돼요.' : '이 계정은 로그인할 수 없게 되고, 이미 로그인한 기기도 곧 로그아웃돼요.', okText: u.disabled ? '활성화' : '비활성화', danger: !u.disabled }))) return;
+      const r = await api('update', { uid, disabled: !u.disabled });
+      merge(uid, r.user); toast(r.user.disabled ? '계정을 비활성화했어요.' : '계정을 활성화했어요.');
+    }));
+    const revBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '모든 기기에서 로그아웃시키기' });
+    revBtn.addEventListener('click', () => guard(revBtn, async () => {
+      if (!(await askConfirm({ title: '모든 기기에서 로그아웃시킬까요?', message: `${u.email || u.uid} 가 로그인해 둔 모든 기기의 로그인이 풀려요.`, okText: '로그아웃시키기', danger: true }))) return;
+      await api('revoke', { uid }); toast('모든 기기의 로그인을 해제했어요.');
+    }));
+    box.appendChild(h('div', { class: 'ac-sec' }, h('h4', { text: '권한 · 접근' }), adminBtn, disBtn, revBtn,
+      me ? h('p', { class: 'ac-note', text: '본인 계정은 관리자 권한 변경·비활성화·삭제를 할 수 없어요. (스스로 잠기는 것을 막기 위해서예요)' }) : null));
+
+    // 삭제
+    const delBtn = h('button', { type: 'button', class: 'btn danger btn-sm', text: '계정 삭제', disabled: me });
+    delBtn.addEventListener('click', () => guard(delBtn, async () => {
+      const word = ctx.confirmWord(u);
+      if (!(await askConfirm({
+        title: '계정을 삭제할까요?',
+        message: `${u.email || u.uid} 계정이 Firebase 인증(Auth)에서 삭제되고, 이 계정의 DB 기록(프로필·동의·PAL Canva 디자인 등)도 함께 지워져요. 되돌릴 수 없어요.`,
+        okText: '삭제', danger: true, requireText: word
+      }))) return;
+      const r = await api('delete', { uid });
+      users = users.filter((x) => x.uid !== uid); detail.delete(uid);
+      closeDrawer();
+      toast(r.warnings && r.warnings.length ? '계정은 삭제했지만 일부 기록 정리는 실패했어요. "동기화 점검"에서 확인해 주세요.' : '계정을 삭제했어요. (Auth와 DB 기록 모두)', r.warnings && r.warnings.length ? 'err' : '');
+    }));
+    box.appendChild(h('div', { class: 'ac-sec' }, h('h4', { text: '위험 구역' }), delBtn));
+  }
+
+  function merge(uid, patch) {
+    const base = detail.get(uid) || users.find((x) => x.uid === uid) || {};
+    const next = { ...base, ...patch };
+    detail.set(uid, next);
+    upsert({ ...next });
+    if (selUid === uid) renderDrawer(uid);
+  }
+
+  // ---------- 계정 추가 ----------
+  const mAdd = $('#modal-adduser');
+  const bindModal = (m) => {
+    m.addEventListener('mousedown', (e) => { if (e.target === m) m.hidden = true; });
+    m.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) m.hidden = true; });
+  };
+  bindModal(mAdd); bindModal($('#modal-audit'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!mAdd.hidden) mAdd.hidden = true; if (!$('#modal-audit').hidden) $('#modal-audit').hidden = true; } });
+
+  $('#ac-add').addEventListener('click', () => {
+    ['#au-email', '#au-pw', '#au-name'].forEach((s) => ($(s).value = ''));
+    $('#au-verified').checked = false; $('#au-admin').checked = false;
+    $('#au-msg').hidden = true; mAdd.hidden = false; $('#au-email').focus();
+  });
+  $('#au-save').addEventListener('click', (e) => guard(e.currentTarget, async () => {
+    const email = $('#au-email').value.trim(), password = $('#au-pw').value;
+    const msg = $('#au-msg');
+    msg.hidden = true;
+    if (!email) { msg.hidden = false; msg.dataset.k = 'err'; msg.textContent = '이메일을 입력해 주세요.'; return; }
+    if (password.length < 6) { msg.hidden = false; msg.dataset.k = 'err'; msg.textContent = '비밀번호는 6자 이상으로 해 주세요.'; return; }
+    const wantAdmin = $('#au-admin').checked;
+    if (!(await askConfirm({ title: '계정을 만들까요?', message: `${email}${wantAdmin ? ' (관리자 권한 포함)' : ''}`, okText: '만들기', danger: wantAdmin }))) return;
+    try {
+      const r = await api('create', { email, password, displayName: $('#au-name').value.trim(), emailVerified: $('#au-verified').checked, admin: wantAdmin });
+      upsert(r.user); mAdd.hidden = true; toast('계정을 만들었어요.');
+    } catch (err) { msg.hidden = false; msg.dataset.k = 'err'; msg.textContent = explain(err); }
+  }));
+
+  // ---------- 동기화 점검 ----------
+  async function runAudit() {
+    const body = $('#ad-body');
+    body.textContent = '점검하는 중… (계정이 많으면 조금 걸려요)';
+    $('#modal-audit').hidden = false;
+    try {
+      const r = await api('audit');
+      body.textContent = '';
+      body.appendChild(h('div', { class: 'row' }, h('span', { text: 'Firebase 인증(Auth) 계정' }), h('b', { text: `${r.authCount}개` })));
+      if (!r.orphans.length) body.appendChild(h('div', { class: 'row' }, h('span', { text: '정리할 남은 기록' }), h('b', { text: '없음 · 모두 맞아요 ✓' })));
+      else {
+        body.appendChild(h('div', { class: 'row' }, h('span', { text: 'Auth에 없는 계정의 남은 DB 기록' }), h('b', { text: `${r.orphans.length}건` })));
+        r.orphans.forEach((o) => body.appendChild(h('div', { class: 'row' }, h('code', { text: o.uid }), h('small', { text: o.nodes.join(' · ') }))));
+        const clean = h('button', { type: 'button', class: 'btn danger', text: '남은 기록 모두 정리' });
+        clean.addEventListener('click', () => guard(clean, async () => {
+          if (!(await askConfirm({ title: '남은 기록을 정리할까요?', message: `Auth에 없는 계정 ${r.orphans.length}건의 DB 기록(프로필·관리자 등록·PAL Canva 데이터)이 지워져요. 되돌릴 수 없어요.`, okText: '정리', danger: true }))) return;
+          const c = await api('cleanup', { uids: r.orphans.map((o) => o.uid) });
+          toast(`${c.cleaned.length}건 정리했어요.`); runAudit();
+        }));
+        body.appendChild(clean);
+      }
+      body.appendChild(h('div', { class: 'row' }, h('span', { text: 'DB 프로필(동의 기록)이 없는 Auth 계정' }), h('b', { text: `${r.noProfile.length}개` })));
+      if (r.noProfile.length) body.appendChild(h('p', { class: 'ac-note', text: '관리자가 직접 만들었거나 이전에 가입한 계정이에요. 해당 사용자가 다음에 로그인하면 약관 동의를 다시 받고, 그때 기록이 생겨요.' }));
+    } catch (e) { console.error(e); body.textContent = explain(e); }
+  }
+  $('#ac-audit').addEventListener('click', async () => {
+    if (await askConfirm({ title: '동기화를 점검할까요?', message: 'Auth와 데이터베이스의 사용자 기록을 비교만 해요. 점검만으로는 아무것도 지워지지 않아요.', okText: '점검' })) runAudit();
+  });
+
+  // ---------- 상단 도구 ----------
+  $('#ac-mine').addEventListener('click', () => ctx.openMine());
+  $('#ac-refresh').addEventListener('click', () => { detail.clear(); load(true); if (selUid) openDrawer(selUid); });
+  $('#ac-more').addEventListener('click', () => load(false));
+  $('#ac-q').addEventListener('input', renderRows);
+  $('#ac-f').addEventListener('change', renderRows);
+
+  return {
+    show() { if (!loadedOnce) load(true); else renderRows(); }
+  };
+}

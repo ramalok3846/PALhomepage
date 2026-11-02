@@ -297,6 +297,8 @@ const ALLOWED_PATHS = new Set([
   "/verify-email.html",
   "/temp",
   "/temp.html",
+  "/signup",
+  "/signup.html",
   "/404",
   "/404.html",
   "/oauth/callback/google",
@@ -315,6 +317,7 @@ const CLEAN_URL_MAP = {
   "/reset-password": "/reset-password.html",
   "/verify-email": "/verify-email.html",
   "/temp": "/temp.html",
+  "/signup": "/signup.html",
 };
 
 function isAllowedAsset(pathname) {
@@ -397,6 +400,11 @@ export default {
         redirectUrl.pathname = url.pathname + "/";
         return Response.redirect(redirectUrl.toString(), 308);
       }
+    }
+
+    // 계정 관리 API는 Vercel(Node + firebase-admin)에서만 동작합니다. Cloudflare Worker로 옮기면 별도 구현이 필요합니다.
+    if (url.pathname === "/api/admin-accounts") {
+      return jsonResponse(501, { error: "not_supported_on_this_host", message: "계정 관리 API는 아직 이 호스팅에서 지원하지 않아요." });
     }
 
     if (url.pathname === "/api/download") return handleDownload(request, env);

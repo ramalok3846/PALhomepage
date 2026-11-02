@@ -296,6 +296,74 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .acct-sec .help { display: block; margin-top: 8px; }
 .acct-sec .seg { margin-bottom: 4px; }
 
+/* ---------- 큰 영역 탭 (사이트 설정 / 계정 설정) ---------- */
+.navtabs { flex: none; display: flex; gap: 4px; padding: 0 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.navtabs button { padding: 11px 16px; font-weight: 800; font-size: 0.9rem; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.navtabs button:hover { color: var(--primary-deep); }
+.navtabs button.is-on { color: var(--primary-deep); border-bottom-color: var(--primary); }
+.app[data-section="accounts"] .workspace, .app[data-section="accounts"] .mtabs,
+.app[data-section="accounts"] #btn-default, .app[data-section="accounts"] #btn-history, .app[data-section="accounts"] #btn-publish,
+.app[data-section="accounts"] .tb-mid { display: none; }
+.app[data-section="site"] .accounts { display: none; }
+
+/* ---------- 계정 설정 ---------- */
+.accounts { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 18px; gap: 12px; overflow: hidden; }
+.ac-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ac-head h2 { font-size: 1.15rem; }
+.ac-sub { color: var(--muted); font-size: 0.86rem; margin-top: 2px; max-width: 640px; }
+.ac-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.ac-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ac-filters input, .ac-filters select { padding: 9px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 0.88rem; color: inherit; }
+.ac-filters input { flex: 1; min-width: 200px; max-width: 360px; }
+.ac-filters input:focus, .ac-filters select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--tint); }
+.ac-count { color: var(--faint); font-size: 0.82rem; margin-left: auto; }
+.ac-banner { padding: 12px 14px; border-radius: 12px; background: var(--danger-bg); color: var(--danger); font-size: 0.88rem; line-height: 1.6; }
+.ac-banner code { background: rgba(0, 0, 0, 0.08); }
+.ac-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.ac-body.has-drawer { grid-template-columns: minmax(0, 1fr) 400px; }
+.ac-table-wrap { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.ac-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.ac-table th { position: sticky; top: 0; background: var(--panel-2); text-align: left; padding: 10px 14px; font-size: 0.76rem; color: var(--faint); font-weight: 800; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1; }
+.ac-table td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.ac-table tbody tr { cursor: pointer; }
+.ac-table tbody tr:hover { background: var(--tint); }
+.ac-table tbody tr.is-sel { background: var(--tint); box-shadow: inset 3px 0 0 var(--primary); }
+.ac-user { display: flex; align-items: center; gap: 10px; min-width: 200px; }
+.ac-user .avatar { width: 34px; height: 34px; font-size: 0.9rem; flex: none; }
+.ac-user b { display: block; font-size: 0.9rem; }
+.ac-user small { color: var(--faint); display: block; overflow-wrap: anywhere; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; margin: 0 4px 3px 0; background: var(--tint); color: var(--primary-deep); white-space: nowrap; }
+.pill.off { background: var(--danger-bg); color: var(--danger); }
+.pill.warn { background: rgba(229, 154, 31, 0.16); color: var(--warn); }
+.pill.ok { background: rgba(47, 163, 126, 0.14); color: var(--ok); }
+.ac-empty { padding: 40px 12px; text-align: center; color: var(--faint); }
+.ac-more { padding: 12px; text-align: center; }
+.ac-drawer { min-height: 0; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.ac-dh { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.ac-dh .avatar { width: 52px; height: 52px; font-size: 1.2rem; flex: none; }
+.ac-dh div { flex: 1; min-width: 0; }
+.ac-dh b { display: block; }
+.ac-dh small { color: var(--faint); overflow-wrap: anywhere; }
+.ac-sec { border-top: 1px solid var(--line); padding: 14px 0 4px; margin-top: 12px; }
+.ac-sec h4 { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
+.ac-sec .kv { grid-template-columns: 96px 1fr; }
+.ac-sec .inline { margin-bottom: 10px; }
+.ac-sec .btn { margin: 0 6px 8px 0; }
+.ac-sec .sw { margin-bottom: 8px; }
+.ac-note { color: var(--faint); font-size: 0.8rem; margin: 2px 0 8px; }
+.btn.danger { border-color: var(--danger); color: var(--danger); }
+.btn.danger:not(:disabled):hover { background: var(--danger); color: #fff; }
+.audit { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.audit .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; font-size: 0.86rem; }
+.audit code { overflow-wrap: anywhere; }
+.modal-sm { max-width: 440px; }
+.modal.modal-top { z-index: 90; }
+#cf-ok.danger { background: var(--danger); color: #fff; border-color: var(--danger); box-shadow: none; }
+.cf-type { margin: 0 0 6px; }
+.cf-type input { width: 100%; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
+@media (max-width: 1100px) { .ac-body.has-drawer { grid-template-columns: minmax(0, 1fr); } .ac-body.has-drawer .ac-table-wrap { display: none; } }
+@media (max-width: 900px) { .accounts { padding: 12px; } .navtabs { padding: 0 8px; } .ac-table th:nth-child(3), .ac-table td:nth-child(3), .ac-table th:nth-child(2), .ac-table td:nth-child(2) { display: none; } }
+
 /* ---------- 모달 · 토스트 ---------- */
 .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(15, 10, 35, 0.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .modal-card { width: 100%; max-width: 520px; max-height: min(80vh, 640px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 22px; }

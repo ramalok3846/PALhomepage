@@ -61,6 +61,52 @@ function toast(msg, kind) {
   toastTimer = setTimeout(() => t.classList.remove('is-on'), kind === 'err' ? 5200 : 2600);
 }
 
+
+// 한 번 더 확인 창 (인덱스 불러오기 · 이전 버전 · 게시 · 로그아웃 · 계정 변경/삭제 등)
+let confirmOpen = false;
+function askConfirm({ title = '확인', message = '', okText = '확인', danger = false, requireText = '' } = {}) {
+  if (confirmOpen) return Promise.resolve(false);
+  confirmOpen = true;
+  const root = $('#modal-confirm'), ok = $('#cf-ok'), cancel = $('#cf-cancel');
+  const typeWrap = $('#cf-type-wrap'), typeIn = $('#cf-type');
+  $('#cf-title').textContent = title;
+  $('#cf-msg').textContent = message;
+  ok.textContent = okText;
+  ok.classList.toggle('danger', !!danger);
+  ok.classList.toggle('btn-primary', !danger);
+  typeWrap.hidden = !requireText;
+  typeIn.value = '';
+  $('#cf-type-label').textContent = requireText ? `확인을 위해 "${requireText}" 를 그대로 입력해 주세요` : '';
+  const prev = document.activeElement;
+  ok.disabled = !!requireText;
+  root.hidden = false;
+  (requireText ? typeIn : cancel).focus();
+  return new Promise((resolve) => {
+    const done = (v) => {
+      root.hidden = true; confirmOpen = false;
+      ok.removeEventListener('click', onOk); cancel.removeEventListener('click', onNo);
+      root.removeEventListener('mousedown', onBg); document.removeEventListener('keydown', onKey, true); typeIn.removeEventListener('input', onType);
+      if (prev && prev.focus) try { prev.focus(); } catch (e) {}
+      resolve(v);
+    };
+    const onOk = () => { if (!ok.disabled) done(true); };
+    const onNo = () => done(false);
+    const onBg = (e) => { if (e.target === root) done(false); };
+    const onType = () => { ok.disabled = typeIn.value.trim() !== requireText; };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); done(false); }
+      if (e.key === 'Enter' && document.activeElement !== cancel) { e.preventDefault(); onOk(); }
+    };
+    ok.addEventListener('click', onOk); cancel.addEventListener('click', onNo);
+    root.addEventListener('mousedown', onBg); document.addEventListener('keydown', onKey, true); typeIn.addEventListener('input', onType);
+  });
+}
+
+async function confirmLogout() {
+  const unsaved = state && isDirtyAfterEdit && isDirty();
+  if (await askConfirm({ title: '로그아웃할까요?', message: unsaved ? '게시하지 않은 변경사항이 있어요. 로그아웃하면 사라져요.' : '관리자 화면에서 로그아웃해요.', okText: '로그아웃', danger: unsaved })) P.signOut();
+}
+
 function authMessage(err) {
   const c = (err && err.code) || '';
   const map = {
@@ -122,11 +168,14 @@ paintAdminTheme(getStoredAdminTheme() || siteDefaultTheme);
 // ============================================================
 // 사이트 설정(로고 · 이름 · 파비콘 · 기본 테마)을 관리자 화면에도 적용
 // ============================================================
+// 미리보기·편집 화면에서는 사이트 안 이미지(/css/..)를 실제 사이트 주소로 불러와서 보여줍니다.
+const ASSET_BASE = 'https://ramalok.kr';
+const abs = (u) => { const v = window.PalHome.safeUrl(u); return v && v.charAt(0) === '/' ? ASSET_BASE + v : v; };
 const SITE_CACHE_KEY = 'pal_admin_site_cache';
 const SITE_URL = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/home.json';
 function setMark(el, brand) {
   el.textContent = '';
-  const logo = window.PalHome.safeUrl(brand.logo);
+  const logo = abs(brand.logo);
   el.classList.toggle('mark-img', !!logo);
   if (logo) el.appendChild(h('img', { src: logo, alt: '' }));
   else el.textContent = brand.mark || 'P';
@@ -238,7 +287,7 @@ $('#d-copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('#d-uid').textContent); toast('UID를 복사했어요'); }
   catch (e) { toast('복사하지 못했어요. 직접 선택해서 복사해 주세요.', 'err'); }
 });
-$('#d-logout').addEventListener('click', () => P.signOut());
+$('#d-logout').addEventListener('click', () => confirmLogout());
 $('#d-retry').addEventListener('click', () => { if (currentUser) check(currentUser); });
 
 async function check(user) {
@@ -311,7 +360,7 @@ var app = document.getElementById('app');
 addEventListener('message', function (e) {
   var m = e.data;
   if (m && m.type === 'pal-home') {
-    PalHome.mount(app, m.data, { preview: true, onEdit: function (p) { parent.postMessage({ type: 'pal-edit', path: p }, '*'); } });
+    PalHome.mount(app, m.data, { preview: true, assetBase: m.base, onEdit: function (p) { parent.postMessage({ type: 'pal-edit', path: p }, '*'); } });
   }
   if (m && m.type === 'pal-theme') PalHome.applyTheme(m.mode);
 });
@@ -362,7 +411,7 @@ function pushPreview() {
   pvQueued = true;
   requestAnimationFrame(() => {
     pvQueued = false;
-    frame.contentWindow.postMessage({ type: 'pal-home', data: clean(state) }, '*');
+    frame.contentWindow.postMessage({ type: 'pal-home', data: clean(state), base: ASSET_BASE }, '*');
     sendPreviewTheme();
   });
 }
@@ -506,13 +555,14 @@ function buildForm() {
 
   ed.appendChild(themeCard());
   ed.appendChild(gateCard());
+  ed.appendChild(authCard());
 
   ed.appendChild(section('footer', '🔻', '하단', [
     field('저작권 문구', () => s.footer.text, (v) => (s.footer.text = v), { help: '앞에 "© 올해 연도"가 자동으로 붙어요.' })
   ]));
 
   const favImg = h('img', { alt: '', class: 'fav-img' });
-  const paintFav = () => { favImg.src = (urlOk(s.meta.favicon) && s.meta.favicon.trim()) || '/favicon.png'; };
+  const paintFav = () => { favImg.src = abs(s.meta.favicon) || abs('/favicon.png'); };
   paintFav();
   ed.appendChild(section('meta', '🔎', '탭 제목 · 파비콘 · 검색', [
     field('브라우저 탭 제목', () => s.meta.title, (v) => (s.meta.title = v)),
@@ -651,12 +701,22 @@ function gateCard() {
   return section('gate', '🔐', '관리자 진입 (오른쪽 아래 5번 터치)', body);
 }
 
+function authCard() {
+  const a = state.auth;
+  const body = h('div', null,
+    h('p', { class: 'help', text: '홈페이지 상단의 로그인 버튼과 회원가입 페이지(/signup)를 켜고 끌 수 있어요. 가입할 때는 이용약관·개인정보 수집 동의가 필요해요.' }),
+    toggle('상단에 로그인 버튼 표시', () => a.enabled, (v) => { a.enabled = v; }),
+    toggle('새 회원가입 받기', () => a.signup, (v) => { a.signup = v; }),
+    h('p', { class: 'summary warn', text: '"새 회원가입 받기"를 끄면 가입 페이지가 닫히고 로그인 창의 가입 링크가 사라져요. 다만 Firebase 계정 생성 자체를 막는 건 아니라서, 완전히 막으려면 Firebase 콘솔의 Authentication 설정에서 따로 제한해야 해요.' }));
+  return section('auth', '👤', '회원 로그인 · 가입', body);
+}
+
 function itemCard(it, i, items, rerender) {
   const nameEl = h('b', { class: 'it-name', text: it.name || '(이름 없음)' });
   const iconEl = h('span', { class: 'it-ico' });
   const paintIcon = () => {
     iconEl.textContent = '';
-    if (it.image && urlOk(it.image) && it.image.trim()) iconEl.appendChild(h('img', { src: it.image.trim(), alt: '' }));
+    if (it.image && urlOk(it.image) && it.image.trim()) iconEl.appendChild(h('img', { src: abs(it.image), alt: '' }));
     else iconEl.textContent = it.icon || '✨';
   };
   paintIcon();
@@ -794,7 +854,11 @@ async function publish() {
   if (busy || !state) return;
   const bad = validate();
   if (bad.length) { toast(bad[0], 'err'); return; }
-  if (!ON_ADMIN_HOST && !confirm('지금은 미리보기 주소예요.\n게시하면 실제 홈페이지(www.ramalok.kr)에 바로 반영돼요. 계속할까요?')) return;
+  if (!(await askConfirm({
+    title: '게시할까요?',
+    message: ON_ADMIN_HOST ? '지금 편집한 내용이 홈페이지에 바로 반영돼요.' : '지금은 미리보기 주소예요. 게시하면 실제 홈페이지(www.ramalok.kr)에 바로 반영돼요.',
+    okText: '게시하기'
+  }))) return;
   busy = true; setStatus();
   $('#btn-publish').textContent = '게시 중…';
   try {
@@ -870,15 +934,23 @@ async function openHistory() {
   }
 }
 
-function restore(data) {
-  if (isDirty() && published && !confirm('편집 중인 게시 전 변경사항이 사라져요. 계속할까요?')) return;
+async function restore(data) {
+  if (!(await askConfirm({
+    title: '이 버전을 불러올까요?',
+    message: '선택한 이전 버전이 편집 화면으로 올라와요.' + (isDirty() && published ? ' 지금 편집 중인 게시 전 변경사항은 사라져요.' : '') + ' 게시하기를 눌러야 홈페이지에 반영돼요.',
+    okText: '불러오기'
+  }))) return;
   loadState(data, { dirty: true });
   closeModal();
   toast('편집 화면에 불러왔어요. "게시하기"를 눌러야 홈페이지에 반영돼요.');
 }
 
 async function resetToDefault() {
-  if (isDirtyAfterEdit && !confirm('지금 편집 중인 내용이 현재 인덱스 화면의 기본 내용으로 바뀌어요.\n계속할까요?')) return;
+  if (!(await askConfirm({
+    title: '현재 인덱스 내용을 불러올까요?',
+    message: '편집 화면이 현재 인덱스 화면의 기본 내용으로 바뀌어요.' + (isDirtyAfterEdit ? ' 지금 편집 중인 내용은 사라져요.' : '') + ' 게시하기를 누르기 전에는 홈페이지에 반영되지 않아요.',
+    okText: '불러오기'
+  }))) return;
   try {
     loadState(await fetchDefault(), { dirty: true });
     toast('현재 인덱스 내용을 불러왔어요. "게시하기"를 눌러야 반영돼요.');
@@ -1028,15 +1100,45 @@ $('#ma-uid-copy').addEventListener('click', async () => {
   catch (e) { toast('복사하지 못했어요. 직접 선택해서 복사해 주세요.', 'err'); }
 });
 $('#ma-theme-reset').addEventListener('click', followSiteTheme);
-$('#btn-logout-top').addEventListener('click', () => P.signOut());
+$('#btn-logout-top').addEventListener('click', () => confirmLogout());
+
+
+// ============================================================
+// 큰 영역 탭: 사이트 설정 / 계정 설정
+// ============================================================
+$('#view-app').appendChild($('#accounts-view'));
+$('#view-app').dataset.section = 'site';
+let accountsMod = null;
+function setSection(sec) {
+  $('#view-app').dataset.section = sec;
+  $('#accounts-view').hidden = sec !== 'accounts';
+  $$('#navtabs button').forEach((b) => {
+    const on = b.dataset.section === sec;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  if (sec === 'accounts') {
+    if (!accountsMod) {
+      accountsMod = import('./admin-accounts.js').then((m) => m.init({
+        h, $, $$, toast, askConfirm, fmtTime, P, abs,
+        openMine: () => openAccount(),
+        confirmWord: (u) => u.email || u.uid
+      }));
+    }
+    accountsMod.then((api) => api.show()).catch((err) => { console.error(err); toast('계정 관리 화면을 불러오지 못했어요.', 'err'); });
+  }
+}
+$$('#navtabs button').forEach((b) => b.addEventListener('click', () => setSection(b.dataset.section)));
 
 // ============================================================
 // 상단 버튼 · 메뉴 · 화면 전환
 // ============================================================
 $('#btn-publish').addEventListener('click', publish);
-$('#btn-history').addEventListener('click', openHistory);
+$('#btn-history').addEventListener('click', async () => {
+  if (await askConfirm({ title: '이전 버전을 열까요?', message: '게시할 때마다 저장된 이전 버전 목록을 보여줘요. 불러오기를 누르기 전에는 아무것도 바뀌지 않아요.', okText: '열기' })) openHistory();
+});
 $('#btn-default').addEventListener('click', resetToDefault);
-$('#btn-logout').addEventListener('click', () => P.signOut());
+$('#btn-logout').addEventListener('click', () => confirmLogout());
 
 const pop = $('#user-pop'), userBtn = $('#user-btn');
 userBtn.addEventListener('click', (e) => {

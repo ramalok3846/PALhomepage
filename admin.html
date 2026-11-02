@@ -133,6 +133,11 @@
     </div>
   </header>
 
+  <nav class="navtabs" id="navtabs" aria-label="관리 영역">
+    <button type="button" class="is-on" data-section="site" aria-pressed="true">사이트 설정</button>
+    <button type="button" data-section="accounts" aria-pressed="false">계정 설정</button>
+  </nav>
+
   <nav class="mtabs" id="mtabs" aria-label="화면 전환">
     <button type="button" class="is-on" data-pane="edit">편집</button>
     <button type="button" data-pane="preview">미리보기</button>
@@ -166,6 +171,78 @@
         </div>
       </div>
     </section>
+  </div>
+</div>
+
+<!-- 계정 설정 화면 (js/admin-home.js 가 #view-app 안으로 옮겨 붙입니다) -->
+<section class="accounts" id="accounts-view" hidden aria-label="계정 설정">
+  <div class="ac-head">
+    <div><h2>계정 관리</h2><p class="ac-sub">Firebase 인증(Auth)의 계정을 그대로 보고 관리해요. 여기서 바꾸거나 삭제하면 Auth에도 바로 반영돼요.</p></div>
+    <div class="ac-tools">
+      <button class="btn btn-ghost btn-sm" id="ac-mine" type="button">내 계정 설정</button>
+      <button class="btn btn-ghost btn-sm" id="ac-audit" type="button">동기화 점검</button>
+      <button class="btn btn-primary btn-sm" id="ac-add" type="button">+ 계정 추가</button>
+    </div>
+  </div>
+  <div class="ac-filters">
+    <input id="ac-q" type="search" placeholder="이름 · 이메일 · UID 검색" aria-label="계정 검색">
+    <select id="ac-f" aria-label="계정 필터">
+      <option value="all">전체</option><option value="admin">관리자</option><option value="disabled">비활성</option>
+      <option value="unverified">이메일 미인증</option><option value="google">Google 로그인</option><option value="password">이메일/비밀번호</option>
+    </select>
+    <button class="btn btn-ghost btn-sm" id="ac-refresh" type="button">새로고침</button>
+    <span class="ac-count" id="ac-count"></span>
+  </div>
+  <div class="ac-banner" id="ac-msg" role="alert" hidden></div>
+  <div class="ac-body">
+    <div class="ac-table-wrap">
+      <table class="ac-table">
+        <thead><tr><th>계정</th><th>로그인 방식</th><th>가입일</th><th>마지막 로그인</th><th>상태</th></tr></thead>
+        <tbody id="ac-rows"></tbody>
+      </table>
+      <div class="ac-empty" id="ac-empty" hidden>표시할 계정이 없어요.</div>
+      <div class="ac-more"><button class="btn btn-ghost btn-sm" id="ac-more" type="button" hidden>더 불러오기</button></div>
+    </div>
+    <aside class="ac-drawer" id="ac-drawer" hidden aria-label="계정 상세"></aside>
+  </div>
+</section>
+
+<!-- 확인 창 (인덱스 불러오기 · 이전 버전 · 게시 · 로그아웃 · 계정 변경/삭제 등) -->
+<div class="modal modal-top" id="modal-confirm" hidden>
+  <div class="modal-card modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-msg">
+    <h2 id="cf-title">확인</h2>
+    <p class="modal-sub" id="cf-msg"></p>
+    <div class="cf-type" id="cf-type-wrap" hidden>
+      <label class="fld"><span id="cf-type-label"></span><input id="cf-type" type="text" autocomplete="off"></label>
+    </div>
+    <div class="row-2">
+      <button class="btn btn-ghost" id="cf-cancel" type="button">취소</button>
+      <button class="btn btn-primary" id="cf-ok" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 계정 추가 -->
+<div class="modal" id="modal-adduser" hidden>
+  <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="au-title">
+    <div class="modal-head"><h2 id="au-title">계정 추가</h2><button class="x" type="button" data-close aria-label="닫기">✕</button></div>
+    <p class="modal-sub">관리자가 직접 만드는 계정이에요. 이메일 인증과 약관 동의는 사용자가 처음 로그인할 때 이어서 진행돼요.</p>
+    <label class="fld"><span>이메일</span><input id="au-email" type="email" autocomplete="off"></label>
+    <label class="fld"><span>비밀번호 (6자 이상)</span><input id="au-pw" type="password" autocomplete="new-password"></label>
+    <label class="fld"><span>이름 (선택)</span><input id="au-name" type="text" maxlength="80"></label>
+    <label class="sw"><input id="au-verified" type="checkbox"><i aria-hidden="true"></i><span>이메일 인증된 것으로 처리</span></label>
+    <label class="sw"><input id="au-admin" type="checkbox"><i aria-hidden="true"></i><span>관리자 권한 부여</span></label>
+    <div class="msg" id="au-msg" role="alert" hidden></div>
+    <div class="row-2"><button class="btn btn-ghost" data-close type="button">취소</button><button class="btn btn-primary" id="au-save" type="button">만들기</button></div>
+  </div>
+</div>
+
+<!-- 동기화 점검 -->
+<div class="modal" id="modal-audit" hidden>
+  <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="ad-title">
+    <div class="modal-head"><h2 id="ad-title">동기화 점검</h2><button class="x" type="button" data-close aria-label="닫기">✕</button></div>
+    <p class="modal-sub">Firebase 인증(Auth)의 계정과 데이터베이스의 사용자별 기록을 맞춰 봐요. Auth에 없는 계정의 남은 기록(찌꺼기)은 정리할 수 있어요.</p>
+    <div class="audit" id="ad-body"></div>
   </div>
 </div>
 
