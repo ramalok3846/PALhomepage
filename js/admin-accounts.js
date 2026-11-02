@@ -85,7 +85,7 @@ export function init(ctx) {
 
   // ---------- 목록 ----------
   const statusPills = (u) => [
-    u.admin ? h('span', { class: 'pill', text: '관리자' }) : null,
+    u.admin ? h('span', { class: 'pill', text: ctx.Roles.resolve(u.role || null).label }) : null,
     u.disabled ? h('span', { class: 'pill off', text: '비활성' }) : null,
     !u.emailVerified && u.providers.includes('password') ? h('span', { class: 'pill warn', text: '미인증' }) : null,
     !u.disabled && !u.admin && (u.emailVerified || !u.providers.includes('password')) ? h('span', { class: 'pill ok', text: '정상' }) : null
@@ -249,11 +249,12 @@ export function init(ctx) {
       verBtn, resetBtn, field('새 비밀번호 직접 설정', pwIn, pwBtn)));
 
     // 권한 · 접근
-    const adminBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: u.admin ? '관리자 권한 해제' : '관리자 권한 부여', disabled: me });
+    const canRoles = !!ctx.getMe().perms.roles;
+    const adminBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: u.admin ? '관리자 권한 해제' : '관리자 권한 부여', disabled: me || !canRoles, title: canRoles ? '' : '관리자 지정은 최고관리자만 할 수 있어요' });
     adminBtn.addEventListener('click', () => guard(adminBtn, async () => {
-      if (!(await askConfirm({ title: u.admin ? '관리자 권한을 해제할까요?' : '관리자 권한을 줄까요?', message: `${u.email || u.uid} ${u.admin ? '는 더 이상 관리자 화면을 쓸 수 없어요.' : '는 이 관리자 화면에서 홈페이지와 모든 계정을 관리할 수 있게 돼요.'}`, okText: u.admin ? '해제' : '부여', danger: !u.admin }))) return;
-      await api('setAdmin', { uid, admin: !u.admin });
-      merge(uid, { admin: !u.admin }); toast('관리자 권한을 바꿨어요.');
+      if (!(await askConfirm({ title: u.admin ? '관리자 권한을 해제할까요?' : '관리자 권한을 줄까요?', message: `${u.email || u.uid} ${u.admin ? '는 더 이상 관리자 화면을 쓸 수 없어요.' : '는 "편집 담당" 등급으로 시작해요. (아래 "관리자 등급"에서 바꿀 수 있어요)'}`, okText: u.admin ? '해제' : '부여', danger: !u.admin }))) return;
+      const r = await api('setAdmin', { uid, admin: !u.admin });
+      merge(uid, { admin: !u.admin, role: !u.admin ? { grade: ctx.Roles.DEFAULT_NEW } : null }); toast('관리자 권한을 바꿨어요.');
     }));
     const disBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: u.disabled ? '계정 활성화' : '계정 비활성화', disabled: me });
     disBtn.addEventListener('click', () => guard(disBtn, async () => {
@@ -268,6 +269,37 @@ export function init(ctx) {
     }));
     box.appendChild(h('div', { class: 'ac-sec' }, h('h4', { text: '권한 · 접근' }), adminBtn, disBtn, revBtn,
       me ? h('p', { class: 'ac-note', text: '본인 계정은 관리자 권한 변경·비활성화·삭제를 할 수 없어요. (스스로 잠기는 것을 막기 위해서예요)' }) : null));
+
+    // 관리자 등급 (최고관리자만 바꿀 수 있어요)
+    if (u.admin) {
+      const R = ctx.Roles, cur = R.resolve(u.role || null);
+      const sel = h('select', { 'aria-label': '관리자 등급', disabled: !canRoles || me });
+      Object.keys(R.GRADES).forEach((g) => { const o = h('option', { value: g, text: R.GRADES[g].label }); if (g === cur.grade) o.selected = true; sel.appendChild(o); });
+      const boxes = {}, list = h('div', { class: 'perm-list' });
+      const paint = (grade, over) => {
+        const eff = R.resolve({ grade, perms: over });
+        list.textContent = '';
+        R.PERMS.forEach((p) => {
+          const cb = h('input', { type: 'checkbox' });
+          cb.checked = !!eff.perms[p.id];
+          cb.disabled = !canRoles || me || grade === 'owner' || p.id === 'roles';
+          boxes[p.id] = cb;
+          list.appendChild(h('label', { class: 'perm-row' }, cb, h('span', null, h('b', { text: p.label }), h('small', { text: p.desc }))));
+        });
+      };
+      paint(cur.grade, u.role && u.role.perms);
+      sel.addEventListener('change', () => paint(sel.value, null));
+      const saveBtn = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '등급 저장', disabled: !canRoles || me });
+      saveBtn.addEventListener('click', () => guard(saveBtn, async () => {
+        const perms = {}; R.PERMS.forEach((p) => { if (p.id !== 'roles') perms[p.id] = boxes[p.id].checked; });
+        const next = { grade: sel.value, perms };
+        if (!(await askConfirm({ title: '관리자 등급을 바꿀까요?', message: `${u.email || u.uid} → ${R.GRADES[sel.value].label}`, okText: '저장', danger: sel.value === 'owner' }))) return;
+        const r = await api('setRole', { uid, role: next });
+        merge(uid, { role: r.role }); toast('관리자 등급을 저장했어요.');
+      }));
+      box.appendChild(h('div', { class: 'ac-sec' }, h('h4', { text: '관리자 등급' }), sel, list, saveBtn,
+        !canRoles ? h('p', { class: 'ac-note', text: '등급은 최고관리자만 바꿀 수 있어요.' }) : me ? h('p', { class: 'ac-note', text: '본인의 등급은 바꿀 수 없어요.' }) : h('p', { class: 'ac-note', text: '등급 기본값에서 항목을 켜거나 꺼서 개별로 조정할 수 있어요. 방문자 화면 편집·게시는 Firebase 규칙이 최종 확인해요.' })));
+    }
 
     // 삭제
     const delBtn = h('button', { type: 'button', class: 'btn danger btn-sm', text: '계정 삭제', disabled: me });

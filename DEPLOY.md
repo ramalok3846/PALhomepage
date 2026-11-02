@@ -71,3 +71,15 @@ git push origin main
 3. `www.ramalok.kr` 접속 → 빈 화면(섹션 없음 안내)이 뜨는지 확인
 4. `admin.ramalok.kr` 접속 → Google 로그인 → 왼쪽에서 "히어로" 섹션 추가 → 오른쪽 미리보기에 바로 뜨는지 확인
 5. `www.ramalok.kr` 새로고침해서 실시간으로 반영됐는지 확인
+
+---
+
+## 통합 로그인 · 관리자 등급 · 요금/쿠폰 설정 체크리스트
+
+1. **Firebase 규칙 배포(필수)**: `database.rules.all.json` 내용을 Firebase 콘솔 > Realtime Database > 규칙에 붙여넣고 게시.
+   - 새 노드: `adminRoles`(관리자 등급), `adminDrafts`(임시저장), `settings/homeState`(숨김/공개), `plans`, `billing`, `billingLedger`, `coupons`, `couponUses`
+   - 배포 전에는 임시저장·숨김·요금 기능이 "권한 없음"으로 건너뛰어져요. (기존 게시·편집은 그대로 동작)
+2. **Vercel 환경변수(계정 관리·요금·SSO 서버 기능에 필요)**: `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`
+   (Firebase 콘솔 > 프로젝트 설정 > 서비스 계정 > 새 비공개 키 생성 값. `FIREBASE_PRIVATE_KEY`의 줄바꿈은 `\n` 그대로 넣어도 돼요.)
+3. **결제(선택, 나중에)**: 카드 결제를 받으려면 결제사(토스페이먼츠/Stripe) 키(`TOSS_SECRET_KEY` 또는 `STRIPE_SECRET_KEY`)와 `api/billing.js`의 `checkout` 구현이 필요해요. 그 전에는 쿠폰·관리자 지급으로 운영.
+4. **관리자 등급**: 기존 관리자(`admins/{uid}: true`, 등급 없음)는 자동으로 "최고관리자"예요. 새로 지정하는 관리자는 "편집 담당"으로 시작하고, 관리자 화면 > 계정 설정 > 계정 선택 > "관리자 등급"에서 바꿔요.

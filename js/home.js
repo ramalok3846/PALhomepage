@@ -42,4 +42,28 @@
     })
     .catch(function () {})
     .then(function () { clearTimeout(timer); });
+
+  // ---------- 숨김(점검) 상태: 관리자가 "홈페이지 숨기기"를 켜면 방문자에게는 점검 화면만 보여요 ----------
+  var URL_STATE = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/homeState.json';
+  var SKEY = 'pal_home_state_v1';
+  function paintHidden(st) {
+    var old = document.getElementById('site-hidden');
+    if (!st || st.hidden !== true) { if (old) old.remove(); document.body.classList.remove('is-site-hidden'); return; }
+    document.body.classList.add('is-site-hidden');
+    if (old) return;
+    var box = document.createElement('div'); box.id = 'site-hidden'; box.className = 'site-hidden'; box.setAttribute('role', 'status');
+    var ic = document.createElement('div'); ic.className = 'sh-ic'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = '🛠️';
+    var t = document.createElement('h1'); t.textContent = '잠시 점검 중이에요';
+    var m = document.createElement('p'); m.textContent = (st.message && String(st.message).slice(0, 200)) || '더 나은 모습으로 곧 돌아올게요. 잠시 후 다시 방문해 주세요.';
+    box.appendChild(ic); box.appendChild(t); box.appendChild(m);
+    document.body.appendChild(box);
+  }
+  try { var cs = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (cs && cs.hidden === true) paintHidden(cs); } catch (e) {}
+  fetch(URL_STATE, { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (st) {
+      try { localStorage.setItem(SKEY, JSON.stringify(st && st.hidden === true ? st : { hidden: false })); } catch (e) {}
+      paintHidden(st);
+    })
+    .catch(function () {});
 })();

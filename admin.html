@@ -14,7 +14,7 @@
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/admin-home.css?v=20261102b">
+<link rel="stylesheet" href="/css/admin-home.css?v=20261103a">
 </head>
 <body>
 
@@ -124,7 +124,9 @@
               <button type="button" data-admin-theme="dark" aria-pressed="false">다크</button>
             </div>
           </div>
+          <div class="menu-grade" id="menu-grade" hidden></div>
           <button type="button" id="btn-account">계정 · 프로필 설정</button>
+          <button type="button" id="btn-hide" hidden>홈페이지 숨기기</button>
           <a href="https://www.ramalok.kr/" target="_blank" rel="noopener">사이트 보기 ↗</a>
           <button type="button" id="btn-logout">로그아웃</button>
         </div>
@@ -135,6 +137,7 @@
   <nav class="navtabs" id="navtabs" aria-label="관리 영역">
     <button type="button" class="is-on" data-section="site" aria-pressed="true">사이트 설정</button>
     <button type="button" data-section="accounts" aria-pressed="false">계정 설정</button>
+    <button type="button" data-section="billing" aria-pressed="false" hidden>요금 · 쿠폰</button>
   </nav>
 
   <nav class="mtabs" id="mtabs" aria-label="화면 전환">
@@ -172,6 +175,11 @@
     </section>
   </div>
 </div>
+
+<!-- 요금·쿠폰 화면 -->
+<section class="bill" id="billing-view" hidden aria-label="요금 · 쿠폰">
+  <div class="bl-wrap"><h2>요금 · 크레딧 · 쿠폰</h2><p class="ac-sub">PAL 통합 요금제와 크레딧, 쿠폰을 관리해요. 회원은 홈페이지의 "내 요금제 · 크레딧"에서 확인하고 쿠폰을 등록해요.</p><div id="bl-root"></div></div>
+</section>
 
 <!-- 계정 설정 화면 (js/admin-home.js 가 #view-app 안으로 옮겨 붙입니다) -->
 <section class="accounts" id="accounts-view" hidden aria-label="계정 설정">
@@ -320,8 +328,9 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="/js/home-render.js?v=20261102b"></script>
-<script src="/js/gate.js?v=20261102b"></script>
-<script type="module" src="/js/admin-home.js?v=20261102b"></script>
+<script src="/js/pal-roles.js?v=20261103a"></script>
+<script src="/js/home-render.js?v=20261103a"></script>
+<script src="/js/gate.js?v=20261103a"></script>
+<script type="module" src="/js/admin-home.js?v=20261103a"></script>
 </body>
 </html>

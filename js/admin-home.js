@@ -3,7 +3,7 @@
 // - 권한: Realtime Database의 admins/{uid} === true 인 계정만 편집 가능
 // - 저장: settings/home (게시본), settings/homeHistory (이전 버전 최근 20개)
 // 렌더링은 메인 페이지와 같은 js/home-render.js를 써서 미리보기가 실제 화면과 같습니다.
-import { app } from './firebase-init.js?v=20261102b';
+import { app } from './firebase-init.js?v=20261103a';
 import { getDatabase, ref, get, set, push, update } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const P = window.palAuth;
@@ -17,6 +17,8 @@ if (!ON_ADMIN_HOST) $('#envbar').hidden = false;
 
 const HOME_PATH = 'settings/home';
 const HIST_PATH = 'settings/homeHistory';
+const DRAFT_PATH = 'adminDrafts/home';   // 임시저장(관리자만 읽고 쓰는 곳)
+const STATE_PATH = 'settings/homeState'; // 숨김/공개 상태(방문자 화면이 읽어요)
 const HIST_KEEP = 20;
 const DEFAULT_URL = '/js/home-default.json';
 
@@ -64,7 +66,7 @@ function toast(msg, kind) {
 
 // 한 번 더 확인 창 (인덱스 불러오기 · 이전 버전 · 게시 · 로그아웃 · 계정 변경/삭제 등)
 let confirmOpen = false;
-function askConfirm({ title = '확인', message = '', okText = '확인', danger = false, requireText = '' } = {}) {
+function askConfirm({ title = '확인', message = '', okText = '확인', danger = false, requireText = '', noteLabel = '' } = {}) {
   if (confirmOpen) return Promise.resolve(false);
   confirmOpen = true;
   const root = $('#modal-confirm'), ok = $('#cf-ok'), cancel = $('#cf-cancel');
@@ -74,28 +76,29 @@ function askConfirm({ title = '확인', message = '', okText = '확인', danger 
   ok.textContent = okText;
   ok.classList.toggle('danger', !!danger);
   ok.classList.toggle('btn-primary', !danger);
-  typeWrap.hidden = !requireText;
+  typeWrap.hidden = !(requireText || noteLabel);
   typeIn.value = '';
-  $('#cf-type-label').textContent = requireText ? `확인을 위해 "${requireText}" 를 그대로 입력해 주세요` : '';
+  $('#cf-type-label').textContent = requireText ? `확인을 위해 "${requireText}" 를 그대로 입력해 주세요` : noteLabel;
   const prev = document.activeElement;
   ok.disabled = !!requireText;
   root.hidden = false;
-  (requireText ? typeIn : cancel).focus();
+  (requireText || noteLabel ? typeIn : cancel).focus();
   return new Promise((resolve) => {
     const done = (v) => {
+      const noteVal = typeIn.value.trim().slice(0, 80);
       root.hidden = true; confirmOpen = false;
       ok.removeEventListener('click', onOk); cancel.removeEventListener('click', onNo);
       root.removeEventListener('mousedown', onBg); document.removeEventListener('keydown', onKey, true); typeIn.removeEventListener('input', onType);
       if (prev && prev.focus) try { prev.focus(); } catch (e) {}
-      resolve(v);
+      resolve(v && noteLabel ? { note: noteVal } : v);
     };
     const onOk = () => { if (!ok.disabled) done(true); };
     const onNo = () => done(false);
     const onBg = (e) => { if (e.target === root) done(false); };
-    const onType = () => { ok.disabled = typeIn.value.trim() !== requireText; };
+    const onType = () => { if (requireText) ok.disabled = typeIn.value.trim() !== requireText; };
     const onKey = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); done(false); }
-      if (e.key === 'Enter' && document.activeElement !== cancel) { e.preventDefault(); onOk(); }
+      if (e.key === 'Enter' && document.activeElement !== cancel && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); onOk(); }
     };
     ok.addEventListener('click', onOk); cancel.addEventListener('click', onNo);
     root.addEventListener('mousedown', onBg); document.addEventListener('keydown', onKey, true); typeIn.addEventListener('input', onType);
@@ -294,7 +297,12 @@ async function check(user) {
   show('loading');
   try {
     const snap = await get(ref(db, 'admins/' + user.uid));
-    if (snap.val() === true) await enterApp(user);
+    if (snap.val() === true) {
+      let role = null;
+      try { role = (await get(ref(db, 'adminRoles/' + user.uid))).val() || null; } catch (e) { role = null; } // 규칙 배포 전에는 읽을 수 없어요 → 기존처럼 최고관리자로 봅니다(실제 권한은 서버 규칙이 판단)
+      me = window.PalRoles.resolve(role);
+      await enterApp(user);
+    }
     else showDenied(user);
   } catch (err) {
     console.error(err);
@@ -311,6 +319,9 @@ P.onAuthStateChanged((user) => {
 // ============================================================
 // 편집 상태
 // ============================================================
+let me = window.PalRoles.resolve(null); // 내 관리자 등급·권한
+let siteHidden = false;    // 홈페이지 숨김 중인지
+let draftStamp = 0;        // 마지막 임시저장 시각
 let state = null;          // 지금 편집 중인 내용(normalize 된 모양)
 let savedStr = '';         // 마지막으로 게시된(또는 불러온) 내용의 JSON
 let remoteStamp = 0;       // 불러올 때 서버에 있던 updatedAt (동시 수정 감지용)
@@ -327,11 +338,13 @@ function setStatus() {
   if (!published && !isDirtyAfterEdit) {
     chip.dataset.s = 'draft'; chip.textContent = '게시 전 (현재 인덱스 내용)';
   } else if (isDirty()) {
-    chip.dataset.s = 'dirty'; chip.textContent = '게시되지 않은 변경사항';
+    chip.dataset.s = 'dirty'; chip.textContent = '게시되지 않은 변경사항' + (draftStamp ? ' · 임시저장 ' + new Date(draftStamp).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '');
   } else {
     chip.dataset.s = 'clean'; chip.textContent = '게시됨 · ' + (remoteStamp ? fmtTime(remoteStamp) : '');
   }
-  $('#btn-publish').disabled = busy || (published && !isDirty());
+  if (siteHidden) chip.textContent += ' · 숨김 중';
+  $('#btn-publish').disabled = busy || (published && !isDirty()) || !me.perms.publish;
+  $('#btn-publish').title = me.perms.publish ? '' : '게시 권한이 없어요. 최고관리자에게 등급 변경을 요청하세요.';
 }
 
 // ============================================================
@@ -421,6 +434,22 @@ function touch() {
   applySiteBranding(clean(state), false);
   pushPreview();
   setStatus();
+  scheduleDraft();
+}
+
+// 임시저장: 편집을 멈추고 1.5초 뒤 adminDrafts/home 에 저장해요 (게시 전 내용은 방문자에게 보이지 않아요).
+let draftTimer = 0, draftOff = false;
+function scheduleDraft() {
+  if (draftOff || !me.perms.edit || !state) return;
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(async () => {
+    if (!isDirty()) return;
+    try {
+      const ts = Date.now();
+      await set(ref(db, DRAFT_PATH), { ts, by: { uid: currentUser.uid, email: currentUser.email || '' }, data: clean(state) });
+      draftStamp = ts; setStatus();
+    } catch (e) { if (/permission|PERMISSION/i.test(String(e && (e.code || e.message)))) draftOff = true; /* 규칙이 아직 배포 전이면 임시저장만 건너뜁니다 */ }
+  }, 1500);
 }
 
 // ============================================================
@@ -856,6 +885,73 @@ function loadState(data, opts = {}) {
   setStatus();
 }
 
+// ---------- 등급(권한)에 맞게 화면 정리 ----------
+function applyPerms() {
+  const p = me.perms;
+  $('#btn-default').hidden = !p.edit;
+  $('#btn-history').hidden = !p.history;
+  $('#btn-hide').hidden = !p.hide;
+  const acc = $('#navtabs [data-section="accounts"]');
+  if (acc) acc.hidden = !(p.accounts || p.roles);
+  const bil = $('#navtabs [data-section="billing"]');
+  if (bil) bil.hidden = !p.billing;
+  const ed = $('#editor');
+  ed.inert = !p.edit;
+  ed.classList.toggle('is-readonly', !p.edit);
+  const g = $('#menu-grade');
+  g.hidden = false; g.textContent = '내 등급: ' + me.label + (p.edit ? '' : ' (보기 전용)');
+  const canAccount = $('#navtabs [data-section="accounts"]');
+  const sec = $('#view-app').dataset.section;
+  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden)) setSection('site');
+}
+
+// ---------- 임시저장본 안내 ----------
+async function offerDraft() {
+  if (!me.perms.edit) return;
+  try {
+    const snap = await get(ref(db, DRAFT_PATH));
+    const d = snap.val();
+    if (!d || !d.data || Number(d.ts) <= remoteStamp) return;
+    if (JSON.stringify(clean(d.data)) === savedStr) return;
+    if (await askConfirm({
+      title: '임시저장본이 있어요',
+      message: `${fmtTime(d.ts)}${d.by && d.by.email ? ' · ' + d.by.email : ''} 님이 저장해 둔 게시 전 내용이에요. 이어서 편집할까요? (아니요를 누르면 게시본 그대로 시작해요)`,
+      okText: '이어서 편집'
+    })) { draftStamp = Number(d.ts) || 0; loadState(d.data, { dirty: true }); }
+  } catch (e) { /* 규칙 배포 전이거나 권한이 없으면 건너뜁니다 */ }
+}
+
+// ---------- 홈페이지 숨김 / 공개 ----------
+async function loadSiteState() {
+  try {
+    const v = (await get(ref(db, STATE_PATH))).val();
+    siteHidden = !!(v && v.hidden === true);
+  } catch (e) { siteHidden = false; }
+  paintHide();
+}
+function paintHide() {
+  const b = $('#btn-hide');
+  if (b) b.textContent = siteHidden ? '홈페이지 다시 공개하기' : '홈페이지 숨기기';
+  if (state) setStatus();
+}
+async function toggleHide() {
+  if (!me.perms.hide) return;
+  const next = !siteHidden;
+  const r = await askConfirm({
+    title: next ? '홈페이지를 숨길까요?' : '홈페이지를 다시 공개할까요?',
+    message: next ? '방문자에게는 "점검 중" 화면만 보여요. 게시한 내용은 그대로 남아 있고, 언제든 다시 공개할 수 있어요. 관리자 화면은 계속 쓸 수 있어요.' : '게시된 홈페이지가 방문자에게 다시 보여요.',
+    okText: next ? '숨기기' : '공개하기', danger: next,
+    noteLabel: next ? '방문자에게 보여줄 안내 문구 (선택, 80자까지)' : ''
+  });
+  if (!r) return;
+  try {
+    await set(ref(db, STATE_PATH), { hidden: next, message: next && r.note ? r.note : '', ts: Date.now(), by: currentUser.email || currentUser.uid });
+    siteHidden = next; paintHide();
+    toast(next ? '홈페이지를 숨겼어요.' : '홈페이지를 다시 공개했어요.');
+  } catch (e) { toast(/permission/i.test(String(e && (e.code || e.message))) ? '숨김·공개 권한이 없거나 Firebase 규칙이 아직 배포되지 않았어요.' : '바꾸지 못했어요: ' + (e.message || e), 'err'); }
+}
+$('#btn-hide').addEventListener('click', toggleHide);
+
 async function enterApp(user) {
   avatarData = null;
   try {
@@ -865,6 +961,8 @@ async function enterApp(user) {
   paintProfile(user);
 
   show('app');
+  applyPerms();
+  loadSiteState();
   if (!appReady) { appReady = true; mountPreview(); }
 
   try {
@@ -876,6 +974,7 @@ async function enterApp(user) {
       loadState(val, { published: true });
       savedStr = JSON.stringify(clean(state));
       setStatus();
+      offerDraft();
     } else {
       published = false;
       remoteStamp = 0;
@@ -883,6 +982,7 @@ async function enterApp(user) {
       savedStr = '';
       setStatus();
       toast('아직 게시된 내용이 없어서, 현재 인덱스 화면의 내용을 불러왔어요.');
+      offerDraft();
     }
   } catch (err) {
     console.error(err);
@@ -920,11 +1020,14 @@ async function publish() {
   if (busy || !state) return;
   const bad = validate();
   if (bad.length) { toast(bad[0], 'err'); return; }
-  if (!(await askConfirm({
+  if (!me.perms.publish) { toast('게시 권한이 없어요. 최고관리자에게 등급 변경을 요청하세요.', 'err'); return; }
+  const conf = await askConfirm({
     title: '게시할까요?',
-    message: ON_ADMIN_HOST ? '지금 편집한 내용이 홈페이지에 바로 반영돼요.' : '지금은 미리보기 주소예요. 게시하면 실제 홈페이지(www.ramalok.kr)에 바로 반영돼요.',
-    okText: '게시하기'
-  }))) return;
+    message: (ON_ADMIN_HOST ? '지금 편집한 내용이 홈페이지에 바로 반영돼요.' : '지금은 미리보기 주소예요. 게시하면 실제 홈페이지(www.ramalok.kr)에 바로 반영돼요.') + (siteHidden ? ' (지금 홈페이지는 숨김 상태라 방문자에게는 아직 보이지 않아요.)' : ''),
+    okText: '게시하기', noteLabel: '이번 게시 메모 (선택, 버전 목록에 표시돼요)'
+  });
+  if (!conf) return;
+  const note = conf.note || '';
   busy = true; setStatus();
   $('#btn-publish').textContent = '게시 중…';
   try {
@@ -935,7 +1038,9 @@ async function publish() {
     const data = clean(state);
     const stamp = Date.now();
     await set(ref(db, HOME_PATH), { ...data, updatedAt: stamp });
-    await set(push(ref(db, HIST_PATH)), { ts: stamp, data });
+    await set(push(ref(db, HIST_PATH)), { ts: stamp, data, note, by: currentUser.email || currentUser.uid });
+    set(ref(db, DRAFT_PATH), null).catch(() => {});
+    draftStamp = 0;
     pruneHistory().catch(() => {});
 
     published = true;
@@ -991,7 +1096,8 @@ async function openHistory() {
       box.appendChild(h('div', { class: 'hist-row' },
         h('div', { class: 'hist-main' },
           h('b', { text: fmtTime(r.ts) }), idx === 0 ? h('span', { class: 'tag', text: '최신' }) : null,
-          h('small', { text: `${title} · 카드 ${n.services.items.length}개` })),
+          h('small', { text: `${title} · 카드 ${n.services.items.length}개${r.by ? ' · ' + r.by : ''}` }),
+          r.note ? h('small', { class: 'hist-note', text: '메모: ' + r.note }) : null),
         h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '불러오기', onclick: () => restore(r.data) })));
     });
   } catch (err) {
@@ -1173,21 +1279,28 @@ $('#btn-logout-top').addEventListener('click', () => confirmLogout());
 // 큰 영역 탭: 사이트 설정 / 계정 설정
 // ============================================================
 $('#view-app').appendChild($('#accounts-view'));
+$('#view-app').appendChild($('#billing-view'));
+let billingMod = null;
 $('#view-app').dataset.section = 'site';
 let accountsMod = null;
 function setSection(sec) {
   $('#view-app').dataset.section = sec;
   $('#accounts-view').hidden = sec !== 'accounts';
+  $('#billing-view').hidden = sec !== 'billing';
   $$('#navtabs button').forEach((b) => {
     const on = b.dataset.section === sec;
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-pressed', String(on));
   });
+  if (sec === 'billing') {
+    if (!billingMod) billingMod = import('./admin-billing.js?v=20261103a').then((m) => m.init({ h, $, toast, askConfirm, P, rtdb: { db, ref, get, set } }));
+    billingMod.then((api) => api.show()).catch((err) => { console.error(err); toast('요금 화면을 불러오지 못했어요.', 'err'); });
+  }
   if (sec === 'accounts') {
     if (!accountsMod) {
-      accountsMod = import('./admin-accounts.js?v=20261102b').then((m) => m.init({
+      accountsMod = import('./admin-accounts.js?v=20261103a').then((m) => m.init({
         h, $, $$, toast, askConfirm, fmtTime, P, abs,
-        openMine: () => openAccount(),
+        openMine: () => openAccount(), getMe: () => me, Roles: window.PalRoles,
         confirmWord: (u) => u.email || u.uid
       }));
     }

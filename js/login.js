@@ -3,7 +3,7 @@
 //   /login?mode=popup&origin=<호출한 주소>    → 팝업: 결과를 호출한 창에 postMessage 로 전달하고 닫음
 //   handoff=1                                → 다른 서브도메인이 로그인을 이어받을 수 있게 커스텀 토큰도 발급(/api/sso-exchange)
 //   prompt=login                             → 이미 로그인돼 있어도 계정을 다시 고르게 함
-import { app } from '/js/firebase-init.js?v=20261102b';
+import { app } from '/js/firebase-init.js?v=20261103a';
 import { getDatabase, ref, set, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const P = window.palAuth;

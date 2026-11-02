@@ -406,7 +406,7 @@ export default {
     }
 
     // 계정 관리 API는 Vercel(Node + firebase-admin)에서만 동작합니다. Cloudflare Worker로 옮기면 별도 구현이 필요합니다.
-    if (url.pathname === "/api/admin-accounts" || url.pathname === "/api/sso-exchange") {
+    if (url.pathname === "/api/admin-accounts" || url.pathname === "/api/sso-exchange" || url.pathname === "/api/billing") {
       return jsonResponse(501, { error: "not_supported_on_this_host", message: "계정 관리 API는 아직 이 호스팅에서 지원하지 않아요." });
     }
 

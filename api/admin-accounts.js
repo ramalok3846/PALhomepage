@@ -23,12 +23,16 @@ function userDataPaths(uid) {
   return [
     `users/${uid}`,
     `admins/${uid}`,
+    `adminRoles/${uid}`,
+    `billing/${uid}`,
+    `billingLedger/${uid}`,
     `pal_canva/meta/${uid}`,
     `pal_canva/data/${uid}`,
     `pal_canva/billing/${uid}`,
   ];
 }
-const ORPHAN_SCAN_NODES = ['users', 'admins', 'pal_canva/meta', 'pal_canva/data', 'pal_canva/billing'];
+const Roles = require('../js/pal-roles.js');
+const ORPHAN_SCAN_NODES = ['users', 'admins', 'adminRoles', 'pal_canva/meta', 'pal_canva/data', 'pal_canva/billing'];
 
 class HttpError extends Error {
   constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
@@ -55,7 +59,7 @@ function realAdmin(env) {
 
 const ms = (s) => { const t = s ? Date.parse(s) : NaN; return Number.isFinite(t) ? t : 0; };
 
-function toUser(u, adminSet) {
+function toUser(u, adminSet, roleMap) {
   const meta = u.metadata || {};
   return {
     uid: u.uid,
@@ -69,6 +73,7 @@ function toUser(u, adminSet) {
     lastSignInAt: ms(meta.lastSignInTime),
     lastRefreshAt: ms(meta.lastRefreshTime),
     admin: !!(adminSet && adminSet[u.uid] === true),
+    role: roleMap && adminSet && adminSet[u.uid] === true ? (roleMap[u.uid] || null) : undefined,
   };
 }
 
@@ -102,9 +107,11 @@ function createHandler(getAdmin, getEnv) {
       const isAdmin = (await db.ref(`admins/${caller.uid}`).get()).val() === true;
       if (!isAdmin) throw new HttpError(403, 'not_admin');
 
+      const myRole = (await db.ref(`adminRoles/${caller.uid}`).get()).val() || null;
+      const me = Roles.resolve(myRole);
       const body = (req.body && typeof req.body === 'object') ? req.body : {};
       const action = String(body.action || '');
-      const out = await run(action, body, { admin, auth, db, caller, env });
+      const out = await run(action, body, { admin, auth, db, caller, env, me });
       send(200, { ok: true, ...out });
     } catch (err) {
       if (err instanceof HttpError) { send(err.status, { error: err.code, message: err.message === err.code ? undefined : err.message }); return; }
@@ -128,15 +135,34 @@ async function adminUids(db) {
   return Object.keys(v).filter((k) => v[k] === true);
 }
 
+const NEEDS = {
+  list: 'accounts', get: 'accounts', create: 'accounts', update: 'accounts', revoke: 'accounts', delete: 'accounts',
+  audit: 'accounts', cleanup: 'accounts', setAdmin: 'roles', setRole: 'roles',
+};
+const adminRoleMap = async (db) => (await db.ref('adminRoles').get()).val() || {};
+// 최고관리자 목록: admins 중 adminRoles 가 없거나 grade 가 owner
+async function ownerUids(db) {
+  const [admins, roles] = [await adminUids(db), await adminRoleMap(db)];
+  return admins.filter((u) => !roles[u] || roles[u].grade === 'owner');
+}
+
 async function run(action, b, ctx) {
-  const { auth, db, caller } = ctx;
+  const { auth, db, caller, me } = ctx;
+  const need = NEEDS[action];
+  if (!need) throw new HttpError(400, 'unknown_action');
+  if (!me.perms[need]) throw new HttpError(403, 'forbidden', '이 작업을 할 권한(등급)이 없어요.');
+  // 관리자 계정은 "등급 관리" 권한이 있는 사람만 고치거나 지울 수 있어요 (계정 관리 권한만으로 최고관리자 비밀번호를 바꾸는 우회를 막습니다).
+  if (['update', 'revoke', 'delete'].includes(action) && isUid(b.uid) && b.uid !== caller.uid && !me.perms.roles) {
+    if ((await db.ref(`admins/${b.uid}`).get()).val() === true) throw new HttpError(403, 'protected_admin', '관리자 계정은 최고관리자만 바꿀 수 있어요.');
+  }
 
   switch (action) {
     case 'list': {
       const size = Math.min(Math.max(parseInt(b.pageSize, 10) || 50, 1), 100);
       const r = await auth.listUsers(size, b.pageToken ? String(b.pageToken) : undefined);
       const adminSet = (await db.ref('admins').get()).val() || {};
-      return { users: r.users.map((u) => toUser(u, adminSet)), nextPageToken: r.pageToken || null };
+      const roleMap = await adminRoleMap(db);
+      return { users: r.users.map((u) => toUser(u, adminSet, roleMap)), nextPageToken: r.pageToken || null };
     }
 
     case 'get': {
@@ -145,7 +171,7 @@ async function run(action, b, ctx) {
       const adminSet = (await db.ref('admins').get()).val() || {};
       const consent = (await db.ref(`users/${b.uid}/consent`).get()).val() || null;
       const hasAvatar = (await db.ref(`users/${b.uid}/adminAvatar`).get()).exists();
-      return { user: { ...toUser(u, adminSet), consent, hasAvatar } };
+      return { user: { ...toUser(u, adminSet, await adminRoleMap(db)), consent, hasAvatar } };
     }
 
     case 'create': {
@@ -154,7 +180,11 @@ async function run(action, b, ctx) {
       if (!EMAIL_RE.test(email)) throw new HttpError(400, 'invalid_email');
       if (password.length < 6) throw new HttpError(400, 'weak_password');
       const u = await auth.createUser({ email, password, displayName: str(b.displayName, 80) || undefined, emailVerified: !!b.emailVerified });
-      if (b.admin === true) await db.ref(`admins/${u.uid}`).set(true);
+      if (b.admin === true) {
+        if (!me.perms.roles) { await auth.deleteUser(u.uid).catch(() => {}); throw new HttpError(403, 'forbidden', '관리자 지정은 최고관리자만 할 수 있어요.'); }
+        await db.ref(`admins/${u.uid}`).set(true);
+        await db.ref(`adminRoles/${u.uid}`).set(Roles.sanitize(b.role || { grade: Roles.DEFAULT_NEW }));
+      }
       return { user: toUser(u, b.admin === true ? { [u.uid]: true } : {}) };
     }
 
@@ -184,7 +214,7 @@ async function run(action, b, ctx) {
       if (!Object.keys(props).length) throw new HttpError(400, 'nothing_to_update');
       const u = await auth.updateUser(b.uid, props);
       const adminSet = (await db.ref('admins').get()).val() || {};
-      return { user: toUser(u, adminSet) };
+      return { user: toUser(u, adminSet, await adminRoleMap(db)) };
     }
 
     case 'revoke': {
@@ -200,12 +230,31 @@ async function run(action, b, ctx) {
       if (on) {
         await auth.getUser(b.uid); // Auth에 없는 UID에는 권한을 주지 않습니다.
         await db.ref(`admins/${b.uid}`).set(true);
+        // 새 관리자는 가장 낮은 편집 등급으로 시작해요. (이미 등급이 있으면 그대로 둡니다)
+        const ex = (await db.ref(`adminRoles/${b.uid}`).get()).val();
+        if (!ex) await db.ref(`adminRoles/${b.uid}`).set(Roles.sanitize(b.role || { grade: Roles.DEFAULT_NEW }));
       } else {
         const admins = await adminUids(db);
         if (admins.length <= 1 && admins.includes(b.uid)) throw new HttpError(400, 'last_admin', '마지막 관리자는 해제할 수 없어요.');
+        const owners = await ownerUids(db);
+        if (owners.length <= 1 && owners.includes(b.uid)) throw new HttpError(400, 'last_owner', '마지막 최고관리자는 해제할 수 없어요.');
         await db.ref(`admins/${b.uid}`).remove();
+        await db.ref(`adminRoles/${b.uid}`).remove();
       }
       return { admin: on };
+    }
+
+    case 'setRole': {
+      if (!isUid(b.uid)) throw new HttpError(400, 'invalid_uid');
+      if ((await db.ref(`admins/${b.uid}`).get()).val() !== true) throw new HttpError(400, 'not_admin_target', '관리자로 지정된 계정만 등급을 정할 수 있어요.');
+      const next = Roles.sanitize(b.role || {});
+      if (next.grade !== 'owner' && b.uid === caller.uid) throw new HttpError(400, 'cannot_change_self', '본인의 등급은 바꿀 수 없어요.');
+      if (next.grade !== 'owner') {
+        const owners = await ownerUids(db);
+        if (owners.length <= 1 && owners.includes(b.uid)) throw new HttpError(400, 'last_owner', '마지막 최고관리자의 등급은 낮출 수 없어요.');
+      }
+      await db.ref(`adminRoles/${b.uid}`).set(next);
+      return { role: next };
     }
 
     case 'delete': {
@@ -213,6 +262,8 @@ async function run(action, b, ctx) {
       if (b.uid === caller.uid) throw new HttpError(400, 'cannot_delete_self', '본인 계정은 여기서 삭제할 수 없어요.');
       const admins = await adminUids(db);
       if (admins.includes(b.uid) && admins.length <= 1) throw new HttpError(400, 'last_admin', '마지막 관리자는 삭제할 수 없어요.');
+      const owners = await ownerUids(db);
+      if (owners.includes(b.uid) && owners.length <= 1) throw new HttpError(400, 'last_owner', '마지막 최고관리자는 삭제할 수 없어요.');
 
       let deletedAuth = true;
       try { await auth.deleteUser(b.uid); }

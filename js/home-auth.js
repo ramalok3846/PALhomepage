@@ -13,7 +13,7 @@
 
   function loadFb() {
     if (!fbPromise) {
-      fbPromise = Promise.all([import('/js/firebase-init.js?v=20261102b'), import(DB_MOD)]).then(function (r) {
+      fbPromise = Promise.all([import('/js/firebase-init.js?v=20261103a'), import(DB_MOD)]).then(function (r) {
         return { app: r[0].app, P: window.palAuth, m: r[1], db: r[1].getDatabase(r[0].app) };
       });
     }
@@ -112,6 +112,7 @@
     slot.appendChild(h('div', { class: 'auth-menu', hidden: true },
       h('div', { class: 'who' }, h('b', { text: name }), document.createTextNode(user.email || '')),
       h('button', { type: 'button', 'data-auth': 'me', text: '내 정보' }),
+      h('button', { type: 'button', 'data-auth': 'billing', text: '내 요금제 · 크레딧' }),
       h('button', { type: 'button', class: 'out', 'data-auth': 'logout', text: '로그아웃' })));
   }
   document.addEventListener('pal-home-mounted', renderSlot);
@@ -124,6 +125,7 @@
     if (a === 'login') { if (window.PalSSO) window.PalSSO.login(); else openLogin(); }
     else if (a === 'menu') { if (menu) { menu.hidden = !menu.hidden; t.setAttribute('aria-expanded', String(!menu.hidden)); } }
     else if (a === 'me') { if (menu) menu.hidden = true; openProfile(); }
+    else if (a === 'billing') { if (menu) menu.hidden = true; openBilling(); }
     else if (a === 'logout') { if (menu) menu.hidden = true; doLogout(); }
   });
 
@@ -252,6 +254,67 @@
 
   // ---------- 내 정보 / 탈퇴 ----------
   function providers(u) { return (u.providerData || []).map(function (p) { return p.providerId; }); }
+
+  // ---------- 내 요금제 · 크레딧 · 쿠폰 ----------
+  var PLANS_URL = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/plans.json';
+  function billingApi(action, payload) {
+    return loadFb().then(function (fb) { return fb.P.getIdToken(false); }).then(function (token) {
+      return fetch('/api/billing', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(Object.assign({ action: action }, payload || {})) });
+    }).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { r: r, j: j }; }); })
+      .then(function (x) {
+        if (x.r.ok && x.j && x.j.ok) return x.j;
+        var c = x.j && x.j.error, e = new Error((x.j && x.j.message) || ({ server_misconfigured: '요금 서비스가 아직 준비 중이에요.', coupon_not_found: '없는 쿠폰이에요.', already_used: '이미 사용한 쿠폰이에요.', invalid_code: '쿠폰 번호 형식이 올바르지 않아요.' }[c]) || (x.r.status === 404 ? '요금 서비스가 아직 준비 중이에요.' : '요청에 실패했어요.'));
+        e.code = c; throw e;
+      });
+  }
+  function openBilling() {
+    if (!user) return;
+    var m = openModal();
+    var body = h('div', null, h('p', { class: 'au-sub', text: '불러오는 중…' }));
+    m.card.appendChild(xBtn(m));
+    m.card.appendChild(h('h2', { text: '내 요금제 · 크레딧' }));
+    m.card.appendChild(body);
+    var plans = {};
+    function draw(d) {
+      var b = d.billing, nm = (plans[b.plan] && plans[b.plan].name) || (b.plan === 'free' ? '무료' : b.plan);
+      body.textContent = '';
+      body.appendChild(h('dl', { class: 'au-kv' },
+        h('dt', { text: '요금제' }), h('dd', { text: nm + (b.planUntil ? ' · ' + new Date(b.planUntil).toLocaleDateString('ko-KR') + '까지' : '') }),
+        h('dt', { text: '크레딧' }), h('dd', null, h('b', { text: Number(b.credits || 0).toLocaleString('ko-KR') }))));
+      if (b.expired) body.appendChild(h('p', { class: 'au-sub', text: '이용 중이던 요금제 기간이 끝나 무료로 돌아왔어요. 크레딧은 그대로예요.' }));
+      var code = h('input', { type: 'text', maxlength: '32', placeholder: '쿠폰 번호', autocomplete: 'off', 'aria-label': '쿠폰 번호', style: 'text-transform:uppercase' });
+      var msg = h('div', { class: 'au-msg', role: 'alert' });
+      var go = h('button', { type: 'button', class: 'au-btn pri', text: '쿠폰 등록' });
+      function run() {
+        if (!code.value.trim()) return;
+        go.disabled = true; msg.textContent = '';
+        billingApi('redeem', { code: code.value }).then(function (r) { toast('쿠폰을 등록했어요: ' + r.applied.join(', ')); return billingApi('me').then(draw); })
+          .catch(function (e) { msg.textContent = e.message; msg.className = 'au-msg'; go.disabled = false; });
+      }
+      go.addEventListener('click', run); code.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+      body.appendChild(h('div', { class: 'au-sec' }, h('h3', { text: '쿠폰 등록' }), h('label', { class: 'au-fld' }, h('span', { text: '쿠폰 번호' }), code), go, msg));
+      var vis = Object.keys(plans).filter(function (k) { return plans[k] && plans[k].visible !== false; }).sort(function (a, c) { return (plans[a].order || 0) - (plans[c].order || 0); });
+      if (vis.length) {
+        var wrap = h('div', { class: 'au-sec' }, h('h3', { text: '요금제' }));
+        vis.forEach(function (k) {
+          var p = plans[k], sub = h('button', { type: 'button', class: 'au-btn', text: b.plan === k ? '이용 중' : '구독하기', disabled: b.plan === k });
+          sub.addEventListener('click', function () { billingApi('checkout', { plan: k }).catch(function (e) { toast(e.code === 'payment_not_configured' || e.code === 'payment_not_implemented' ? '결제는 준비 중이에요. 쿠폰으로 먼저 이용해 보세요.' : e.message); }); });
+          wrap.appendChild(h('div', { class: 'bl-plan', style: 'border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px' },
+            h('b', { text: p.name + ' · ' + (p.price ? Number(p.price).toLocaleString('ko-KR') + '원' : '무료') }),
+            h('div', { class: 'au-sub', style: 'margin:2px 0 8px', text: (p.credits ? '크레딧 ' + p.credits + ' · ' : '') + ((p.perks || []).join(' · ') || '') }), sub));
+        });
+        body.appendChild(wrap);
+      }
+      if (d.ledger && d.ledger.length) {
+        var lg = h('div', { class: 'au-sec' }, h('h3', { text: '최근 내역' }));
+        d.ledger.slice(0, 8).forEach(function (l) { lg.appendChild(h('div', { class: 'au-sub', style: 'margin:0 0 4px', text: new Date(l.ts).toLocaleDateString('ko-KR') + ' · ' + (l.delta > 0 ? '+' : '') + l.delta + ' · ' + (l.reason || '') })); });
+        body.appendChild(lg);
+      }
+    }
+    fetch(PLANS_URL, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) { plans = p || {}; }).catch(function () {})
+      .then(function () { return billingApi('me'); }).then(draw)
+      .catch(function (e) { body.textContent = ''; body.appendChild(h('p', { class: 'au-sub', text: e.message })); });
+  }
 
   function openProfile() {
     if (!user) return;

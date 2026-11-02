@@ -6,7 +6,16 @@
     },
     "settings": {
       ".read": true,
-      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && (!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner')",
+      "home": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('publish').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('publish').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'publisher')))"
+      },
+      "homeHistory": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('publish').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('publish').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'publisher')))"
+      },
+      "homeState": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('hide').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('hide').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'publisher')))"
+      }
     },
     "admins": {
       ".read": "auth != null",
@@ -109,10 +118,6 @@
         ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
       }
     },
-    "$other": {
-      ".read": false,
-      ".write": false
-    },
     "pal_canva": {
       "meta": {
         "$uid": {
@@ -139,6 +144,48 @@
           ".validate": "newData.child('ownerUid').val() === auth.uid"
         }
       }
+    },
+    "adminDrafts": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('edit').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('edit').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'publisher' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'editor')))",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('edit').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('edit').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'publisher' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'editor')))"
+    },
+    "adminRoles": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true && (!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner')",
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "plans": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'billing')))",
+      "$id": {
+        ".validate": "newData.hasChildren(['name'])"
+      }
+    },
+    "billing": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'billing')))))",
+        ".write": false
+      }
+    },
+    "billingLedger": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'billing')))))",
+        ".write": false
+      }
+    },
+    "coupons": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'billing')))",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'billing')))"
+    },
+    "couponUses": {
+      ".read": false,
+      ".write": false
+    },
+    "$other": {
+      ".read": false,
+      ".write": false
     }
   }
 }

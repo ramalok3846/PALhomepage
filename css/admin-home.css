@@ -435,3 +435,46 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .navtabs button { padding: 10px 14px; }
 }
 @media (max-width: 1280px) { .pv-hint { display: none; } }
+
+/* ---------- 관리자 등급 · 읽기 전용 · 버전 메모 ---------- */
+.menu-grade { padding: 6px 12px 8px; font-size: 0.78rem; color: var(--faint); border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.editor.is-readonly { opacity: 0.7; }
+.editor.is-readonly::before { content: '보기 전용 등급이라 내용을 고칠 수 없어요.'; display: block; flex: none; padding: 10px 14px; border-radius: 12px; background: var(--tint); color: var(--primary-deep); font-weight: 700; font-size: 0.86rem; }
+.hist-note { display: block; color: var(--muted); }
+.perm-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.perm-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; }
+.perm-row input { margin-top: 3px; accent-color: var(--primary); flex: none; width: 16px; height: 16px; }
+.perm-row span { display: flex; flex-direction: column; min-width: 0; }
+.perm-row b { font-size: 0.86rem; }
+.perm-row small { color: var(--faint); font-size: 0.76rem; }
+.ac-sec select { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; }
+
+/* ---------- 요금 · 쿠폰 ---------- */
+.app[data-section="billing"] .workspace, .app[data-section="billing"] .mtabs, .app[data-section="billing"] .accounts,
+.app[data-section="billing"] #btn-default, .app[data-section="billing"] #btn-history, .app[data-section="billing"] #btn-publish,
+.app[data-section="billing"] .tb-mid { display: none; }
+.app:not([data-section="billing"]) .bill { display: none; }
+.bill { flex: 1; min-height: 0; overflow-y: auto; padding: 18px; }
+.bl-wrap { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.bl-wrap > h2 { font-size: 1.2rem; }
+.bl-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.bl-card h3 { font-size: 1rem; }
+#bl-root { display: flex; flex-direction: column; gap: 14px; }
+.bl-list { display: flex; flex-direction: column; gap: 10px; }
+.bl-row, .bl-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+.bl-row label, .bl-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 700; color: var(--muted); min-width: 0; }
+.bl-row .wide, .bl-form .wide, .bl-id, .bl-btns { grid-column: 1 / -1; }
+.bl-id { font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; color: var(--faint); }
+.bl-row label.chk { flex-direction: row; align-items: center; gap: 8px; }
+.bl-card input[type=text], .bl-card input[type=number], .bl-card input[type=email], .bl-card input[type=date], .bl-card select { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-size: 0.9rem; min-width: 0; }
+.bl-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.bl-add, .bl-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bl-add input, .bl-inline input, .bl-inline select { flex: 1 1 160px; width: auto; }
+.bl-crow { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.bl-crow.off { opacity: 0.55; }
+.bl-cmain { display: flex; flex-direction: column; min-width: 0; }
+.bl-cmain b { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.04em; }
+.bl-cmain small { color: var(--muted); overflow-wrap: anywhere; }
+.bl-sum { margin: 4px 0 8px; }
+.bl-out { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 700px) { .bl-row, .bl-form { grid-template-columns: minmax(0, 1fr); } .bill { padding: 12px; } }
