@@ -20,8 +20,12 @@
   'use strict';
 
   var host = location.hostname;
+  // 통합 로그인 화면(/login)은 "지금 보고 있는 주소" 자체에서 엽니다. (ramalok.kr 과 www.ramalok.kr 은 브라우저가 서로 다른 사이트로
+  // 보기 때문에, 주소가 다른 허브로 보내면 로그인 정보가 공유되지 않아 돌아와도 로그아웃 상태로 보입니다.)
+  // admin.ramalok.kr 같은 하위 주소만 www 허브를 쓰고, 커스텀 토큰으로 로그인을 이어받습니다.
   var onBrand = /(^|\.)ramalok\.kr$/.test(host);
-  var HUB = onBrand ? 'https://www.ramalok.kr' : location.origin;
+  var servesHub = host === 'ramalok.kr' || host === 'www.ramalok.kr';
+  var HUB = onBrand && !servesHub ? 'https://www.ramalok.kr' : location.origin;
 
   // 로그인 후 돌아가거나 결과를 보내도 되는 주소: 같은 사이트이거나 *.ramalok.kr (https)
   function safeTarget(url) {
