@@ -83,25 +83,79 @@ function authMessage(err) {
 
 
 // ============================================================
-// 관리자 화면 테마 (시스템 / 라이트 / 다크) — 이 브라우저에만 저장됩니다.
+// 관리자 화면 테마 (시스템 / 라이트 / 다크)
+// - 직접 고르면 이 브라우저에 저장되고(우선), 고른 적이 없으면 사이트의 기본 테마를 따라갑니다.
 // ============================================================
 const ADMIN_THEME_KEY = 'pal_admin_theme';
-function getAdminTheme() {
-  try { const v = localStorage.getItem(ADMIN_THEME_KEY); return v === 'light' || v === 'dark' ? v : 'system'; }
-  catch (e) { return 'system'; }
+const ADMIN_SITE_THEME_KEY = 'pal_admin_site_theme';
+let siteDefaultTheme = 'system';
+const isMode = (v) => v === 'system' || v === 'light' || v === 'dark';
+function getStoredAdminTheme() {
+  try { const v = localStorage.getItem(ADMIN_THEME_KEY); return isMode(v) ? v : null; } catch (e) { return null; }
 }
-function setAdminTheme(mode) {
+function paintAdminTheme(mode) {
   const de = document.documentElement;
   if (mode === 'light' || mode === 'dark') de.setAttribute('data-theme', mode); else de.removeAttribute('data-theme');
-  try { localStorage.setItem(ADMIN_THEME_KEY, mode); } catch (e) {}
   $$('[data-admin-theme]').forEach((b) => {
     const on = b.dataset.adminTheme === mode;
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-pressed', String(on));
   });
+  const L = { system: '시스템', light: '라이트', dark: '다크' };
+  const note = $('#ma-theme-note');
+  if (note) note.textContent = getStoredAdminTheme()
+    ? `직접 고른 "${L[mode]}" 테마를 쓰고 있어요 (이 브라우저에만 저장).`
+    : `사이트 기본 테마("${L[mode]}")를 따르고 있어요. 위에서 고르면 그 선택이 우선해요.`;
+}
+function setAdminTheme(mode) {
+  try { localStorage.setItem(ADMIN_THEME_KEY, mode); } catch (e) {}
+  paintAdminTheme(mode);
+}
+function followSiteTheme() {
+  try { localStorage.removeItem(ADMIN_THEME_KEY); } catch (e) {}
+  paintAdminTheme(siteDefaultTheme);
 }
 $$('[data-admin-theme]').forEach((b) => b.addEventListener('click', () => setAdminTheme(b.dataset.adminTheme)));
-setAdminTheme(getAdminTheme());
+try { const v = localStorage.getItem(ADMIN_SITE_THEME_KEY); if (isMode(v)) siteDefaultTheme = v; } catch (e) {}
+paintAdminTheme(getStoredAdminTheme() || siteDefaultTheme);
+
+// ============================================================
+// 사이트 설정(로고 · 이름 · 파비콘 · 기본 테마)을 관리자 화면에도 적용
+// ============================================================
+const SITE_CACHE_KEY = 'pal_admin_site_cache';
+const SITE_URL = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/home.json';
+function setMark(el, brand) {
+  el.textContent = '';
+  const logo = window.PalHome.safeUrl(brand.logo);
+  el.classList.toggle('mark-img', !!logo);
+  if (logo) el.appendChild(h('img', { src: logo, alt: '' }));
+  else el.textContent = brand.mark || 'P';
+}
+// persist=true 는 "실제로 게시된 값"일 때만 — 다음 접속 때 바로 쓰는 캐시가 됩니다.
+function applySiteBranding(raw, persist) {
+  const n = window.PalHome.normalize(raw);
+  const name = n.brand.name || 'PAL';
+  $$('.js-brand-mark').forEach((el) => setMark(el, n.brand));
+  $$('.js-brand-name').forEach((el) => (el.textContent = `${name} 관리자`));
+  $$('.js-brand-name-up').forEach((el) => (el.textContent = `${name.toUpperCase()} ADMIN`));
+  document.title = `${name} 관리자`;
+  window.PalHome.setFavicon(n.meta.favicon);
+  siteDefaultTheme = n.theme.mode;
+  if (!getStoredAdminTheme()) paintAdminTheme(siteDefaultTheme);
+  if (persist) {
+    try { localStorage.setItem(ADMIN_SITE_THEME_KEY, siteDefaultTheme); localStorage.setItem(SITE_CACHE_KEY, JSON.stringify(raw)); } catch (e) {}
+  }
+}
+// 로그인 전에도 공개 데이터(settings/home)로 로고·이름·파비콘·기본 테마를 보여줍니다.
+(async function preloadBranding() {
+  try { const c = JSON.parse(localStorage.getItem(SITE_CACHE_KEY) || 'null'); if (c) applySiteBranding(c, false); } catch (e) {}
+  try {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 6000);
+    const r = await fetch(SITE_URL, { cache: 'no-store', signal: ctrl.signal }); clearTimeout(t);
+    const d = r.ok ? await r.json() : null;
+    if (d && typeof d === 'object' && !state) applySiteBranding(d, true);
+  } catch (e) { /* 공개 데이터를 못 읽어도 기본 모양으로 계속합니다 */ }
+})();
 
 // ============================================================
 // 화면 전환
@@ -315,6 +369,7 @@ function pushPreview() {
 
 function touch() {
   isDirtyAfterEdit = true;
+  applySiteBranding(clean(state), false);
   pushPreview();
   setStatus();
 }
@@ -391,7 +446,10 @@ function buildForm() {
   ed.appendChild(section('brand', '🅿️', '로고', [
     h('div', { class: 'grid2' },
       field('로고 이름', () => s.brand.name, (v) => (s.brand.name = v), { max: 30 }),
-      field('로고 글자(1~2자)', () => s.brand.mark, (v) => (s.brand.mark = v), { max: 2 }))
+      field('로고 글자(1~2자)', () => s.brand.mark, (v) => (s.brand.mark = v), { max: 2 })),
+    field('로고 이미지 주소 (선택)', () => s.brand.logo, (v) => (s.brand.logo = v), {
+      url: true, ph: '/css/로고.png', help: '넣으면 로고 글자 대신 이미지가 홈페이지와 이 관리자 화면에 표시돼요.'
+    })
   ]));
 
   const paraBox = h('div', { class: 'list' });
@@ -664,6 +722,7 @@ async function fetchDefault() {
 
 function loadState(data, opts = {}) {
   state = clean(data);
+  applySiteBranding(state, !opts.dirty && !!opts.published);
   openItems.clear();
   buildForm();
   pushPreview();
@@ -672,12 +731,12 @@ function loadState(data, opts = {}) {
 }
 
 async function enterApp(user) {
-  $('#user-name').textContent = user.displayName || (user.email || '').split('@')[0] || '관리자';
-  $('#user-mail').textContent = user.email || '';
-  $('#user-ini').textContent = (user.displayName || user.email || 'A').trim().charAt(0).toUpperCase();
-  const img = $('#user-img');
-  if (user.photoURL) { img.src = user.photoURL; img.hidden = false; $('#user-ini').hidden = true; }
-  else { img.hidden = true; $('#user-ini').hidden = false; }
+  avatarData = null;
+  try {
+    const av = await get(ref(db, 'users/' + user.uid + '/adminAvatar'));
+    if (isAvatarData(av.val())) avatarData = av.val();
+  } catch (e) { /* 사진을 못 읽어도 계속합니다 */ }
+  paintProfile(user);
 
   show('app');
   if (!appReady) { appReady = true; mountPreview(); }
@@ -688,7 +747,7 @@ async function enterApp(user) {
       const val = snap.val();
       published = true;
       remoteStamp = Number(val.updatedAt) || 0;
-      loadState(val);
+      loadState(val, { published: true });
       savedStr = JSON.stringify(clean(state));
       setStatus();
     } else {
@@ -714,6 +773,7 @@ function validate() {
   chk('메인 버튼 주소', s.hero.primary.url);
   chk('보조 버튼 주소', s.hero.secondary.url);
   chk('파비콘 주소', s.meta.favicon);
+  chk('로고 이미지 주소', s.brand.logo);
   const gt = s.gate;
   if (gt.enabled && gt.mode !== 'none' && !(gt.secret.hash && gt.secret.kind === gt.mode)) {
     bad.push('관리자 진입: ' + (gt.mode === 'password' ? '비밀번호' : '사진 암호') + '를 먼저 설정해 주세요.');
@@ -752,6 +812,7 @@ async function publish() {
     remoteStamp = stamp;
     savedStr = JSON.stringify(data);
     isDirtyAfterEdit = false;
+    applySiteBranding(data, true);
     toast('게시했어요. 홈페이지에 바로 반영돼요 ✨');
   } catch (err) {
     console.error(err);
@@ -823,6 +884,151 @@ async function resetToDefault() {
     toast('현재 인덱스 내용을 불러왔어요. "게시하기"를 눌러야 반영돼요.');
   } catch (err) { toast(err.message || String(err), 'err'); }
 }
+
+
+// ============================================================
+// 계정 · 프로필 (이름, 사진, 비밀번호)
+// ============================================================
+let avatarData = null; // users/{uid}/adminAvatar — 이 관리자 화면에서만 쓰는 업로드 사진(작은 JPEG data URL)
+const isAvatarData = (v) => typeof v === 'string' && v.length < 40000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
+
+function paintProfile(user) {
+  user = user || P.currentUser();
+  if (!user) return;
+  const name = user.displayName || (user.email || '').split('@')[0] || '관리자';
+  const ini = (user.displayName || user.email || 'A').trim().charAt(0).toUpperCase();
+  const src = avatarData || user.photoURL || '';
+  $('#user-name').textContent = name;
+  $('#user-mail').textContent = user.email || '';
+  [['#user-img', '#user-ini'], ['#ma-avatar-img', '#ma-avatar-ini']].forEach(([imgSel, iniSel]) => {
+    const img = $(imgSel), ini_ = $(iniSel);
+    ini_.textContent = ini;
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = () => { img.hidden = true; ini_.hidden = false; };
+    if (src) { img.src = src; img.hidden = false; ini_.hidden = true; }
+    else { img.removeAttribute('src'); img.hidden = true; ini_.hidden = false; }
+  });
+}
+
+async function fileToAvatar(file) {
+  if (!/^image\//.test(file.type)) throw new Error('이미지 파일을 골라 주세요.');
+  if (file.size > 10 * 1024 * 1024) throw new Error('10MB 이하의 이미지를 골라 주세요.');
+  let bmp;
+  if (window.createImageBitmap) bmp = await createImageBitmap(file);
+  else {
+    bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('이미지를 읽지 못했어요.')); im.src = URL.createObjectURL(file); });
+  }
+  const S = 160, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const side = Math.min(bmp.width, bmp.height);
+  c.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, S, S);
+  let q = 0.85, url = c.toDataURL('image/jpeg', q);
+  while (url.length > 30000 && q > 0.4) { q -= 0.15; url = c.toDataURL('image/jpeg', q); }
+  if (!isAvatarData(url)) throw new Error('이 이미지는 사진으로 만들 수 없어요. 다른 이미지를 골라 주세요.');
+  return url;
+}
+
+const modalAcct = $('#modal-account');
+function closeAcct() { modalAcct.hidden = true; }
+modalAcct.addEventListener('click', (e) => { if (e.target === modalAcct || e.target.closest('[data-close]')) closeAcct(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modalAcct.hidden) closeAcct(); });
+
+function openAccount() {
+  const u = P.currentUser();
+  if (!u) return;
+  pop.hidden = true; userBtn.setAttribute('aria-expanded', 'false');
+  paintProfile(u);
+  const ids = (u.providerData || []).map((x) => x.providerId);
+  const hasPw = !ids.length || ids.includes('password');
+  const L = { password: '이메일/비밀번호', 'google.com': 'Google' };
+  $('#ma-name').value = u.displayName || '';
+  $('#ma-photo-url').value = /^https?:\/\//i.test(u.photoURL || '') ? u.photoURL : '';
+  $('#ma-email').textContent = u.email || '(이메일 없음)';
+  $('#ma-provider').textContent = (ids.length ? ids.map((i) => L[i] || i) : ['이메일/비밀번호']).join(' · ');
+  $('#ma-last').textContent = u.metadata && u.metadata.lastSignInTime ? fmtTime(u.metadata.lastSignInTime) : '-';
+  $('#ma-uid').textContent = u.uid;
+  $('#ma-pw-form').hidden = !hasPw;
+  $('#ma-pw-note').hidden = hasPw;
+  ['#ma-pw-cur', '#ma-pw-new', '#ma-pw-new2'].forEach((sel) => ($(sel).value = ''));
+  paintAdminTheme(getStoredAdminTheme() || siteDefaultTheme);
+  modalAcct.hidden = false;
+}
+$('#btn-account').addEventListener('click', openAccount);
+
+async function guard(btn, fn) {
+  btn.disabled = true;
+  try { await fn(); }
+  catch (err) { console.error(err); toast(accountMessage(err), 'err'); }
+  finally { btn.disabled = false; }
+}
+function accountMessage(err) {
+  const c = (err && err.code) || '';
+  if (c === 'auth/wrong-password' || c === 'auth/invalid-credential') return '현재 비밀번호가 맞지 않아요.';
+  if (c === 'auth/requires-recent-login') return '보안을 위해 다시 로그인한 뒤 시도해 주세요.';
+  if (c === 'auth/weak-password') return '새 비밀번호가 너무 약해요. 6자 이상으로 해 주세요.';
+  if (/PERMISSION/i.test(c + (err && err.message))) return '저장 권한이 없어요. Firebase 규칙(users)을 확인해 주세요.';
+  if (c) return authMessage(err);
+  return (err && err.message) || '처리하지 못했어요.';
+}
+
+$('#ma-name-save').addEventListener('click', (e) => guard(e.currentTarget, async () => {
+  await P.updateDisplayName($('#ma-name').value.trim());
+  paintProfile(); toast('이름을 저장했어요.');
+}));
+
+$('#ma-file').addEventListener('change', async (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const url = await fileToAvatar(f);
+    await set(ref(db, 'users/' + P.currentUser().uid + '/adminAvatar'), url);
+    avatarData = url;
+    paintProfile(); toast('프로필 사진을 바꿨어요.');
+  } catch (err) { console.error(err); toast(accountMessage(err), 'err'); }
+});
+
+$('#ma-photo-clear').addEventListener('click', (e) => guard(e.currentTarget, async () => {
+  const u = P.currentUser();
+  await set(ref(db, 'users/' + u.uid + '/adminAvatar'), null);
+  avatarData = null;
+  if (u.photoURL) await P.updatePhotoURL('');
+  $('#ma-photo-url').value = '';
+  paintProfile(); toast('프로필 사진을 지웠어요.');
+}));
+
+$('#ma-photo-url-save').addEventListener('click', (e) => guard(e.currentTarget, async () => {
+  const url = $('#ma-photo-url').value.trim();
+  if (!/^https?:\/\//i.test(url)) throw new Error('https:// 로 시작하는 사진 주소를 넣어 주세요.');
+  await P.updatePhotoURL(url);
+  if (avatarData) { await set(ref(db, 'users/' + P.currentUser().uid + '/adminAvatar'), null); avatarData = null; }
+  paintProfile(); toast('사진 주소를 적용했어요.');
+}));
+
+$('#ma-pw-save').addEventListener('click', (e) => guard(e.currentTarget, async () => {
+  const cur = $('#ma-pw-cur').value, n1 = $('#ma-pw-new').value, n2 = $('#ma-pw-new2').value;
+  if (!cur) throw new Error('현재 비밀번호를 입력해 주세요.');
+  if (n1.length < 6) throw new Error('새 비밀번호는 6자 이상으로 해 주세요.');
+  if (n1 !== n2) throw new Error('새 비밀번호 두 칸이 달라요.');
+  if (n1 === cur) throw new Error('현재와 다른 비밀번호로 정해 주세요.');
+  await P.changePassword(cur, n1);
+  ['#ma-pw-cur', '#ma-pw-new', '#ma-pw-new2'].forEach((sel) => ($(sel).value = ''));
+  toast('비밀번호를 바꿨어요.');
+}));
+
+$('#ma-pw-reset').addEventListener('click', (e) => guard(e.currentTarget, async () => {
+  const u = P.currentUser();
+  if (!u || !u.email) throw new Error('이메일이 없는 계정이에요.');
+  await P.resetPassword(u.email);
+  toast(`${u.email} 로 재설정 메일을 보냈어요. 스팸함도 확인해 주세요.`);
+}));
+
+$('#ma-uid-copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#ma-uid').textContent); toast('UID를 복사했어요'); }
+  catch (e) { toast('복사하지 못했어요. 직접 선택해서 복사해 주세요.', 'err'); }
+});
+$('#ma-theme-reset').addEventListener('click', followSiteTheme);
+$('#btn-logout-top').addEventListener('click', () => P.signOut());
 
 // ============================================================
 // 상단 버튼 · 메뉴 · 화면 전환

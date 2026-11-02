@@ -9,8 +9,8 @@
 <title>PAL 관리자</title>
 <link rel="icon" href="/favicon.png">
 <script>
-/* 첫 화면 깜빡임 방지: 저장된 관리자 테마(라이트/다크)를 CSS보다 먼저 적용합니다. */
-(function(){try{var m=localStorage.getItem("pal_admin_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+/* 첫 화면 깜빡임 방지: 직접 고른 관리자 테마(없으면 사이트 기본 테마)를 CSS보다 먼저 적용합니다. */
+(function(){try{var m=localStorage.getItem("pal_admin_theme")||localStorage.getItem("pal_admin_site_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
@@ -39,7 +39,7 @@
 
   <div class="gate-shell">
     <aside class="gate-brand" aria-hidden="true">
-      <div class="gb-top"><span class="mark">P</span><b>PAL ADMIN</b></div>
+      <div class="gb-top"><span class="mark js-brand-mark">P</span><b class="js-brand-name-up">PAL ADMIN</b></div>
       <div class="gb-mid">
         <span class="lock">🔒 관리자 전용 공간</span>
         <h2>홈페이지를<br>한 곳에서 관리하세요</h2>
@@ -99,14 +99,20 @@
 <div class="app" id="view-app" hidden>
   <header class="topbar">
     <div class="tb-left">
-      <span class="mark">P</span>
-      <div class="tb-title"><b>PAL 관리자</b><small>홈페이지 편집</small></div>
+      <span class="mark js-brand-mark">P</span>
+      <div class="tb-title"><b class="js-brand-name">PAL 관리자</b><small>홈페이지 편집</small></div>
     </div>
     <div class="tb-mid"><span class="chip" id="status-chip" data-s="loading">불러오는 중</span></div>
     <div class="tb-right">
       <button class="btn btn-ghost btn-sm" id="btn-default" type="button" title="현재 인덱스 화면의 기본 내용을 불러옵니다">현재 인덱스 불러오기</button>
       <button class="btn btn-ghost btn-sm" id="btn-history" type="button">이전 버전</button>
       <button class="btn btn-primary btn-sm" id="btn-publish" type="button">게시하기</button>
+      <div class="seg seg-sm seg-icons tb-theme" role="group" aria-label="관리자 화면 테마">
+        <button type="button" data-admin-theme="system" aria-pressed="false" title="시스템 설정 따르기" aria-label="테마: 시스템"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg></button>
+        <button type="button" data-admin-theme="light" aria-pressed="false" title="라이트" aria-label="테마: 라이트"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
+        <button type="button" data-admin-theme="dark" aria-pressed="false" title="다크" aria-label="테마: 다크"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      </div>
+      <button class="btn btn-ghost btn-sm tb-logout" id="btn-logout-top" type="button" title="로그아웃" aria-label="로그아웃"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="lbl">로그아웃</span></button>
       <div class="user" id="user-menu">
         <button class="avatar" id="user-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="계정 메뉴"><img id="user-img" alt="" hidden><span id="user-ini">A</span></button>
         <div class="menu" id="user-pop" hidden>
@@ -119,6 +125,7 @@
               <button type="button" data-admin-theme="dark" aria-pressed="false">다크</button>
             </div>
           </div>
+          <button type="button" id="btn-account">계정 · 프로필 설정</button>
           <a href="https://www.ramalok.kr/" target="_blank" rel="noopener">사이트 보기 ↗</a>
           <button type="button" id="btn-logout">로그아웃</button>
         </div>
@@ -168,6 +175,70 @@
     <div class="modal-head"><h2 id="mh-title">이전 버전</h2><button class="x" type="button" data-close aria-label="닫기">✕</button></div>
     <p class="modal-sub">게시할 때마다 최근 20개가 저장돼요. 불러오면 편집 화면에 올라오고, <b>게시하기</b>를 눌러야 홈페이지에 반영돼요.</p>
     <div class="hist" id="hist-list"></div>
+  </div>
+</div>
+
+<!-- 계정 · 프로필 설정 -->
+<div class="modal" id="modal-account" hidden>
+  <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="ma-title">
+    <div class="modal-head"><h2 id="ma-title">계정 · 프로필 설정</h2><button class="x" type="button" data-close aria-label="닫기">✕</button></div>
+    <div class="acct">
+      <section class="acct-sec">
+        <h3>프로필</h3>
+        <div class="prof">
+          <span class="avatar avatar-lg" id="ma-avatar"><img id="ma-avatar-img" alt="" hidden><span id="ma-avatar-ini">A</span></span>
+          <div class="prof-btns">
+            <label class="btn btn-ghost btn-sm file-btn">사진 올리기<input id="ma-file" type="file" accept="image/*" hidden></label>
+            <button class="btn btn-ghost btn-sm" id="ma-photo-clear" type="button">사진 지우기</button>
+          </div>
+        </div>
+        <div class="fld"><span>표시 이름</span>
+          <div class="inline"><input id="ma-name" type="text" maxlength="40" placeholder="이름 또는 닉네임" aria-label="표시 이름"><button class="btn btn-primary btn-sm" id="ma-name-save" type="button">저장</button></div>
+        </div>
+        <div class="fld"><span>사진 주소로 설정 (선택)</span>
+          <div class="inline"><input id="ma-photo-url" type="url" placeholder="https://…" aria-label="사진 주소"><button class="btn btn-ghost btn-sm" id="ma-photo-url-save" type="button">적용</button></div>
+          <small class="help">올린 사진은 이 관리자 화면에서만 쓰여요. 주소로 설정하면 홈페이지 로그인 등 PAL 전체 계정 프로필에도 쓰여요.</small>
+        </div>
+      </section>
+
+      <section class="acct-sec">
+        <h3>계정 정보</h3>
+        <dl class="kv">
+          <dt>이메일</dt><dd id="ma-email"></dd>
+          <dt>로그인 방식</dt><dd id="ma-provider"></dd>
+          <dt>마지막 로그인</dt><dd id="ma-last"></dd>
+          <dt>UID</dt><dd><code id="ma-uid"></code> <button class="btn btn-ghost btn-sm" id="ma-uid-copy" type="button">복사</button></dd>
+        </dl>
+      </section>
+
+      <section class="acct-sec" id="ma-pw-sec">
+        <h3>비밀번호</h3>
+        <div id="ma-pw-form">
+          <div class="pw3">
+            <input id="ma-pw-cur" type="password" autocomplete="current-password" placeholder="현재 비밀번호" aria-label="현재 비밀번호">
+            <input id="ma-pw-new" type="password" autocomplete="new-password" placeholder="새 비밀번호 (6자 이상)" aria-label="새 비밀번호">
+            <input id="ma-pw-new2" type="password" autocomplete="new-password" placeholder="새 비밀번호 한 번 더" aria-label="새 비밀번호 확인">
+          </div>
+          <div class="row-2 row-left">
+            <button class="btn btn-primary btn-sm" id="ma-pw-save" type="button">비밀번호 변경</button>
+            <button class="btn btn-ghost btn-sm" id="ma-pw-reset" type="button">재설정 메일 보내기</button>
+          </div>
+          <small class="help">비밀번호를 잊었다면 "재설정 메일 보내기"로 이메일에서 새로 정할 수 있어요.</small>
+        </div>
+        <p class="help" id="ma-pw-note" hidden>이 계정은 Google 로그인이라 비밀번호는 Google 계정에서 관리해요.</p>
+      </section>
+
+      <section class="acct-sec">
+        <h3>관리자 화면 모양</h3>
+        <div class="seg seg-sm" role="group" aria-label="관리자 화면 테마">
+          <button type="button" data-admin-theme="system" aria-pressed="false">시스템</button>
+          <button type="button" data-admin-theme="light" aria-pressed="false">라이트</button>
+          <button type="button" data-admin-theme="dark" aria-pressed="false">다크</button>
+        </div>
+        <p class="help" id="ma-theme-note"></p>
+        <button class="btn btn-ghost btn-sm" id="ma-theme-reset" type="button">사이트 기본 테마 따르기</button>
+      </section>
+    </div>
   </div>
 </div>
 

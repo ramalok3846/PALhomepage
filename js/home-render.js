@@ -53,7 +53,7 @@
         adminUrl: str(gt.adminUrl), photoUrl: str(gt.photoUrl),
         secret: { kind: str(gs.kind), salt: str(gs.salt), hash: str(gs.hash), iter: Number(gs.iter) || 0 }
       },
-      brand: { name: str(brand.name, 'PAL'), mark: str(brand.mark, 'P') },
+      brand: { name: str(brand.name, 'PAL'), mark: str(brand.mark, 'P'), logo: str(brand.logo) },
       banner: {
         enabled: banner.enabled !== false && (banner.title != null || banner.text != null || banner.enabled === true),
         icon: str(banner.icon), title: str(banner.title), text: str(banner.text),
@@ -219,11 +219,17 @@
     );
   }
 
+  function buildMark(brand) {
+    var logo = safeUrl(brand.logo);
+    if (logo) return h('span', { class: 'mark mark-img', 'aria-hidden': 'true' }, h('img', { src: logo, alt: '', decoding: 'async' }));
+    return h('span', { class: 'mark', 'aria-hidden': 'true', text: brand.mark });
+  }
+
   function buildHeader(d, visibleItems) {
     return h('header', { class: 'top' },
       h('div', { class: 'top-in' },
         h('a', { class: 'brand', href: '/', 'data-edit': 'brand', 'aria-label': d.brand.name + ' 홈' },
-          h('span', { class: 'mark', 'aria-hidden': 'true', text: d.brand.mark }),
+          buildMark(d.brand),
           h('span', { class: 'brand-name', text: d.brand.name })
         ),
         h('div', { class: 'top-r' },

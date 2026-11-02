@@ -23,6 +23,7 @@ import {
   confirmPasswordReset,
   applyActionCode,
   checkActionCode,
+  updatePassword,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
@@ -111,6 +112,15 @@ window.palAuth = {
     if (!user) throw new Error("로그인 상태가 아닙니다.");
     await verifyBeforeUpdateEmail(user, newEmail);
     // 실제 이메일은 사용자가 새 주소로 온 확인 메일을 클릭해야 바뀝니다.
+  },
+  // 현재 비밀번호로 다시 인증한 뒤 새 비밀번호로 바꿉니다 (이메일/비밀번호 계정 전용).
+  changePassword: async (currentPassword, newPassword) => {
+    const user = auth.currentUser;
+    if (!user || !user.email) {
+      throw new Error("로그인 상태가 아니거나 이메일 계정이 아닙니다.");
+    }
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
+    await updatePassword(user, newPassword);
   },
   currentUser: () => auth.currentUser,
   // ---- 비밀번호 재설정 링크(oobCode) 처리용 ----

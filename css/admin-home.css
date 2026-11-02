@@ -265,6 +265,37 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .summary.warn { background: var(--danger-bg); color: var(--danger); margin-top: 14px; }
 @media (max-width: 900px) { .pwrow { grid-template-columns: 1fr; } }
 
+/* ---------- 상단 테마 · 로그아웃 · 로고 이미지 ---------- */
+.seg-icons button { display: grid; place-items: center; padding: 5px 9px; }
+.seg-icons svg, .tb-logout svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.tb-theme { margin-left: 4px; }
+.tb-logout { gap: 6px; }
+.tb-logout:hover { color: var(--danger); }
+.mark.mark-img { background: var(--panel); border: 1px solid var(--line); box-shadow: none; overflow: hidden; }
+.mark-img img { width: 100%; height: 100%; object-fit: contain; }
+.gb-top .mark.mark-img { background: rgba(255, 255, 255, 0.92); }
+
+/* ---------- 계정 · 프로필 ---------- */
+.modal-wide { max-width: 640px; }
+.acct { overflow-y: auto; display: flex; flex-direction: column; gap: 14px; margin-top: 10px; padding-right: 2px; }
+.acct-sec { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.acct-sec h3 { font-size: 0.92rem; margin-bottom: 12px; }
+.prof { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.prof-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.avatar-lg { width: 76px; height: 76px; font-size: 1.7rem; flex: none; }
+.file-btn { cursor: pointer; }
+.inline { display: flex; gap: 8px; }
+.inline input, .pw3 input { flex: 1; min-width: 0; width: 100%; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 0.9rem; }
+.inline input:focus, .pw3 input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--tint); }
+.kv { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; font-size: 0.88rem; }
+.kv dt { color: var(--faint); font-weight: 700; }
+.kv dd { min-width: 0; overflow-wrap: anywhere; }
+.pw3 { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+.row-left { justify-content: flex-start; margin-bottom: 8px; }
+.row-left .btn { flex: none; }
+.acct-sec .help { display: block; margin-top: 8px; }
+.acct-sec .seg { margin-bottom: 4px; }
+
 /* ---------- 모달 · 토스트 ---------- */
 .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(15, 10, 35, 0.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .modal-card { width: 100%; max-width: 520px; max-height: min(80vh, 640px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 22px; }
@@ -298,6 +329,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .tb-mid { order: 3; flex-basis: 100%; justify-content: flex-start; }
   .tb-right { margin-left: auto; }
   .tb-right #btn-default, .tb-right #btn-history { display: none; }
+  .tb-logout .lbl { display: none; }
+  .tb-logout { padding: 8px 10px; }
+  .kv { grid-template-columns: 90px 1fr; }
   .mtabs { display: flex; gap: 6px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
   .mtabs button { flex: 1; padding: 9px; border-radius: 10px; font-weight: 700; color: var(--muted); background: var(--panel-2); }
   .mtabs button.is-on { background: var(--tint); color: var(--primary-deep); }
