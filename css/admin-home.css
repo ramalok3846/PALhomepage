@@ -70,10 +70,11 @@ input, textarea { font: inherit; color: inherit; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; background: var(--tint); padding: 2px 6px; border-radius: 6px; }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
 
-.envbar { position: sticky; top: 0; z-index: 60; padding: 9px 16px; text-align: center; font-size: 0.84rem; line-height: 1.5; background: #FFF3D6; color: #6B4A00; border-bottom: 1px solid #F0D9A0; }
+.envbar { position: sticky; top: 0; z-index: 60; height: 34px; padding: 0 16px; display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.82rem; background: #FFF3D6; color: #6B4A00; border-bottom: 1px solid #F0D9A0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .envbar { background: #3A2E10; color: #FFE2A0; border-color: #5A4718; } }
 :root[data-theme="dark"] .envbar { background: #3A2E10; color: #FFE2A0; border-color: #5A4718; }
-.envbar:not([hidden]) ~ .app { height: calc(100vh - 54px); }
+.envbar:not([hidden]) ~ .app { height: calc(100vh - 34px); height: calc(100dvh - 34px); }
+@media (max-width: 900px) { .envbar .eb-more { display: none; } }
 .mark { width: 34px; height: 34px; border-radius: 11px; background: var(--grad); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 1rem; box-shadow: 0 6px 16px rgba(124, 92, 252, 0.35); flex: none; }
 
 /* ---------- 버튼 ---------- */
@@ -168,7 +169,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .sw-sm input:checked + i::after { transform: translateX(14px); }
 
 /* ---------- 앱 레이아웃 ---------- */
-.app { height: 100vh; display: flex; flex-direction: column; }
+.app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 .topbar { flex: none; display: flex; align-items: center; gap: 16px; padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .tb-left { display: flex; align-items: center; gap: 10px; }
 .tb-title { display: flex; flex-direction: column; line-height: 1.2; }
@@ -379,8 +380,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .tag { background: var(--tint); color: var(--primary-deep); font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
 .empty { text-align: center; color: var(--faint); padding: 28px 8px; font-size: 0.9rem; }
 
-.toast { position: fixed; left: 50%; bottom: 28px; z-index: 80; transform: translate(-50%, 20px); max-width: min(92vw, 520px); padding: 12px 18px; border-radius: 12px; background: #251f3f; color: #fff; font-size: 0.9rem; font-weight: 600; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
-.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.toast { position: fixed; right: 20px; bottom: 20px; left: auto; z-index: 80; transform: translateY(16px); max-width: min(92vw, 420px); padding: 12px 18px; border-radius: 12px; background: #251f3f; color: #fff; font-size: 0.9rem; font-weight: 600; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+.toast.is-on { opacity: 1; transform: none; }
+@media (max-width: 900px) { .toast { left: 12px; right: 12px; bottom: 12px; max-width: none; text-align: center; } }
 .toast[data-k="err"] { background: #c93a4d; }
 
 /* ---------- 작은 화면: 편집 / 미리보기 탭 ---------- */
@@ -395,6 +397,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 @media (max-width: 900px) {
   .topbar { flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
   .tb-mid { order: 3; flex-basis: 100%; justify-content: flex-start; }
+  .tb-mid .chip { font-size: 0.76rem; padding: 4px 10px; }
   .tb-right { margin-left: auto; }
   .tb-right #btn-default, .tb-right #btn-history { display: none; }
   .tb-logout .lbl { display: none; }
@@ -412,3 +415,19 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .grid2 { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- 정리: 좁은 화면 상단바 · 계정 표 ---------- */
+@media (max-width: 900px) {
+  .topbar { padding: 8px 12px 6px; gap: 8px 10px; }
+  .tb-title small { display: none; }
+  .tb-mid { margin-top: -2px; }
+  .pv-bar { padding: 8px 12px; }
+}
+@media (max-width: 560px) {
+  .topbar .tb-theme { display: none; }
+  .tb-title b { font-size: 0.95rem; }
+  .ac-table th:nth-child(4), .ac-table td:nth-child(4) { display: none; }
+  .ac-table td, .ac-table th { padding-left: 10px; padding-right: 10px; }
+  .navtabs button { padding: 10px 14px; }
+}
+@media (max-width: 1280px) { .pv-hint { display: none; } }
