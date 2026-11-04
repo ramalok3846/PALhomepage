@@ -1,0 +1,371 @@
+{
+  "v": 1,
+  "templates": [
+    {
+      "id": "renewal",
+      "name": "리뉴얼 안내 (기본)",
+      "desc": "지금 공개 중인 \"홈페이지를 수정하고 있습니다\" 안내 화면",
+      "kind": "data",
+      "data": {
+        "v": 1,
+        "meta": {
+          "title": "PAL — 홈페이지 리뉴얼 안내",
+          "description": "PAL 홈페이지는 호환성 및 성능 최적화를 위해 리뉴얼 작업 중입니다.",
+          "favicon": ""
+        },
+        "theme": {
+          "mode": "system",
+          "allowSwitch": true,
+          "allowed": [
+            "system",
+            "light",
+            "dark"
+          ]
+        },
+        "auth": {
+          "enabled": true,
+          "signup": true
+        },
+        "gate": {
+          "enabled": true,
+          "mode": "none",
+          "adminUrl": "",
+          "photoUrl": "",
+          "secret": {
+            "kind": "",
+            "salt": "",
+            "hash": "",
+            "iter": 0
+          }
+        },
+        "brand": {
+          "name": "PAL",
+          "mark": "P"
+        },
+        "banner": {
+          "enabled": true,
+          "icon": "🔧",
+          "title": "PAL 홈페이지 리뉴얼 작업 안내",
+          "text": "호환성 및 성능 최적화를 위해 홈페이지를 수정 중입니다. 현재는 홈페이지에 연결 및 업로드된 프로그램(서비스)만 이용하실 수 있습니다.",
+          "linkLabel": "",
+          "linkUrl": ""
+        },
+        "hero": {
+          "badge": "긴급 안내",
+          "title": "홈페이지를 수정하고 있습니다",
+          "paragraphs": [
+            "더 빠르고 안정적인 이용 경험을 위해 홈페이지 리뉴얼 및 호환성 최적화 작업을 진행 중입니다.",
+            "작업이 마무리될 때까지는 아래 바로가기를 통해 각 프로그램(서비스)에 바로 접속하실 수 있습니다. 이용에 불편을 드려 죄송합니다."
+          ],
+          "primary": {
+            "label": "",
+            "url": ""
+          },
+          "secondary": {
+            "label": "",
+            "url": ""
+          }
+        },
+        "services": {
+          "title": "바로가기",
+          "subtitle": "",
+          "items": [
+            {
+              "id": "palmonitor",
+              "icon": "🖥️",
+              "image": "",
+              "name": "PALmonitor",
+              "desc": "다운로드 센터",
+              "url": "/pal_monitor",
+              "visible": true
+            },
+            {
+              "id": "putreceipt",
+              "icon": "🧾",
+              "image": "",
+              "name": "putreceipt",
+              "desc": "영수증모아 바로가기",
+              "url": "/putreceipt",
+              "visible": true
+            },
+            {
+              "id": "bbald-ai",
+              "icon": "",
+              "image": "/css/bbald-icon.png",
+              "name": "빨드 AI",
+              "desc": "빨드와 대화하기",
+              "url": "/bbald_ai",
+              "visible": true
+            },
+            {
+              "id": "poland-quiz",
+              "icon": "",
+              "image": "/poland-quiz/icon-512.png",
+              "name": "폴란드 퀴즈",
+              "desc": "폴란드 퀴즈 풀기",
+              "url": "/poland-quiz",
+              "visible": true
+            },
+            {
+              "id": "pal-canva",
+              "icon": "📝",
+              "image": "",
+              "name": "PAL Canva",
+              "desc": "PAL의 프레젠테이션 편집기 바로가기",
+              "url": "/pal-canva",
+              "visible": true
+            }
+          ]
+        },
+        "footer": {
+          "text": "PAL. All rights reserved."
+        }
+      }
+    },
+    {
+      "id": "official",
+      "name": "PAL 정식 홈페이지",
+      "desc": "검색 · 서비스 · 특징 · FAQ · 상담 창이 있는 보라색 정식 홈페이지",
+      "kind": "data",
+      "data": {
+        "meta": {
+          "title": "PAL — 하나의 계정으로 모든 서비스를",
+          "description": "PAL 통합 계정으로 PAL모니터, 빨드 AI, 폴란드 퀴즈, PAL Canva 등 모든 서비스를 한 번 로그인으로 이용하세요.",
+          "favicon": ""
+        },
+        "brand": {
+          "name": "PAL",
+          "mark": "P"
+        },
+        "banner": {
+          "enabled": true,
+          "icon": "🎉",
+          "title": "PAL 통합 계정이 열렸어요",
+          "text": "한 번 로그인하면 PAL의 모든 서비스를 이어서 쓸 수 있어요.",
+          "linkLabel": "무료로 가입하기",
+          "linkUrl": "/signup"
+        },
+        "hero": {
+          "badge": "PAL 통합 서비스",
+          "title": "**하나의 계정**으로 PAL의 모든 서비스를",
+          "paragraphs": [
+            "프로그램, AI, 퀴즈, 디자인까지. 한 번 로그인하면 모든 서비스에서 이어서 쓸 수 있어요."
+          ],
+          "primary": {
+            "label": "서비스 둘러보기",
+            "url": "#services"
+          },
+          "secondary": {
+            "label": "무료로 시작하기",
+            "url": "/signup"
+          }
+        },
+        "search": {
+          "enabled": true,
+          "placeholder": "어떤 서비스를 찾으세요? (예: 퀴즈, 영수증)",
+          "extra": [
+            {
+              "name": "이용약관",
+              "desc": "서비스 이용 약관",
+              "url": "/terms"
+            },
+            {
+              "name": "개인정보처리방침",
+              "desc": "수집 항목과 회원의 권리",
+              "url": "/privacy"
+            },
+            {
+              "name": "요금·환불 정책",
+              "desc": "요금제·크레딧·쿠폰·환불",
+              "url": "/refund"
+            },
+            {
+              "name": "고객지원",
+              "desc": "문의와 도움말",
+              "url": "/support"
+            },
+            {
+              "name": "PAL모니터 사용 설명서",
+              "desc": "설치와 사용법",
+              "url": "/guide"
+            },
+            {
+              "name": "변경 내역",
+              "desc": "업데이트 소식",
+              "url": "/changelog"
+            }
+          ]
+        },
+        "services": {
+          "title": "서비스",
+          "subtitle": "PAL이 만든 서비스를 한곳에서 만나보세요",
+          "items": [
+            {
+              "id": "palmonitor",
+              "icon": "🖥️",
+              "image": "",
+              "name": "PAL모니터",
+              "desc": "PC·안드로이드 프로그램 다운로드",
+              "url": "/pal_monitor",
+              "visible": true,
+              "badge": "",
+              "category": "프로그램"
+            },
+            {
+              "id": "palbrowser",
+              "icon": "🌐",
+              "image": "",
+              "name": "PAL 브라우저",
+              "desc": "가볍고 빠른 PAL 전용 브라우저",
+              "url": "#",
+              "visible": true,
+              "badge": "준비 중",
+              "category": "프로그램"
+            },
+            {
+              "id": "bbald-ai",
+              "icon": "",
+              "image": "/css/bbald-icon.png",
+              "name": "빨드 AI",
+              "desc": "빨드와 대화하기",
+              "url": "/bbald_ai",
+              "visible": true,
+              "badge": "",
+              "category": "AI"
+            },
+            {
+              "id": "poland-quiz",
+              "icon": "",
+              "image": "/poland-quiz/icon-512.png",
+              "name": "폴란드 퀴즈",
+              "desc": "폴란드 퀴즈 풀기",
+              "url": "/poland-quiz",
+              "visible": true,
+              "badge": "",
+              "category": "웹앱"
+            },
+            {
+              "id": "pal-canva",
+              "icon": "📝",
+              "image": "",
+              "name": "PAL Canva",
+              "desc": "프레젠테이션 편집기",
+              "url": "/pal-canva",
+              "visible": true,
+              "badge": "",
+              "category": "웹앱"
+            },
+            {
+              "id": "putreceipt",
+              "icon": "🧾",
+              "image": "",
+              "name": "putreceipt",
+              "desc": "영수증 모아보기",
+              "url": "/putreceipt",
+              "visible": true,
+              "badge": "",
+              "category": "웹앱"
+            }
+          ]
+        },
+        "features": {
+          "title": "PAL 통합 계정",
+          "subtitle": "가입 한 번으로 모든 서비스에서",
+          "items": [
+            {
+              "icon": "🔐",
+              "title": "한 번 로그인, 모든 서비스",
+              "desc": "한 번 로그인하면 연결된 서비스에서 로그인이 이어져요."
+            },
+            {
+              "icon": "⏱️",
+              "title": "안전한 자동 로그아웃",
+              "desc": "오래 쓰지 않으면 자동으로 로그아웃돼서 공용 기기에서도 안심이에요."
+            },
+            {
+              "icon": "💳",
+              "title": "요금제 · 크레딧 · 쿠폰",
+              "desc": "필요한 만큼만 쓰고, 쿠폰으로 혜택을 받아요. Google Pay로 간편 결제."
+            },
+            {
+              "icon": "💬",
+              "title": "상담 창으로 바로 문의",
+              "desc": "궁금한 점은 화면 왼쪽 아래 상담 창에 남겨 주세요."
+            }
+          ]
+        },
+        "faq": {
+          "title": "자주 묻는 질문",
+          "items": [
+            {
+              "q": "PAL 통합 계정은 무료인가요?",
+              "a": "가입과 기본 이용은 무료예요. 일부 서비스의 추가 기능은 요금제나 크레딧이 필요할 수 있어요."
+            },
+            {
+              "q": "로그인이 자꾸 풀려요.",
+              "a": "안전을 위해 일정 시간 동안 활동이 없으면 자동으로 로그아웃돼요. 다시 로그인하면 바로 이어서 쓸 수 있어요."
+            },
+            {
+              "q": "쿠폰은 어떻게 쓰나요?",
+              "a": "로그인한 뒤 오른쪽 위 이름을 눌러 \"내 요금제 · 크레딧\"에서 쿠폰 번호를 등록하세요."
+            },
+            {
+              "q": "환불할 수 있나요?",
+              "a": "결제 후 7일 이내에 쓰지 않았다면 전액 환불돼요. 자세한 기준은 요금·환불 정책에서 확인하세요."
+            },
+            {
+              "q": "제 개인정보는 어떻게 보호되나요?",
+              "a": "필요한 최소한만 수집하고 탈퇴하면 지체 없이 지워요. 자세한 내용은 개인정보처리방침을 확인하세요."
+            },
+            {
+              "q": "PAL모니터는 어디서 받나요?",
+              "a": "서비스 목록의 PAL모니터에서 로그인 후 내려받을 수 있어요."
+            }
+          ]
+        },
+        "consult": {
+          "enabled": true,
+          "title": "상담",
+          "greeting": "안녕하세요! 궁금한 점을 남겨 주세요. 확인 후 이 창으로 답변드려요.",
+          "notice": "평일에 순차적으로 답변드려요."
+        },
+        "footer": {
+          "text": "PAL. All rights reserved.",
+          "links": [
+            {
+              "label": "이용약관",
+              "url": "/terms"
+            },
+            {
+              "label": "개인정보처리방침",
+              "url": "/privacy"
+            },
+            {
+              "label": "요금·환불 정책",
+              "url": "/refund"
+            },
+            {
+              "label": "고객지원",
+              "url": "/support"
+            },
+            {
+              "label": "저작권 안내",
+              "url": "/license"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "code",
+      "name": "빈 코드 페이지",
+      "desc": "HTML · CSS · JS를 직접 작성하는 페이지 (보안 샌드박스 안에서 실행)",
+      "kind": "code",
+      "code": {
+        "html": "<main class=\"wrap\">\n  <h1>안녕하세요, PAL입니다</h1>\n  <p>여기에 HTML을 직접 작성하세요.</p>\n  <a class=\"btn\" href=\"/pal_monitor\" target=\"_top\">PAL모니터 보러가기</a>\n</main>",
+        "css": ":root { color-scheme: light dark; }\nbody { margin: 0; font-family: system-ui, sans-serif; background: #F7F5FF; color: #241E3B; }\n@media (prefers-color-scheme: dark) { body { background: #0F0C1C; color: #F1EEFF; } }\n.wrap { min-height: 100vh; display: grid; place-content: center; gap: 14px; text-align: center; padding: 24px; }\n.btn { display: inline-block; padding: 12px 24px; border-radius: 999px; background: linear-gradient(135deg,#7C5CFC,#E58BD9); color: #fff; text-decoration: none; font-weight: 800; }",
+        "js": "// 여기에 JavaScript를 작성하세요. (이 화면은 보안 샌드박스 안에서 실행돼서 PAL 로그인 정보에는 접근할 수 없어요)\nconsole.log('PAL 코드 페이지');"
+      }
+    }
+  ]
+}

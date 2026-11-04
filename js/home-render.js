@@ -40,6 +40,7 @@
     var services = obj(r.services), footer = obj(r.footer);
     var pri = obj(hero.primary), sec = obj(hero.secondary);
     var gt = obj(r.gate), gs = obj(gt.secret), au = obj(r.auth);
+    var sr = obj(r.search), ft = obj(r.features), fq = obj(r.faq), cs = obj(r.consult);
     var th = obj(r.theme), allowed = themeList(th.allowed);
     var mode = THEMES.indexOf(th.mode) > -1 ? th.mode : 'system';
     if (allowed.indexOf(mode) < 0) mode = allowed[0];
@@ -72,11 +73,31 @@
           it = obj(it);
           return {
             id: str(it.id, 's' + i), icon: str(it.icon), image: str(it.image),
-            name: str(it.name), desc: str(it.desc), url: str(it.url), visible: it.visible !== false
+            name: str(it.name), desc: str(it.desc), url: str(it.url), visible: it.visible !== false,
+            badge: str(it.badge), category: str(it.category)
           };
         })
       },
-      footer: { text: str(footer.text) }
+      search: {
+        enabled: sr.enabled === true, placeholder: str(sr.placeholder, '서비스·메뉴 검색'),
+        extra: arr(sr.extra).map(function (x) { x = obj(x); return { name: str(x.name), desc: str(x.desc), url: str(x.url) }; })
+      },
+      features: {
+        title: str(ft.title), subtitle: str(ft.subtitle),
+        items: arr(ft.items).map(function (x) { x = obj(x); return { icon: str(x.icon), title: str(x.title), desc: str(x.desc) }; })
+      },
+      faq: {
+        title: str(fq.title),
+        items: arr(fq.items).map(function (x) { x = obj(x); return { q: str(x.q), a: str(x.a) }; })
+      },
+      consult: {
+        enabled: cs.enabled === true, title: str(cs.title, '상담'),
+        greeting: str(cs.greeting, '궁금한 점을 남겨 주세요. 확인 후 답변드려요.'), notice: str(cs.notice)
+      },
+      footer: {
+        text: str(footer.text),
+        links: arr(footer.links).map(function (x) { x = obj(x); return { label: str(x.label), url: str(x.url) }; })
+      }
     };
   }
 
@@ -265,7 +286,48 @@
       hero.badge ? h('span', { class: 'pill' }, h('i', { class: 'dot', 'aria-hidden': 'true' }), hero.badge) : null,
       hero.title ? h('h1', null, accent(hero.title)) : null,
       hero.paragraphs.length ? h('div', { class: 'lead' }, hero.paragraphs.filter(Boolean).map(function (p) { return h('p', { text: p }); })) : null,
-      ctas.length ? h('div', { class: 'cta' }, ctas) : null
+      ctas.length ? h('div', { class: 'cta' }, ctas) : null,
+      buildSearch(d)
+    );
+  }
+
+  // 검색 칸: 입력에 따라 서비스·바로가기 목록을 걸러 보여주는 동작은 js/home-extras.js 가 맡아요.
+  function buildSearch(d) {
+    if (!d.search.enabled) return null;
+    return h('form', { class: 'search', role: 'search', 'data-edit': 'search', action: '#', onsubmit: null },
+      h('span', { class: 'search-ic', 'aria-hidden': 'true', text: '⌕' }),
+      h('input', { type: 'search', class: 'search-in', placeholder: d.search.placeholder, 'aria-label': '검색', autocomplete: 'off', 'aria-controls': 'search-res' }),
+      h('kbd', { class: 'search-k', 'aria-hidden': 'true', text: '/' }),
+      h('div', { class: 'search-res', id: 'search-res', role: 'listbox', hidden: true })
+    );
+  }
+
+  function buildFeatures(d) {
+    var f = d.features, items = f.items.filter(function (x) { return x.title; });
+    if (!items.length) return null;
+    return h('section', { class: 'features', 'data-edit': 'features' },
+      (f.title || f.subtitle) ? h('div', { class: 'sec-head' }, f.title ? h('h2', { text: f.title }) : null, f.subtitle ? h('p', { text: f.subtitle }) : null) : null,
+      h('div', { class: 'feat-grid' }, items.map(function (x) {
+        return h('div', { class: 'feat' }, h('span', { class: 'feat-ic', 'aria-hidden': 'true', text: x.icon || '✨' }), h('b', { text: x.title }), x.desc ? h('p', { text: x.desc }) : null);
+      }))
+    );
+  }
+
+  function buildFaq(d) {
+    var f = d.faq, items = f.items.filter(function (x) { return x.q && x.a; });
+    if (!items.length) return null;
+    return h('section', { class: 'faq', id: 'faq', 'data-edit': 'faq' },
+      f.title ? h('div', { class: 'sec-head' }, h('h2', { text: f.title })) : null,
+      h('div', { class: 'faq-list' }, items.map(function (x) { return h('details', { class: 'faq-i' }, h('summary', { text: x.q }), h('p', { text: x.a })); }))
+    );
+  }
+
+  // 상담 창 열기 버튼 자리: 창 안의 동작은 js/home-extras.js 가 맡아요.
+  function buildConsult(d) {
+    if (!d.consult.enabled) return null;
+    return h('div', { class: 'consult', 'data-edit': 'consult' },
+      h('button', { type: 'button', class: 'consult-fab', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' },
+        h('span', { class: 'consult-ic', 'aria-hidden': 'true', text: '💬' }), h('span', { text: d.consult.title }))
     );
   }
 
@@ -280,22 +342,28 @@
     var s = d.services;
     var grid = h('div', { class: 'grid' });
     items.forEach(function (it, n) {
-      var card = h('a', Object.assign({ class: 'svc', 'data-edit': 'service:' + it.__i }, linkAttrs(it.url)),
+      var card = h('a', Object.assign({ class: 'svc', 'data-edit': 'service:' + it.__i, 'data-cat': it.category || null }, linkAttrs(it.url)),
         buildIcon(it, opts),
-        h('span', { class: 'txt' }, h('b', { text: it.name }), it.desc ? h('small', { text: it.desc }) : null),
+        h('span', { class: 'txt' }, h('b', null, it.name, it.badge ? h('em', { class: 'badge', text: it.badge }) : null), it.desc ? h('small', { text: it.desc }) : null),
         h('span', { class: 'go', 'aria-hidden': 'true', text: '›' })
       );
       card.style.setProperty('--i', n);
       grid.appendChild(card);
     });
+    var cats = [];
+    items.forEach(function (it) { if (it.category && cats.indexOf(it.category) < 0) cats.push(it.category); });
+    var chips = cats.length > 1 ? h('div', { class: 'chips', role: 'group', 'aria-label': '분류' },
+      [h('button', { type: 'button', class: 'chip', 'data-cat': '', 'aria-pressed': 'true', text: '전체' })].concat(cats.map(function (c) { return h('button', { type: 'button', class: 'chip', 'data-cat': c, 'aria-pressed': 'false', text: c }); }))) : null;
     return h('section', { class: 'services', id: 'services', 'data-edit': 'services' },
       (s.title || s.subtitle) ? h('div', { class: 'sec-head' }, s.title ? h('h2', { text: s.title }) : null, s.subtitle ? h('p', { text: s.subtitle }) : null) : null,
-      grid
+      chips, grid
     );
   }
 
   function buildFooter(d) {
+    var links = d.footer.links.filter(function (l) { return l.label && safeUrl(l.url); });
     return h('footer', { class: 'foot', 'data-edit': 'footer' },
+      links.length ? h('nav', { class: 'foot-links', 'aria-label': '약관 및 정책' }, links.map(function (l) { return h('a', Object.assign({ text: l.label }, linkAttrs(l.url))); })) : null,
       h('p', null, '© ', h('span', { class: 'yr', text: String(new Date().getFullYear()) }), ' ' + (d.footer.text || ''))
     );
   }
@@ -318,8 +386,9 @@
     var banner = buildBanner(d, opts);
     if (banner) frag.appendChild(banner);
     frag.appendChild(buildHeader(d, items, opts));
-    frag.appendChild(h('main', { id: 'main' }, buildHero(d), buildServices(d, items, opts)));
+    frag.appendChild(h('main', { id: 'main' }, buildHero(d), buildServices(d, items, opts), buildFeatures(d), buildFaq(d)));
     frag.appendChild(buildFooter(d));
+    if (!opts.preview) { var cn = buildConsult(d); if (cn) frag.appendChild(cn); }
 
     root.textContent = '';
     root.appendChild(frag);

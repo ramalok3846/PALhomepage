@@ -194,3 +194,71 @@ body.is-site-hidden #app { display: none; }
 .site-hidden .sh-ic { font-size: 3rem; }
 .site-hidden h1 { font-size: clamp(1.5rem, 5vw, 2.2rem); letter-spacing: -0.02em; }
 .site-hidden p { max-width: 460px; color: var(--muted); }
+
+/* ============================================================
+   확장 구성요소: 검색 · 분류 칩 · 배지 · 특징 · FAQ · 푸터 링크 · 상담 창
+   ============================================================ */
+.search { position: relative; max-width: 560px; margin: 30px auto 0; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 18px; border-radius: 999px; background: var(--card-soft); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--line); box-shadow: var(--shadow); text-align: left; transition: box-shadow 0.2s, border-color 0.2s; }
+.search:focus-within { border-color: var(--primary); box-shadow: var(--shadow-hover); }
+.search-ic { font-size: 1.2rem; color: var(--primary); line-height: 1; flex: none; }
+.search-in { flex: 1; min-width: 0; padding: 11px 4px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 1rem; outline: none; -webkit-appearance: none; appearance: none; }
+.search-in::placeholder { color: var(--faint); }
+.search-in::-webkit-search-cancel-button { -webkit-appearance: none; }
+.search-k { flex: none; min-width: 26px; text-align: center; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--tint); color: var(--muted); font: 700 0.78rem var(--font); }
+.search-res { position: absolute; left: 0; right: 0; top: calc(100% + 10px); z-index: 30; padding: 8px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-hover); max-height: min(60vh, 420px); overflow: auto; }
+.search-res[hidden] { display: none; }
+.sr-i { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; color: var(--text); }
+.sr-i:hover, .sr-i[aria-selected="true"] { background: var(--tint); }
+.sr-i .ico { width: 36px; height: 36px; flex: none; font-size: 1.1rem; }
+.sr-i b { display: block; font-size: 0.95rem; } .sr-i small { color: var(--muted); font-size: 0.8rem; }
+.sr-empty { padding: 16px; text-align: center; color: var(--muted); font-size: 0.9rem; }
+.sr-empty button { margin-top: 8px; color: var(--primary-deep); font-weight: 800; }
+.chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: -8px 0 22px; }
+.chip { padding: 7px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-soft); color: var(--muted); font-weight: 700; font-size: 0.86rem; transition: background 0.15s, color 0.15s; }
+.chip:hover { background: var(--tint); }
+.chip[aria-pressed="true"] { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(124, 92, 252, 0.3); }
+.svc[hidden] { display: none; }
+.badge { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: var(--tint); color: var(--primary-deep); border: 1px solid var(--line); font-style: normal; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.02em; }
+.features, .faq { max-width: 1080px; margin: 0 auto; padding: 40px 20px 8px; }
+.faq { padding-bottom: 48px; }
+.feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
+.feat { display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 22px; background: var(--card-soft); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.feat-ic { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: var(--tint); font-size: 1.4rem; }
+.feat b { font-size: 1.02rem; } .feat p { color: var(--muted); font-size: 0.92rem; line-height: 1.6; }
+.faq-list { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; }
+.faq-i { border-radius: 18px; background: var(--card-soft); border: 1px solid var(--line); overflow: hidden; }
+.faq-i summary { cursor: pointer; list-style: none; padding: 16px 20px; font-weight: 700; display: flex; justify-content: space-between; gap: 12px; }
+.faq-i summary::-webkit-details-marker { display: none; }
+.faq-i summary::after { content: '+'; color: var(--primary); font-weight: 800; font-size: 1.2rem; line-height: 1; }
+.faq-i[open] summary::after { content: '−'; }
+.faq-i p { padding: 0 20px 18px; color: var(--muted); line-height: 1.7; }
+.foot-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 12px; }
+.foot-links a { color: var(--muted); font-weight: 700; } .foot-links a:hover { color: var(--primary-deep); }
+
+/* 상담 창 (왼쪽 아래: 오른쪽 아래는 관리자 진입 영역) */
+.consult { position: fixed; left: 18px; bottom: 18px; z-index: 45; }
+.consult-fab { display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border-radius: 999px; background: var(--grad); color: #fff; font-weight: 800; box-shadow: 0 12px 28px rgba(124, 92, 252, 0.45); transition: transform 0.2s, box-shadow 0.2s; }
+.consult-fab:hover { transform: translateY(-2px); }
+.consult-ic { font-size: 1.1rem; line-height: 1; }
+.cs-panel { position: fixed; left: 18px; bottom: 82px; z-index: 46; width: min(380px, calc(100vw - 36px)); max-height: min(78vh, 640px); display: flex; flex-direction: column; border-radius: 24px; background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); overflow: hidden; animation: up 0.25s ease both; }
+.cs-panel[hidden] { display: none; }
+.cs-head { display: flex; align-items: center; gap: 10px; padding: 16px 18px; background: var(--grad); color: #fff; }
+.cs-head b { flex: 1; font-size: 1.02rem; } .cs-head button { color: #fff; font-size: 1.2rem; width: 30px; height: 30px; border-radius: 50%; } .cs-head button:hover { background: rgba(255, 255, 255, 0.2); }
+.cs-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.cs-msg { max-width: 88%; padding: 10px 14px; border-radius: 16px; background: var(--tint); line-height: 1.55; font-size: 0.92rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-msg.me { align-self: flex-end; background: var(--grad); color: #fff; }
+.cs-msg small { display: block; opacity: 0.7; font-size: 0.74rem; margin-top: 4px; }
+.cs-faq { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-faq button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-soft); font-size: 0.82rem; font-weight: 700; color: var(--primary-deep); }
+.cs-faq button:hover { background: var(--tint); }
+.cs-form { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+.cs-form input, .cs-form textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--tint); color: inherit; font: inherit; font-size: 0.92rem; }
+.cs-form textarea { resize: none; min-height: 64px; }
+.cs-form input:focus, .cs-form textarea:focus { outline: none; border-color: var(--primary); background: var(--card); }
+.cs-row { display: flex; gap: 8px; } .cs-row input { min-width: 0; }
+.cs-send { padding: 11px; border-radius: 12px; background: var(--grad); color: #fff; font-weight: 800; } .cs-send:disabled { opacity: 0.5; cursor: not-allowed; }
+.cs-note { font-size: 0.76rem; color: var(--faint); }
+.cs-err { font-size: 0.82rem; color: #E5485D; min-height: 1.1em; }
+.cs-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+@media (max-width: 520px) { .consult { left: 12px; bottom: 12px; } .consult-fab span:last-child { display: none; } .consult-fab { padding: 14px; } .cs-panel { left: 12px; bottom: 72px; } .hero { padding-top: 56px; } }
+.nav-link { white-space: nowrap; }

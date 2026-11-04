@@ -495,7 +495,11 @@ const SEC_ICONS = {
   meta: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/>',
   theme: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>',
   gate: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-  auth: '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>'
+  auth: '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/>',
+  features: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  faq: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
+  consult: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'
 };
 function secIcon(id) {
   const sp = h('span', { class: 'ci', 'aria-hidden': 'true' });
@@ -552,6 +556,26 @@ function moveIn(list, i, dir) {
 // 편집 폼
 // ============================================================
 const openItems = new Set();
+
+// 목록 편집기: 항목마다 입력 칸(spec)을 보여주고 위·아래·삭제·추가를 지원해요.
+function listEditor(arr, specs, addLabel, blank) {
+  const box = h('div', { class: 'list' });
+  const render = () => {
+    box.textContent = '';
+    arr.forEach((it, i) => {
+      const row = h('div', { class: 'row le-row' },
+        h('div', { class: 'le-fields' }, specs.map((sp) => field(sp.label, () => it[sp.key], (v) => (it[sp.key] = v), { rows: sp.rows, ph: sp.ph, url: sp.url, max: sp.max }))),
+        h('div', { class: 'row-btns' },
+          h('button', { type: 'button', class: 'ib', title: '위로', 'aria-label': '위로', text: '↑', disabled: i === 0, onclick: () => { moveIn(arr, i, -1); render(); touch(); } }),
+          h('button', { type: 'button', class: 'ib', title: '아래로', 'aria-label': '아래로', text: '↓', disabled: i === arr.length - 1, onclick: () => { moveIn(arr, i, 1); render(); touch(); } }),
+          h('button', { type: 'button', class: 'ib ib-danger', title: '삭제', 'aria-label': '삭제', text: '✕', onclick: () => { arr.splice(i, 1); render(); touch(); } })));
+      box.appendChild(row);
+    });
+    box.appendChild(h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: addLabel, onclick: () => { arr.push(Object.assign({}, blank)); render(); touch(); const f = $$('input,textarea', box).slice(-specs.length)[0]; if (f) f.focus(); } }));
+  };
+  render();
+  return box;
+}
 
 function buildForm() {
   const ed = $('#editor');
@@ -648,11 +672,33 @@ function buildForm() {
     listBox
   ], true));
 
+  ed.appendChild(section('search', '', '검색 칸', [
+    toggle('검색 칸 표시 (메인 안내 아래)', () => s.search.enabled, (v) => (s.search.enabled = v)),
+    field('안내 글자', () => s.search.placeholder, (v) => (s.search.placeholder = v), { ph: '서비스·메뉴 검색', max: 40, help: '방문자가 입력하면 바로가기 카드와 아래 "추가 검색 항목"을 걸러 보여줘요. 키보드의 / 를 누르면 검색 칸으로 이동해요.' }),
+    h('div', { class: 'sub-h', text: '추가 검색 항목 (약관·고객지원 등 카드가 아닌 바로가기)' }),
+    listEditor(s.search.extra, [{ key: 'name', label: '이름' }, { key: 'desc', label: '설명 (선택)' }, { key: 'url', label: '이동할 주소', url: true, ph: '/support' }], '+ 검색 항목 추가', { name: '', desc: '', url: '' })
+  ]));
+  ed.appendChild(section('features', '', '특징 소개', [
+    h('div', { class: 'grid2' }, field('섹션 제목', () => s.features.title, (v) => (s.features.title = v)), field('섹션 설명 (선택)', () => s.features.subtitle, (v) => (s.features.subtitle = v))),
+    listEditor(s.features.items, [{ key: 'icon', label: '이모지', max: 8 }, { key: 'title', label: '제목' }, { key: 'desc', label: '설명', rows: 2 }], '+ 특징 추가', { icon: '✨', title: '', desc: '' })
+  ]));
+  ed.appendChild(section('faq', '', '자주 묻는 질문', [
+    field('섹션 제목', () => s.faq.title, (v) => (s.faq.title = v), { ph: '자주 묻는 질문', help: '상담 창의 빠른 질문 버튼에도 같은 질문이 나와요.' }),
+    listEditor(s.faq.items, [{ key: 'q', label: '질문' }, { key: 'a', label: '답변', rows: 3 }], '+ 질문 추가', { q: '', a: '' })
+  ]));
+  ed.appendChild(section('consult', '', '상담 창', [
+    toggle('상담 창 표시 (왼쪽 아래 버튼)', () => s.consult.enabled, (v) => (s.consult.enabled = v)),
+    h('div', { class: 'grid2' }, field('버튼·창 이름', () => s.consult.title, (v) => (s.consult.title = v), { max: 12, ph: '상담' }), field('안내 문구(첫 말풍선)', () => s.consult.greeting, (v) => (s.consult.greeting = v), { rows: 2 })),
+    field('추가 안내 (선택)', () => s.consult.notice, (v) => (s.consult.notice = v), { help: '예: 평일 10~18시에 답변드려요. 방문자가 남긴 문의는 관리자 "상담" 탭에서 확인하고 답변해요.' })
+  ]));
+
   ed.appendChild(themeCard());
   ed.appendChild(gateCard());
   ed.appendChild(authCard());
 
   ed.appendChild(section('footer', '🔻', '하단', [
+    h('div', { class: 'sub-h', text: '하단 링크 (약관·개인정보처리방침 등)' }),
+    listEditor(s.footer.links, [{ key: 'label', label: '글자' }, { key: 'url', label: '이동할 주소', url: true, ph: '/privacy' }], '+ 링크 추가', { label: '', url: '' }),
     field('저작권 문구', () => s.footer.text, (v) => (s.footer.text = v), { help: '앞에 "© 올해 연도"가 자동으로 붙어요.' })
   ]));
 
@@ -838,6 +884,9 @@ function itemCard(it, i, items, rerender) {
         field('이름', () => it.name, (v) => (it.name = v), { onInput: (v) => (nameEl.textContent = v || '(이름 없음)') }),
         field('이모지 아이콘', () => it.icon, (v) => (it.icon = v), { max: 8, onInput: paintIcon })),
       field('설명', () => it.desc, (v) => (it.desc = v)),
+      h('div', { class: 'grid2' },
+        field('배지 (선택)', () => it.badge, (v) => (it.badge = v), { max: 10, ph: '신규 · 준비 중' }),
+        field('분류 (선택)', () => it.category, (v) => (it.category = v), { max: 12, ph: '프로그램 · 웹앱 · AI', help: '분류가 2개 이상이면 카드 위에 분류 버튼이 생겨요.' })),
       field('이동할 주소', () => it.url, (v) => (it.url = v), { url: true, ph: '/pal_monitor 또는 https://…' }),
       field('이미지 아이콘 주소 (선택)', () => it.image, (v) => (it.image = v), { url: true, ph: '/css/아이콘.png', help: '입력하면 이모지 대신 이미지가 표시돼요.', onInput: paintIcon })));
   d.open = openItems.has(it.id);
@@ -1008,6 +1057,8 @@ function validate() {
   }
   chk('관리자 진입 이동 주소', gt.adminUrl);
   chk('사진 암호용 사진 주소', gt.photoUrl);
+  s.search.extra.forEach((x, i) => { if (x.name && !x.url.trim()) bad.push(`추가 검색 항목 ${i + 1}: 이동할 주소가 비어 있어요.`); chk(`추가 검색 항목 ${i + 1} 주소`, x.url); });
+  s.footer.links.forEach((l, i) => chk(`하단 링크 ${i + 1} 주소`, l.url));
   s.services.items.forEach((it, i) => {
     const nm = it.name || `${i + 1}번째 카드`;
     if (it.visible !== false && !it.name.trim()) bad.push(`${i + 1}번째 카드: 이름을 입력하거나 표시를 꺼 주세요.`);

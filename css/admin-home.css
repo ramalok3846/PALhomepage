@@ -497,3 +497,5 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .sc-num input { width: 90px; }
 .sc-save { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: sticky; bottom: 0; padding: 10px 0; background: var(--bg); }
 .sc-save small { color: var(--muted); }
+.le-row { align-items: flex-start; }
+.le-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
