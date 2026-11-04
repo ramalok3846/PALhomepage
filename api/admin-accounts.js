@@ -137,7 +137,7 @@ async function adminUids(db) {
 
 const NEEDS = {
   list: 'accounts', get: 'accounts', create: 'accounts', update: 'accounts', revoke: 'accounts', delete: 'accounts',
-  audit: 'accounts', cleanup: 'accounts', setAdmin: 'roles', setRole: 'roles',
+  audit: 'accounts', cleanup: 'accounts', setAdmin: 'roles', setRole: 'roles', revokeAll: 'security',
 };
 const adminRoleMap = async (db) => (await db.ref('adminRoles').get()).val() || {};
 // 최고관리자 목록: admins 중 adminRoles 가 없거나 grade 가 owner
@@ -215,6 +215,20 @@ async function run(action, b, ctx) {
       const u = await auth.updateUser(b.uid, props);
       const adminSet = (await db.ref('admins').get()).val() || {};
       return { user: toUser(u, adminSet, await adminRoleMap(db)) };
+    }
+
+    case 'revokeAll': {
+      // 모든 회원을 로그아웃시킵니다(모든 기기의 로그인 토큰 폐기). 요청한 관리자 본인은 제외해 화면이 바로 잠기지 않게 해요.
+      let token, count = 0, failed = 0;
+      do {
+        const r = await auth.listUsers(1000, token);
+        for (const u of r.users) {
+          if (u.uid === caller.uid && b.includeSelf !== true) continue;
+          try { await auth.revokeRefreshTokens(u.uid); count++; } catch (e) { failed++; }
+        }
+        token = r.pageToken;
+      } while (token && count + failed < 20000);
+      return { count, failed };
     }
 
     case 'revoke': {

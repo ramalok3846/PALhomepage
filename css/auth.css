@@ -78,3 +78,6 @@
 .su-done p { color: var(--muted); margin: 8px 0 18px; }
 @media (max-width: 520px) { .su-card { padding: 26px 20px 22px; border-radius: 22px; } .au-card { padding: 24px 20px 20px; } }
 @media (prefers-reduced-motion: reduce) { .au-ov { animation: none; } .au-toast, .auth-btn { transition: none; } }
+
+/* hidden 속성이 버튼·입력 칸의 display 설정에 밀리지 않게 */
+.su-card [hidden], .au-card [hidden] { display: none !important; }

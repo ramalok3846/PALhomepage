@@ -3,7 +3,7 @@
 // - 권한: Realtime Database의 admins/{uid} === true 인 계정만 편집 가능
 // - 저장: settings/home (게시본), settings/homeHistory (이전 버전 최근 20개)
 // 렌더링은 메인 페이지와 같은 js/home-render.js를 써서 미리보기가 실제 화면과 같습니다.
-import { app } from './firebase-init.js?v=20261103a';
+import { app } from './firebase-init.js?v=20261104a';
 import { getDatabase, ref, get, set, push, update } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const P = window.palAuth;
@@ -895,6 +895,8 @@ function applyPerms() {
   if (acc) acc.hidden = !(p.accounts || p.roles);
   const bil = $('#navtabs [data-section="billing"]');
   if (bil) bil.hidden = !p.billing;
+  const scb = $('#navtabs [data-section="security"]');
+  if (scb) scb.hidden = !p.security;
   const ed = $('#editor');
   ed.inert = !p.edit;
   ed.classList.toggle('is-readonly', !p.edit);
@@ -902,7 +904,7 @@ function applyPerms() {
   g.hidden = false; g.textContent = '내 등급: ' + me.label + (p.edit ? '' : ' (보기 전용)');
   const canAccount = $('#navtabs [data-section="accounts"]');
   const sec = $('#view-app').dataset.section;
-  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden)) setSection('site');
+  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden) || (sec === 'security' && scb && scb.hidden)) setSection('site');
 }
 
 // ---------- 임시저장본 안내 ----------
@@ -1280,6 +1282,8 @@ $('#btn-logout-top').addEventListener('click', () => confirmLogout());
 // ============================================================
 $('#view-app').appendChild($('#accounts-view'));
 $('#view-app').appendChild($('#billing-view'));
+$('#view-app').appendChild($('#security-view'));
+let securityMod = null;
 let billingMod = null;
 $('#view-app').dataset.section = 'site';
 let accountsMod = null;
@@ -1287,18 +1291,23 @@ function setSection(sec) {
   $('#view-app').dataset.section = sec;
   $('#accounts-view').hidden = sec !== 'accounts';
   $('#billing-view').hidden = sec !== 'billing';
+  $('#security-view').hidden = sec !== 'security';
   $$('#navtabs button').forEach((b) => {
     const on = b.dataset.section === sec;
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-pressed', String(on));
   });
+  if (sec === 'security') {
+    if (!securityMod) securityMod = import('./admin-security.js?v=20261104a').then((m) => m.init({ h, $, toast, askConfirm, P, rtdb: { db, ref, get, set } }));
+    securityMod.then((api) => api.show()).catch((err) => { console.error(err); toast('보안 화면을 불러오지 못했어요.', 'err'); });
+  }
   if (sec === 'billing') {
-    if (!billingMod) billingMod = import('./admin-billing.js?v=20261103a').then((m) => m.init({ h, $, toast, askConfirm, P, rtdb: { db, ref, get, set } }));
+    if (!billingMod) billingMod = import('./admin-billing.js?v=20261104a').then((m) => m.init({ h, $, toast, askConfirm, P, rtdb: { db, ref, get, set } }));
     billingMod.then((api) => api.show()).catch((err) => { console.error(err); toast('요금 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'accounts') {
     if (!accountsMod) {
-      accountsMod = import('./admin-accounts.js?v=20261103a').then((m) => m.init({
+      accountsMod = import('./admin-accounts.js?v=20261104a').then((m) => m.init({
         h, $, $$, toast, askConfirm, fmtTime, P, abs,
         openMine: () => openAccount(), getMe: () => me, Roles: window.PalRoles,
         confirmWord: (u) => u.email || u.uid

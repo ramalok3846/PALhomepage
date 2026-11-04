@@ -13,7 +13,7 @@
 
   function loadFb() {
     if (!fbPromise) {
-      fbPromise = Promise.all([import('/js/firebase-init.js?v=20261103a'), import(DB_MOD)]).then(function (r) {
+      fbPromise = Promise.all([import('/js/firebase-init.js?v=20261104a'), import(DB_MOD)]).then(function (r) {
         return { app: r[0].app, P: window.palAuth, m: r[1], db: r[1].getDatabase(r[0].app) };
       });
     }
@@ -444,5 +444,5 @@
     } catch (e) {}
   }
   if (wantsLogin) setTimeout(function () { if (window.PalSSO) window.PalSSO.login(); else openLogin(); }, 200);
-  window.addEventListener('pal-idle-logout', function () { toast('1시간 동안 활동이 없어 안전을 위해 로그아웃했어요.'); });
+  window.addEventListener('pal-idle-logout', function () { toast('활동이 없어 안전을 위해 로그아웃했어요.'); });
 })();

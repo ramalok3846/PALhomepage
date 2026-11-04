@@ -3,7 +3,7 @@
 //   /login?mode=popup&origin=<호출한 주소>    → 팝업: 결과를 호출한 창에 postMessage 로 전달하고 닫음
 //   handoff=1                                → 다른 서브도메인이 로그인을 이어받을 수 있게 커스텀 토큰도 발급(/api/sso-exchange)
 //   prompt=login                             → 이미 로그인돼 있어도 계정을 다시 고르게 함
-import { app } from '/js/firebase-init.js?v=20261103a';
+import { app } from '/js/firebase-init.js?v=20261104a';
 import { getDatabase, ref, set, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const P = window.palAuth;
@@ -43,7 +43,7 @@ $('#lg-to').textContent = popupMode && popupOrigin ? `${new URL(popupOrigin).hos
 $('#lg-signup').href = '/signup?redirect=' + encodeURIComponent(target.href);
 $('#lg-google').innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Google로 로그인</span>';
 
-window.addEventListener('pal-idle-logout', () => { const n = $('#lg-note'); n.hidden = false; n.textContent = '1시간 동안 활동이 없어 안전을 위해 로그아웃했어요. 다시 로그인해 주세요.'; });
+window.addEventListener('pal-idle-logout', () => { const n = $('#lg-note'); n.hidden = false; n.textContent = '활동이 없어 안전을 위해 로그아웃했어요. 다시 로그인해 주세요.'; });
 
 // ---------- 로그인 완료 → 호출한 곳으로 ----------
 async function exchange(user) {
@@ -125,6 +125,7 @@ const busy = (on) => { busyNow = on; $('#lg-submit').disabled = on; $('#lg-googl
 
 $('#lg-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!loginAllowed) return say('지금은 로그인을 점검 중이에요.');
   const email = $('#lg-email').value.trim(), pw = $('#lg-pw').value;
   if (!EMAIL_RE.test(email)) return say('이메일 형식이 올바르지 않아요.');
   if (!pw) return say('비밀번호를 입력해 주세요.');
@@ -135,7 +136,7 @@ $('#lg-form').addEventListener('submit', async (e) => {
   busy(false);
 });
 $('#lg-google').addEventListener('click', async () => {
-  if (busyNow) return;
+  if (busyNow || !loginAllowed) return;
   busy(true); say('');
   try { const c = await P.signInWithGoogle(); await afterLogin((c && c.user) || P.currentUser(), 'google'); }
   catch (er) { console.error(er); say(err(er && er.code)); }
@@ -150,6 +151,28 @@ $('#lg-reset').addEventListener('click', async () => {
 $('#lg-go').addEventListener('click', () => afterLogin(P.currentUser(), 'sso'));
 $('#lg-other').addEventListener('click', async () => { await P.signOut(); $('#lg-have').hidden = true; show('#lg-form'); });
 $('#lg-decline').addEventListener('click', async () => { await P.signOut(); show('#lg-form'); });
+
+// ---------- 보안 설정(관리자 > 보안): 로그인 허용 · 로그인 방식 ----------
+let loginAllowed = true;
+function applySecurity(sec) {
+  const L = sec.login;
+  loginAllowed = L.enabled !== false;
+  const form = $('#lg-form');
+  const emailParts = ['#lg-email', '#lg-pw', '#lg-submit', '#lg-reset'].map((id) => $(id));
+  emailParts.forEach((el) => { const box = el.closest('label') || el; box.hidden = !loginAllowed || !L.email; });
+  $('#lg-google').hidden = !loginAllowed || !L.google;
+  const or = form.querySelector('.au-or'); if (or) or.hidden = !loginAllowed || !(L.email && L.google);
+  const idn = $('#lg-idle-note'), I = sec.session.idle, m = I.minutes;
+  idn.hidden = !loginAllowed || I.enabled === false;
+  idn.textContent = `${m % 60 === 0 ? m / 60 + '시간' : m + '분'} 동안 아무 활동이 없으면 안전을 위해 자동으로 로그아웃돼요.`;
+  const links = form.querySelector('.au-links'); if (links) links.hidden = !loginAllowed;
+  const n = $('#lg-note');
+  if (!loginAllowed) { n.hidden = false; n.textContent = '지금은 로그인을 점검 중이에요. 잠시 후 다시 시도해 주세요.'; }
+  else if (!L.email && !L.google) { n.hidden = false; n.textContent = '지금은 사용할 수 있는 로그인 방식이 없어요. 잠시 후 다시 시도해 주세요.'; }
+  else if (n.textContent.startsWith('지금은')) n.hidden = true;
+}
+window.palSecurity.ready.then(applySecurity);
+window.palSecurity.onChange(applySecurity);
 
 // ---------- 시작: 이미 로그인돼 있으면 바로 이어줌 ----------
 let started = false;

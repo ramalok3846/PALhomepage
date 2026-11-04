@@ -452,8 +452,13 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 /* ---------- 요금 · 쿠폰 ---------- */
 .app[data-section="billing"] .workspace, .app[data-section="billing"] .mtabs, .app[data-section="billing"] .accounts,
 .app[data-section="billing"] #btn-default, .app[data-section="billing"] #btn-history, .app[data-section="billing"] #btn-publish,
-.app[data-section="billing"] .tb-mid { display: none; }
-.app:not([data-section="billing"]) .bill { display: none; }
+.app[data-section="billing"] .tb-mid,
+.app[data-section="security"] .workspace, .app[data-section="security"] .mtabs, .app[data-section="security"] .accounts,
+.app[data-section="security"] #btn-default, .app[data-section="security"] #btn-history, .app[data-section="security"] #btn-publish,
+.app[data-section="security"] .tb-mid { display: none; }
+.app:not([data-section="billing"]) #billing-view { display: none; }
+.app:not([data-section="security"]) #security-view { display: none; }
+.app[data-section="billing"] #security-view, .app[data-section="security"] #billing-view { display: none; }
 .bill { flex: 1; min-height: 0; overflow-y: auto; padding: 18px; }
 .bl-wrap { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .bl-wrap > h2 { font-size: 1.2rem; }
@@ -478,3 +483,17 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .bl-sum { margin: 4px 0 8px; }
 .bl-out { display: flex; flex-direction: column; gap: 8px; }
 @media (max-width: 700px) { .bl-row, .bl-form { grid-template-columns: minmax(0, 1fr); } .bill { padding: 12px; } }
+
+/* ---------- 보안 ---------- */
+#sc-root { display: flex; flex-direction: column; gap: 14px; }
+.sc-sw { display: flex; align-items: flex-start; gap: 12px; padding: 6px 0; }
+.sc-sw span { display: flex; flex-direction: column; gap: 2px; }
+.sc-sw small { color: var(--muted); font-size: 0.8rem; }
+.sc-time { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-chip { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); font-weight: 700; font-size: 0.84rem; color: var(--muted); }
+.sc-chip.on { background: var(--tint); color: var(--primary-deep); border-color: var(--primary); }
+.sc-num { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--muted); }
+.sc-num input { width: 90px; }
+.sc-save { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: sticky; bottom: 0; padding: 10px 0; background: var(--bg); }
+.sc-save small { color: var(--muted); }

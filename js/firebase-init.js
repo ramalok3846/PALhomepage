@@ -27,6 +27,9 @@ import {
   sendEmailVerification,
   reauthenticateWithPopup,
   signInWithCustomToken,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
@@ -158,12 +161,59 @@ window.palAuth = {
   checkActionCode: (oobCode) => checkActionCode(auth, oobCode),
 };
 
-// ---------- 자동 로그아웃 (통합 로그인 공통: 기본 1시간 동안 터치·키 입력이 없으면 로그아웃) ----------
+// ---------- 보안 설정 (관리자가 관리자 화면 > 보안 에서 정합니다: settings/security) ----------
+// 읽기에 실패하면 아래 기본값으로 동작해요. 마지막으로 읽은 값은 이 브라우저에 저장해 두고 바로 적용합니다.
+const SEC_URL = firebaseConfig.databaseURL + "/settings/security.json";
+const SEC_KEY = "pal_security_v1";
+const SEC_DEFAULT = {
+  session: { idle: { enabled: true, minutes: 60, warn: true }, admin: { enabled: true, minutes: 60 } },
+  login: { enabled: true, email: true, google: true },
+  persist: "local", // "local" = 한 번 로그인하면 유지, "session" = 브라우저를 닫으면 로그아웃
+};
+function mergeSec(v) {
+  const o = JSON.parse(JSON.stringify(SEC_DEFAULT));
+  try {
+    const i = v && v.session && v.session.idle, a = v && v.session && v.session.admin, l = v && v.login;
+    const mins = (x, d) => (Number.isFinite(Number(x)) && Number(x) >= 1 && Number(x) <= 1440 ? Math.floor(Number(x)) : d);
+    if (i) { if (typeof i.enabled === "boolean") o.session.idle.enabled = i.enabled; o.session.idle.minutes = mins(i.minutes, 60); if (typeof i.warn === "boolean") o.session.idle.warn = i.warn; }
+    if (a) { if (typeof a.enabled === "boolean") o.session.admin.enabled = a.enabled; o.session.admin.minutes = mins(a.minutes, 60); }
+    if (l) { ["enabled", "email", "google"].forEach((k) => { if (typeof l[k] === "boolean") o.login[k] = l[k]; }); }
+    if (v && (v.persist === "local" || v.persist === "session")) o.persist = v.persist;
+  } catch (e) {}
+  return o;
+}
+let security = SEC_DEFAULT;
+try { security = mergeSec(JSON.parse(localStorage.getItem(SEC_KEY) || "null")); } catch (e) {}
+const secListeners = [];
+window.palSecurity = {
+  get: () => security,
+  onChange: (cb) => { secListeners.push(cb); },
+  ready: fetch(SEC_URL, { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((v) => {
+      security = mergeSec(v);
+      try { localStorage.setItem(SEC_KEY, JSON.stringify(v || null)); } catch (e) {}
+      secListeners.forEach((f) => { try { f(security); } catch (e) {} });
+      return security;
+    })
+    .catch(() => security),
+};
+// 로그인 유지 방식: "session" 이면 브라우저(탭)를 닫을 때 로그인이 풀려요. 다음 로그인부터 적용됩니다.
+if (security.persist === "session") setPersistence(auth, browserSessionPersistence).catch(() => {});
+else setPersistence(auth, browserLocalPersistence).catch(() => {});
+window.palSecurity.onChange((sec) => { setPersistence(auth, sec.persist === "session" ? browserSessionPersistence : browserLocalPersistence).catch(() => {}); });
+
+// ---------- 자동 로그아웃 (통합 로그인 공통: 설정한 시간 동안 터치·키 입력이 없으면 로그아웃) ----------
 // 같은 주소의 모든 탭·서비스가 마지막 활동 시각(localStorage)을 공유하므로, 한 곳에서 활동하면 전체가 유지됩니다.
-// 시간을 바꾸려면 이 파일을 불러오기 전에 window.PAL_IDLE_MS = 밀리초 를 지정하세요.
+// 시간·켜기/끄기는 관리자 화면 > 보안 에서 바꿔요. (관리자 화면은 window.PAL_ADMIN = true 로 구분해 따로 정해요)
+// 개발용: window.PAL_IDLE_MS = 밀리초 를 이 파일보다 먼저 지정하면 그 값이 우선합니다.
 (function idleGuard() {
-  const IDLE_MS = Number(window.PAL_IDLE_MS) > 0 ? Number(window.PAL_IDLE_MS) : 60 * 60 * 1000;
   const KEY = "pal_last_active";
+  const conf = () => {
+    if (Number(window.PAL_IDLE_MS) > 0) return { enabled: true, ms: Number(window.PAL_IDLE_MS), warn: false };
+    const c = window.PAL_ADMIN ? security.session.admin : security.session.idle;
+    return { enabled: c.enabled !== false, ms: c.minutes * 60 * 1000, warn: !window.PAL_ADMIN && c.warn !== false && c.minutes >= 5 };
+  };
   const read = () => { try { return Number(localStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
   let lastWrite = 0;
   const touch = (force) => {
@@ -171,16 +221,34 @@ window.palAuth = {
     if (!force && now - lastWrite < 10000) return;
     lastWrite = now;
     try { localStorage.setItem(KEY, String(now)); } catch (e) {}
+    hideWarn();
   };
+  // 로그아웃 1분 전 안내
+  let warnEl = null;
+  function showWarn(sec) {
+    if (!warnEl) {
+      warnEl = document.createElement("div");
+      warnEl.setAttribute("role", "status"); warnEl.setAttribute("aria-live", "polite");
+      warnEl.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483000;max-width:92vw;padding:12px 18px;border-radius:12px;background:#251f3f;color:#fff;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)";
+      (document.body || document.documentElement).appendChild(warnEl);
+    }
+    warnEl.textContent = `활동이 없어 약 ${Math.max(1, Math.ceil(sec / 10) * 10)}초 뒤 자동 로그아웃돼요. 화면을 터치하면 유지돼요.`;
+  }
+  function hideWarn() { if (warnEl) { warnEl.remove(); warnEl = null; } }
   let timer = null;
   const check = async () => {
-    const last = read();
-    if (auth.currentUser && last && Date.now() - last > IDLE_MS) {
+    const c = conf(), last = read();
+    if (!auth.currentUser || !c.enabled) { hideWarn(); return; }
+    if (!last) return;
+    const idle = Date.now() - last;
+    if (idle > c.ms) {
       stop();
       try { await signOut(auth); } catch (e) {}
       try { localStorage.removeItem(KEY); } catch (e) {}
-      window.dispatchEvent(new CustomEvent("pal-idle-logout", { detail: { idleMs: IDLE_MS } }));
-    }
+      hideWarn();
+      window.dispatchEvent(new CustomEvent("pal-idle-logout", { detail: { idleMs: c.ms } }));
+    } else if (c.warn && c.ms - idle <= 60000) showWarn((c.ms - idle) / 1000);
+    else hideWarn();
   };
   const EVENTS = ["pointerdown", "keydown", "touchstart", "wheel", "scroll"];
   const onAct = () => touch(false);
@@ -189,7 +257,7 @@ window.palAuth = {
     if (timer) return;
     EVENTS.forEach((e) => window.addEventListener(e, onAct, { passive: true, capture: true }));
     document.addEventListener("visibilitychange", onVis);
-    timer = setInterval(check, 20000);
+    timer = setInterval(check, 10000);
   }
   function stop() {
     if (!timer) return;
@@ -198,14 +266,16 @@ window.palAuth = {
     document.removeEventListener("visibilitychange", onVis);
   }
   onAuthStateChanged(auth, async (u) => {
-    if (!u) { stop(); return; }
-    const last = read();
-    // 탭을 닫아 둔 사이 1시간이 지났으면 열자마자 로그아웃
-    if (last && Date.now() - last > IDLE_MS) { await check(); return; }
+    if (!u) { stop(); hideWarn(); return; }
+    const c = conf(), last = read();
+    // 탭을 닫아 둔 사이 정한 시간이 지났으면 열자마자 로그아웃
+    if (c.enabled && last && Date.now() - last > c.ms) { await check(); return; }
     touch(true);
     start();
   });
-  window.palAuth.idleMs = IDLE_MS;
+  // 설정을 방금 읽어 왔을 때(시간이 줄었거나 꺼졌을 수 있어요) 다시 판단
+  window.palSecurity.onChange(() => { if (auth.currentUser) { check(); if (!timer) start(); } });
+  Object.defineProperty(window.palAuth, "idleMs", { get: () => conf().ms });
 })();
 
 // 초기화 완료 이벤트 (다른 스크립트가 window.palAuth 준비를 기다릴 때 사용)

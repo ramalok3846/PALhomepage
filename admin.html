@@ -14,7 +14,7 @@
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/admin-home.css?v=20261103a">
+<link rel="stylesheet" href="/css/admin-home.css?v=20261104a">
 </head>
 <body>
 
@@ -138,6 +138,7 @@
     <button type="button" class="is-on" data-section="site" aria-pressed="true">사이트 설정</button>
     <button type="button" data-section="accounts" aria-pressed="false">계정 설정</button>
     <button type="button" data-section="billing" aria-pressed="false" hidden>요금 · 쿠폰</button>
+    <button type="button" data-section="security" aria-pressed="false" hidden>보안</button>
   </nav>
 
   <nav class="mtabs" id="mtabs" aria-label="화면 전환">
@@ -175,6 +176,11 @@
     </section>
   </div>
 </div>
+
+<!-- 보안 화면 -->
+<section class="bill sec" id="security-view" hidden aria-label="보안">
+  <div class="bl-wrap"><h2>보안 설정</h2><p class="ac-sub">로그인·로그아웃과 자동 로그아웃 시간을 정해요. 저장하면 홈페이지와 연결된 서비스에 바로 반영돼요.</p><div id="sc-root"></div></div>
+</section>
 
 <!-- 요금·쿠폰 화면 -->
 <section class="bill" id="billing-view" hidden aria-label="요금 · 쿠폰">
@@ -328,10 +334,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="/js/pal-roles.js?v=20261103a"></script>
-<script src="/js/pal-gpay.js?v=20261103a"></script>
-<script src="/js/home-render.js?v=20261103a"></script>
-<script src="/js/gate.js?v=20261103a"></script>
-<script type="module" src="/js/admin-home.js?v=20261103a"></script>
+<script>window.PAL_ADMIN = true;</script>
+<script src="/js/pal-roles.js?v=20261104a"></script>
+<script src="/js/pal-gpay.js?v=20261104a"></script>
+<script src="/js/home-render.js?v=20261104a"></script>
+<script src="/js/gate.js?v=20261104a"></script>
+<script type="module" src="/js/admin-home.js?v=20261104a"></script>
 </body>
 </html>

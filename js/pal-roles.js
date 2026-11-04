@@ -14,6 +14,7 @@
     { id: 'history', label: '버전 관리', desc: '이전 버전을 불러오고 버전 메모를 봐요' },
     { id: 'accounts', label: '계정 관리', desc: '회원 계정 조회·수정·삭제 (관리자 지정은 최고관리자만)' },
     { id: 'billing', label: '요금·크레딧·쿠폰', desc: '요금제, 크레딧 지급, 쿠폰을 관리해요' },
+    { id: 'security', label: '보안 설정', desc: '자동 로그아웃·로그인 방식 등 보안 설정을 바꾸고 전체 로그아웃을 실행해요' },
     { id: 'roles', label: '관리자 등급 관리', desc: '다른 관리자의 등급과 권한을 바꿔요 (최고관리자 전용)' }
   ];
   var ALL = PERMS.map(function (p) { return p.id; });
