@@ -278,6 +278,14 @@ async function handleDownload(request, env) {
 
 const ALLOWED_PATHS = new Set([
   "/",
+  "/pal_monitor",
+  "/pal_monitor.html",
+  "/pal_monitor_terms",
+  "/pal_monitor_terms.html",
+  "/privacy",
+  "/privacy.html",
+  "/refund",
+  "/refund.html",
   "/download",
   "/download.html",
   "/changelog",
@@ -310,7 +318,11 @@ const ALLOWED_PATHS = new Set([
 
 // vercel.json의 cleanUrls/rewrites와 동일한 매핑.
 const CLEAN_URL_MAP = {
-  "/download": "/download.html",
+  "/pal_monitor": "/pal_monitor.html",
+  "/pal_monitor_terms": "/pal_monitor_terms.html",
+  "/privacy": "/privacy.html",
+  "/refund": "/refund.html",
+  "/download": "/pal_monitor.html",
   "/changelog": "/changelog.html",
   "/terms": "/terms.html",
   "/support": "/support.html",

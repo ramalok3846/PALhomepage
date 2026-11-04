@@ -88,8 +88,15 @@ export default function middleware(request) {
   //    로그인 없이도 직접 URL로 받을 수 있게 되어 보호가 깨집니다.
   const allowedPaths = [
     '/',
-    '/download',
-    '/download.html',
+    '/pal_monitor',
+    '/pal_monitor.html',
+    '/pal_monitor_terms',
+    '/pal_monitor_terms.html',
+    '/privacy',
+    '/privacy.html',
+    '/refund',
+    '/refund.html',
+    '/download', // 옛 주소: vercel.json 이 /pal_monitor 로 보냅니다
     '/changelog',
     '/changelog.html',
     '/terms',

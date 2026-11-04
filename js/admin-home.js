@@ -838,7 +838,7 @@ function itemCard(it, i, items, rerender) {
         field('이름', () => it.name, (v) => (it.name = v), { onInput: (v) => (nameEl.textContent = v || '(이름 없음)') }),
         field('이모지 아이콘', () => it.icon, (v) => (it.icon = v), { max: 8, onInput: paintIcon })),
       field('설명', () => it.desc, (v) => (it.desc = v)),
-      field('이동할 주소', () => it.url, (v) => (it.url = v), { url: true, ph: '/download 또는 https://…' }),
+      field('이동할 주소', () => it.url, (v) => (it.url = v), { url: true, ph: '/pal_monitor 또는 https://…' }),
       field('이미지 아이콘 주소 (선택)', () => it.image, (v) => (it.image = v), { url: true, ph: '/css/아이콘.png', help: '입력하면 이모지 대신 이미지가 표시돼요.', onInput: paintIcon })));
   d.open = openItems.has(it.id);
   d.addEventListener('toggle', () => { d.open ? openItems.add(it.id) : openItems.delete(it.id); });

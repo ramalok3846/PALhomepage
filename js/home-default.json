@@ -68,7 +68,7 @@
         "image": "",
         "name": "PALmonitor",
         "desc": "다운로드 센터",
-        "url": "/download",
+        "url": "/pal_monitor",
         "visible": true
       },
       {

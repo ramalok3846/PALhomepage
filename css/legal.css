@@ -1,0 +1,31 @@
+/* 이용약관 · 개인정보처리방침 · 요금/환불 정책 공용 스타일 (css/home.css 의 색 변수를 그대로 씁니다) */
+.lg-top { max-width: 1080px; margin: 0 auto; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lg-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.lg-nav a { padding: 7px 14px; border-radius: 999px; font-size: 0.86rem; font-weight: 700; color: var(--muted); border: 1px solid transparent; }
+.lg-nav a:hover { color: var(--primary-deep); background: var(--tint); }
+.lg-nav a[aria-current="page"] { color: var(--primary-deep); background: var(--tint); border-color: var(--line); }
+.lg-wrap { max-width: 860px; margin: 0 auto; padding: 8px 20px 72px; }
+.lg-card { background: var(--card-soft); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--shadow); padding: 36px 34px 30px; }
+.lg-tag { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--tint); color: var(--primary-deep); font-size: 0.76rem; font-weight: 800; letter-spacing: 0.04em; }
+.lg-card h1 { font-size: clamp(1.6rem, 4.5vw, 2.2rem); letter-spacing: -0.02em; margin: 10px 0 8px; }
+.lg-lead { color: var(--muted); }
+.lg-meta { display: flex; gap: 8px 18px; flex-wrap: wrap; margin: 16px 0 6px; padding: 12px 14px; border-radius: 14px; background: var(--tint); color: var(--muted); font-size: 0.84rem; }
+.lg-meta b { color: var(--text); }
+.lg-toc { margin: 18px 0 6px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; font-size: 0.9rem; }
+.lg-toc ol { padding-left: 1.2em; display: grid; gap: 2px 24px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.lg-toc a { color: var(--primary-deep); font-weight: 600; }
+.lg-sec { margin-top: 28px; scroll-margin-top: 16px; }
+.lg-sec h2 { font-size: 1.1rem; letter-spacing: -0.01em; margin-bottom: 10px; padding-left: 12px; border-left: 4px solid var(--primary); }
+.lg-sec p, .lg-sec li { color: var(--text); font-size: 0.95rem; line-height: 1.75; }
+.lg-sec p { margin: 8px 0; }
+.lg-sec ul, .lg-sec ol.lg-ol { margin: 8px 0 8px 1.3em; display: grid; gap: 4px; }
+.lg-sec ul { list-style: disc; } .lg-sec ol.lg-ol { list-style: decimal; }
+.lg-sec strong { color: var(--primary-deep); }
+.lg-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.88rem; }
+.lg-table th, .lg-table td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
+.lg-table th { background: var(--tint); font-weight: 800; white-space: nowrap; }
+.lg-note { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--tint); border: 1px dashed var(--line); font-size: 0.88rem; color: var(--muted); }
+.lg-foot { max-width: 860px; margin: 0 auto; padding: 0 20px 40px; text-align: center; color: var(--faint); font-size: 0.82rem; }
+.lg-foot a { color: var(--primary-deep); font-weight: 700; }
+@media (max-width: 560px) { .lg-card { padding: 26px 20px 22px; border-radius: 22px; } .lg-table { display: block; overflow-x: auto; } }
+@media print { .bg, .lg-top, .lg-foot { display: none !important; } .lg-card { box-shadow: none; border: 0; background: #fff; } }

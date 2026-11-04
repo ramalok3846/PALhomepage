@@ -2,8 +2,20 @@
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/download",
-      "destination": "/download.html"
+      "source": "/pal_monitor",
+      "destination": "/pal_monitor.html"
+    },
+    {
+      "source": "/refund",
+      "destination": "/refund.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/pal_monitor_terms",
+      "destination": "/pal_monitor_terms.html"
     },
     {
       "source": "/changelog",
@@ -107,6 +119,18 @@
           "value": "max-age=0"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/download",
+      "destination": "/pal_monitor",
+      "permanent": true
+    },
+    {
+      "source": "/download.html",
+      "destination": "/pal_monitor",
+      "permanent": true
     }
   ]
 }
