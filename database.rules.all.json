@@ -183,6 +183,16 @@
       ".read": false,
       ".write": false
     },
+    "paymentConfig": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'billing')))"
+    },
+    "orders": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'billing')))))",
+        ".write": false
+      }
+    },
     "$other": {
       ".read": false,
       ".write": false

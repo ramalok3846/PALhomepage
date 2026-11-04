@@ -81,5 +81,5 @@ git push origin main
    - 배포 전에는 임시저장·숨김·요금 기능이 "권한 없음"으로 건너뛰어져요. (기존 게시·편집은 그대로 동작)
 2. **Vercel 환경변수(계정 관리·요금·SSO 서버 기능에 필요)**: `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`
    (Firebase 콘솔 > 프로젝트 설정 > 서비스 계정 > 새 비공개 키 생성 값. `FIREBASE_PRIVATE_KEY`의 줄바꿈은 `\n` 그대로 넣어도 돼요.)
-3. **결제(선택, 나중에)**: 카드 결제를 받으려면 결제사(토스페이먼츠/Stripe) 키(`TOSS_SECRET_KEY` 또는 `STRIPE_SECRET_KEY`)와 `api/billing.js`의 `checkout` 구현이 필요해요. 그 전에는 쿠폰·관리자 지급으로 운영.
+3. **결제(Google Pay)**: 관리자 > 요금·쿠폰 > "결제 (Google Pay)"에서 모드(테스트/실제)와 게이트웨이·판매자 ID를 저장해요. 테스트 결제는 바로 가능(청구 없음). 실제 결제는 결제대행사 선택·Google Pay 판매자 승인(Business Console)·대행사 비밀키(환경변수) 후 `api/billing.js`의 실제 청구 코드를 연결해야 열려요.
 4. **관리자 등급**: 기존 관리자(`admins/{uid}: true`, 등급 없음)는 자동으로 "최고관리자"예요. 새로 지정하는 관리자는 "편집 담당"으로 시작하고, 관리자 화면 > 계정 설정 > 계정 선택 > "관리자 등급"에서 바꿔요.

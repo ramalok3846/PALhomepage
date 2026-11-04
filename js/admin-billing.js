@@ -5,7 +5,7 @@ export function init(ctx) {
   const { h, $, toast, askConfirm, P, rtdb } = ctx;
   const { db, ref, get, set } = rtdb;
   const root = $('#bl-root');
-  let plans = {}, coupons = {};
+  let plans = {}, coupons = {}, pay = { mode: 'test' };
 
   async function api(action, payload) {
     const token = await P.getIdToken(false);
@@ -31,6 +31,7 @@ export function init(ctx) {
   async function load() {
     try { plans = (await get(ref(db, 'plans'))).val() || {}; } catch (e) { plans = {}; if (denied(e)) toast('요금제를 읽을 권한이 없거나 규칙이 아직 배포되지 않았어요.', 'err'); }
     try { coupons = (await get(ref(db, 'coupons'))).val() || {}; } catch (e) { coupons = {}; }
+    try { pay = (await get(ref(db, 'paymentConfig'))).val() || { mode: 'test' }; } catch (e) { pay = { mode: 'test' }; }
     render();
   }
 
@@ -157,9 +158,44 @@ export function init(ctx) {
     return h('section', { class: 'bl-card' }, h('h3', { text: '회원 크레딧 · 요금제 지급' }), h('div', { class: 'bl-inline' }, email, find), out);
   }
 
+  // ---------- 결제 설정 (Google Pay) ----------
+  function payCard() {
+    const mode = h('select', { 'aria-label': '결제 모드' }, h('option', { value: 'test', text: '테스트 결제 (실제 청구 없음)' }), h('option', { value: 'live', text: '실제 결제' }));
+    mode.value = pay.mode === 'live' ? 'live' : 'test';
+    const gw = h('input', { type: 'text', value: pay.gateway || '', placeholder: '결제대행사 코드 (예: stripe)', 'aria-label': '게이트웨이' });
+    const gwm = h('input', { type: 'text', value: pay.gatewayMerchantId || '', placeholder: '대행사가 준 판매자 ID', 'aria-label': '게이트웨이 판매자 ID' });
+    const mid = h('input', { type: 'text', value: pay.merchantId || '', placeholder: 'Google Pay 판매자 ID (BCR2DN...)', 'aria-label': 'Google 판매자 ID' });
+    const mnm = h('input', { type: 'text', value: pay.merchantName || 'PAL', maxlength: 40, 'aria-label': '결제창에 표시할 상호' });
+    const save = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '결제 설정 저장' });
+    save.addEventListener('click', () => guard(save, async () => {
+      const live = mode.value === 'live';
+      if (live && pay.mode !== 'live' && !(await askConfirm({ title: '실제 결제를 켤까요?', message: '켜면 회원 화면에 Google Pay 결제 버튼이 열려요. 게이트웨이 연결이 끝나기 전에는 결제가 진행되지 않고 "준비 중"으로 안내돼요.', okText: '실제 결제 켜기', danger: true }))) return;
+      const data = { mode: mode.value, gateway: gw.value.trim(), gatewayMerchantId: gwm.value.trim(), merchantId: mid.value.trim(), merchantName: mnm.value.trim() || 'PAL', updatedAt: Date.now() };
+      await set(ref(db, 'paymentConfig'), data); pay = data; toast('결제 설정을 저장했어요.');
+    }));
+    // 테스트 결제 버튼
+    const ps = h('select', { 'aria-label': '테스트할 요금제' }); Object.keys(plans).forEach((id) => ps.appendChild(h('option', { value: id, text: (plans[id].name || id) + ' · ' + won(plans[id].price) })));
+    const tb = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', id: 'bl-testpay', text: 'Google Pay 테스트 결제' });
+    tb.addEventListener('click', () => guard(tb, async () => {
+      if (!ps.value) { toast('먼저 요금제를 만들어 주세요.', 'err'); return; }
+      if (!window.PalGPay) throw new Error('결제 도우미를 불러오지 못했어요.');
+      let token;
+      try { token = await window.PalGPay.pay({ test: true, cfg: pay, price: plans[ps.value].price, label: plans[ps.value].name }); }
+      catch (e) { if (e.canceled) { toast(e.message); return; } throw e; }
+      const r = await api('pay', { plan: ps.value, token, test: true });
+      toast('테스트 결제 완료 (청구 없음) · 내 계정에 ' + (plans[ps.value].name || ps.value) + ' 적용됐어요.');
+    }));
+    return h('section', { class: 'bl-card' }, h('h3', { text: '결제 (Google Pay)' }),
+      h('p', { class: 'ac-note', text: '카드 번호는 Google 결제창이 받아요. 테스트 결제는 돈이 청구되지 않고, 내 관리자 계정에 요금제·크레딧이 적용돼서 흐름을 확인할 수 있어요. 실제 결제는 결제대행사(게이트웨이)와 Google 판매자 승인이 끝난 뒤에 열려요.' }),
+      h('div', { class: 'bl-form' },
+        h('label', null, h('span', { text: '모드' }), mode), h('label', null, h('span', { text: '게이트웨이' }), gw), h('label', null, h('span', { text: '게이트웨이 판매자 ID' }), gwm),
+        h('label', null, h('span', { text: 'Google 판매자 ID' }), mid), h('label', null, h('span', { text: '결제창 상호' }), mnm), h('div', { class: 'bl-btns' }, save)),
+      h('div', { class: 'bl-inline' }, ps, tb));
+  }
+
   function render() {
     root.textContent = '';
-    root.append(plansCard(), couponsCard(), memberCard());
+    root.append(payCard(), plansCard(), couponsCard(), memberCard());
   }
   return { show: load };
 }

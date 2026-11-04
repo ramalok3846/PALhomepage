@@ -12,6 +12,7 @@
 //
 // 호출: POST /api/billing  Authorization: Bearer <Firebase ID 토큰>  본문 { action, ... }
 //   일반 회원: me · redeem · spend · checkout
+//   결제: pay (Google Pay 토큰으로 결제 — 테스트/실제 구분)
 //   요금 담당(billing 권한): lookup · grant · setPlan
 const base = require('./admin-accounts');
 const Roles = require('../js/pal-roles.js');
@@ -138,6 +139,40 @@ async function run(action, b, ctx) {
       if (!n) throw new HttpError(400, 'invalid_amount');
       const left = await addCredits(db, uid, -n, `${String(b.service || '서비스').slice(0, 30)} 사용`, 'spend', now);
       return { credits: left };
+    }
+
+    case 'pay': {
+      // Google Pay 결제. 금액은 항상 서버가 plans 에서 읽어요 (클라이언트가 보낸 금액은 쓰지 않아요).
+      const plan = String(b.plan || '');
+      const p = plan && plan !== 'free' ? (await db.ref(`plans/${plan}`).get()).val() : null;
+      if (!p || p.visible === false && !b.test) throw new HttpError(400, 'invalid_plan', '없는 요금제예요.');
+      const token = typeof b.token === 'string' ? b.token : '';
+      if (!token || token.length > 30000) throw new HttpError(400, 'invalid_token', '결제 정보가 올바르지 않아요.');
+      const cfg = (await db.ref('paymentConfig').get()).val() || {};
+      const amount = Math.max(0, Math.floor(Number(p.price) || 0));
+      const orderRef = db.ref(`orders/${uid}`);
+
+      if (b.test === true) {
+        // 테스트 결제: 요금 담당 관리자만. 돈은 청구되지 않고, 본인 계정에 요금제·크레딧이 적용돼 흐름을 확인할 수 있어요.
+        const role = (await db.ref(`adminRoles/${uid}`).get()).val() || null;
+        const isAdmin = (await db.ref(`admins/${uid}`).get()).val() === true;
+        if (!isAdmin || !Roles.resolve(role).perms.billing) throw new HttpError(403, 'forbidden', '테스트 결제는 요금 담당 관리자만 할 수 있어요.');
+        const days = int(p.periodDays, 1, 3650) || 30;
+        await setPlan(db, uid, plan, days, now);
+        if (Number(p.credits) > 0) await addCredits(db, uid, Math.floor(Number(p.credits)), `테스트 결제 · ${p.name || plan}`, 'test-pay', now);
+        const rec = { ts: now(), plan, amount, mode: 'test', status: 'test_ok' };
+        await orderRef.push(rec);
+        return { mode: 'test', charged: false, order: rec, billing: await myBilling(db, uid, now) };
+      }
+
+      // 실제 결제
+      if (cfg.mode !== 'live') throw new HttpError(409, 'live_disabled', '실제 결제는 아직 열리지 않았어요.');
+      const env = ctx.env || {};
+      if (!cfg.gateway || !cfg.gatewayMerchantId || !(env.PAY_GATEWAY_SECRET_KEY || env.STRIPE_SECRET_KEY || env.TOSS_SECRET_KEY)) {
+        throw new HttpError(501, 'payment_gateway_not_configured', '결제대행사(게이트웨이) 연결이 아직 안 끝났어요.');
+      }
+      // 게이트웨이별 청구 코드는 어떤 결제대행사를 쓸지 정해진 뒤 여기에 연결해요. (연결 전에는 절대 성공 처리하지 않아요)
+      throw new HttpError(501, 'payment_not_implemented', '실제 결제 연동 코드가 아직 연결되지 않았어요.');
     }
 
     case 'checkout': {

@@ -274,7 +274,7 @@
     m.card.appendChild(xBtn(m));
     m.card.appendChild(h('h2', { text: '내 요금제 · 크레딧' }));
     m.card.appendChild(body);
-    var plans = {};
+    var plans = {}, payCfg = {};
     function draw(d) {
       var b = d.billing, nm = (plans[b.plan] && plans[b.plan].name) || (b.plan === 'free' ? '무료' : b.plan);
       body.textContent = '';
@@ -297,8 +297,16 @@
       if (vis.length) {
         var wrap = h('div', { class: 'au-sec' }, h('h3', { text: '요금제' }));
         vis.forEach(function (k) {
-          var p = plans[k], sub = h('button', { type: 'button', class: 'au-btn', text: b.plan === k ? '이용 중' : '구독하기', disabled: b.plan === k });
-          sub.addEventListener('click', function () { billingApi('checkout', { plan: k }).catch(function (e) { toast(e.code === 'payment_not_configured' || e.code === 'payment_not_implemented' ? '결제는 준비 중이에요. 쿠폰으로 먼저 이용해 보세요.' : e.message); }); });
+          var p = plans[k], live = payCfg && payCfg.mode === 'live';
+          var sub = h('button', { type: 'button', class: 'au-btn', 'data-pay': k, text: b.plan === k ? '이용 중' : (live ? 'Google Pay로 결제' : '결제 준비 중'), disabled: b.plan === k || !live });
+          sub.addEventListener('click', function () {
+            if (!window.PalGPay) { toast('결제 도우미를 불러오지 못했어요.'); return; }
+            sub.disabled = true;
+            window.PalGPay.pay({ test: false, cfg: payCfg, price: p.price, label: p.name })
+              .then(function (token) { return billingApi('pay', { plan: k, token: token }); })
+              .then(function () { toast('결제가 완료됐어요.'); return billingApi('me').then(draw); })
+              .catch(function (e) { toast(e.canceled ? e.message : (e.code === 'payment_gateway_not_configured' || e.code === 'payment_not_implemented' || e.code === 'live_disabled' ? '결제는 곧 열려요. 지금은 쿠폰으로 이용해 주세요.' : e.message)); sub.disabled = false; });
+          });
           wrap.appendChild(h('div', { class: 'bl-plan', style: 'border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px' },
             h('b', { text: p.name + ' · ' + (p.price ? Number(p.price).toLocaleString('ko-KR') + '원' : '무료') }),
             h('div', { class: 'au-sub', style: 'margin:2px 0 8px', text: (p.credits ? '크레딧 ' + p.credits + ' · ' : '') + ((p.perks || []).join(' · ') || '') }), sub));
@@ -311,7 +319,8 @@
         body.appendChild(lg);
       }
     }
-    fetch(PLANS_URL, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) { plans = p || {}; }).catch(function () {})
+    fetch(PLANS_URL.replace('plans.json', 'paymentConfig.json'), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { payCfg = c || {}; }).catch(function () {})
+      .then(function () { return fetch(PLANS_URL, { cache: 'no-store' }); }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) { plans = p || {}; }).catch(function () {})
       .then(function () { return billingApi('me'); }).then(draw)
       .catch(function (e) { body.textContent = ''; body.appendChild(h('p', { class: 'au-sub', text: e.message })); });
   }
