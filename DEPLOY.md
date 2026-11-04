@@ -83,3 +83,14 @@ git push origin main
    (Firebase 콘솔 > 프로젝트 설정 > 서비스 계정 > 새 비공개 키 생성 값. `FIREBASE_PRIVATE_KEY`의 줄바꿈은 `\n` 그대로 넣어도 돼요.)
 3. **결제(Google Pay)**: 관리자 > 요금·쿠폰 > "결제 (Google Pay)"에서 모드(테스트/실제)와 게이트웨이·판매자 ID를 저장해요. 테스트 결제는 바로 가능(청구 없음). 실제 결제는 결제대행사 선택·Google Pay 판매자 승인(Business Console)·대행사 비밀키(환경변수) 후 `api/billing.js`의 실제 청구 코드를 연결해야 열려요.
 4. **관리자 등급**: 기존 관리자(`admins/{uid}: true`, 등급 없음)는 자동으로 "최고관리자"예요. 새로 지정하는 관리자는 "편집 담당"으로 시작하고, 관리자 화면 > 계정 설정 > 계정 선택 > "관리자 등급"에서 바꿔요.
+
+---
+
+## 이번 대형 업데이트 후 해야 할 일 (순서대로)
+
+1. **Firebase 규칙 다시 게시(필수)**: `database.rules.all.json` 전체를 콘솔 규칙 탭에 붙여넣고 게시.
+   새로 생긴 노드: `settings/security`, `settings/homeLive`, `homePages`, `consults`, `auditLog`, `paymentConfig`, `orders` 등.
+2. **Vercel 환경변수**는 기존 3개(FIREBASE_PROJECT_ID / CLIENT_EMAIL / PRIVATE_KEY)면 충분해요. (Production 환경에 있어야 해요. Preview 배포에서도 쓰려면 Preview에도 추가)
+3. **정식 홈페이지 공개**: 관리자 > 사이트 설정 > "홈페이지 관리" > 새 홈페이지 > "PAL 정식 홈페이지" 템플릿으로 시안을 만들고, 다듬은 뒤 "공개로 지정".
+4. **법률 문서 검토**: `/terms`, `/privacy`, `/refund` 는 기본 양식이에요. 운영자 정보(상호·연락처·사업자/통신판매업 신고번호 등)와 실제 운영 방식이 맞는지 검토해서 수정하세요.
+5. **코드 페이지**: HTML/CSS/JS 홈페이지는 샌드박스에서 실행되지만 화면 위조 같은 위험이 있어 "코드 페이지 작성" 권한(기본 최고관리자만)이 필요해요. 신뢰할 수 있는 사람에게만 부여하세요.

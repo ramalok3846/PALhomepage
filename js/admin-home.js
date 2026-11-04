@@ -3,7 +3,7 @@
 // - 권한: Realtime Database의 admins/{uid} === true 인 계정만 편집 가능
 // - 저장: settings/home (게시본), settings/homeHistory (이전 버전 최근 20개)
 // 렌더링은 메인 페이지와 같은 js/home-render.js를 써서 미리보기가 실제 화면과 같습니다.
-import { app } from './firebase-init.js?v=20261104c';
+import { app } from './firebase-init.js?v=20261104d';
 import { getDatabase, ref, get, set, push, update } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const P = window.palAuth;
@@ -452,6 +452,14 @@ function touch() {
 }
 
 // 임시저장: 편집을 멈추고 1.5초 뒤 adminDrafts/home 에 저장해요 (게시 전 내용은 방문자에게 보이지 않아요).
+// 활동 기록(누가 무엇을 했는지): 중요한 작업마다 auditLog 에 한 줄 남겨요. 실패해도 작업은 막지 않아요.
+function audit(action, target, detail) {
+  try {
+    if (!currentUser) return;
+    set(push(ref(db, 'auditLog')), { ts: Date.now(), by: currentUser.email || currentUser.uid, uid: currentUser.uid, action, target: String(target || '').slice(0, 120), detail: String(detail || '').slice(0, 200), src: 'client' }).catch(() => {});
+  } catch (e) { /* 기록 실패는 무시 */ }
+}
+
 let draftTimer = 0, draftOff = false;
 function scheduleDraft() {
   if (!me.perms.edit || !state) return;
@@ -1022,6 +1030,9 @@ function applyPerms() {
   if (acc) acc.hidden = !(p.accounts || p.roles);
   const bil = $('#navtabs [data-section="billing"]');
   if (bil) bil.hidden = !p.billing;
+  const cst = $('#navtabs [data-section="consult"]'), aut = $('#navtabs [data-section="audit"]');
+  if (cst) cst.hidden = !p.consult;
+  if (aut) aut.hidden = !p.roles;
   const scb = $('#navtabs [data-section="security"]');
   if (scb) scb.hidden = !p.security;
   const ed = $('#editor');
@@ -1031,7 +1042,7 @@ function applyPerms() {
   g.hidden = false; g.textContent = '내 등급: ' + me.label + (p.edit ? '' : ' (보기 전용)');
   const canAccount = $('#navtabs [data-section="accounts"]');
   const sec = $('#view-app').dataset.section;
-  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden) || (sec === 'security' && scb && scb.hidden)) setSection('site');
+  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden) || (sec === 'security' && scb && scb.hidden) || (sec === 'consult' && cst && cst.hidden) || (sec === 'audit' && aut && aut.hidden)) setSection('site');
 }
 
 // ---------- 임시저장본 안내 ----------
@@ -1076,6 +1087,7 @@ async function toggleHide() {
   try {
     await set(ref(db, STATE_PATH), { hidden: next, message: next && r.note ? r.note : '', ts: Date.now(), by: currentUser.email || currentUser.uid });
     siteHidden = next; paintHide();
+    audit(next ? 'site.hide' : 'site.show', 'home', next && r.note ? r.note : '');
     toast(next ? '홈페이지를 숨겼어요.' : '홈페이지를 다시 공개했어요.');
   } catch (e) { toast(/permission/i.test(String(e && (e.code || e.message))) ? '숨김·공개 권한이 없거나 Firebase 규칙이 아직 배포되지 않았어요.' : '바꾸지 못했어요: ' + (e.message || e), 'err'); }
 }
@@ -1150,6 +1162,7 @@ async function publish() {
     await set(push(ref(db, HIST_PATH)), { ts: stamp, data, note, by: currentUser.email || currentUser.uid });
     set(ref(db, DRAFT_PATH), null).catch(() => {});
     draftStamp = 0;
+    audit('site.publish', 'home', note || '게시');
     pruneHistory().catch(() => {});
 
     published = true;
@@ -1221,6 +1234,7 @@ async function restore(data) {
     okText: '불러오기'
   }))) return;
   loadState(data, { dirty: true });
+  audit('site.restore', 'home', '이전 버전 불러오기');
   closeModal();
   toast('편집 화면에 불러왔어요. "게시하기"를 눌러야 홈페이지에 반영돼요.');
 }
@@ -1457,6 +1471,7 @@ async function goLive(id) {
   set(ref(db, 'settings/homeLive'), { pageId: id, name: pg.name || id, ts: stamp, by: who }).catch(() => {});
   pruneHistory().catch(() => {});
   applySiteBranding(out, true);
+  audit('site.golive', id, `${pg.name || id}${conf.note ? ' · ' + conf.note : ''}`);
   toast('공개했어요. 홈페이지에 바로 반영돼요 ✨');
   if (activePage === 'live') await loadLive(); else setStatus();
   return true;
@@ -1476,7 +1491,7 @@ function paintPagebar() {
 
 let pagesMod = null;
 function openPages() {
-  if (!pagesMod) pagesMod = import('./admin-pages.js?v=20261104c').then((m) => m.init({ h, $, toast, askConfirm, P, fmtTime, rtdb: { db, ref, get, set, update }, getMe: () => me, getActive: () => activePage, editPage, editLive, goLive }));
+  if (!pagesMod) pagesMod = import('./admin-pages.js?v=20261104d').then((m) => m.init({ h, $, toast, askConfirm, P, fmtTime, audit, rtdb: { db, ref, get, set, update }, getMe: () => me, getActive: () => activePage, editPage, editLive, goLive }));
   pagesMod.then((api) => api.show()).catch((err) => { console.error(err); toast('홈페이지 관리 화면을 불러오지 못했어요.', 'err'); });
 }
 $('#btn-pages').addEventListener('click', openPages);
@@ -1489,6 +1504,8 @@ $('#btn-golive').addEventListener('click', () => goLive(activePage).catch((e) =>
 $('#view-app').appendChild($('#accounts-view'));
 $('#view-app').appendChild($('#billing-view'));
 $('#view-app').appendChild($('#security-view'));
+['overview', 'consult', 'audit'].forEach((n) => $('#view-app').appendChild($('#' + n + '-view')));
+let consoleMod = null;
 let securityMod = null;
 let billingMod = null;
 $('#view-app').dataset.section = 'site';
@@ -1498,22 +1515,27 @@ function setSection(sec) {
   $('#accounts-view').hidden = sec !== 'accounts';
   $('#billing-view').hidden = sec !== 'billing';
   $('#security-view').hidden = sec !== 'security';
+  ['overview', 'consult', 'audit'].forEach((n) => { $('#' + n + '-view').hidden = sec !== n; });
   $$('#navtabs button').forEach((b) => {
     const on = b.dataset.section === sec;
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-pressed', String(on));
   });
+  if (['overview', 'consult', 'audit'].includes(sec)) {
+    if (!consoleMod) consoleMod = import('./admin-console.js?v=20261104d').then((m) => m.init({ h, $, toast, askConfirm, P, fmtTime, rtdb: { db, ref, get, set, update }, go: setSection, getMe: () => me, audit, Roles: window.PalRoles }));
+    consoleMod.then((api) => api[sec].show()).catch((err) => { console.error(err); toast('화면을 불러오지 못했어요.', 'err'); });
+  }
   if (sec === 'security') {
-    if (!securityMod) securityMod = import('./admin-security.js?v=20261104c').then((m) => m.init({ h, $, toast, askConfirm, P, rtdb: { db, ref, get, set } }));
+    if (!securityMod) securityMod = import('./admin-security.js?v=20261104d').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     securityMod.then((api) => api.show()).catch((err) => { console.error(err); toast('보안 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'billing') {
-    if (!billingMod) billingMod = import('./admin-billing.js?v=20261104c').then((m) => m.init({ h, $, toast, askConfirm, P, rtdb: { db, ref, get, set } }));
+    if (!billingMod) billingMod = import('./admin-billing.js?v=20261104d').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     billingMod.then((api) => api.show()).catch((err) => { console.error(err); toast('요금 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'accounts') {
     if (!accountsMod) {
-      accountsMod = import('./admin-accounts.js?v=20261104c').then((m) => m.init({
+      accountsMod = import('./admin-accounts.js?v=20261104d').then((m) => m.init({
         h, $, $$, toast, askConfirm, fmtTime, P, abs,
         openMine: () => openAccount(), getMe: () => me, Roles: window.PalRoles,
         confirmWord: (u) => u.email || u.uid

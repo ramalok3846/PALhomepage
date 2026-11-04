@@ -528,3 +528,41 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .code-warn { padding: 10px 12px; border-radius: 12px; background: #FFF1D6; color: #6B4A00; font-size: 0.82rem; line-height: 1.55; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .code-warn { background: #3A2E10; color: #FFE2A0; } :root:not([data-theme="light"]) .tag.code { background: #3A2E10; color: #FFE2A0; } }
 :root[data-theme="dark"] .code-warn { background: #3A2E10; color: #FFE2A0; } :root[data-theme="dark"] .tag.code { background: #3A2E10; color: #FFE2A0; }
+
+/* ---------- 관리 콘솔 공통: 사이트 설정 외의 화면에서는 편집 영역을 숨기고, 화면마다 자기 영역만 보여요 ---------- */
+.app:not([data-section="site"]) :is(.workspace, .mtabs, .pagebar, #btn-default, #btn-history, #btn-publish, .tb-mid) { display: none; }
+.app:not([data-section="accounts"]) .accounts { display: none; }
+.app:not([data-section="overview"]) #overview-view, .app:not([data-section="consult"]) #consult-view, .app:not([data-section="audit"]) #audit-view,
+.app:not([data-section="billing"]) #billing-view, .app:not([data-section="security"]) #security-view { display: none; }
+.bl-wide { max-width: 1180px; }
+/* 개요 */
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+.ov-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ov-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.ov-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); min-width: 0; }
+.ov-stat small { color: var(--muted); font-size: 0.76rem; font-weight: 700; }
+.ov-stat b { font-size: 1.15rem; overflow-wrap: anywhere; }
+.ov-stat em { font-style: normal; color: var(--faint); font-size: 0.76rem; }
+.ov-stat.ok b { color: var(--ok); } .ov-stat.warn b { color: var(--warn); }
+/* 활동 기록 */
+.au-list { display: flex; flex-direction: column; gap: 6px; }
+.au-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.au-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; flex: 1 1 280px; }
+.au-main code { font-size: 0.76rem; }
+.au-main span { color: var(--muted); font-size: 0.86rem; overflow-wrap: anywhere; }
+.au-meta { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.82rem; color: var(--muted); }
+.au-meta small { color: var(--faint); }
+/* 상담함 */
+.cs-wrap { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 14px; align-items: start; }
+.cs-left, .cs-detail { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cs-list { display: flex; flex-direction: column; gap: 6px; max-height: 66vh; overflow: auto; }
+.cs-item { text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); display: flex; flex-direction: column; gap: 4px; }
+.cs-item.on { border-color: var(--primary); background: var(--tint); }
+.cs-item.is-new { box-shadow: inset 3px 0 0 var(--primary); }
+.cs-item p { color: var(--muted); font-size: 0.84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-top { display: flex; align-items: center; gap: 8px; } .cs-top small { margin-left: auto; color: var(--faint); }
+.cs-who { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.cs-text { padding: 12px 14px; border-radius: 14px; background: var(--panel-2); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.cs-detail textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; resize: vertical; }
+@media (max-width: 820px) { .cs-wrap { grid-template-columns: minmax(0, 1fr); } }
+.navtabs { overflow-x: auto; scrollbar-width: none; } .navtabs::-webkit-scrollbar { display: none; } .navtabs button { flex: none; white-space: nowrap; }

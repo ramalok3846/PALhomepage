@@ -1,7 +1,7 @@
 // 관리자 > 보안: 자동 로그아웃(회원·관리자 화면) 켜기/끄기·시간, 로그인 허용 방식, 로그인 유지 방식, 전체 로그아웃
 // 저장 위치: settings/security (모든 페이지의 js/firebase-init.js 와 통합 로그인 화면이 읽어요)
 export function init(ctx) {
-  const { h, $, toast, askConfirm, P, rtdb } = ctx;
+  const { h, $, toast, askConfirm, P, rtdb, audit } = ctx;
   const { db, ref, get, set } = rtdb;
   const root = $('#sc-root');
   const D = { session: { idle: { enabled: true, minutes: 60, warn: true }, admin: { enabled: true, minutes: 60 } }, login: { enabled: true, email: true, google: true }, persist: 'local' };
@@ -74,7 +74,7 @@ export function init(ctx) {
       }
       if (!c.session.admin.enabled && !(await askConfirm({ title: '관리자 자동 로그아웃을 끌까요?', message: '관리자 화면이 자동으로 로그아웃되지 않아 공용 기기에서는 위험할 수 있어요.', okText: '끄기', danger: true }))) return;
       const data = { session: c.session, login: c.login, persist: c.persist, updatedAt: Date.now(), by: (P.currentUser() && P.currentUser().email) || '' };
-      await set(ref(db, 'settings/security'), data); meta = { updatedAt: data.updatedAt, by: data.by };
+      await set(ref(db, 'settings/security'), data); if (audit) audit('security.save', 'settings/security', `회원 ${c.session.idle.enabled ? c.session.idle.minutes + '분' : '꺼짐'} · 관리자 ${c.session.admin.enabled ? c.session.admin.minutes + '분' : '꺼짐'} · 로그인 ${c.login.enabled ? '허용' : '막음'}`); meta = { updatedAt: data.updatedAt, by: data.by };
       saveBtn.textContent = '저장됨'; saveBtn.disabled = true; toast('보안 설정을 저장했어요. 열려 있는 화면에는 곧 반영돼요.'); render(); saveBtn.textContent = '저장됨';
     }));
     // 전체 로그아웃

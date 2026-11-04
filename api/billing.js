@@ -162,6 +162,7 @@ async function run(action, b, ctx) {
         if (Number(p.credits) > 0) await addCredits(db, uid, Math.floor(Number(p.credits)), `테스트 결제 · ${p.name || plan}`, 'test-pay', now);
         const rec = { ts: now(), plan, amount, mode: 'test', status: 'test_ok' };
         await orderRef.push(rec);
+        await base.logAudit(db, caller, 'billing.testpay', uid, `테스트 결제 ${plan} ${amount}원 (청구 없음)`);
         return { mode: 'test', charged: false, order: rec, billing: await myBilling(db, uid, now) };
       }
 
@@ -202,6 +203,7 @@ async function run(action, b, ctx) {
         await setPlan(db, t, plan, int(b.days, 0, 3650) || 0, now);
         await db.ref(`billingLedger/${t}`).push({ ts: now(), delta: 0, reason: `요금제 변경: ${plan}`, by: caller.email || uid });
       }
+      await base.logAudit(db, caller, action === 'grant' ? 'billing.grant' : 'billing.setPlan', t, action === 'grant' ? `크레딧 ${b.credits}${b.reason ? ' · ' + String(b.reason).slice(0, 60) : ''}` : `요금제 ${b.plan} ${b.days || 0}일`);
       return { user: { uid: t, email: target.email || '', displayName: target.displayName || '' }, billing: await myBilling(db, t, now) };
     }
 

@@ -13,7 +13,7 @@
 
   function loadFb() {
     if (!fbPromise) {
-      fbPromise = Promise.all([import('/js/firebase-init.js?v=20261104a'), import(DB_MOD)]).then(function (r) {
+      fbPromise = Promise.all([import('/js/firebase-init.js?v=20261104d'), import(DB_MOD)]).then(function (r) {
         return { app: r[0].app, P: window.palAuth, m: r[1], db: r[1].getDatabase(r[0].app) };
       });
     }

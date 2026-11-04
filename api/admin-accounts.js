@@ -135,9 +135,14 @@ async function adminUids(db) {
   return Object.keys(v).filter((k) => v[k] === true);
 }
 
+// 활동 기록: 서버가 처리한 중요한 작업을 auditLog 에 남겨요. (실패해도 본 작업은 막지 않아요)
+async function logAudit(db, caller, action, target, detail) {
+  try { await db.ref('auditLog').push({ ts: Date.now(), by: caller.email || caller.uid, uid: caller.uid, action, target: String(target || '').slice(0, 120), detail: String(detail || '').slice(0, 200), src: 'server' }); }
+  catch (e) { console.error('audit failed', e && e.message); }
+}
 const NEEDS = {
   list: 'accounts', get: 'accounts', create: 'accounts', update: 'accounts', revoke: 'accounts', delete: 'accounts',
-  audit: 'accounts', cleanup: 'accounts', setAdmin: 'roles', setRole: 'roles', revokeAll: 'security',
+  audit: 'accounts', cleanup: 'accounts', setAdmin: 'roles', setRole: 'roles', revokeAll: 'security', stats: 'accounts',
 };
 const adminRoleMap = async (db) => (await db.ref('adminRoles').get()).val() || {};
 // 최고관리자 목록: admins 중 adminRoles 가 없거나 grade 가 owner
@@ -213,8 +218,27 @@ async function run(action, b, ctx) {
       }
       if (!Object.keys(props).length) throw new HttpError(400, 'nothing_to_update');
       const u = await auth.updateUser(b.uid, props);
+      await logAudit(db, caller, 'account.update', b.uid, Object.keys(props).map((k) => (k === 'password' ? '비밀번호' : k)).join(', '));
       const adminSet = (await db.ref('admins').get()).val() || {};
       return { user: toUser(u, adminSet, await adminRoleMap(db)) };
+    }
+
+    case 'stats': {
+      // 대시보드용 회원 통계 (최대 2만 명까지만 세요)
+      let token, total = 0, week = 0, disabled = 0, unverified = 0;
+      const since = Date.now() - 7 * 86400000;
+      do {
+        const r = await auth.listUsers(1000, token);
+        for (const u of r.users) {
+          total++;
+          if (u.disabled) disabled++;
+          if (!u.emailVerified && (u.providerData || []).some((p) => p.providerId === 'password')) unverified++;
+          if (ms((u.metadata || {}).creationTime) >= since) week++;
+        }
+        token = r.pageToken;
+      } while (token && total < 20000);
+      const admins = await adminUids(db);
+      return { total, week, disabled, unverified, admins: admins.length, capped: total >= 20000 };
     }
 
     case 'revokeAll': {
@@ -228,12 +252,14 @@ async function run(action, b, ctx) {
         }
         token = r.pageToken;
       } while (token && count + failed < 20000);
+      await logAudit(db, caller, 'security.revokeAll', '*', `${count}명 로그아웃${failed ? ` (실패 ${failed})` : ''}`);
       return { count, failed };
     }
 
     case 'revoke': {
       if (!isUid(b.uid)) throw new HttpError(400, 'invalid_uid');
       await auth.revokeRefreshTokens(b.uid);
+      await logAudit(db, caller, 'account.revoke', b.uid, '모든 기기 로그아웃');
       return {};
     }
 
@@ -255,6 +281,7 @@ async function run(action, b, ctx) {
         await db.ref(`admins/${b.uid}`).remove();
         await db.ref(`adminRoles/${b.uid}`).remove();
       }
+      await logAudit(db, caller, on ? 'admin.grant' : 'admin.revoke', b.uid, on ? '관리자 지정' : '관리자 해제');
       return { admin: on };
     }
 
@@ -268,6 +295,7 @@ async function run(action, b, ctx) {
         if (owners.length <= 1 && owners.includes(b.uid)) throw new HttpError(400, 'last_owner', '마지막 최고관리자의 등급은 낮출 수 없어요.');
       }
       await db.ref(`adminRoles/${b.uid}`).set(next);
+      await logAudit(db, caller, 'admin.role', b.uid, `등급 ${next.grade}${next.perms ? ' · 개별 권한 조정' : ''}`);
       return { role: next };
     }
 
@@ -286,6 +314,7 @@ async function run(action, b, ctx) {
         else throw e;
       }
       const warnings = await removeUserData(db, b.uid);
+      await logAudit(db, caller, 'account.delete', b.uid, deletedAuth ? 'Auth 삭제 + DB 정리' : 'DB 기록만 정리');
       return { deletedAuth, removed: userDataPaths(b.uid), warnings };
     }
 
@@ -363,4 +392,5 @@ module.exports = createHandler(realAdmin);
 module.exports.createHandler = createHandler;
 module.exports.userDataPaths = userDataPaths;
 module.exports.realAdmin = realAdmin;
+module.exports.logAudit = logAudit;
 module.exports.missingEnv = missingEnv;

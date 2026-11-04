@@ -2,7 +2,7 @@
 //  - 시안은 homePages/{id} 에 저장돼요 (방문자에게 보이지 않아요).
 //  - "공개로 지정"하면 그 시안이 공개 화면(settings/home)이 되고, 이전 공개 화면은 "이전 버전"에 남아요.
 export function init(ctx) {
-  const { h, $, toast, askConfirm, P, rtdb, fmtTime, api } = ctx;
+  const { h, $, toast, askConfirm, P, rtdb, fmtTime, audit } = ctx;
   const { db, ref, get, set, update } = rtdb;
   const modal = $('#modal-pages');
   const box = $('#pg-list');
@@ -50,6 +50,7 @@ export function init(ctx) {
       const rec = { name: nm, kind: t.kind, createdAt: now, updatedAt: now, by: myEmail() };
       if (t.kind === 'code') rec.code = t.code; else rec.data = t.data;
       await set(ref(db, 'homePages/' + id), rec);
+      if (audit) audit('page.create', id, nm);
       close(); toast('만들었어요. 편집해 보세요.'); await ctx.editPage(id);
     }));
     return h('div', { class: 'pg-new' }, h('h3', { text: '새 홈페이지 만들기' }), h('label', { class: 'fld' }, h('span', { text: '이름' }), name), list, h('div', { class: 'bl-btns' }, mk));
@@ -83,7 +84,7 @@ export function init(ctx) {
     const del = h('button', { type: 'button', class: 'btn danger btn-sm', text: '삭제' });
     del.addEventListener('click', () => guard(del, async () => {
       if (!(await askConfirm({ title: '이 홈페이지를 삭제할까요?', message: `"${pg.name || id}" 시안이 지워져요. ${isLive ? '지금 공개 중인 화면은 그대로 남아요(공개 화면은 별도 저장). ' : ''}되돌릴 수 없어요.`, okText: '삭제', danger: true }))) return;
-      await set(ref(db, 'homePages/' + id), null); toast('삭제했어요.'); await load(); if (ctx.getActive() === id) await ctx.editLive();
+      await set(ref(db, 'homePages/' + id), null); if (audit) audit('page.delete', id, pg.name || ''); toast('삭제했어요.'); await load(); if (ctx.getActive() === id) await ctx.editLive();
     }));
     return h('div', { class: 'pg-row' }, h('div', { class: 'pg-main' }, h('b', { text: pg.name || id }),
       h('span', { class: 'tag' + (pg.kind === 'code' ? ' code' : ''), text: pg.kind === 'code' ? '코드' : '구성형' }), isLive ? h('span', { class: 'tag live', text: '공개 중과 같음' }) : null,

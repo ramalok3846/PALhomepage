@@ -2,7 +2,8 @@
 // 요금제(plans)·쿠폰(coupons)은 Realtime Database에 바로 저장하고(규칙: 요금 담당만 쓰기),
 // 회원별 크레딧·요금제 변경은 서버 API(/api/billing)가 처리해요.
 export function init(ctx) {
-  const { h, $, toast, askConfirm, P, rtdb } = ctx;
+  const { h, $, toast, askConfirm, P, rtdb, audit } = ctx;
+  const log = (a, t, d) => { if (audit) audit(a, t, d); };
   const { db, ref, get, set } = rtdb;
   const root = $('#bl-root');
   let plans = {}, coupons = {}, pay = { mode: 'test' };
@@ -46,12 +47,12 @@ export function init(ctx) {
     save.addEventListener('click', () => guard(save, async () => {
       if (!name.value.trim()) { toast('요금제 이름을 입력해 주세요.', 'err'); return; }
       const data = { name: name.value.trim(), price: Math.max(0, num(price.value)), credits: Math.max(0, num(cr.value)), perks: perks.value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12), visible: vis.checked, order: Number(p.order) || Date.now() };
-      await set(ref(db, 'plans/' + id), data); plans[id] = data; toast('요금제를 저장했어요.');
+      await set(ref(db, 'plans/' + id), data); plans[id] = data; log('billing.plan.save', id, `${data.name} ${data.price}원`); toast('요금제를 저장했어요.');
     }));
     const del = h('button', { type: 'button', class: 'btn danger btn-sm', text: '삭제' });
     del.addEventListener('click', () => guard(del, async () => {
       if (!(await askConfirm({ title: '요금제를 삭제할까요?', message: `"${p.name || id}" 요금제가 목록에서 사라져요. 이미 이 요금제를 쓰는 회원에게는 만료일까지 그대로 적용돼요.`, okText: '삭제', danger: true }))) return;
-      await set(ref(db, 'plans/' + id), null); delete plans[id]; render(); toast('삭제했어요.');
+      await set(ref(db, 'plans/' + id), null); delete plans[id]; log('billing.plan.delete', id, p.name || ''); render(); toast('삭제했어요.');
     }));
     return h('div', { class: 'bl-row' }, h('div', { class: 'bl-id', text: id }),
       h('label', null, h('span', { text: '이름' }), name), h('label', null, h('span', { text: '월 요금(원)' }), price), h('label', null, h('span', { text: '지급 크레딧' }), cr),
@@ -98,7 +99,7 @@ export function init(ctx) {
       if (type.value === 'credits') { data.credits = Math.max(1, num(credits.value)); }
       else { if (!plan.value) { toast('먼저 요금제를 만들어 주세요.', 'err'); return; } data.plan = plan.value; data.days = Math.max(1, num(days.value)); }
       if (exp.value) data.expiresAt = new Date(exp.value + 'T23:59:59').getTime();
-      await set(ref(db, 'coupons/' + c), data); coupons[c] = data; render(); toast('쿠폰을 만들었어요: ' + c);
+      await set(ref(db, 'coupons/' + c), data); coupons[c] = data; log('billing.coupon.create', c, data.type === 'plan' ? `요금제 ${data.plan} ${data.days}일` : `크레딧 ${data.credits}`); render(); toast('쿠폰을 만들었어요: ' + c);
     }));
     return h('div', { class: 'bl-form' }, h('label', { class: 'wide' }, h('span', { text: '쿠폰 번호' }), h('div', { class: 'bl-inline' }, code, gen)),
       h('label', null, h('span', { text: '종류' }), type), wc, wp, wd,
@@ -107,13 +108,13 @@ export function init(ctx) {
   function couponRow(c, v) {
     const what = v.type === 'plan' ? `요금제 ${(plans[v.plan] && plans[v.plan].name) || v.plan} ${v.days || 0}일` : `크레딧 ${v.credits || 0}`;
     const tog = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: v.active === false ? '다시 켜기' : '사용 중지' });
-    tog.addEventListener('click', () => guard(tog, async () => { v.active = v.active === false; await set(ref(db, `coupons/${c}/active`), v.active); render(); }));
+    tog.addEventListener('click', () => guard(tog, async () => { v.active = v.active === false; await set(ref(db, `coupons/${c}/active`), v.active); log('billing.coupon.toggle', c, v.active ? '다시 켬' : '사용 중지'); render(); }));
     const copy = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '복사' });
     copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(c); toast('복사했어요.'); } catch (e) { toast(c); } });
     const del = h('button', { type: 'button', class: 'btn danger btn-sm', text: '삭제' });
     del.addEventListener('click', () => guard(del, async () => {
       if (!(await askConfirm({ title: '쿠폰을 삭제할까요?', message: `${c} · ${what}. 이미 쓴 회원의 혜택은 그대로예요.`, okText: '삭제', danger: true }))) return;
-      await set(ref(db, 'coupons/' + c), null); delete coupons[c]; render(); toast('삭제했어요.');
+      await set(ref(db, 'coupons/' + c), null); delete coupons[c]; log('billing.coupon.delete', c, ''); render(); toast('삭제했어요.');
     }));
     const left = v.maxUses ? `${v.used || 0}/${v.maxUses}회` : `${v.used || 0}회 · 무제한`;
     return h('div', { class: 'bl-crow' + (v.active === false ? ' off' : '') },
