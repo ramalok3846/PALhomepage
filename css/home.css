@@ -262,3 +262,9 @@ body.is-site-hidden #app { display: none; }
 .cs-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 @media (max-width: 520px) { .consult { left: 12px; bottom: 12px; } .consult-fab span:last-child { display: none; } .consult-fab { padding: 14px; } .cs-panel { left: 12px; bottom: 72px; } .hero { padding-top: 56px; } }
 .nav-link { white-space: nowrap; }
+
+/* ---------- 코드 페이지(샌드박스 iframe) ---------- */
+body.is-code-page { overflow: hidden; }
+.code-frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: normal; }
+body.is-preview .code-frame { position: absolute; }
+body.is-code-page .bg { display: none; }

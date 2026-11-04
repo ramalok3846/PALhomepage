@@ -18,6 +18,7 @@
   function usable(d) {
     if (!d || typeof d !== 'object') return false;
     var n = window.PalHome.normalize(d);
+    if (n.kind === 'code') return !!(n.code.html || n.code.js);
     return !!(n.hero.title || n.services.items.length);
   }
 

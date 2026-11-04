@@ -44,8 +44,12 @@
     var th = obj(r.theme), allowed = themeList(th.allowed);
     var mode = THEMES.indexOf(th.mode) > -1 ? th.mode : 'system';
     if (allowed.indexOf(mode) < 0) mode = allowed[0];
+    var cd = obj(r.code);
+    var cap = function (v) { return str(v).slice(0, 200000); };
     return {
       v: 1,
+      kind: r.kind === 'code' ? 'code' : 'data',
+      code: { html: cap(cd.html), css: cap(cd.css), js: cap(cd.js) },
       meta: { title: str(meta.title), description: str(meta.description), favicon: str(meta.favicon) },
       theme: { mode: mode, allowSwitch: th.allowSwitch !== false, allowed: allowed },
       auth: { enabled: au.enabled !== false, signup: au.signup !== false },
@@ -368,12 +372,38 @@
     );
   }
 
+  // 코드 페이지: 관리자가 직접 쓴 HTML·CSS·JS 를 "샌드박스 iframe" 안에서만 실행합니다.
+  // allow-same-origin 을 주지 않아 이 사이트의 로그인 정보·저장소·쿠키에 접근할 수 없어요.
+  function codeDoc(c) {
+    var css = String(c.css || '').replace(/<\/style/gi, '<\\/style');
+    var js = String(c.js || '').replace(/<\/script/gi, '<\\/script');
+    return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_top"><style>' + css + '</style></head><body>' + String(c.html || '') + (js ? '<script>' + js + '<\/script>' : '') + '</body></html>';
+  }
+  function mountCode(root, d, key, opts) {
+    var f = document.createElement('iframe');
+    f.className = 'code-frame';
+    f.setAttribute('title', d.meta.title || '홈페이지');
+    f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-top-navigation-by-user-activation');
+    f.setAttribute('referrerpolicy', 'no-referrer');
+    f.srcdoc = codeDoc(d.code);
+    root.textContent = '';
+    root.appendChild(f);
+    root.setAttribute('data-h', key);
+    document.body.classList.add('is-code-page');
+    syncPage(d);
+    if (d.meta.title) document.title = d.meta.title;
+    if (!opts.preview) { try { document.dispatchEvent(new Event('pal-home-mounted')); } catch (e) {} }
+    return true;
+  }
+
   function mount(root, raw, opts) {
     opts = opts || {};
     var d = normalize(raw);
     var key = hash(d) + (opts.preview ? 'p' : '');
     if (opts.preview) previewMode = true;
     if (!opts.force && root.getAttribute('data-h') === key) { syncPage(d); return false; }
+    if (d.kind === 'code') return mountCode(root, d, key, opts);
+    document.body.classList.remove('is-code-page');
 
     var items = [];
     d.services.items.forEach(function (it, i) {
@@ -431,6 +461,7 @@
     normalize: normalize, mount: mount, hash: hash, safeUrl: safeUrl,
     sync: function (raw) { syncPage(normalize(raw)); },
     current: function () { return currentData || normalize(null); },
+    codeDoc: codeDoc,
     THEMES: THEMES, resolveTheme: resolveTheme, applyTheme: applyTheme, setTheme: setTheme, setFavicon: setFavicon
   };
 })(window);

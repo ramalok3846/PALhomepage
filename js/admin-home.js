@@ -3,7 +3,7 @@
 // - 권한: Realtime Database의 admins/{uid} === true 인 계정만 편집 가능
 // - 저장: settings/home (게시본), settings/homeHistory (이전 버전 최근 20개)
 // 렌더링은 메인 페이지와 같은 js/home-render.js를 써서 미리보기가 실제 화면과 같습니다.
-import { app } from './firebase-init.js?v=20261104a';
+import { app } from './firebase-init.js?v=20261104c';
 import { getDatabase, ref, get, set, push, update } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const P = window.palAuth;
@@ -320,6 +320,9 @@ P.onAuthStateChanged((user) => {
 // 편집 상태
 // ============================================================
 let me = window.PalRoles.resolve(null); // 내 관리자 등급·권한
+let activePage = 'live';  // 편집 중인 홈페이지: 'live'(공개 화면) 또는 시안 id
+let activeName = '';
+let pageStamp = 0;
 let siteHidden = false;    // 홈페이지 숨김 중인지
 let draftStamp = 0;        // 마지막 임시저장 시각
 let state = null;          // 지금 편집 중인 내용(normalize 된 모양)
@@ -335,6 +338,17 @@ const isDirty = () => !published || JSON.stringify(clean(state)) !== savedStr;
 
 function setStatus() {
   const chip = $('#status-chip');
+  if (activePage !== 'live') {
+    if (isDirty()) { chip.dataset.s = 'dirty'; chip.textContent = `시안 “${activeName}” · 저장 안 된 변경사항`; }
+    else { chip.dataset.s = 'clean'; chip.textContent = `시안 “${activeName}” · 저장됨${pageStamp ? ' · ' + fmtTime(pageStamp) : ''}`; }
+    $('#btn-publish').textContent = busy ? '저장 중…' : '저장';
+    $('#btn-publish').disabled = busy || !isDirty() || !me.perms.edit;
+    $('#btn-publish').title = '시안 저장 (공개 화면에는 영향이 없어요)';
+    paintPagebar();
+    return;
+  }
+  $('#btn-publish').textContent = busy ? '게시 중…' : '게시하기';
+  paintPagebar();
   if (!published && !isDirtyAfterEdit) {
     chip.dataset.s = 'draft'; chip.textContent = '게시 전 (현재 인덱스 내용)';
   } else if (isDirty()) {
@@ -440,7 +454,9 @@ function touch() {
 // 임시저장: 편집을 멈추고 1.5초 뒤 adminDrafts/home 에 저장해요 (게시 전 내용은 방문자에게 보이지 않아요).
 let draftTimer = 0, draftOff = false;
 function scheduleDraft() {
-  if (draftOff || !me.perms.edit || !state) return;
+  if (!me.perms.edit || !state) return;
+  if (activePage !== 'live') { clearTimeout(draftTimer); draftTimer = setTimeout(() => { if (isDirty()) savePage(true); }, 1500); return; } // 시안은 자동으로 시안 자체에 저장돼요
+  if (draftOff) return;
   clearTimeout(draftTimer);
   draftTimer = setTimeout(async () => {
     if (!isDirty()) return;
@@ -575,6 +591,32 @@ function listEditor(arr, specs, addLabel, blank) {
   };
   render();
   return box;
+}
+
+
+// 코드 페이지 편집기: HTML · CSS · JS 를 직접 작성해요. 방문자 화면에서는 보안 샌드박스 안에서만 실행돼요.
+function codeCard() {
+  const s = state;
+  const canCode = !!me.perms.code;
+  let tab = 'html';
+  const ta = h('textarea', { spellcheck: 'false', 'aria-label': '코드 입력', disabled: !canCode });
+  const tabs = h('div', { class: 'code-tabs', role: 'tablist' });
+  let t = 0;
+  const soon = () => { clearTimeout(t); t = setTimeout(() => touch(), 350); }; // 입력할 때마다 미리보기를 새로 그리지 않도록 잠깐 기다려요
+  const paint = () => {
+    ta.value = s.code[tab] || '';
+    tabs.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.t === tab); b.setAttribute('aria-selected', String(b.dataset.t === tab)); });
+  };
+  [['html', 'HTML'], ['css', 'CSS'], ['js', 'JavaScript']].forEach(([k, label]) => tabs.appendChild(h('button', { type: 'button', 'data-t': k, role: 'tab', text: label, onclick: () => { tab = k; paint(); } })));
+  ta.addEventListener('input', () => { s.code[tab] = ta.value; soon(); });
+  ta.addEventListener('keydown', (e) => { // Tab 키로 들여쓰기
+    if (e.key === 'Tab' && !e.shiftKey && canCode) { e.preventDefault(); const a = ta.selectionStart, b = ta.selectionEnd; ta.setRangeText('  ', a, b, 'end'); s.code[tab] = ta.value; soon(); }
+  });
+  paint();
+  return section('code', '', '코드 (HTML · CSS · JS)', [
+    h('div', { class: 'code-warn', text: canCode ? '이 코드는 방문자 화면의 보안 샌드박스(iframe) 안에서 실행돼요. 이 사이트의 로그인 정보·저장소에는 접근할 수 없지만, 외부로 요청을 보내거나 화면을 마음대로 꾸밀 수 있어요. 신뢰할 수 있는 코드만 넣고, 서비스 링크는 <a href="/주소" target="_top"> 처럼 target="_top" 으로 열어 주세요.' : '코드 페이지를 고치려면 "코드 페이지 작성" 권한이 필요해요. (보기만 할 수 있어요)' }),
+    tabs, h('div', { class: 'code-ed' }, ta)
+  ], true);
 }
 
 function buildForm() {
@@ -714,6 +756,14 @@ function buildForm() {
         help: '비워 두면 사이트의 /favicon.png 를 그대로 써요.'
       }))
   ]));
+
+  // 코드 페이지: 코드 + 탭 제목/파비콘만 보여줘요. 시안 편집 중에는 공개 설정(테마·관리자 진입·로그인)을 숨겨요(공개할 때 지금 공개 중인 설정을 이어받아요).
+  const hideIds = [];
+  if (s.kind === 'code') hideIds.push('banner', 'brand', 'hero', 'services', 'search', 'features', 'faq', 'consult', 'footer');
+  if (activePage !== 'live') hideIds.push('theme', 'gate', 'auth');
+  hideIds.forEach((id) => { const el = ed.querySelector(`:scope > details[data-sec="${id}"]`); if (el) el.remove(); });
+  if (s.kind === 'code') ed.prepend(codeCard());
+  if (activePage !== 'live') ed.appendChild(h('p', { class: 'ac-note', text: '테마 · 관리자 진입 · 로그인 설정은 "지금 공개 중인 설정"을 그대로 이어받아요. (공개 화면 편집에서 바꿀 수 있어요)' }));
 }
 
 
@@ -934,6 +984,34 @@ function loadState(data, opts = {}) {
   setStatus();
 }
 
+async function loadLive() {
+  activePage = 'live'; activeName = '';
+  try {
+    const snap = await get(ref(db, HOME_PATH));
+    if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
+      const val = snap.val();
+      published = true;
+      remoteStamp = Number(val.updatedAt) || 0;
+      loadState(val, { published: true });
+      savedStr = JSON.stringify(clean(state));
+      setStatus();
+      offerDraft();
+    } else {
+      published = false;
+      remoteStamp = 0;
+      loadState(await fetchDefault());
+      savedStr = '';
+      setStatus();
+      toast('아직 게시된 내용이 없어서, 현재 인덱스 화면의 내용을 불러왔어요.');
+      offerDraft();
+    }
+  } catch (err) {
+    console.error(err);
+    toast('내용을 불러오지 못했어요: ' + (err.message || err), 'err');
+    try { published = false; loadState(await fetchDefault()); savedStr = ''; setStatus(); } catch (e2) { console.error(e2); }
+  }
+}
+
 // ---------- 등급(권한)에 맞게 화면 정리 ----------
 function applyPerms() {
   const p = me.perms;
@@ -1016,30 +1094,7 @@ async function enterApp(user) {
   loadSiteState();
   if (!appReady) { appReady = true; mountPreview(); }
 
-  try {
-    const snap = await get(ref(db, HOME_PATH));
-    if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
-      const val = snap.val();
-      published = true;
-      remoteStamp = Number(val.updatedAt) || 0;
-      loadState(val, { published: true });
-      savedStr = JSON.stringify(clean(state));
-      setStatus();
-      offerDraft();
-    } else {
-      published = false;
-      remoteStamp = 0;
-      loadState(await fetchDefault());
-      savedStr = '';
-      setStatus();
-      toast('아직 게시된 내용이 없어서, 현재 인덱스 화면의 내용을 불러왔어요.');
-      offerDraft();
-    }
-  } catch (err) {
-    console.error(err);
-    toast('내용을 불러오지 못했어요: ' + (err.message || err), 'err');
-    try { published = false; loadState(await fetchDefault()); savedStr = ''; setStatus(); } catch (e2) { console.error(e2); }
-  }
+  await loadLive();
 }
 
 function validate() {
@@ -1070,6 +1125,7 @@ function validate() {
 }
 
 async function publish() {
+  if (activePage !== 'live') return savePage(false);
   if (busy || !state) return;
   const bad = validate();
   if (bad.length) { toast(bad[0], 'err'); return; }
@@ -1108,7 +1164,6 @@ async function publish() {
     toast(denied ? '게시 권한이 없어요. Firebase 규칙과 admins 등록을 확인해 주세요.' : '게시하지 못했어요: ' + (err.message || err), 'err');
   } finally {
     busy = false;
-    $('#btn-publish').textContent = '게시하기';
     setStatus();
   }
 }
@@ -1328,6 +1383,106 @@ $('#ma-theme-reset').addEventListener('click', followSiteTheme);
 $('#btn-logout-top').addEventListener('click', () => confirmLogout());
 
 
+
+// ============================================================
+// 여러 홈페이지(시안): 편집 · 저장 · 공개로 지정
+// ============================================================
+const pageContent = (pg) => ({ ...(pg.data || {}), kind: pg.kind === 'code' ? 'code' : 'data', code: pg.code || {} });
+
+async function leaveGuard() {
+  if (!(state && isDirtyAfterEdit && isDirty())) return true;
+  if (activePage !== 'live') { await savePage(true); return true; }
+  return askConfirm({ title: '편집 중인 내용이 있어요', message: '게시하지 않은 변경사항은 임시저장돼 있지만, 화면을 바꾸면 이 편집 화면에서는 사라져요. 계속할까요?', okText: '계속', danger: true });
+}
+
+async function editPage(id) {
+  if (!(await leaveGuard())) return;
+  const pg = (await get(ref(db, 'homePages/' + id))).val();
+  if (!pg) { toast('그 홈페이지를 찾을 수 없어요.', 'err'); return; }
+  activePage = id; activeName = pg.name || id; published = true; remoteStamp = 0; pageStamp = Number(pg.updatedAt) || 0;
+  loadState(pageContent(pg), {});
+  savedStr = JSON.stringify(clean(state));
+  isDirtyAfterEdit = false;
+  setStatus();
+  setSection('site');
+}
+
+async function editLive() {
+  if (!(await leaveGuard())) return;
+  await loadLive();
+}
+
+async function savePage(silent) {
+  if (busy || !state || activePage === 'live') return;
+  if (!me.perms.edit) { if (!silent) toast('편집 권한이 없어요.', 'err'); return; }
+  const data = clean(state);
+  if (data.kind === 'code' && !me.perms.code) { if (!silent) toast('코드 페이지는 "코드 페이지 작성" 권한이 필요해요.', 'err'); return; }
+  if (!silent) { const bad = validate(); if (bad.length) { toast(bad[0], 'err'); return; } }
+  busy = true; setStatus();
+  try {
+    const ts = Date.now();
+    const { code, ...rest } = data;
+    const rec = { kind: data.kind, data: rest, updatedAt: ts, by: currentUser.email || currentUser.uid };
+    if (data.kind === 'code') rec.code = code; else rec.code = null;
+    await update(ref(db, 'homePages/' + activePage), rec);
+    savedStr = JSON.stringify(data); pageStamp = ts; isDirtyAfterEdit = false;
+    if (!silent) toast('시안을 저장했어요. (공개 화면에는 영향이 없어요)');
+  } catch (e) {
+    console.error(e);
+    if (!silent) toast(/permission/i.test(String(e && (e.code || e.message))) ? '저장 권한이 없거나 Firebase 규칙이 아직 배포되지 않았어요.' : '저장하지 못했어요: ' + (e.message || e), 'err');
+  } finally { busy = false; setStatus(); }
+}
+
+// 시안을 공개 화면으로. 로그인 보안(관리자 진입)·테마·로그인 설정은 지금 공개 중인 설정을 그대로 이어받아요.
+async function goLive(id) {
+  if (!me.perms.publish) { toast('게시 권한이 없어요.', 'err'); return false; }
+  if (id === activePage && isDirty()) await savePage(true);
+  const pg = (await get(ref(db, 'homePages/' + id))).val();
+  if (!pg) { toast('그 홈페이지를 찾을 수 없어요.', 'err'); return false; }
+  if (pg.kind === 'code' && !me.perms.code) { toast('코드 페이지를 공개하려면 "코드 페이지 작성" 권한이 필요해요.', 'err'); return false; }
+  const conf = await askConfirm({
+    title: '이 홈페이지를 공개할까요?',
+    message: `"${pg.name || id}"${pg.kind === 'code' ? ' (코드 페이지)' : ''}가 지금 바로 실제 홈페이지가 돼요. 지금 공개 중인 화면은 "이전 버전"에 남아서 언제든 되돌릴 수 있어요.${siteHidden ? ' (홈페이지가 숨김 상태라 방문자에게는 아직 보이지 않아요.)' : ''}`,
+    okText: '공개하기', noteLabel: '메모 (선택, 버전 목록에 표시돼요)'
+  });
+  if (!conf) return false;
+  const live = N((await get(ref(db, HOME_PATH))).val());
+  const out = clean(pageContent(pg));
+  out.gate = clone(live.gate); out.theme = clone(live.theme); out.auth = clone(live.auth);
+  if (!out.meta.favicon) out.meta.favicon = live.meta.favicon;
+  if (out.kind !== 'code') delete out.code;
+  const stamp = Date.now(), who = currentUser.email || currentUser.uid;
+  await set(ref(db, HOME_PATH), { ...out, updatedAt: stamp });
+  await set(push(ref(db, HIST_PATH)), { ts: stamp, data: out, note: conf.note || `공개 화면 변경: ${pg.name || id}`, by: who });
+  set(ref(db, 'settings/homeLive'), { pageId: id, name: pg.name || id, ts: stamp, by: who }).catch(() => {});
+  pruneHistory().catch(() => {});
+  applySiteBranding(out, true);
+  toast('공개했어요. 홈페이지에 바로 반영돼요 ✨');
+  if (activePage === 'live') await loadLive(); else setStatus();
+  return true;
+}
+
+function paintPagebar() {
+  const lab = $('#pb-label');
+  if (!lab) return;
+  const pg = activePage !== 'live';
+  lab.textContent = '';
+  lab.appendChild(document.createTextNode(pg ? '시안 편집 중: ' : '공개 중인 화면을 편집하고 있어요'));
+  if (pg) lab.appendChild(h('b', { text: activeName + (state && state.kind === 'code' ? ' (코드 페이지)' : '') }));
+  $('#btn-backlive').hidden = !pg;
+  $('#btn-golive').hidden = !pg || !me.perms.publish;
+  $('#btn-pages').hidden = !(me.perms.edit || me.perms.publish);
+}
+
+let pagesMod = null;
+function openPages() {
+  if (!pagesMod) pagesMod = import('./admin-pages.js?v=20261104c').then((m) => m.init({ h, $, toast, askConfirm, P, fmtTime, rtdb: { db, ref, get, set, update }, getMe: () => me, getActive: () => activePage, editPage, editLive, goLive }));
+  pagesMod.then((api) => api.show()).catch((err) => { console.error(err); toast('홈페이지 관리 화면을 불러오지 못했어요.', 'err'); });
+}
+$('#btn-pages').addEventListener('click', openPages);
+$('#btn-backlive').addEventListener('click', () => editLive().catch((e) => toast(e.message || String(e), 'err')));
+$('#btn-golive').addEventListener('click', () => goLive(activePage).catch((e) => toast(e.message || String(e), 'err')));
+
 // ============================================================
 // 큰 영역 탭: 사이트 설정 / 계정 설정
 // ============================================================
@@ -1349,16 +1504,16 @@ function setSection(sec) {
     b.setAttribute('aria-pressed', String(on));
   });
   if (sec === 'security') {
-    if (!securityMod) securityMod = import('./admin-security.js?v=20261104a').then((m) => m.init({ h, $, toast, askConfirm, P, rtdb: { db, ref, get, set } }));
+    if (!securityMod) securityMod = import('./admin-security.js?v=20261104c').then((m) => m.init({ h, $, toast, askConfirm, P, rtdb: { db, ref, get, set } }));
     securityMod.then((api) => api.show()).catch((err) => { console.error(err); toast('보안 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'billing') {
-    if (!billingMod) billingMod = import('./admin-billing.js?v=20261104a').then((m) => m.init({ h, $, toast, askConfirm, P, rtdb: { db, ref, get, set } }));
+    if (!billingMod) billingMod = import('./admin-billing.js?v=20261104c').then((m) => m.init({ h, $, toast, askConfirm, P, rtdb: { db, ref, get, set } }));
     billingMod.then((api) => api.show()).catch((err) => { console.error(err); toast('요금 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'accounts') {
     if (!accountsMod) {
-      accountsMod = import('./admin-accounts.js?v=20261104a').then((m) => m.init({
+      accountsMod = import('./admin-accounts.js?v=20261104c').then((m) => m.init({
         h, $, $$, toast, askConfirm, fmtTime, P, abs,
         openMine: () => openAccount(), getMe: () => me, Roles: window.PalRoles,
         confirmWord: (u) => u.email || u.uid
