@@ -21,8 +21,9 @@ poland-quiz/   폴란드 퀴즈 (서비스)
 pal-canva/     PAL Canva (서비스)
 tools/         운영 도구 페이지 (/temp)
 css/ js/       공용 스타일·스크립트
-api/           Vercel 서버 함수 (계정 관리 · 요금 · 로그인 연동 · 다운로드)
-worker/        Cloudflare Worker (같은 라우터 + API)
+api/           Vercel 서버 함수 (계정 관리 · 요금 · 로그인 연동 · 다운로드) — 얇은 래퍼
+lib/           서버 핵심 로직 (Vercel·Cloudflare 공용)
+worker/        Cloudflare Worker (같은 라우터 + 같은 API)
 config/        site.json — 도메인·주소(라우트)의 단일 원본
 scripts/       sync · check · route-test · dev-server
 docs/          문서

@@ -60,7 +60,7 @@ for (const f of [...new Set(files)]) {
 
 // 5) 호스팅 설정
 const ai = fs.existsSync(path.join(root, '.assetsignore')) ? fs.readFileSync(path.join(root, '.assetsignore'), 'utf8').split('\n').map((x) => x.trim()) : [];
-for (const must of ['.git', '.github', 'api', 'worker', 'scripts', 'config', 'docs', 'old-page', 'node_modules', 'wrangler.toml', 'vercel.json', 'middleware.js', 'package.json', 'database.rules.all.json']) if (!ai.includes(must)) err(`.assetsignore 에 ${must} 가 없어요 (Cloudflare 에 공개되면 안 되는 파일)`);
+for (const must of ['.git', '.github', 'api', 'lib', 'worker', 'scripts', 'config', 'docs', 'old-page', 'node_modules', 'wrangler.toml', 'vercel.json', 'middleware.js', 'package.json', 'database.rules.all.json']) if (!ai.includes(must)) err(`.assetsignore 에 ${must} 가 없어요 (Cloudflare 에 공개되면 안 되는 파일)`);
 const wr = fs.readFileSync(path.join(root, 'wrangler.toml'), 'utf8');
 if (!/html_handling\s*=\s*"none"/.test(wr)) err('wrangler.toml 의 [assets] 에 html_handling = "none" 이 필요해요 (라우터가 정확한 파일 경로로 요청해요)');
 const vj = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));

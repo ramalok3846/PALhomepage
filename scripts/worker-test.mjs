@@ -1,13 +1,9 @@
 // Cloudflare Worker 시뮬레이션 테스트: wrangler 없이 worker/index.js 를 불러와서, 가짜 ASSETS(정적 파일)로 주요 주소가 맞게 응답하는지 확인해요.
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const tmp = path.join(os.tmpdir(), `pal-worker-${process.pid}.mjs`);
-fs.writeFileSync(tmp, fs.readFileSync(path.join(root, 'worker/index.js'), 'utf8'));
-const worker = (await import(pathToFileURL(tmp).href)).default;
-fs.rmSync(tmp, { force: true });
+const worker = (await import(pathToFileURL(path.join(root, 'worker/index.js')).href)).default;
 
 // html_handling = "none" 과 같은 동작: 정확한 파일만 응답(디렉터리·확장자 생략 없음)
 const ASSETS = { async fetch(req) {
@@ -36,7 +32,7 @@ for (const h of ['ramalok.kr', 'palhomepage.vercel.app']) {
   await t(h, '/download', { status: 308, loc: '/pal_monitor' }, '옛 주소 이동');
   await t(h, '/worker/index.js', { status: 302, loc: '/404' }, '소스 파일 비공개');
   await t(h, '/config/site.json', { status: 302, loc: '/404' }, '설정 파일 비공개');
-  await t(h, '/api/admin-accounts', { status: 501 }, 'API 는 아직 이식 전이면 501');
+  await t(h, '/api/admin-accounts', { status: 405 }, 'API: GET 은 405 (POST 전용)');
 }
 for (const h of ['admin.ramalok.kr', 'adminpalhomepage.vercel.app']) {
   await t(h, '/', { status: 200, asset: '/admin/index.html' }, '관리자 도메인 루트 = 관리자 화면');

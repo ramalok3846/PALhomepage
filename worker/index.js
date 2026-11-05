@@ -1,3 +1,5 @@
+import { handleApi as handleServerApi } from "../lib/worker-api.mjs";
+
 // Cloudflare Worker: 정적 사이트(ASSETS)를 서빙하면서, Vercel의
 // middleware.js(서브도메인 분기 + 화이트리스트) 역할과
 // api/download.js(로그인 검증 후 Firebase Storage 서명 URL 발급) 역할을
@@ -492,10 +494,7 @@ export default {
   },
 };
 
-// 서버 기능 API (계정 관리 · 요금 · SSO). Cloudflare 이식 전에는 501 로 안내해요.
+// 서버 기능 API (계정 관리 · 요금 · SSO): Vercel 함수와 같은 핵심 로직을 REST 어댑터로 실행해요. (환경변수는 FIREBASE_* 3개)
 async function handleApi(request, env, pathname) {
-  if (pathname === "/api/admin-accounts" || pathname === "/api/sso-exchange" || pathname === "/api/billing") {
-    return jsonResponse(501, { error: "not_supported_on_this_host", message: "이 기능은 아직 이 호스팅에서 지원하지 않아요." });
-  }
-  return null;
+  return handleServerApi(request, env, pathname);
 }

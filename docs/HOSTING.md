@@ -55,4 +55,4 @@
 ## 6. 문제 해결
 - 배포 후 옛 화면이 보이면: 파일 주소에 버전(`?v=`)이 붙어 있어요. 새 배포 후 새로고침하세요.
 - 관리자 도메인에서 일반 페이지가 열리지 않는 것은 정상이에요(짝이 되는 일반 도메인으로 이동).
-- Cloudflare 에서 서버 기능(API)이 501 이면 환경변수(위 3번)가 없는 거예요.
+- Cloudflare 에서 서버 기능(API)이 `server_misconfigured` 로 답하면 환경변수(위 3번)가 없는 거예요. (Vercel 과 같은 핵심 로직 `lib/*-core.js` 를 REST 어댑터 `lib/firebase-rest.js` 로 실행해요 — `npm run check` 의 Worker API 테스트가 가짜 Firebase 서버로 검증해요)
