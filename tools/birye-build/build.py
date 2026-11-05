@@ -152,6 +152,9 @@ def main(src):
         html = re.sub(r'(href|src)="/(assets|fonts)/', lambda m: f'{m.group(1)}="{BASE}/{m.group(2)}/', html)
         html = html.replace('href="/privacy', f'href="{BASE}/privacy').replace('href="/credits', f'href="{BASE}/credits')
         assert "<script" not in html
+        if page == "privacy":  # 운영 구조(Vercel + 원본 Cloudflare + 대비 Firebase)에 맞춘 문구 (tools/birye-build/privacy_patch.py)
+            import privacy_patch
+            html, _ = privacy_patch.apply(html)
         write(os.path.join(OUT, page, "index.html"), html)
     # 6) 기능별 주소(폴란드 퀴즈처럼): /birye-sikdang/teacher/ 등 -> 파라미터로 열기
     shortcuts = {"teacher": "teacher", "admin": "admin", "weeding": "weeding", "house": "house",
