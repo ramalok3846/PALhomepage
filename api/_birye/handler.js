@@ -17,8 +17,9 @@ function createHandler(deps = {}) {
     res.setHeader('Cache-Control', 'no-store, max-age=0');
 
     const url = new URL(req.url, 'http://x');
-    const sub = url.pathname.replace(/^\/api\/birye\/?/, '').replace(/\/+$/, '');
-    if (!sub || !/^[a-z0-9\-/]+$/i.test(sub) || sub.includes('..')) {
+    // 반드시 /api/birye/<경로> 이어야 합니다(../ 로 다른 API 에 닿는 것 방지)
+    const sub = url.pathname.startsWith('/api/birye/') ? url.pathname.slice('/api/birye/'.length).replace(/\/+$/, '') : '';
+    if (!sub || !/^[a-z0-9\-/]+$/i.test(sub) || sub.includes('//')) {
       return res.status(404).json({ error: '알 수 없는 요청이에요.' });
     }
     const search = url.search || '';

@@ -27,9 +27,31 @@ tools/birye-build/      재빌드 도구·개발 서버 (서비스되지 않음)
 | `BIRYE_ORIGIN` | 위 workers.dev 주소 | 원본 백엔드 주소 |
 | `BIRYE_ORIGIN_TIMEOUT_MS` | `6000` | 원본 응답 대기 시간 |
 | `BIRYE_FAILOVER_SECONDS` | `30` | 장애 후 자체 백엔드로 머무는 시간 |
+| `BIRYE_TEACHER_ENTRY_PASSWORD` | (없음) | 자체 백엔드의 교사 메뉴 진입 비밀번호 — **자체 백엔드를 쓰려면 필수** |
+| `BIRYE_SESSION_SECRET` | (서비스 계정 키에서 생성) | 자체 백엔드 세션 서명 키 |
 
-자체 백엔드는 홈페이지가 이미 쓰는 `FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY` 를 그대로 사용합니다(새 환경변수 불필요).
+자체 백엔드는 홈페이지가 이미 쓰는 `FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY` 를 그대로 사용합니다.
 응답 헤더 `X-Birye-Backend: origin | firebase` 로 어느 쪽이 처리했는지 확인할 수 있어요.
+
+## 자체(Firebase) 백엔드 — 원본이 안 될 때의 대비책
+
+원본이 죽어 있는 동안에도 수업이 멈추지 않도록, 홈페이지의 Firebase(pal-inte-db) + Vercel 함수로 같은 화면의 기능을 이어서 처리합니다.
+화면이 쓰는 **게임 엔진을 서버에서 그대로 재사용**(`api/_birye/fallback/engine.generated.js`, 화면 번들에서 자동 추출)하므로 계산·보상·판매 규칙이 화면과 똑같습니다.
+
+| 기능 | 자체 백엔드 |
+|---|---|
+| 학생 | 학급 코드+이름+숫자 4자리 로그인, 세션 유지, 비밀번호 변경, 내 정보·개인정보 요청, 게임 저장(주문·계량·판매·의상·집·제초장 …) |
+| 교사 | 진입 비밀번호, 교사 계정(가입·로그인·**복구코드**·비밀번호 변경·탈퇴), 학급 생성/삭제·이용 종료일·단계 설정, 학생 등록(1명/엑셀 붙여넣기)·이름/닉네임/비밀번호 변경·처리 중지·삭제, 등록 근거, 개인정보 요청 처리, 공동 교사·소유권 이전, 학습기록 내려받기, 교사 플레이 |
+| 랭킹 | 우리 반 랭킹, 전국 개인/학급 랭킹(익명 별명, 학급 공개 별명·참여 설정), 친구 집 구경 |
+| 관리자 | "최종 관리자 현황" = **Firebase 관리자 로그인**(`admins/{uid} === true`), 누적/현재 학급·학생·교사 수 |
+
+* 데이터는 Realtime Database `birye/` 아래에만 저장되고, 보안 규칙(`$other` 차단)상 **서버(Admin SDK)만** 읽고 씁니다. 규칙을 바꿀 필요 없어요.
+* 새로 필요한 환경변수 **하나**: `BIRYE_TEACHER_ENTRY_PASSWORD` — 자체 백엔드의 "교사 메뉴 진입 비밀번호". 없으면 교사 메뉴가 열리지 않아요(보안 기본값).
+  선택: `BIRYE_SESSION_SECRET`(세션 서명 키; 없으면 Firebase 서비스 계정 키에서 만들어 써요).
+* 원본 데이터(학급·학생·교사 계정)는 자체 백엔드로 옮겨지지 않아요. 원본이 돌아오면 원본 데이터 그대로 계속 쓰입니다.
+* 근사/제외: 전국 랭킹의 "인정된 학습" 점수는 요리 별 수 기준, 과거 정산 도구(도움·구매품·정답 공개 보수 정산)는 자체 백엔드에선 항상 "정산할 기록 없음", "기존 학급 연결"은 지원하지 않아요.
+
+로컬 테스트: `node tools/birye-build/test-fallback.js` (자체 백엔드 54개 검사), `node tools/birye-build/test-failover.js` (원본 우선·장애 전환 11개 검사)
 
 ## 열기 (파라미터)
 

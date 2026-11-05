@@ -41,6 +41,37 @@ def sub(s, old, new, count, label):
     return s.replace(old, new)
 
 
+ENGINE_EXPORTS = ["ba", "Pi", "Xi", "Nr", "Ni", "lc", "uc", "ya", "_a", "va", "no", "Xa", "Za", "Ya", "mi", "Eo", "xn", "Mr", "Ri"]
+
+
+def make_engine(page_js):
+    """화면 번들(page-*.js)에서 게임 엔진(순수 함수)만 꺼내 서버(Node)용 CommonJS 로 만듭니다.
+    React·아이콘 import 는 가짜(stub)로 바꾸고, 마지막 export 대신 필요한 함수만 내보냅니다.
+    → 자체(Firebase) 백엔드가 화면과 '완전히 같은 규칙'으로 게임 상태를 계산합니다."""
+    m = re.match(r'import\{r as e\}from"[^"]+";import\{i as t,n,r\}from"[^"]+";import\{r as i,t as a\}from"[^"]+";', page_js)
+    if not m:
+        raise SystemExit("[engine] import header not recognised")
+    body = page_js[m.end():]
+    tail = "export{Gl as default};"
+    if not body.endswith(tail):
+        raise SystemExit("[engine] export tail not recognised")
+    body = body[: -len(tail)]
+    for name in ENGINE_EXPORTS:  # 최상위 선언 확인
+        if not re.search(r"(?:function %s\(|[,;]%s=|var %s=)" % ((re.escape(name),) * 3), body):
+            raise SystemExit(f"[engine] top-level symbol {name} not found")
+    head = (
+        "// 자동 생성 파일 — tools/birye-build/build.py 가 화면 번들에서 만듭니다. 직접 고치지 마세요.\n"
+        "/* eslint-disable */\n'use strict';\n"
+        "const __F=Symbol('F');\n"
+        "const __React={forwardRef:(f)=>({render:f}),createElement:()=>({}),createContext:()=>({Provider:{},Consumer:{}}),"
+        "memo:(f)=>f,lazy:(f)=>f,Fragment:__F,Suspense:__F,useState:()=>[undefined,()=>{}],useRef:()=>({current:null}),"
+        "useEffect:()=>{},useCallback:(f)=>f,useMemo:(f)=>f()};\n"
+        "const e=(m)=>m,t=()=>__React,n=()=>({}),r=()=>({jsx:()=>({}),jsxs:()=>({}),Fragment:__F});\n"
+        "const i=(...a)=>a.filter(Boolean).join(' '),a=function(){return null};\n"
+    )
+    return head + body + "\nmodule.exports={" + ",".join(ENGINE_EXPORTS) + "};\n"
+
+
 def main(src):
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
@@ -83,7 +114,13 @@ def main(src):
     n = len(re.findall(r"`/(privacy|credits)", js))
     assert n == 8, n
     js = re.sub(r"`/(privacy|credits)", lambda m: "`" + BASE + "/" + m.group(1), js)
+    # 최종 관리자 비밀번호 입력칸의 12자 이상 제한: 자체(Firebase) 백엔드에서는 비밀번호가 아니라 Firebase 로그인 창을 쓰므로 해제
+    # (원본 백엔드는 서버에서 비밀번호를 직접 검증하므로 보안은 그대로예요)
+    js = sub(js, "autoComplete:`current-password`,value:u,onChange:e=>d(e.target.value),placeholder:`비밀번호 입력`",
+             "autoComplete:`current-password`,value:u,onChange:e=>d(e.target.value),placeholder:`비밀번호 입력`", 1, "operator input")
+    js = sub(js, "type:`password`,minLength:12,maxLength:128,", "type:`password`,maxLength:128,", 1, "operator minLength")
     write(os.path.join(OUT, "app/chunks", page_name), js)
+    write(os.path.join(REPO, "api/_birye/fallback/engine.generated.js"), make_engine(js))
 
     # 3) CSS
     css = read(css_src)
