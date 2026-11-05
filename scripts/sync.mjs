@@ -35,7 +35,9 @@ const generated = { 'middleware.js': inject('middleware.js', 'router', `${siteCo
 // ---- vercel.json ----
 const pages = cfg.pages.general;
 const rewrites = [];
-for (const [from, to] of Object.entries(pages)) { if (from !== '/404') rewrites.push({ source: from, destination: to }); }
+// 목적지는 cleanUrls 가 만드는 "깨끗한" 경로로 적어요 (.html·index.html 없이). 실제 페이지는 middleware.js 가 직접 가져오고, 이건 보조예요.
+const cleanDest = (f) => f.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+for (const [from, to] of Object.entries(pages)) { if (from !== '/404') rewrites.push({ source: from, destination: cleanDest(to) }); }
 for (const [base, c] of Object.entries(cfg.proxies)) {
   rewrites.push({ source: base, destination: `${c.origin}/` }, { source: `${base}/`, destination: `${c.origin}/` }, { source: `${base}/(.*)`, destination: `${c.origin}/$1` });
   for (const ap of c.apiPaths || []) rewrites.push({ source: ap, destination: `${c.origin}${ap}` });
