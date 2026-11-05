@@ -1,2 +1,0 @@
-Claude test file — created for testing purposes.
-Second line added on re-commit.

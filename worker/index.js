@@ -306,7 +306,7 @@ const SITE = {
       "/pal_monitor/guide": "/pal_monitor/guide.html",
       "/pal_monitor/changelog": "/pal_monitor/changelog.html",
       "/pal_monitor/terms": "/pal_monitor/terms.html",
-      "/temp": "/tools/temp.html"
+      "/temp": "/ops/temp.html"
     },
     "admin": {
       "/admin": "/admin/index.html"
@@ -333,6 +333,8 @@ const SITE = {
     "/js/",
     "/poland-quiz/",
     "/pal-canva/",
+    "/doraksil/",
+    "/birye-sikdang/",
     "/pal_monitor/"
   ],
   "rootFiles": [
@@ -346,7 +348,9 @@ const SITE = {
   ],
   "slashDirs": [
     "/poland-quiz",
-    "/pal-canva"
+    "/pal-canva",
+    "/doraksil",
+    "/birye-sikdang"
   ],
   "proxies": {
     "/putreceipt": {
@@ -374,7 +378,11 @@ const SITE = {
       "^[a-z0-9-]+-(git-[a-z0-9-]+|[a-z0-9]{9})-[a-z0-9-]+\\.vercel\\.app$",
       "^[a-z0-9-]+\\.[a-z0-9-]+\\.workers\\.dev$"
     ]
-  }
+  },
+  "nestedSlashDirs": [
+    "/pal-canva",
+    "/birye-sikdang"
+  ]
 };
 
 // 사이트 라우터 — Vercel(middleware.js)과 Cloudflare Worker(worker/index.js)가 "똑같은 코드"로 판단합니다.
@@ -429,7 +437,7 @@ function palRoute(input) {
   for (var j = 0; j < S.slashDirs.length; j++) {
     var d = S.slashDirs[j];
     if (p === d) return redirect(d + '/', 308);
-    if (p.indexOf(d + '/') === 0 && !/\/$/.test(p) && lastSeg(p) && lastSeg(p).indexOf('.') < 0 && d === '/pal-canva') return redirect(p + '/', 308);
+    if (p.indexOf(d + '/') === 0 && !/\/$/.test(p) && lastSeg(p) && lastSeg(p).indexOf('.') < 0 && has(S.nestedSlashDirs || [], d)) return redirect(p + '/', 308);
   }
   // 3) 별칭 · 옛 주소
   if (S.aliases[p] !== undefined) {
@@ -496,5 +504,18 @@ export default {
 
 // 서버 기능 API (계정 관리 · 요금 · SSO): Vercel 함수와 같은 핵심 로직을 REST 어댑터로 실행해요. (환경변수는 FIREBASE_* 3개)
 async function handleApi(request, env, pathname) {
+  // PAL 비례식당 API: 이 호스팅(Cloudflare)에서는 자체 Firebase 백엔드가 없어 원본 백엔드로만 전달합니다.
+  // (Vercel 에서는 api/birye/[...path].js 가 원본 우선 + 자체 백엔드 장애 대응까지 처리합니다.)
+  if (pathname.startsWith("/api/birye/")) {
+    const url = new URL(request.url);
+    const origin = (env.BIRYE_ORIGIN || "https://birye-sikdang.kjh0413kjh.workers.dev").replace(/\/+$/, "");
+    const target = new URL(origin + "/api/" + pathname.slice("/api/birye/".length) + url.search);
+    const headers = new Headers(request.headers);
+    headers.delete("host");
+    headers.delete("authorization");
+    headers.set("origin", origin);
+    headers.set("referer", origin + "/");
+    return fetch(target, { method: request.method, headers, body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body, redirect: "manual" });
+  }
   return handleServerApi(request, env, pathname);
 }

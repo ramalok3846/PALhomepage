@@ -49,7 +49,7 @@ const SITE = {
       "/pal_monitor/guide": "/pal_monitor/guide.html",
       "/pal_monitor/changelog": "/pal_monitor/changelog.html",
       "/pal_monitor/terms": "/pal_monitor/terms.html",
-      "/temp": "/tools/temp.html"
+      "/temp": "/ops/temp.html"
     },
     "admin": {
       "/admin": "/admin/index.html"
@@ -76,6 +76,8 @@ const SITE = {
     "/js/",
     "/poland-quiz/",
     "/pal-canva/",
+    "/doraksil/",
+    "/birye-sikdang/",
     "/pal_monitor/"
   ],
   "rootFiles": [
@@ -89,7 +91,9 @@ const SITE = {
   ],
   "slashDirs": [
     "/poland-quiz",
-    "/pal-canva"
+    "/pal-canva",
+    "/doraksil",
+    "/birye-sikdang"
   ],
   "proxies": {
     "/putreceipt": {
@@ -117,7 +121,11 @@ const SITE = {
       "^[a-z0-9-]+-(git-[a-z0-9-]+|[a-z0-9]{9})-[a-z0-9-]+\\.vercel\\.app$",
       "^[a-z0-9-]+\\.[a-z0-9-]+\\.workers\\.dev$"
     ]
-  }
+  },
+  "nestedSlashDirs": [
+    "/pal-canva",
+    "/birye-sikdang"
+  ]
 };
 
 // 사이트 라우터 — Vercel(middleware.js)과 Cloudflare Worker(worker/index.js)가 "똑같은 코드"로 판단합니다.
@@ -172,7 +180,7 @@ function palRoute(input) {
   for (var j = 0; j < S.slashDirs.length; j++) {
     var d = S.slashDirs[j];
     if (p === d) return redirect(d + '/', 308);
-    if (p.indexOf(d + '/') === 0 && !/\/$/.test(p) && lastSeg(p) && lastSeg(p).indexOf('.') < 0 && d === '/pal-canva') return redirect(p + '/', 308);
+    if (p.indexOf(d + '/') === 0 && !/\/$/.test(p) && lastSeg(p) && lastSeg(p).indexOf('.') < 0 && has(S.nestedSlashDirs || [], d)) return redirect(p + '/', 308);
   }
   // 3) 별칭 · 옛 주소
   if (S.aliases[p] !== undefined) {

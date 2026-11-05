@@ -40,7 +40,7 @@
       "/pal_monitor/guide": "/pal_monitor/guide.html",
       "/pal_monitor/changelog": "/pal_monitor/changelog.html",
       "/pal_monitor/terms": "/pal_monitor/terms.html",
-      "/temp": "/tools/temp.html"
+      "/temp": "/ops/temp.html"
     },
     "admin": {
       "/admin": "/admin/index.html"
@@ -69,6 +69,8 @@
     "/js/",
     "/poland-quiz/",
     "/pal-canva/",
+    "/doraksil/",
+    "/birye-sikdang/",
     "/pal_monitor/"
   ],
   "rootFiles": [
@@ -82,7 +84,9 @@
   ],
   "slashDirs": [
     "/poland-quiz",
-    "/pal-canva"
+    "/pal-canva",
+    "/doraksil",
+    "/birye-sikdang"
   ],
   "proxies": {
     "/putreceipt": {
@@ -110,5 +114,80 @@
       "^[a-z0-9-]+-(git-[a-z0-9-]+|[a-z0-9]{9})-[a-z0-9-]+\\.vercel\\.app$",
       "^[a-z0-9-]+\\.[a-z0-9-]+\\.workers\\.dev$"
     ]
-  }
+  },
+  "nestedSlashDirs": [
+    "/pal-canva",
+    "/birye-sikdang"
+  ],
+  "vercelHeaders": [
+    {
+      "source": "/doraksil/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/doraksil/"
+        }
+      ]
+    },
+    {
+      "source": "/doraksil/version.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/doraksil/"
+        }
+      ]
+    },
+    {
+      "source": "/doraksil/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/doraksil/"
+        }
+      ]
+    },
+    {
+      "source": "/doraksil/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/doraksil/"
+        }
+      ]
+    },
+    {
+      "source": "/doraksil/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ]
+    }
+  ]
 }

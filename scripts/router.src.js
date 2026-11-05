@@ -50,7 +50,7 @@ function palRoute(input) {
   for (var j = 0; j < S.slashDirs.length; j++) {
     var d = S.slashDirs[j];
     if (p === d) return redirect(d + '/', 308);
-    if (p.indexOf(d + '/') === 0 && !/\/$/.test(p) && lastSeg(p) && lastSeg(p).indexOf('.') < 0 && d === '/pal-canva') return redirect(p + '/', 308);
+    if (p.indexOf(d + '/') === 0 && !/\/$/.test(p) && lastSeg(p) && lastSeg(p).indexOf('.') < 0 && has(S.nestedSlashDirs || [], d)) return redirect(p + '/', 308);
   }
   // 3) 별칭 · 옛 주소
   if (S.aliases[p] !== undefined) {

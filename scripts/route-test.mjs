@@ -40,6 +40,11 @@ for (const [name, r] of Object.entries(routers)) {
     t(h, '/poland-quiz/', { kind: 'pass' }, '폴란드 퀴즈 통과');
     t(h, '/pal-canva/editor', { kind: 'redirect' }, 'PAL Canva 하위 슬래시');
     t(h, '/index.html', { kind: 'redirect', status: 308 }, '/index.html → /');
+    t(h, '/doraksil', { kind: 'redirect' }, '도락실 슬래시');
+    t(h, '/doraksil/sw.js', { kind: 'pass' }, '도락실 파일 통과');
+    t(h, '/birye-sikdang/privacy', { kind: 'redirect' }, '비례식당 하위 페이지 슬래시');
+    t(h, '/birye-sikdang/app/main.js', { kind: 'pass' }, '비례식당 파일 통과');
+    t(h, '/api/birye/ranking', { kind: 'pass' }, '비례식당 API 통과');
   }
   // 관리자 도메인
   for (const h of [D.admin, D.admin2]) {

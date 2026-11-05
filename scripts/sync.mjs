@@ -15,7 +15,7 @@ const router = read('scripts/router.src.js').trimEnd();
 const SITE = {
   hosts: cfg.hosts, pages: cfg.pages, aliases: omitMeta(cfg.aliases), legacyRedirects: omitMeta(cfg.legacyRedirects),
   assetPrefixes: cfg.assetPrefixes, rootFiles: cfg.rootFiles, slashDirs: cfg.slashDirs, proxies: cfg.proxies,
-  apiPrefixes: cfg.apiPrefixes, previewHosts: cfg.previewHosts,
+  apiPrefixes: cfg.apiPrefixes, previewHosts: cfg.previewHosts, nestedSlashDirs: cfg.nestedSlashDirs,
 };
 function omitMeta(o) { const r = {}; for (const k of Object.keys(o)) if (!k.startsWith('_')) r[k] = o[k]; return r; }
 
@@ -49,7 +49,7 @@ const vercel = {
   cleanUrls: true,
   rewrites,
   redirects: uniq(redirects),
-  headers: [{ source: '/(css|js)/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }, { key: 'Cloudflare-CDN-Cache-Control', value: 'max-age=0' }] }],
+  headers: [...(cfg.vercelHeaders || []), { source: '/(css|js)/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }, { key: 'Cloudflare-CDN-Cache-Control', value: 'max-age=0' }] }],
 };
 generated['vercel.json'] = JSON.stringify(vercel, null, 2) + '\n';
 

@@ -18,8 +18,11 @@ site/          일반 도메인 페이지 (홈 · 로그인 · 가입 · 약관 
 admin/         관리자 화면
 pal_monitor/   PAL모니터 서비스 (다운로드 · 사용설명서 · 버전 기록 · 이용약관)
 poland-quiz/   폴란드 퀴즈 (서비스)
+doraksil/      도락실 (서비스)
+birye-sikdang/ PAL 비례식당 (서비스)
 pal-canva/     PAL Canva (서비스)
-tools/         운영 도구 페이지 (/temp)
+ops/           운영 페이지 (/temp)
+tools/         개발 도구 (배포 안 됨)
 css/ js/       공용 스타일·스크립트
 api/           Vercel 서버 함수 (계정 관리 · 요금 · 로그인 연동 · 다운로드) — 얇은 래퍼
 lib/           서버 핵심 로직 (Vercel·Cloudflare 공용)

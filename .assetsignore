@@ -9,6 +9,7 @@ scripts
 config
 docs
 old-page
+tools
 wrangler.toml
 vercel.json
 middleware.js
@@ -17,3 +18,4 @@ package-lock.json
 database.rules.all.json
 CLAUDE.md
 .gitmessage
+.assetsignore

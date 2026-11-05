@@ -26,7 +26,7 @@ for (const [from, to] of Object.entries(cfg.legacyRedirects)) {
 for (const base of Object.keys(cfg.proxies)) if (exists(base)) err(`폴더 ${base}/ 가 외부 서비스 프록시(${base})와 이름이 같아요 — 폴더 이름을 바꿔 주세요`);
 
 // 4) 페이지 안의 내부 링크 검사
-const SCAN_DIRS = ['site', 'admin', 'pal_monitor', 'tools'];
+const SCAN_DIRS = ['site', 'admin', 'pal_monitor', 'ops'];
 const files = [];
 (function walk(dir) {
   for (const f of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
@@ -76,7 +76,7 @@ try {
 } catch (e) { err('database.rules.all.json 을 읽지 못했어요: ' + e.message); }
 
 // 6) 서비스 폴더에 index.html
-for (const d of ['poland-quiz', 'pal-canva', 'pal_monitor']) if (!exists(d + '/index.html')) err(`${d}/index.html 이 없어요`);
+for (const d of ['poland-quiz', 'pal-canva', 'pal_monitor', 'doraksil', 'birye-sikdang']) if (!exists(d + '/index.html')) err(`${d}/index.html 이 없어요`);
 
 console.log(errors ? `\n${errors}개 오류, ${warns}개 경고` : `\n점검 통과 (경고 ${warns}개)`);
 process.exit(errors ? 1 : 0);

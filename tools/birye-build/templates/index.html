@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAL 비례식당 — 비율로 만드는 맛있는 하루</title>
+<meta name="description" content="비의 성질부터 비례식과 비례배분까지. 나만의 수첩에 계산하고, 직접 계량하며 작은 식당을 키워요.">
+<meta name="theme-color" content="#f4effc">
+<link rel="icon" href="{{BASE}}/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{BASE}}/app/css/{{CSS}}">
+<link rel="preload" href="{{BASE}}/fonts/school/HakgyoansimDunggeunmisoTTF-R.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{BASE}}/fonts/school/HakgyoansimDunggeunmisoTTF-B.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="{{BASE}}/app/chunks/{{PAGE}}">
+<style>
+.boot-loading{min-height:100vh;display:grid;place-content:center;gap:14px;justify-items:center;color:#4a3a86;font-family:"School Round","Malgun Gothic",sans-serif;background:#f4effc}
+.boot-loading img{width:84px;height:84px;border-radius:24px;animation:bootpulse 1.4s ease-in-out infinite}
+.boot-loading b{font-size:20px}
+@keyframes bootpulse{50%{transform:scale(1.06)}}
+</style>
+<script src="{{BASE}}/app/shim.js"></script>
+</head>
+<body>
+<div id="root"><div class="boot-loading" role="status"><img src="{{BASE}}/favicon.svg" alt=""><b>PAL 비례식당</b><span>식당 문을 열고 있어요…</span></div></div>
+<noscript><p style="padding:24px;font-family:sans-serif">PAL 비례식당은 JavaScript가 필요해요. 브라우저 설정에서 JavaScript를 켜 주세요.</p></noscript>
+<script type="module" src="{{BASE}}/app/boot.js"></script>
+</body>
+</html>
