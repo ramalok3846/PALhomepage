@@ -78,6 +78,21 @@ export default function middleware(request) {
     }
   }
 
+  // 1.10. PAL 비례식당(/birye-sikdang/): 학급·제초장·랭킹이 있는 학습 게임. 경로 기준을 맞추기 위해
+  //       슬래시 없는 주소(/birye-sikdang, /birye-sikdang/privacy 등)는 슬래시 있는 주소로 보냅니다.
+  //       점(.)이 있는 마지막 조각(js/css/이미지)은 실제 파일이라 건드리지 않습니다. 서버 요청(/api/birye/*)은 matcher 가 제외합니다.
+  if (pathname === '/birye-sikdang') {
+    url.pathname = '/birye-sikdang/';
+    return Response.redirect(url, 308);
+  }
+  if (pathname.startsWith('/birye-sikdang/') && !pathname.endsWith('/')) {
+    const lastSegment = pathname.slice(pathname.lastIndexOf('/') + 1);
+    if (lastSegment && !lastSegment.includes('.')) {
+      url.pathname = `${pathname}/`;
+      return Response.redirect(url, 308);
+    }
+  }
+
   // 2. 허용 경로(화이트리스트) 목록
   //    주의: auxiliary_server.exe / .apk, pal_main.exe / .apk 실제 설치 파일은
   //    더 이상 이 저장소에 두지 않습니다. 로그인한 사용자에게만 다운로드를
@@ -137,6 +152,7 @@ export default function middleware(request) {
     pathname.startsWith('/putreceipt/') ||
     pathname === '/bbald_ai' ||
     pathname.startsWith('/poland-quiz/') ||
+    pathname.startsWith('/birye-sikdang/') ||
     pathname.startsWith('/pal-canva/') ||
     pathname.startsWith('/bbald_ai/') ||
     /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);

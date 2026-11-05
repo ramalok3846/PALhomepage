@@ -338,7 +338,7 @@ const CLEAN_URL_MAP = {
 function isAllowedAsset(pathname) {
   // /poland-quiz/ : 세계박람회 폴란드 퀴즈(오프라인 설치형 정적 앱) 폴더 전체 허용
   // /pal-canva/ : PAL Canva(디자인 에디터) 폴더 전체 허용 - 페이지마다 폴더/index.html 구조
-  return pathname.startsWith("/poland-quiz/") || pathname.startsWith("/pal-canva/") || pathname.startsWith("/css/") || pathname.startsWith("/js/") || /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
+  return pathname.startsWith("/poland-quiz/") || pathname.startsWith("/birye-sikdang/") || pathname.startsWith("/pal-canva/") || pathname.startsWith("/css/") || pathname.startsWith("/js/") || /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
 }
 
 function serveAsset(request, env, assetPath) {
@@ -399,6 +399,33 @@ export default {
       const redirectUrl = new URL(request.url);
       redirectUrl.pathname = "/poland-quiz/";
       return Response.redirect(redirectUrl.toString(), 308);
+    }
+
+    // PAL 비례식당: 슬래시 없는 주소는 슬래시 있는 주소로 맞춰줍니다(상대경로 안정화).
+    if (url.pathname === "/birye-sikdang") {
+      const redirectUrl = new URL(request.url);
+      redirectUrl.pathname = "/birye-sikdang/";
+      return Response.redirect(redirectUrl.toString(), 308);
+    }
+    if (url.pathname.startsWith("/birye-sikdang/") && !url.pathname.endsWith("/")) {
+      const lastSegment = url.pathname.slice(url.pathname.lastIndexOf("/") + 1);
+      if (lastSegment && !lastSegment.includes(".")) {
+        const redirectUrl = new URL(request.url);
+        redirectUrl.pathname = url.pathname + "/";
+        return Response.redirect(redirectUrl.toString(), 308);
+      }
+    }
+    // 비례식당 API: 이 호스팅(Cloudflare)에서는 자체 Firebase 백엔드가 없어 원본 백엔드로만 전달합니다.
+    // (Vercel 에서는 api/birye/[...path].js 가 원본 우선 + 자체 백엔드 장애 대응까지 처리합니다.)
+    if (url.pathname.startsWith("/api/birye/")) {
+      const origin = (env.BIRYE_ORIGIN || "https://birye-sikdang.kjh0413kjh.workers.dev").replace(/\/+$/, "");
+      const target = new URL(origin + "/api/" + url.pathname.slice("/api/birye/".length) + url.search);
+      const headers = new Headers(request.headers);
+      headers.delete("host");
+      headers.delete("authorization");
+      headers.set("origin", origin);
+      headers.set("referer", origin + "/");
+      return fetch(target, { method: request.method, headers, body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body, redirect: "manual" });
     }
 
     // PAL Canva: 슬래시 없는 주소는 슬래시 있는 주소로 맞춰줍니다(상대경로 안정화).
