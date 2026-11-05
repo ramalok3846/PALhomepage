@@ -305,8 +305,7 @@ const SITE = {
       "/pal_monitor": "/pal_monitor/index.html",
       "/pal_monitor/guide": "/pal_monitor/guide.html",
       "/pal_monitor/changelog": "/pal_monitor/changelog.html",
-      "/pal_monitor/terms": "/pal_monitor/terms.html",
-      "/temp": "/ops/temp.html"
+      "/pal_monitor/terms": "/pal_monitor/terms.html"
     },
     "admin": {
       "/admin": "/admin/index.html"

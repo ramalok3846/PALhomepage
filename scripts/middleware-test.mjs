@@ -27,7 +27,6 @@ for (const h of ['www.ramalok.kr', 'ramalok.kr', 'palhomepage.vercel.app']) {
   await t(h, '/', 'fetch /site/index.html', '루트 홈페이지는 site/index.html 을 가져와요 (404 방지)');
   await t(h, '/terms', 'fetch /site/terms.html', '이용약관');
   await t(h, '/login', 'fetch /site/login.html', '로그인');
-  await t(h, '/temp', 'fetch /ops/temp.html', '/temp');
   await t(h, '/pal_monitor', 'fetch /pal_monitor/index.html', 'PAL모니터');
   await t(h, '/pal_monitor/guide', 'fetch /pal_monitor/guide.html', '사용설명서');
   await t(h, '/css/home.css', 'pass', '에셋 통과');
