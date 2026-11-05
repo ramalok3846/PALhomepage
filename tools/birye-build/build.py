@@ -78,10 +78,8 @@ def main(src):
     os.makedirs(OUT)
 
     chunks = os.path.join(src, "_next/static/chunks")
-    css_src = glob.glob(os.path.join(src, "_next/static/css/index.*.css"))[0]
     page_src = glob.glob(os.path.join(chunks, "page-*.js"))[0]
     page_name = os.path.basename(page_src)
-    css_name = os.path.basename(css_src)
     framework = os.path.basename(glob.glob(os.path.join(chunks, "framework-*.js"))[0])
     runtime = os.path.basename(glob.glob(os.path.join(chunks, "rolldown-runtime-*.js"))[0])
 
@@ -107,7 +105,7 @@ def main(src):
     n_api = js.count("`/api/")
     assert n_api == js.count("/api/") == 35, n_api
     js = js.replace("`/api/", "`/api/birye/")
-    js = sub(js, "`/brand-pal.svg`", f"`{BASE}/brand-pal.svg`", 1, "brand-pal")
+    js = sub(js, "`/brand-pal.svg`", f"(window.__birye_icon||`{BASE}/brand-pal.svg`)", 1, "brand-pal")
     js = sub(js, "href:`/`,children:[(0,$.jsx)(`span`,{className:`brand-mark`",
              f"href:`{BASE}/`,children:[(0,$.jsx)(`span`,{{className:`brand-mark`", 1, "brand link")
     js = sub(js, "`/?teacherPlay=`", f"`{BASE}/?teacherPlay=`", 1, "teacherPlay link")
@@ -122,15 +120,22 @@ def main(src):
     write(os.path.join(OUT, "app/chunks", page_name), js)
     write(os.path.join(REPO, "api/_birye/fallback/engine.generated.js"), make_engine(js))
 
-    # 3) CSS
-    css = read(css_src)
+    # 3) CSS — 연보라로 구워진 파일이 아니라 "원래 색" CSS(original/index.css)를 기준으로 쓰고,
+    #    색·아이콘은 theme.js 가 맨 위 설정 블록(THEME = 번호)에 따라 적용합니다.
+    css = read(os.path.join(HERE, "original", "index.css"))
     assert css.count("/assets/") == 13 and css.count("/fonts/") == 3
     css = css.replace("/assets/", BASE + "/assets/").replace("/fonts/", BASE + "/fonts/")
-    write(os.path.join(OUT, "app/css", css_name), css)
+    css = read(os.path.join(HERE, "templates", "theme-header.css")) + css + (
+        "\n/* 브랜드 아이콘 크기 (건드리지 않아도 됩니다) */\n"
+        ".brand-mark .brand-pal{display:block;width:76%;height:auto}\n"
+        'html[data-birye-icon="chef"] .brand-mark .brand-pal{width:58%}\n')
+    write(os.path.join(OUT, "app/css/birye.css"), css)
+    for f in ("brand-chef.svg", "favicon-chef.svg"):
+        shutil.copy(os.path.join(HERE, "templates", f), os.path.join(OUT, f))
 
     # 4) 셸 / boot / shim
-    tpl = {k: read(os.path.join(HERE, "templates", k)) for k in ("index.html", "boot.js", "shim.js")}
-    vals = {"BASE": BASE, "CSS": css_name, "PAGE": page_name, "FRAMEWORK": framework, "RUNTIME": runtime}
+    tpl = {k: read(os.path.join(HERE, "templates", k)) for k in ("index.html", "boot.js", "shim.js", "theme.js")}
+    vals = {"BASE": BASE, "CSS": "birye.css", "PAGE": page_name, "FRAMEWORK": framework, "RUNTIME": runtime}
     for k, v in tpl.items():
         for key, val in vals.items():
             v = v.replace("{{" + key + "}}", val)
@@ -139,6 +144,7 @@ def main(src):
     write(os.path.join(OUT, "index.html"), tpl["index.html"])
     write(os.path.join(OUT, "app/boot.js"), tpl["boot.js"])
     write(os.path.join(OUT, "app/shim.js"), tpl["shim.js"])
+    write(os.path.join(OUT, "app/theme.js"), tpl["theme.js"])
 
     # 5) 정책 페이지 = 스크립트 없는 정적 페이지
     for page in ("privacy", "credits"):
@@ -146,12 +152,13 @@ def main(src):
         html = re.sub(r"<script\b[^>]*>.*?</script>", "", html, flags=re.S)
         html = re.sub(r"<link rel=\"modulepreload\"[^>]*>", "", html)
         html = re.sub(r"<link rel=\"stylesheet\"[^>]*>",
-                      f'<link rel="stylesheet" href="{BASE}/app/css/{css_name}"/>', html, count=1)
+                      f'<script src="{BASE}/app/theme.js"></script><noscript><link rel="stylesheet" href="{BASE}/app/css/birye.css"/></noscript>',
+                      html, count=1)
         html = html.replace("/favicon.svg", BASE + "/favicon.svg")
         html = html.replace('href="/"', f'href="{BASE}/"')
         html = re.sub(r'(href|src)="/(assets|fonts)/', lambda m: f'{m.group(1)}="{BASE}/{m.group(2)}/', html)
         html = html.replace('href="/privacy', f'href="{BASE}/privacy').replace('href="/credits', f'href="{BASE}/credits')
-        assert "<script" not in html
+        assert html.count("<script") == 1  # 테마 로더 하나뿐
         if page == "privacy":  # 운영 구조(Vercel + 원본 Cloudflare + 대비 Firebase)에 맞춘 문구 (tools/birye-build/privacy_patch.py)
             import privacy_patch
             html, _ = privacy_patch.apply(html)
