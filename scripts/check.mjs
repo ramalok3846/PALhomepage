@@ -66,6 +66,15 @@ if (!/html_handling\s*=\s*"none"/.test(wr)) err('wrangler.toml 의 [assets] 에 
 const vj = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 if (vj.cleanUrls !== true) warn('vercel.json cleanUrls 가 꺼져 있어요');
 
+// 5-1) Firebase 규칙: 익명 상담(consults)처럼 "정해진 칸만 허용($other: false)"하는 곳에 클라이언트가 보내는 칸이 모두 선언돼 있는지
+try {
+  const rules = JSON.parse(fs.readFileSync(path.join(root, 'database.rules.all.json'), 'utf8')).rules;
+  const node = rules.consults && rules.consults.$id;
+  const sent = ['text', 'name', 'email', 'status', 'ts', 'reply']; // js/home-extras.js · js/admin-console.js 가 쓰는 칸
+  if (!node) err('database.rules.all.json 에 consults 규칙이 없어요');
+  else if (node.$other && node.$other['.validate'] === false) for (const k of sent) if (!(k in node)) err(`consults 규칙에 "${k}" 칸이 선언돼 있지 않아 상담 전송이 거절돼요`);
+} catch (e) { err('database.rules.all.json 을 읽지 못했어요: ' + e.message); }
+
 // 6) 서비스 폴더에 index.html
 for (const d of ['poland-quiz', 'pal-canva', 'pal_monitor']) if (!exists(d + '/index.html')) err(`${d}/index.html 이 없어요`);
 

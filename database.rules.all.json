@@ -225,6 +225,12 @@
         },
         "$other": {
           ".validate": false
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "by": {
+          ".validate": true
         }
       }
     },
