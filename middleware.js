@@ -224,10 +224,13 @@ export default function middleware(request) {
 
   if (r.kind === 'redirect') return Response.redirect(r.to, r.status);
   if (r.kind === 'notfound') return Response.redirect(new URL('/404', url).toString(), 302);
-  if (r.kind === 'rewrite' && r.force) {
-    // 관리자 화면: 주소는 그대로 두고 admin/index.html 을 보여줘요. (지저분한 파라미터는 지워요)
+  if (r.kind === 'rewrite') {
+    // 주소는 그대로 두고 해당 파일(site/index.html, admin/index.html …)을 보여줘요.
+    // vercel.json 의 rewrites 는 cleanUrls 와 함께 쓰면 .html 목적지를 못 찾아 404 가 나는 경우가 있어서(루트 홈페이지 404 원인),
+    // 확실하게 동작하는 이 방식(미들웨어가 직접 파일을 가져옴)으로 처리해요. 관리자 화면은 지저분한 파라미터를 지워요.
     const target = new URL(r.path, url);
+    target.search = '';
     return fetch(target);
   }
-  // 그 밖의 rewrite · 프록시 · 통과는 vercel.json(자동 생성)이 처리해요.
+  // 프록시 · 통과(정적 파일·API)는 vercel.json(자동 생성)과 Vercel 이 처리해요.
 }

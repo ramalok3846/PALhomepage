@@ -3,63 +3,63 @@
   "rewrites": [
     {
       "source": "/",
-      "destination": "/site/index.html"
+      "destination": "/site/"
     },
     {
       "source": "/login",
-      "destination": "/site/login.html"
+      "destination": "/site/login"
     },
     {
       "source": "/signup",
-      "destination": "/site/signup.html"
+      "destination": "/site/signup"
     },
     {
       "source": "/reset-password",
-      "destination": "/site/reset-password.html"
+      "destination": "/site/reset-password"
     },
     {
       "source": "/verify-email",
-      "destination": "/site/verify-email.html"
+      "destination": "/site/verify-email"
     },
     {
       "source": "/terms",
-      "destination": "/site/terms.html"
+      "destination": "/site/terms"
     },
     {
       "source": "/privacy",
-      "destination": "/site/privacy.html"
+      "destination": "/site/privacy"
     },
     {
       "source": "/refund",
-      "destination": "/site/refund.html"
+      "destination": "/site/refund"
     },
     {
       "source": "/support",
-      "destination": "/site/support.html"
+      "destination": "/site/support"
     },
     {
       "source": "/license",
-      "destination": "/site/license.html"
+      "destination": "/site/license"
     },
     {
       "source": "/pal_monitor",
-      "destination": "/pal_monitor/index.html"
+      "destination": "/pal_monitor/"
     },
     {
       "source": "/pal_monitor/guide",
-      "destination": "/pal_monitor/guide.html"
+      "destination": "/pal_monitor/guide"
     },
     {
       "source": "/pal_monitor/changelog",
-      "destination": "/pal_monitor/changelog.html"
+      "destination": "/pal_monitor/changelog"
     },
     {
       "source": "/pal_monitor/terms",
-      "destination": "/pal_monitor/terms.html"
+      "destination": "/pal_monitor/terms"
     },
     {
       "source": "/temp",
-      "destination": "/ops/temp.html"
+      "destination": "/ops/temp"
     },
     {
       "source": "/putreceipt",
