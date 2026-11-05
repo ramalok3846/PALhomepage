@@ -1,0 +1,16 @@
+# 모든 브랜치 푸시와 PR 에서 "배포 전 점검"을 돌려요: 깨진 링크 · 라우트 · 호스팅 설정 · 자동 생성 파일 최신 여부 · 도메인 라우터 테스트
+name: ci
+on:
+  push:
+    branches: ['**']
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 배포 전 점검 (npm run check)
+        run: npm run check

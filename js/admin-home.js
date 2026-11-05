@@ -12,7 +12,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
 // admin 서브도메인이 아닌 주소(미리보기·개발)에서 열렸는지 — 이때도 저장 대상은 실제 서비스 데이터입니다.
-const ON_ADMIN_HOST = /^admin\./i.test(location.hostname);
+const ON_ADMIN_HOST = window.PalHosts ? window.PalHosts.isAdmin(location.hostname) : /^(admin\.|adminpalhomepage)/i.test(location.hostname);
 if (!ON_ADMIN_HOST) $('#envbar').hidden = false;
 
 const HOME_PATH = 'settings/home';
@@ -172,7 +172,8 @@ paintAdminTheme(getStoredAdminTheme() || siteDefaultTheme);
 // 사이트 설정(로고 · 이름 · 파비콘 · 기본 테마)을 관리자 화면에도 적용
 // ============================================================
 // 미리보기·편집 화면에서는 사이트 안 이미지(/css/..)를 실제 사이트 주소로 불러와서 보여줍니다.
-const ASSET_BASE = 'https://ramalok.kr';
+// 미리보기의 사이트 안 이미지(/css/..)는 짝이 되는 일반 도메인에서 가져와요. (admin.ramalok.kr → ramalok.kr · adminpalhomepage.vercel.app → palhomepage.vercel.app)
+const ASSET_BASE = 'https://' + ((window.PalHosts && window.PalHosts.generalFor(location.hostname)) || 'ramalok.kr');
 const abs = (u) => { const v = window.PalHome.safeUrl(u); return v && v.charAt(0) === '/' ? ASSET_BASE + v : v; };
 const SITE_CACHE_KEY = 'pal_admin_site_cache';
 const SITE_URL = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/home.json';
@@ -651,7 +652,7 @@ function buildForm() {
         } })),
     h('div', { class: 'grid2' },
       field('링크 글자 (선택)', () => s.banner.linkLabel, (v) => (s.banner.linkLabel = v), { ph: '자세히 보기' }),
-      field('링크 주소 (선택)', () => s.banner.linkUrl, (v) => (s.banner.linkUrl = v), { url: true, ph: '/changelog' }))
+      field('링크 주소 (선택)', () => s.banner.linkUrl, (v) => (s.banner.linkUrl = v), { url: true, ph: '/pal_monitor/changelog' }))
   ]));
 
   ed.appendChild(section('brand', '🅿️', '로고', [

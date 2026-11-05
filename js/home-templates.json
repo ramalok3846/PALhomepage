@@ -187,12 +187,12 @@
             {
               "name": "PAL모니터 사용 설명서",
               "desc": "설치와 사용법",
-              "url": "/guide"
+              "url": "/pal_monitor/guide"
             },
             {
               "name": "변경 내역",
               "desc": "업데이트 소식",
-              "url": "/changelog"
+              "url": "/pal_monitor/changelog"
             }
           ]
         },

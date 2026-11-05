@@ -1,173 +1,233 @@
+// Vercel Edge Middleware — 모든 페이지 요청을 먼저 거쳐 가요.
+// 어떤 도메인에서 어떤 주소를 보여줄지는 config/site.json 에서 정하고, 아래 "자동 생성 구간"의 라우터가 판단해요.
+// (Cloudflare Worker(worker/index.js)도 같은 라우터 코드를 써서 두 호스팅이 똑같이 동작해요.)
+//   - 관리자 도메인(admin.ramalok.kr · adminpalhomepage.vercel.app): 관리자 화면만
+//   - 일반 도메인(ramalok.kr · palhomepage.vercel.app): 홈페이지와 서비스, /admin 은 닫힘
 export const config = {
   matcher: ['/((?!_next|api).*)'],
 };
+
+// <sync:router>  (scripts/sync.mjs 가 config/site.json 으로 자동 생성 — 직접 고치지 마세요)
+const SITE = {
+  "hosts": {
+    "general": [
+      "ramalok.kr",
+      "www.ramalok.kr",
+      "palhomepage.vercel.app"
+    ],
+    "admin": [
+      "admin.ramalok.kr",
+      "adminpalhomepage.vercel.app"
+    ],
+    "adminToGeneral": {
+      "admin.ramalok.kr": "ramalok.kr",
+      "adminpalhomepage.vercel.app": "palhomepage.vercel.app"
+    },
+    "adminPrefixes": [
+      "admin."
+    ],
+    "generalToAdmin": {
+      "ramalok.kr": "admin.ramalok.kr",
+      "www.ramalok.kr": "admin.ramalok.kr",
+      "palhomepage.vercel.app": "adminpalhomepage.vercel.app"
+    }
+  },
+  "pages": {
+    "general": {
+      "/": "/site/index.html",
+      "/login": "/site/login.html",
+      "/signup": "/site/signup.html",
+      "/reset-password": "/site/reset-password.html",
+      "/verify-email": "/site/verify-email.html",
+      "/terms": "/site/terms.html",
+      "/privacy": "/site/privacy.html",
+      "/refund": "/site/refund.html",
+      "/support": "/site/support.html",
+      "/license": "/site/license.html",
+      "/404": "/404.html",
+      "/pal_monitor": "/pal_monitor/index.html",
+      "/pal_monitor/guide": "/pal_monitor/guide.html",
+      "/pal_monitor/changelog": "/pal_monitor/changelog.html",
+      "/pal_monitor/terms": "/pal_monitor/terms.html",
+      "/temp": "/ops/temp.html"
+    },
+    "admin": {
+      "/admin": "/admin/index.html"
+    }
+  },
+  "aliases": {
+    "/index.html": "/",
+    "/admin.html": "/admin"
+  },
+  "legacyRedirects": {
+    "/download": "/pal_monitor",
+    "/download.html": "/pal_monitor",
+    "/pal_monitor.html": "/pal_monitor",
+    "/pal_monitor_terms": "/pal_monitor/terms",
+    "/pal_monitor_terms.html": "/pal_monitor/terms",
+    "/guide": "/pal_monitor/guide",
+    "/guide.html": "/pal_monitor/guide",
+    "/guide.pdf": "/pal_monitor/guide.pdf",
+    "/changelog": "/pal_monitor/changelog",
+    "/changelog.html": "/pal_monitor/changelog"
+  },
+  "assetPrefixes": [
+    "/css/",
+    "/js/",
+    "/poland-quiz/",
+    "/pal-canva/",
+    "/doraksil/",
+    "/birye-sikdang/",
+    "/pal_monitor/"
+  ],
+  "rootFiles": [
+    "/favicon.png",
+    "/favicon2.png",
+    "/favicon.ico",
+    "/favicon-16.png",
+    "/favicon-32.png",
+    "/favicon-192.png",
+    "/favicon-512.png"
+  ],
+  "slashDirs": [
+    "/poland-quiz",
+    "/pal-canva",
+    "/doraksil",
+    "/birye-sikdang"
+  ],
+  "proxies": {
+    "/putreceipt": {
+      "origin": "https://putreceipt.lagem1535.workers.dev",
+      "apiPaths": [
+        "/api/ai-chat",
+        "/api/pr-action",
+        "/api/preview-status",
+        "/api/access-status",
+        "/api/notices"
+      ],
+      "apiPrefixes": [
+        "/api/management/"
+      ]
+    },
+    "/bbald_ai": {
+      "origin": "https://bbald-ai.ramalok.workers.dev"
+    }
+  },
+  "apiPrefixes": [
+    "/api/"
+  ],
+  "previewHosts": {
+    "regex": [
+      "^[a-z0-9-]+-(git-[a-z0-9-]+|[a-z0-9]{9})-[a-z0-9-]+\\.vercel\\.app$",
+      "^[a-z0-9-]+\\.[a-z0-9-]+\\.workers\\.dev$"
+    ]
+  },
+  "nestedSlashDirs": [
+    "/pal-canva",
+    "/birye-sikdang"
+  ]
+};
+
+// 사이트 라우터 — Vercel(middleware.js)과 Cloudflare Worker(worker/index.js)가 "똑같은 코드"로 판단합니다.
+// 이 파일의 내용이 `npm run sync` 로 두 파일의 자동 생성 구간에 그대로 복사돼요. (직접 두 곳을 고치지 마세요)
+// 입력: { url: URL, host: 'ramalok.kr', env: { preview: true|false } }
+// 출력: { kind: 'pass' }                              — 그대로 통과(정적 파일·API 등은 각 플랫폼이 처리)
+//       { kind: 'rewrite', path, force }               — 주소는 그대로 두고 그 파일을 보여줌 (force: Vercel 미들웨어가 직접 처리해야 하는 경우)
+//       { kind: 'redirect', to, status }               — 다른 주소로 이동
+//       { kind: 'proxy', name, path }                  — 외부 서비스(putreceipt, bbald_ai)로 프록시
+//       { kind: 'notfound' }                           — 허용되지 않은 경로 → /404
+function palRoute(input) {
+  var S = SITE;
+  var url = input.url, search = url.search || '';
+  var host = String(input.host || url.hostname || '').toLowerCase().replace(/:\d+$/, '');
+  var env = input.env || {};
+  var p = url.pathname;
+
+  function has(list, v) { return list.indexOf(v) > -1; }
+  function startsWithAny(list, v) { for (var i = 0; i < list.length; i++) if (v.indexOf(list[i]) === 0) return true; return false; }
+  function redirect(path, status, origin) { return { kind: 'redirect', to: (origin || url.origin) + path + search, status: status || 308 }; }
+  function lastSeg(x) { return x.slice(x.lastIndexOf('/') + 1); }
+
+  var isAdminHost = has(S.hosts.admin, host) || startsWithAny(S.hosts.adminPrefixes, host);
+  var adminFile = S.pages.admin['/admin'];
+
+  // ---- 관리자 도메인: 관리자 화면 전용 ----
+  if (isAdminHost) {
+    if (p === '/' || p === '/admin' || p === '/admin.html') return { kind: 'rewrite', path: adminFile, force: true };
+    if (startsWithAny(S.apiPrefixes, p) || startsWithAny(S.assetPrefixes.filter(function (x) { return x === '/css/' || x === '/js/'; }), p) || has(S.rootFiles, p)) return { kind: 'pass' };
+    // 관리자 도메인에서는 일반 홈페이지 페이지를 보여주지 않고, 짝이 되는 일반 도메인으로 보내요.
+    var gen = S.hosts.adminToGeneral[host];
+    if (gen && p !== '/404') return { kind: 'redirect', to: 'https://' + gen + p + search, status: 302 };
+    return { kind: 'notfound' };
+  }
+
+  // ---- 일반 도메인 ----
+  // 1) 외부 서비스 프록시 (/putreceipt, /bbald_ai)
+  var names = Object.keys(S.proxies);
+  for (var i = 0; i < names.length; i++) {
+    var base = names[i], conf = S.proxies[base];
+    if (p === base) return redirect(base + '/', 308);
+    if (p.indexOf(base + '/') === 0) {
+      // 하위 페이지(점 없는 조각)는 슬래시를 붙여 상대경로를 맞춰요. 단 /api/ 호출은 건드리지 않아요.
+      var rest = p.slice(base.length);
+      var isApi = rest.indexOf('/api/') === 0;
+      if (!isApi && !/\/$/.test(p) && lastSeg(p) && lastSeg(p).indexOf('.') < 0) return redirect(p + '/', 308);
+      return { kind: 'proxy', name: base.slice(1), path: rest };
+    }
+    if (conf.apiPaths && (has(conf.apiPaths, p) || (conf.apiPrefixes && startsWithAny(conf.apiPrefixes, p)))) return { kind: 'proxy', name: base.slice(1), path: p };
+  }
+  // 2) 폴더형 서비스(/poland-quiz, /pal-canva): 슬래시를 붙여 상대경로를 맞춰요.
+  for (var j = 0; j < S.slashDirs.length; j++) {
+    var d = S.slashDirs[j];
+    if (p === d) return redirect(d + '/', 308);
+    if (p.indexOf(d + '/') === 0 && !/\/$/.test(p) && lastSeg(p) && lastSeg(p).indexOf('.') < 0 && has(S.nestedSlashDirs || [], d)) return redirect(p + '/', 308);
+  }
+  // 3) 별칭 · 옛 주소
+  if (S.aliases[p] !== undefined) {
+    var a = S.aliases[p];
+    if (a === '/admin') p = '/admin';
+    else if (env.keepAliases) p = a; // 개발 서버: 별칭을 그대로 열어 줘요
+    else return redirect(a, 308);
+  }
+  if (Object.prototype.hasOwnProperty.call(S.legacyRedirects, p)) return redirect(S.legacyRedirects[p], 308);
+  // .html 로 직접 들어온 페이지 → 깨끗한 주소로
+  if (/\.html$/.test(p)) {
+    var clean = p.slice(0, -5);
+    if (Object.prototype.hasOwnProperty.call(S.pages.general, clean) && clean !== '/404') {
+      if (env.keepAliases) return { kind: 'rewrite', path: S.pages.general[clean] };
+      return redirect(clean, 308);
+    }
+  }
+  // 4) 관리자 화면: 일반 도메인에서는 열리지 않아요. (미리보기 배포 주소에서만 확인용으로 열림)
+  if (p === '/admin') {
+    if ((env.preview && matchesPreview(host)) || env.devAdmin) return { kind: 'rewrite', path: adminFile, force: true };
+    return { kind: 'notfound' };
+  }
+  // 5) 페이지 · 에셋
+  if (Object.prototype.hasOwnProperty.call(S.pages.general, p)) return { kind: 'rewrite', path: S.pages.general[p] };
+  if (startsWithAny(S.assetPrefixes, p) || startsWithAny(S.apiPrefixes, p) || has(S.rootFiles, p)) return { kind: 'pass' };
+  return { kind: 'notfound' };
+
+  function matchesPreview(h) {
+    for (var k = 0; k < S.previewHosts.regex.length; k++) if (new RegExp(S.previewHosts.regex[k]).test(h)) return true;
+    return false;
+  }
+}
+// </sync:router>
+
 export default function middleware(request) {
   const url = new URL(request.url);
-  const host = request.headers.get('host') || '';
-  const pathname = url.pathname;
-  // 1. 서브도메인 처리: admin.ramalok.kr 접속 시 admin.html 서빙
-  if (host.startsWith('admin.')) {
-    // 서브도메인에서 루트(/) 또는 /admin으로 들어오면 admin.html로 Rewrite
-    if (pathname === '/' || pathname === '/admin' || pathname === '/admin.html') {
-      url.pathname = '/admin.html';
-      url.search = ''; // 지저분한 URL 파라미터 완전 삭제
-      return fetch(url);
-    }
-  }
-  // 1.1. 실제 홈페이지(www.ramalok.kr 등)에서는 /admin 이 열리지 않고, admin 서브도메인으로만 들어올 수 있습니다.
-  //      예외: Vercel "미리보기" 배포 주소(배포별 해시 주소·브랜치 주소)에서는 확인용으로 /admin 을 열어 둡니다.
-  //      운영(production) 배포에서는 VERCEL_ENV 가 'production' 이라 이 예외가 꺼집니다.
-  //      화면 자체는 Firebase 로그인 + admins 등록 계정만 쓸 수 있습니다.
+  const host = request.headers.get('host') || url.hostname;
+  // 운영(production) 배포에서는 VERCEL_ENV 가 'production' 이라 미리보기 전용 예외(일반 주소의 /admin)가 꺼져요.
   const vercelEnv = (typeof process !== 'undefined' && process.env && process.env.VERCEL_ENV) || '';
-  const isPreviewHost = /^[a-z0-9-]+-(git-[a-z0-9-]+|[a-z0-9]{9})-[a-z0-9-]+\.vercel\.app$/.test(host);
-  if (isPreviewHost && (vercelEnv ? vercelEnv === 'preview' : true) && (pathname === '/admin' || pathname === '/admin.html')) {
-    return;
-  }
-  // 1.5. putreceipt는 하위 페이지들이 "login/", "main/" 같은 상대경로로
-  //      이동합니다. 슬래시 없는 /putreceipt로 들어오면 그 상대경로가
-  //      /putreceipt/login/이 아니라 엉뚱하게 /login/로 풀려버리므로,
-  //      먼저 슬래시 있는 /putreceipt/로 리다이렉트해서 기준 경로를 맞춰줍니다.
-  if (pathname === '/putreceipt') {
-    url.pathname = '/putreceipt/';
-    return Response.redirect(url, 308);
-  }
-  // 1.6. bbald_ai(빨드 AI)도 같은 이유로 슬래시 있는 경로로 기준을 맞춰줍니다.
-  if (pathname === '/bbald_ai') {
-    url.pathname = '/bbald_ai/';
-    return Response.redirect(url, 308);
-  }
-  // 1.7. /putreceipt나 /bbald_ai 밑에서 한 단계 더 들어간 페이지(예: /putreceipt/main,
-  //      /putreceipt/login)도 주소창에 직접 타이핑하면 같은 문제가 생깁니다 — 슬래시가
-  //      없으면 그 안의 상대경로(login/, main/ 등)가 한 단계 위로 풀려서 404가 납니다.
-  //      마지막 조각에 점(.)이 없는(=파일이 아니라 페이지로 보이는) 경우에만 슬래시를
-  //      붙여 리다이렉트합니다. 점이 있으면(예: icons/icon-192.png, manifest.json)
-  //      실제 파일이므로 건드리지 않습니다.
-  //      단, /putreceipt/api/*, /bbald_ai/api/* 는 페이지가 아니라 fetch()로 호출하는
-  //      API 엔드포인트라서 건드리면 안 됩니다 — 여기에 슬래시를 붙여 308 리다이렉트하면
-  //      POST 바디는 유지된 채 .../api/chat/ 로 다시 요청이 가는데, bbald_ai Worker는
-  //      "/api/chat"(슬래시 없음)만 정확히 매칭해서 결국 정적 자산 취급되어 404가 났습니다
-  //      (실제로 이 버그 때문에 빨드 AI 채팅이 전부 404로 응답 못 하는 문제가 있었습니다).
-  const isNestedApiCall = /^\/(putreceipt|bbald_ai)\/api\//.test(pathname);
-  if (!isNestedApiCall && (pathname.startsWith('/putreceipt/') || pathname.startsWith('/bbald_ai/')) && !pathname.endsWith('/')) {
-    const lastSegment = pathname.slice(pathname.lastIndexOf('/') + 1);
-    if (lastSegment && !lastSegment.includes('.')) {
-      url.pathname = `${pathname}/`;
-      return Response.redirect(url, 308);
-    }
-  }
+  const r = palRoute({ url, host, env: { preview: vercelEnv ? vercelEnv === 'preview' : true } });
 
-  // 1.8. 폴란드 퀴즈(세계박람회, /poland-quiz/): 오프라인 설치(서비스 워커)와 상대경로가
-  //      /poland-quiz/ 기준으로 동작하므로 슬래시 없는 주소는 슬래시 있는 주소로 맞춰줍니다.
-  if (pathname === '/poland-quiz') {
-    url.pathname = '/poland-quiz/';
-    return Response.redirect(url, 308);
+  if (r.kind === 'redirect') return Response.redirect(r.to, r.status);
+  if (r.kind === 'notfound') return Response.redirect(new URL('/404', url).toString(), 302);
+  if (r.kind === 'rewrite' && r.force) {
+    // 관리자 화면: 주소는 그대로 두고 admin/index.html 을 보여줘요. (지저분한 파라미터는 지워요)
+    const target = new URL(r.path, url);
+    return fetch(target);
   }
-
-  // 1.8.1. 도락실(도서부 오락실 '초 맞추기', /doraksil/): 폴란드 퀴즈와 같은 방식(폴더형 앱 + 서비스 워커).
-  //        슬래시 없는 주소는 슬래시 있는 주소로 맞춰줍니다. (?admin, ?board 같은 파라미터는 그대로 유지)
-  if (pathname === '/doraksil') {
-    url.pathname = '/doraksil/';
-    return Response.redirect(url, 308);
-  }
-
-  // 1.9. PAL Canva(/pal-canva/): 페이지마다 폴더/index.html 구조라서 슬래시 없는
-  //      주소(/pal-canva, /pal-canva/editor 등)는 슬래시 있는 주소로 맞춰줍니다.
-  //      마지막 조각에 점(.)이 있으면(css/js 같은 실제 파일) 건드리지 않습니다.
-  if (pathname === '/pal-canva') {
-    url.pathname = '/pal-canva/';
-    return Response.redirect(url, 308);
-  }
-  if (pathname.startsWith('/pal-canva/') && !pathname.endsWith('/')) {
-    const lastSegment = pathname.slice(pathname.lastIndexOf('/') + 1);
-    if (lastSegment && !lastSegment.includes('.')) {
-      url.pathname = `${pathname}/`;
-      return Response.redirect(url, 308);
-    }
-  }
-
-  // 1.10. PAL 비례식당(/birye-sikdang/): 학급·제초장·랭킹이 있는 학습 게임. 경로 기준을 맞추기 위해
-  //       슬래시 없는 주소(/birye-sikdang, /birye-sikdang/privacy 등)는 슬래시 있는 주소로 보냅니다.
-  //       점(.)이 있는 마지막 조각(js/css/이미지)은 실제 파일이라 건드리지 않습니다. 서버 요청(/api/birye/*)은 matcher 가 제외합니다.
-  if (pathname === '/birye-sikdang') {
-    url.pathname = '/birye-sikdang/';
-    return Response.redirect(url, 308);
-  }
-  if (pathname.startsWith('/birye-sikdang/') && !pathname.endsWith('/')) {
-    const lastSegment = pathname.slice(pathname.lastIndexOf('/') + 1);
-    if (lastSegment && !lastSegment.includes('.')) {
-      url.pathname = `${pathname}/`;
-      return Response.redirect(url, 308);
-    }
-  }
-
-  // 2. 허용 경로(화이트리스트) 목록
-  //    주의: auxiliary_server.exe / .apk, pal_main.exe / .apk 실제 설치 파일은
-  //    더 이상 이 저장소에 두지 않습니다. 로그인한 사용자에게만 다운로드를
-  //    허용하기 위해 파일은 Firebase Storage에 보관하고, /api/download가
-  //    로그인 토큰을 검증한 뒤에만 임시 다운로드 링크를 내려줍니다
-  //    (자세한 내용은 api/download.js 상단 주석 참고). 그래서 이 화이트
-  //    리스트에는 더 이상 해당 4개 파일 경로가 없습니다 - 만약 다시 생기면
-  //    로그인 없이도 직접 URL로 받을 수 있게 되어 보호가 깨집니다.
-  const allowedPaths = [
-    '/',
-    '/pal_monitor',
-    '/pal_monitor.html',
-    '/pal_monitor_terms',
-    '/pal_monitor_terms.html',
-    '/privacy',
-    '/privacy.html',
-    '/refund',
-    '/refund.html',
-    '/download', // 옛 주소: vercel.json 이 /pal_monitor 로 보냅니다
-    '/changelog',
-    '/changelog.html',
-    '/terms',
-    '/terms.html',
-    '/support',
-    '/support.html',
-    '/license',
-    '/license.html',
-    '/guide',
-    '/guide.html',
-    '/guide.pdf',
-    '/reset-password',
-    '/reset-password.html',
-    '/verify-email',
-    '/verify-email.html',
-    '/temp',
-    '/temp.html',
-    '/signup',
-    '/signup.html',
-    '/login',
-    '/login.html',
-    '/404',
-    '/404.html',
-    '/oauth/callback/google',
-    '/favicon.png',
-    '/favicon2.png'
-  ];
-  // 3. 필수 에셋 허용 (css, js, favicon 세트) + putreceipt 리버스 프록시 경로
-  //    (vercel.json의 "/putreceipt" 및 "/putreceipt/:path*" rewrite가 실제
-  //    putreceipt 앱으로 넘겨주기 전에, 여기서 먼저 막히지 않도록 통과시켜야
-  //    합니다. allowedPaths는 .includes()로 정확히 일치하는지만 보기 때문에
-  //    "/putreceipt/*" 같은 와일드카드 문자열은 여기서 동작하지 않습니다 —
-  //    반드시 이 startsWith 방식(또는 === 정확 비교)으로만 써야 합니다.)
-  const isAllowedAsset =
-    pathname.startsWith('/css/') ||
-    pathname.startsWith('/js/') ||
-    pathname === '/putreceipt' ||
-    pathname.startsWith('/putreceipt/') ||
-    pathname === '/bbald_ai' ||
-    pathname.startsWith('/poland-quiz/') ||
-    pathname.startsWith('/birye-sikdang/') ||
-    pathname.startsWith('/doraksil/') ||
-    pathname.startsWith('/pal-canva/') ||
-    pathname.startsWith('/bbald_ai/') ||
-    /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
-  // 4. 허용되지 않은 파일 접근(예: /favicon.png, /임시페이지... 등) 차단 후 404 리다이렉트
-  if (!allowedPaths.includes(pathname) && !isAllowedAsset) {
-    url.pathname = '/404.html';
-    url.search = ''; // 파라미터 삭제
-    return Response.redirect(url, 302);
-  }
+  // 그 밖의 rewrite · 프록시 · 통과는 vercel.json(자동 생성)이 처리해요.
 }

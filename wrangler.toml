@@ -1,11 +1,18 @@
+# Cloudflare Workers 설정 — Vercel 과 같은 저장소를 그대로 배포해요.
+#   배포(운영):  main 브랜치 푸시 → `npx wrangler deploy`
+#   미리보기:    그 외 브랜치     → `npx wrangler versions upload`  (브랜치별 미리보기 주소가 생겨요)
+# (Cloudflare 대시보드 > Workers > palhomepage > Settings > Builds 에서 위 두 명령을 지정하거나, .github/workflows/cloudflare.yml 을 써요)
 name = "palhomepage"
 main = "worker/index.js"
 compatibility_date = "2026-09-23"
+workers_dev = true
+preview_urls = true
 
 [assets]
-directory = "./"
+directory = "./"            # .assetsignore 에 적힌 폴더·파일은 올라가지 않아요
 binding = "ASSETS"
+html_handling = "none"      # 주소→파일 매핑은 worker/index.js(라우터)가 정확한 경로로 처리해요
+not_found_handling = "none"
 
-# Cloudflare가 브랜치(비-production) 배포 시 `npx wrangler preview`를 실행하는데,
-# 이 명령은 wrangler.toml에 [previews] 블록이 있어야만 동작합니다(비어 있어도 됨).
+# 예전 Cloudflare 빌드가 비-production 브랜치에서 `npx wrangler preview` 를 실행해도 오류가 나지 않게 두는 블록(비어 있어도 돼요)
 [previews]

@@ -1,3 +1,5 @@
+import { handleApi as handleServerApi } from "../lib/worker-api.mjs";
+
 // Cloudflare Worker: 정적 사이트(ASSETS)를 서빙하면서, Vercel의
 // middleware.js(서브도메인 분기 + 화이트리스트) 역할과
 // api/download.js(로그인 검증 후 Firebase Storage 서명 URL 발급) 역할을
@@ -23,27 +25,14 @@ const FILE_MAP = {
 // 소유의 도메인/Workers Route로 직접 옮겨지기 전까지의 임시 방편입니다.
 // iframe 대신 프록시를 쓰는 이유: iframe은 X-Frame-Options로 막히기 쉽고,
 // 주소창이 workers.dev로 새지 않아야(=ramalok.kr/putreceipt 유지) 하기 때문입니다.
-const PUTRECEIPT_ORIGIN = "https://putreceipt.lagem1535.workers.dev";
-// putreceipt가 루트 경로로 호출하는 API들 — /putreceipt 프리픽스 없이도 그대로 넘겨줍니다.
-const PUTRECEIPT_API_PATHS = new Set([
-  "/api/ai-chat",
-  "/api/pr-action",
-  "/api/preview-status",
-  "/api/access-status",
-  "/api/management/managers",
-  "/api/management/banned",
-  "/api/management/settings",
-  "/api/management/users",
-  "/api/notices",
-  "/api/management/notices",
-  "/api/management/user-limits",
-  "/api/management/log",
-]);
+// (원본 주소는 config/site.json 의 proxies 에서 와요 — 아래 SITE 는 파일 뒤쪽 자동 생성 구간에 있어요)
+const putreceiptOrigin = () => SITE.proxies["/putreceipt"].origin;
+
 
 function rewriteLocationHeader(location, requestUrl) {
   try {
     const loc = new URL(location, requestUrl);
-    if (loc.origin === PUTRECEIPT_ORIGIN) {
+    if (loc.origin === putreceiptOrigin()) {
       const rewritten = new URL(requestUrl);
       rewritten.pathname = "/putreceipt" + loc.pathname;
       rewritten.search = loc.search;
@@ -113,7 +102,7 @@ async function proxyToBbaldAi(request, env, targetPath) {
 }
 
 async function proxyToPutreceipt(request, targetPath) {
-  const targetUrl = new URL(targetPath || "/", PUTRECEIPT_ORIGIN);
+  const targetUrl = new URL(targetPath || "/", putreceiptOrigin());
   targetUrl.search = new URL(request.url).search;
 
   const headers = new Headers(request.headers);
@@ -274,188 +263,259 @@ async function handleDownload(request, env) {
   }
 }
 
-// --- 아래는 기존 middleware.js(서브도메인 분기 + 화이트리스트)를 그대로 옮긴 로직 ---
-
-const ALLOWED_PATHS = new Set([
-  "/",
-  "/pal_monitor",
-  "/pal_monitor.html",
-  "/pal_monitor_terms",
-  "/pal_monitor_terms.html",
-  "/privacy",
-  "/privacy.html",
-  "/refund",
-  "/refund.html",
-  "/download",
-  "/download.html",
-  "/changelog",
-  "/changelog.html",
-  "/terms",
-  "/terms.html",
-  "/support",
-  "/support.html",
-  "/license",
-  "/license.html",
-  "/guide",
-  "/guide.html",
-  "/guide.pdf",
-  "/reset-password",
-  "/reset-password.html",
-  "/verify-email",
-  "/verify-email.html",
-  "/temp",
-  "/temp.html",
-  "/signup",
-  "/signup.html",
-  "/login",
-  "/login.html",
-  "/404",
-  "/404.html",
-  "/oauth/callback/google",
-  "/favicon.png",
-  "/favicon2.png",
-]);
-
-// vercel.json의 cleanUrls/rewrites와 동일한 매핑.
-const CLEAN_URL_MAP = {
-  "/pal_monitor": "/pal_monitor.html",
-  "/pal_monitor_terms": "/pal_monitor_terms.html",
-  "/privacy": "/privacy.html",
-  "/refund": "/refund.html",
-  "/download": "/pal_monitor.html",
-  "/changelog": "/changelog.html",
-  "/terms": "/terms.html",
-  "/support": "/support.html",
-  "/license": "/license.html",
-  "/guide": "/guide.html",
-  "/reset-password": "/reset-password.html",
-  "/verify-email": "/verify-email.html",
-  "/temp": "/temp.html",
-  "/signup": "/signup.html",
-  "/login": "/login.html",
+// --- 라우팅: 아래 자동 생성 구간의 라우터(palRoute)를 Vercel middleware.js 와 똑같이 씁니다. ---
+// <sync:router>  (scripts/sync.mjs 가 config/site.json 으로 자동 생성 — 직접 고치지 마세요)
+const SITE = {
+  "hosts": {
+    "general": [
+      "ramalok.kr",
+      "www.ramalok.kr",
+      "palhomepage.vercel.app"
+    ],
+    "admin": [
+      "admin.ramalok.kr",
+      "adminpalhomepage.vercel.app"
+    ],
+    "adminToGeneral": {
+      "admin.ramalok.kr": "ramalok.kr",
+      "adminpalhomepage.vercel.app": "palhomepage.vercel.app"
+    },
+    "adminPrefixes": [
+      "admin."
+    ],
+    "generalToAdmin": {
+      "ramalok.kr": "admin.ramalok.kr",
+      "www.ramalok.kr": "admin.ramalok.kr",
+      "palhomepage.vercel.app": "adminpalhomepage.vercel.app"
+    }
+  },
+  "pages": {
+    "general": {
+      "/": "/site/index.html",
+      "/login": "/site/login.html",
+      "/signup": "/site/signup.html",
+      "/reset-password": "/site/reset-password.html",
+      "/verify-email": "/site/verify-email.html",
+      "/terms": "/site/terms.html",
+      "/privacy": "/site/privacy.html",
+      "/refund": "/site/refund.html",
+      "/support": "/site/support.html",
+      "/license": "/site/license.html",
+      "/404": "/404.html",
+      "/pal_monitor": "/pal_monitor/index.html",
+      "/pal_monitor/guide": "/pal_monitor/guide.html",
+      "/pal_monitor/changelog": "/pal_monitor/changelog.html",
+      "/pal_monitor/terms": "/pal_monitor/terms.html",
+      "/temp": "/ops/temp.html"
+    },
+    "admin": {
+      "/admin": "/admin/index.html"
+    }
+  },
+  "aliases": {
+    "/index.html": "/",
+    "/admin.html": "/admin"
+  },
+  "legacyRedirects": {
+    "/download": "/pal_monitor",
+    "/download.html": "/pal_monitor",
+    "/pal_monitor.html": "/pal_monitor",
+    "/pal_monitor_terms": "/pal_monitor/terms",
+    "/pal_monitor_terms.html": "/pal_monitor/terms",
+    "/guide": "/pal_monitor/guide",
+    "/guide.html": "/pal_monitor/guide",
+    "/guide.pdf": "/pal_monitor/guide.pdf",
+    "/changelog": "/pal_monitor/changelog",
+    "/changelog.html": "/pal_monitor/changelog"
+  },
+  "assetPrefixes": [
+    "/css/",
+    "/js/",
+    "/poland-quiz/",
+    "/pal-canva/",
+    "/doraksil/",
+    "/birye-sikdang/",
+    "/pal_monitor/"
+  ],
+  "rootFiles": [
+    "/favicon.png",
+    "/favicon2.png",
+    "/favicon.ico",
+    "/favicon-16.png",
+    "/favicon-32.png",
+    "/favicon-192.png",
+    "/favicon-512.png"
+  ],
+  "slashDirs": [
+    "/poland-quiz",
+    "/pal-canva",
+    "/doraksil",
+    "/birye-sikdang"
+  ],
+  "proxies": {
+    "/putreceipt": {
+      "origin": "https://putreceipt.lagem1535.workers.dev",
+      "apiPaths": [
+        "/api/ai-chat",
+        "/api/pr-action",
+        "/api/preview-status",
+        "/api/access-status",
+        "/api/notices"
+      ],
+      "apiPrefixes": [
+        "/api/management/"
+      ]
+    },
+    "/bbald_ai": {
+      "origin": "https://bbald-ai.ramalok.workers.dev"
+    }
+  },
+  "apiPrefixes": [
+    "/api/"
+  ],
+  "previewHosts": {
+    "regex": [
+      "^[a-z0-9-]+-(git-[a-z0-9-]+|[a-z0-9]{9})-[a-z0-9-]+\\.vercel\\.app$",
+      "^[a-z0-9-]+\\.[a-z0-9-]+\\.workers\\.dev$"
+    ]
+  },
+  "nestedSlashDirs": [
+    "/pal-canva",
+    "/birye-sikdang"
+  ]
 };
 
-function isAllowedAsset(pathname) {
-  // /poland-quiz/ : 세계박람회 폴란드 퀴즈(오프라인 설치형 정적 앱) 폴더 전체 허용
-  // /pal-canva/ : PAL Canva(디자인 에디터) 폴더 전체 허용 - 페이지마다 폴더/index.html 구조
-  return pathname.startsWith("/poland-quiz/") || pathname.startsWith("/birye-sikdang/") || pathname.startsWith("/doraksil/") || pathname.startsWith("/pal-canva/") || pathname.startsWith("/css/") || pathname.startsWith("/js/") || /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
+// 사이트 라우터 — Vercel(middleware.js)과 Cloudflare Worker(worker/index.js)가 "똑같은 코드"로 판단합니다.
+// 이 파일의 내용이 `npm run sync` 로 두 파일의 자동 생성 구간에 그대로 복사돼요. (직접 두 곳을 고치지 마세요)
+// 입력: { url: URL, host: 'ramalok.kr', env: { preview: true|false } }
+// 출력: { kind: 'pass' }                              — 그대로 통과(정적 파일·API 등은 각 플랫폼이 처리)
+//       { kind: 'rewrite', path, force }               — 주소는 그대로 두고 그 파일을 보여줌 (force: Vercel 미들웨어가 직접 처리해야 하는 경우)
+//       { kind: 'redirect', to, status }               — 다른 주소로 이동
+//       { kind: 'proxy', name, path }                  — 외부 서비스(putreceipt, bbald_ai)로 프록시
+//       { kind: 'notfound' }                           — 허용되지 않은 경로 → /404
+function palRoute(input) {
+  var S = SITE;
+  var url = input.url, search = url.search || '';
+  var host = String(input.host || url.hostname || '').toLowerCase().replace(/:\d+$/, '');
+  var env = input.env || {};
+  var p = url.pathname;
+
+  function has(list, v) { return list.indexOf(v) > -1; }
+  function startsWithAny(list, v) { for (var i = 0; i < list.length; i++) if (v.indexOf(list[i]) === 0) return true; return false; }
+  function redirect(path, status, origin) { return { kind: 'redirect', to: (origin || url.origin) + path + search, status: status || 308 }; }
+  function lastSeg(x) { return x.slice(x.lastIndexOf('/') + 1); }
+
+  var isAdminHost = has(S.hosts.admin, host) || startsWithAny(S.hosts.adminPrefixes, host);
+  var adminFile = S.pages.admin['/admin'];
+
+  // ---- 관리자 도메인: 관리자 화면 전용 ----
+  if (isAdminHost) {
+    if (p === '/' || p === '/admin' || p === '/admin.html') return { kind: 'rewrite', path: adminFile, force: true };
+    if (startsWithAny(S.apiPrefixes, p) || startsWithAny(S.assetPrefixes.filter(function (x) { return x === '/css/' || x === '/js/'; }), p) || has(S.rootFiles, p)) return { kind: 'pass' };
+    // 관리자 도메인에서는 일반 홈페이지 페이지를 보여주지 않고, 짝이 되는 일반 도메인으로 보내요.
+    var gen = S.hosts.adminToGeneral[host];
+    if (gen && p !== '/404') return { kind: 'redirect', to: 'https://' + gen + p + search, status: 302 };
+    return { kind: 'notfound' };
+  }
+
+  // ---- 일반 도메인 ----
+  // 1) 외부 서비스 프록시 (/putreceipt, /bbald_ai)
+  var names = Object.keys(S.proxies);
+  for (var i = 0; i < names.length; i++) {
+    var base = names[i], conf = S.proxies[base];
+    if (p === base) return redirect(base + '/', 308);
+    if (p.indexOf(base + '/') === 0) {
+      // 하위 페이지(점 없는 조각)는 슬래시를 붙여 상대경로를 맞춰요. 단 /api/ 호출은 건드리지 않아요.
+      var rest = p.slice(base.length);
+      var isApi = rest.indexOf('/api/') === 0;
+      if (!isApi && !/\/$/.test(p) && lastSeg(p) && lastSeg(p).indexOf('.') < 0) return redirect(p + '/', 308);
+      return { kind: 'proxy', name: base.slice(1), path: rest };
+    }
+    if (conf.apiPaths && (has(conf.apiPaths, p) || (conf.apiPrefixes && startsWithAny(conf.apiPrefixes, p)))) return { kind: 'proxy', name: base.slice(1), path: p };
+  }
+  // 2) 폴더형 서비스(/poland-quiz, /pal-canva): 슬래시를 붙여 상대경로를 맞춰요.
+  for (var j = 0; j < S.slashDirs.length; j++) {
+    var d = S.slashDirs[j];
+    if (p === d) return redirect(d + '/', 308);
+    if (p.indexOf(d + '/') === 0 && !/\/$/.test(p) && lastSeg(p) && lastSeg(p).indexOf('.') < 0 && has(S.nestedSlashDirs || [], d)) return redirect(p + '/', 308);
+  }
+  // 3) 별칭 · 옛 주소
+  if (S.aliases[p] !== undefined) {
+    var a = S.aliases[p];
+    if (a === '/admin') p = '/admin';
+    else if (env.keepAliases) p = a; // 개발 서버: 별칭을 그대로 열어 줘요
+    else return redirect(a, 308);
+  }
+  if (Object.prototype.hasOwnProperty.call(S.legacyRedirects, p)) return redirect(S.legacyRedirects[p], 308);
+  // .html 로 직접 들어온 페이지 → 깨끗한 주소로
+  if (/\.html$/.test(p)) {
+    var clean = p.slice(0, -5);
+    if (Object.prototype.hasOwnProperty.call(S.pages.general, clean) && clean !== '/404') {
+      if (env.keepAliases) return { kind: 'rewrite', path: S.pages.general[clean] };
+      return redirect(clean, 308);
+    }
+  }
+  // 4) 관리자 화면: 일반 도메인에서는 열리지 않아요. (미리보기 배포 주소에서만 확인용으로 열림)
+  if (p === '/admin') {
+    if ((env.preview && matchesPreview(host)) || env.devAdmin) return { kind: 'rewrite', path: adminFile, force: true };
+    return { kind: 'notfound' };
+  }
+  // 5) 페이지 · 에셋
+  if (Object.prototype.hasOwnProperty.call(S.pages.general, p)) return { kind: 'rewrite', path: S.pages.general[p] };
+  if (startsWithAny(S.assetPrefixes, p) || startsWithAny(S.apiPrefixes, p) || has(S.rootFiles, p)) return { kind: 'pass' };
+  return { kind: 'notfound' };
+
+  function matchesPreview(h) {
+    for (var k = 0; k < S.previewHosts.regex.length; k++) if (new RegExp(S.previewHosts.regex[k]).test(h)) return true;
+    return false;
+  }
 }
+// </sync:router>
 
 function serveAsset(request, env, assetPath) {
-  return env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
-}
-
-async function handleStatic(request, env) {
-  const url = new URL(request.url);
-  const host = request.headers.get("host") || "";
-  const pathname = url.pathname;
-
-  // admin.ramalok.kr 접속 시 admin.html 서빙.
-  if (host.startsWith("admin.") && (pathname === "/" || pathname === "/admin" || pathname === "/admin.html")) {
-    return serveAsset(request, env, "/admin.html");
-  }
-
-  if (CLEAN_URL_MAP[pathname]) {
-    return serveAsset(request, env, CLEAN_URL_MAP[pathname]);
-  }
-
-  if (ALLOWED_PATHS.has(pathname) || isAllowedAsset(pathname)) {
-    return env.ASSETS.fetch(request);
-  }
-
-  // 화이트리스트에 없는 경로는 404로 리다이렉트 (기존 middleware.js와 동일).
-  const redirectUrl = new URL(request.url);
-  redirectUrl.pathname = "/404.html";
-  redirectUrl.search = "";
-  return Response.redirect(redirectUrl.toString(), 302);
+  // wrangler.toml 의 html_handling = "none" 이므로 정확한 파일 경로로 요청해요.
+  const p = assetPath.endsWith("/") ? assetPath + "index.html" : assetPath;
+  return env.ASSETS.fetch(new Request(new URL(p, request.url), request));
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // *.workers.dev 주소에서는 확인용으로 /admin 을 열어요(로그인 + admins 등록 계정만 사용 가능).
+    const r = palRoute({ url, host: request.headers.get("host") || url.hostname, env: { preview: true } });
 
-    if (url.pathname === "/putreceipt") {
-      const redirectUrl = new URL(request.url);
-      redirectUrl.pathname = "/putreceipt/";
-      return Response.redirect(redirectUrl.toString(), 301);
+    if (r.kind === "redirect") return Response.redirect(r.to, r.status);
+    if (r.kind === "notfound") return Response.redirect(new URL("/404", url).toString(), 302);
+    if (r.kind === "proxy") {
+      if (r.name === "putreceipt") return proxyToPutreceipt(request, r.path);
+      if (r.name === "bbald_ai") return proxyToBbaldAi(request, env, r.path);
     }
-    if (url.pathname.startsWith("/putreceipt/")) {
-      return proxyToPutreceipt(request, url.pathname.slice("/putreceipt".length));
-    }
-    if (PUTRECEIPT_API_PATHS.has(url.pathname)) {
-      return proxyToPutreceipt(request, url.pathname);
-    }
+    if (r.kind === "rewrite") return serveAsset(request, env, r.path);
 
-    if (url.pathname === "/bbald_ai") {
-      const redirectUrl = new URL(request.url);
-      redirectUrl.pathname = "/bbald_ai/";
-      return Response.redirect(redirectUrl.toString(), 301);
-    }
-    if (url.pathname.startsWith("/bbald_ai/")) {
-      return proxyToBbaldAi(request, env, url.pathname.slice("/bbald_ai".length));
-    }
-
-    if (url.pathname === "/poland-quiz") {
-      const redirectUrl = new URL(request.url);
-      redirectUrl.pathname = "/poland-quiz/";
-      return Response.redirect(redirectUrl.toString(), 308);
-    }
-
-    // PAL 비례식당: 슬래시 없는 주소는 슬래시 있는 주소로 맞춰줍니다(상대경로 안정화).
-    if (url.pathname === "/birye-sikdang") {
-      const redirectUrl = new URL(request.url);
-      redirectUrl.pathname = "/birye-sikdang/";
-      return Response.redirect(redirectUrl.toString(), 308);
-    }
-    if (url.pathname.startsWith("/birye-sikdang/") && !url.pathname.endsWith("/")) {
-      const lastSegment = url.pathname.slice(url.pathname.lastIndexOf("/") + 1);
-      if (lastSegment && !lastSegment.includes(".")) {
-        const redirectUrl = new URL(request.url);
-        redirectUrl.pathname = url.pathname + "/";
-        return Response.redirect(redirectUrl.toString(), 308);
-      }
-    }
-    // 비례식당 API: 이 호스팅(Cloudflare)에서는 자체 Firebase 백엔드가 없어 원본 백엔드로만 전달합니다.
-    // (Vercel 에서는 api/birye/[...path].js 가 원본 우선 + 자체 백엔드 장애 대응까지 처리합니다.)
-    if (url.pathname.startsWith("/api/birye/")) {
-      const origin = (env.BIRYE_ORIGIN || "https://birye-sikdang.kjh0413kjh.workers.dev").replace(/\/+$/, "");
-      const target = new URL(origin + "/api/" + url.pathname.slice("/api/birye/".length) + url.search);
-      const headers = new Headers(request.headers);
-      headers.delete("host");
-      headers.delete("authorization");
-      headers.set("origin", origin);
-      headers.set("referer", origin + "/");
-      return fetch(target, { method: request.method, headers, body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body, redirect: "manual" });
-    }
-    // 도락실(/doraksil/): 폴란드 퀴즈와 같은 방식 - 슬래시 없는 주소는 슬래시 있는 주소로 맞춰줍니다.
-    if (url.pathname === "/doraksil") {
-      const redirectUrl = new URL(request.url);
-      redirectUrl.pathname = "/doraksil/";
-      return Response.redirect(redirectUrl.toString(), 308);
-    }
-
-    // PAL Canva: 슬래시 없는 주소는 슬래시 있는 주소로 맞춰줍니다(상대경로 안정화).
-    // 마지막 조각에 점(.)이 있으면 css/js 같은 실제 파일이므로 건드리지 않습니다.
-    if (url.pathname === "/pal-canva") {
-      const redirectUrl = new URL(request.url);
-      redirectUrl.pathname = "/pal-canva/";
-      return Response.redirect(redirectUrl.toString(), 308);
-    }
-    if (url.pathname.startsWith("/pal-canva/") && !url.pathname.endsWith("/")) {
-      const lastSegment = url.pathname.slice(url.pathname.lastIndexOf("/") + 1);
-      if (lastSegment && !lastSegment.includes(".")) {
-        const redirectUrl = new URL(request.url);
-        redirectUrl.pathname = url.pathname + "/";
-        return Response.redirect(redirectUrl.toString(), 308);
-      }
-    }
-
-    // 계정 관리 API는 Vercel(Node + firebase-admin)에서만 동작합니다. Cloudflare Worker로 옮기면 별도 구현이 필요합니다.
-    if (url.pathname === "/api/admin-accounts" || url.pathname === "/api/sso-exchange" || url.pathname === "/api/billing") {
-      return jsonResponse(501, { error: "not_supported_on_this_host", message: "계정 관리 API는 아직 이 호스팅에서 지원하지 않아요." });
-    }
-
+    // 통과: API 또는 정적 파일
     if (url.pathname === "/api/download") return handleDownload(request, env);
-    return handleStatic(request, env);
+    if (url.pathname.startsWith("/api/")) {
+      const api = await handleApi(request, env, url.pathname);
+      if (api) return api;
+    }
+    return serveAsset(request, env, url.pathname);
   },
 };
+
+// 서버 기능 API (계정 관리 · 요금 · SSO): Vercel 함수와 같은 핵심 로직을 REST 어댑터로 실행해요. (환경변수는 FIREBASE_* 3개)
+async function handleApi(request, env, pathname) {
+  // PAL 비례식당 API: 이 호스팅(Cloudflare)에서는 자체 Firebase 백엔드가 없어 원본 백엔드로만 전달합니다.
+  // (Vercel 에서는 api/birye/[...path].js 가 원본 우선 + 자체 백엔드 장애 대응까지 처리합니다.)
+  if (pathname.startsWith("/api/birye/")) {
+    const url = new URL(request.url);
+    const origin = (env.BIRYE_ORIGIN || "https://birye-sikdang.kjh0413kjh.workers.dev").replace(/\/+$/, "");
+    const target = new URL(origin + "/api/" + pathname.slice("/api/birye/".length) + url.search);
+    const headers = new Headers(request.headers);
+    headers.delete("host");
+    headers.delete("authorization");
+    headers.set("origin", origin);
+    headers.set("referer", origin + "/");
+    return fetch(target, { method: request.method, headers, body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body, redirect: "manual" });
+  }
+  return handleServerApi(request, env, pathname);
+}

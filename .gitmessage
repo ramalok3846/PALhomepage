@@ -1,0 +1,7 @@
+
+
+# ── 커밋 메시지 템플릿 ────────────────────────────────────────────
+# 첫 줄: [Update] 요약  /  [App-Update] v. X.Y.Z 처럼 평소 쓰는 형식
+# 아래 두 줄은 "ramalok3846 과 Claude 가 함께 커밋"으로 GitHub 에 표시되게 해요. 지우지 마세요.
+# (작성자는 git config 의 ramalok3846 이고, Claude 는 공동 작성자로 표시돼요)
+Co-authored-by: Claude <noreply@anthropic.com>

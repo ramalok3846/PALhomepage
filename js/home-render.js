@@ -331,7 +331,7 @@
     if (!d.consult.enabled) return null;
     return h('div', { class: 'consult', 'data-edit': 'consult' },
       h('button', { type: 'button', class: 'consult-fab', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' },
-        h('span', { class: 'consult-ic', 'aria-hidden': 'true', text: '💬' }), h('span', { text: d.consult.title }))
+        themeIcon('M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z'), h('span', { text: d.consult.title }))
     );
   }
 
