@@ -75,9 +75,12 @@ async function afterMount() {
   }
 }
 
-try {
-  createRoot(root, { onUncaughtError: fail }).render(React.createElement(Page));
-  if (wants.tab || wants.code || wants.admin) afterMount();
-} catch (e) {
-  fail(e);
-}
+// 테마(색·아이콘)가 정해진 뒤 화면을 그립니다 (app/theme.js, 설정은 app/css/birye.css 맨 위)
+Promise.resolve(window.__birye_theme).catch(() => null).then(() => {
+  try {
+    createRoot(root, { onUncaughtError: fail }).render(React.createElement(Page));
+    if (wants.tab || wants.code || wants.admin) afterMount();
+  } catch (e) {
+    fail(e);
+  }
+});

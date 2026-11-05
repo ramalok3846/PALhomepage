@@ -7,7 +7,9 @@
 <meta name="description" content="비의 성질부터 비례식과 비례배분까지. 나만의 수첩에 계산하고, 직접 계량하며 작은 식당을 키워요.">
 <meta name="theme-color" content="#f4effc">
 <link rel="icon" href="{{BASE}}/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{{BASE}}/app/css/{{CSS}}">
+<link rel="preload" href="{{BASE}}/app/css/{{CSS}}" as="fetch" crossorigin="anonymous">
+<script src="{{BASE}}/app/theme.js"></script>
+<noscript><link rel="stylesheet" href="{{BASE}}/app/css/{{CSS}}"></noscript>
 <link rel="preload" href="{{BASE}}/fonts/school/HakgyoansimDunggeunmisoTTF-R.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{BASE}}/fonts/school/HakgyoansimDunggeunmisoTTF-B.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="{{BASE}}/app/chunks/{{PAGE}}">
