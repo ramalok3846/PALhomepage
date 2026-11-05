@@ -1,0 +1,85 @@
+// 사이트 라우터 — Vercel(middleware.js)과 Cloudflare Worker(worker/index.js)가 "똑같은 코드"로 판단합니다.
+// 이 파일의 내용이 `npm run sync` 로 두 파일의 자동 생성 구간에 그대로 복사돼요. (직접 두 곳을 고치지 마세요)
+// 입력: { url: URL, host: 'ramalok.kr', env: { preview: true|false } }
+// 출력: { kind: 'pass' }                              — 그대로 통과(정적 파일·API 등은 각 플랫폼이 처리)
+//       { kind: 'rewrite', path, force }               — 주소는 그대로 두고 그 파일을 보여줌 (force: Vercel 미들웨어가 직접 처리해야 하는 경우)
+//       { kind: 'redirect', to, status }               — 다른 주소로 이동
+//       { kind: 'proxy', name, path }                  — 외부 서비스(putreceipt, bbald_ai)로 프록시
+//       { kind: 'notfound' }                           — 허용되지 않은 경로 → /404
+function palRoute(input) {
+  var S = SITE;
+  var url = input.url, search = url.search || '';
+  var host = String(input.host || url.hostname || '').toLowerCase().replace(/:\d+$/, '');
+  var env = input.env || {};
+  var p = url.pathname;
+
+  function has(list, v) { return list.indexOf(v) > -1; }
+  function startsWithAny(list, v) { for (var i = 0; i < list.length; i++) if (v.indexOf(list[i]) === 0) return true; return false; }
+  function redirect(path, status, origin) { return { kind: 'redirect', to: (origin || url.origin) + path + search, status: status || 308 }; }
+  function lastSeg(x) { return x.slice(x.lastIndexOf('/') + 1); }
+
+  var isAdminHost = has(S.hosts.admin, host) || startsWithAny(S.hosts.adminPrefixes, host);
+  var adminFile = S.pages.admin['/admin'];
+
+  // ---- 관리자 도메인: 관리자 화면 전용 ----
+  if (isAdminHost) {
+    if (p === '/' || p === '/admin' || p === '/admin.html') return { kind: 'rewrite', path: adminFile, force: true };
+    if (startsWithAny(S.apiPrefixes, p) || startsWithAny(S.assetPrefixes.filter(function (x) { return x === '/css/' || x === '/js/'; }), p) || has(S.rootFiles, p)) return { kind: 'pass' };
+    // 관리자 도메인에서는 일반 홈페이지 페이지를 보여주지 않고, 짝이 되는 일반 도메인으로 보내요.
+    var gen = S.hosts.adminToGeneral[host];
+    if (gen && p !== '/404') return { kind: 'redirect', to: 'https://' + gen + p + search, status: 302 };
+    return { kind: 'notfound' };
+  }
+
+  // ---- 일반 도메인 ----
+  // 1) 외부 서비스 프록시 (/putreceipt, /bbald_ai)
+  var names = Object.keys(S.proxies);
+  for (var i = 0; i < names.length; i++) {
+    var base = names[i], conf = S.proxies[base];
+    if (p === base) return redirect(base + '/', 308);
+    if (p.indexOf(base + '/') === 0) {
+      // 하위 페이지(점 없는 조각)는 슬래시를 붙여 상대경로를 맞춰요. 단 /api/ 호출은 건드리지 않아요.
+      var rest = p.slice(base.length);
+      var isApi = rest.indexOf('/api/') === 0;
+      if (!isApi && !/\/$/.test(p) && lastSeg(p) && lastSeg(p).indexOf('.') < 0) return redirect(p + '/', 308);
+      return { kind: 'proxy', name: base.slice(1), path: rest };
+    }
+    if (conf.apiPaths && (has(conf.apiPaths, p) || (conf.apiPrefixes && startsWithAny(conf.apiPrefixes, p)))) return { kind: 'proxy', name: base.slice(1), path: p };
+  }
+  // 2) 폴더형 서비스(/poland-quiz, /pal-canva): 슬래시를 붙여 상대경로를 맞춰요.
+  for (var j = 0; j < S.slashDirs.length; j++) {
+    var d = S.slashDirs[j];
+    if (p === d) return redirect(d + '/', 308);
+    if (p.indexOf(d + '/') === 0 && !/\/$/.test(p) && lastSeg(p) && lastSeg(p).indexOf('.') < 0 && d === '/pal-canva') return redirect(p + '/', 308);
+  }
+  // 3) 별칭 · 옛 주소
+  if (S.aliases[p] !== undefined) {
+    var a = S.aliases[p];
+    if (a === '/admin') p = '/admin';
+    else if (env.keepAliases) p = a; // 개발 서버: 별칭을 그대로 열어 줘요
+    else return redirect(a, 308);
+  }
+  if (Object.prototype.hasOwnProperty.call(S.legacyRedirects, p)) return redirect(S.legacyRedirects[p], 308);
+  // .html 로 직접 들어온 페이지 → 깨끗한 주소로
+  if (/\.html$/.test(p)) {
+    var clean = p.slice(0, -5);
+    if (Object.prototype.hasOwnProperty.call(S.pages.general, clean) && clean !== '/404') {
+      if (env.keepAliases) return { kind: 'rewrite', path: S.pages.general[clean] };
+      return redirect(clean, 308);
+    }
+  }
+  // 4) 관리자 화면: 일반 도메인에서는 열리지 않아요. (미리보기 배포 주소에서만 확인용으로 열림)
+  if (p === '/admin') {
+    if ((env.preview && matchesPreview(host)) || env.devAdmin) return { kind: 'rewrite', path: adminFile, force: true };
+    return { kind: 'notfound' };
+  }
+  // 5) 페이지 · 에셋
+  if (Object.prototype.hasOwnProperty.call(S.pages.general, p)) return { kind: 'rewrite', path: S.pages.general[p] };
+  if (startsWithAny(S.assetPrefixes, p) || startsWithAny(S.apiPrefixes, p) || has(S.rootFiles, p)) return { kind: 'pass' };
+  return { kind: 'notfound' };
+
+  function matchesPreview(h) {
+    for (var k = 0; k < S.previewHosts.regex.length; k++) if (new RegExp(S.previewHosts.regex[k]).test(h)) return true;
+    return false;
+  }
+}

@@ -1,9 +1,20 @@
 {
-  "name": "pal-download-center",
-  "version": "1.0.0",
+  "name": "palhomepage",
+  "version": "2.0.0",
   "private": true,
-  "description": "PAL 다운로드 센터 정적 사이트 + 로그인 다운로드 보호용 서버리스 함수",
+  "type": "commonjs",
+  "description": "PAL 통합 홈페이지(일반 + 관리자) — Vercel 과 Cloudflare Workers 에서 같은 코드로 배포",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs 8765",
+    "sync": "node scripts/sync.mjs",
+    "check": "node scripts/sync.mjs --check && node scripts/check.mjs && node scripts/route-test.mjs && node scripts/worker-test.mjs",
+    "test:routes": "node scripts/route-test.mjs",
+    "test:worker": "node scripts/worker-test.mjs"
+  },
   "dependencies": {
     "firebase-admin": "^12.3.1"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

@@ -2,60 +2,64 @@
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/pal_monitor",
-      "destination": "/pal_monitor.html"
-    },
-    {
-      "source": "/refund",
-      "destination": "/refund.html"
-    },
-    {
-      "source": "/privacy",
-      "destination": "/privacy.html"
-    },
-    {
-      "source": "/pal_monitor_terms",
-      "destination": "/pal_monitor_terms.html"
-    },
-    {
-      "source": "/changelog",
-      "destination": "/changelog.html"
-    },
-    {
-      "source": "/terms",
-      "destination": "/terms.html"
-    },
-    {
-      "source": "/support",
-      "destination": "/support.html"
-    },
-    {
-      "source": "/license",
-      "destination": "/license.html"
-    },
-    {
-      "source": "/guide",
-      "destination": "/guide.html"
-    },
-    {
-      "source": "/reset-password",
-      "destination": "/reset-password.html"
-    },
-    {
-      "source": "/verify-email",
-      "destination": "/verify-email.html"
-    },
-    {
-      "source": "/temp",
-      "destination": "/temp.html"
-    },
-    {
-      "source": "/signup",
-      "destination": "/signup.html"
+      "source": "/",
+      "destination": "/site/index.html"
     },
     {
       "source": "/login",
-      "destination": "/login.html"
+      "destination": "/site/login.html"
+    },
+    {
+      "source": "/signup",
+      "destination": "/site/signup.html"
+    },
+    {
+      "source": "/reset-password",
+      "destination": "/site/reset-password.html"
+    },
+    {
+      "source": "/verify-email",
+      "destination": "/site/verify-email.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/site/terms.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/site/privacy.html"
+    },
+    {
+      "source": "/refund",
+      "destination": "/site/refund.html"
+    },
+    {
+      "source": "/support",
+      "destination": "/site/support.html"
+    },
+    {
+      "source": "/license",
+      "destination": "/site/license.html"
+    },
+    {
+      "source": "/pal_monitor",
+      "destination": "/pal_monitor/index.html"
+    },
+    {
+      "source": "/pal_monitor/guide",
+      "destination": "/pal_monitor/guide.html"
+    },
+    {
+      "source": "/pal_monitor/changelog",
+      "destination": "/pal_monitor/changelog.html"
+    },
+    {
+      "source": "/pal_monitor/terms",
+      "destination": "/pal_monitor/terms.html"
+    },
+    {
+      "source": "/temp",
+      "destination": "/tools/temp.html"
     },
     {
       "source": "/putreceipt",
@@ -68,18 +72,6 @@
     {
       "source": "/putreceipt/(.*)",
       "destination": "https://putreceipt.lagem1535.workers.dev/$1"
-    },
-    {
-      "source": "/bbald_ai",
-      "destination": "https://bbald-ai.ramalok.workers.dev/"
-    },
-    {
-      "source": "/bbald_ai/",
-      "destination": "https://bbald-ai.ramalok.workers.dev/"
-    },
-    {
-      "source": "/bbald_ai/(.*)",
-      "destination": "https://bbald-ai.ramalok.workers.dev/$1"
     },
     {
       "source": "/api/ai-chat",
@@ -104,6 +96,135 @@
     {
       "source": "/api/management/(.*)",
       "destination": "https://putreceipt.lagem1535.workers.dev/api/management/$1"
+    },
+    {
+      "source": "/bbald_ai",
+      "destination": "https://bbald-ai.ramalok.workers.dev/"
+    },
+    {
+      "source": "/bbald_ai/",
+      "destination": "https://bbald-ai.ramalok.workers.dev/"
+    },
+    {
+      "source": "/bbald_ai/(.*)",
+      "destination": "https://bbald-ai.ramalok.workers.dev/$1"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/download",
+      "destination": "/pal_monitor",
+      "permanent": true
+    },
+    {
+      "source": "/download.html",
+      "destination": "/pal_monitor",
+      "permanent": true
+    },
+    {
+      "source": "/pal_monitor.html",
+      "destination": "/pal_monitor",
+      "permanent": true
+    },
+    {
+      "source": "/pal_monitor_terms",
+      "destination": "/pal_monitor/terms",
+      "permanent": true
+    },
+    {
+      "source": "/pal_monitor_terms.html",
+      "destination": "/pal_monitor/terms",
+      "permanent": true
+    },
+    {
+      "source": "/guide",
+      "destination": "/pal_monitor/guide",
+      "permanent": true
+    },
+    {
+      "source": "/guide.html",
+      "destination": "/pal_monitor/guide",
+      "permanent": true
+    },
+    {
+      "source": "/guide.pdf",
+      "destination": "/pal_monitor/guide.pdf",
+      "permanent": true
+    },
+    {
+      "source": "/changelog",
+      "destination": "/pal_monitor/changelog",
+      "permanent": true
+    },
+    {
+      "source": "/changelog.html",
+      "destination": "/pal_monitor/changelog",
+      "permanent": true
+    },
+    {
+      "source": "/login.html",
+      "destination": "/login",
+      "permanent": true
+    },
+    {
+      "source": "/signup.html",
+      "destination": "/signup",
+      "permanent": true
+    },
+    {
+      "source": "/reset-password.html",
+      "destination": "/reset-password",
+      "permanent": true
+    },
+    {
+      "source": "/verify-email.html",
+      "destination": "/verify-email",
+      "permanent": true
+    },
+    {
+      "source": "/terms.html",
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
+      "source": "/privacy.html",
+      "destination": "/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/refund.html",
+      "destination": "/refund",
+      "permanent": true
+    },
+    {
+      "source": "/support.html",
+      "destination": "/support",
+      "permanent": true
+    },
+    {
+      "source": "/license.html",
+      "destination": "/license",
+      "permanent": true
+    },
+    {
+      "source": "/pal_monitor/guide.html",
+      "destination": "/pal_monitor/guide",
+      "permanent": true
+    },
+    {
+      "source": "/pal_monitor/changelog.html",
+      "destination": "/pal_monitor/changelog",
+      "permanent": true
+    },
+    {
+      "source": "/pal_monitor/terms.html",
+      "destination": "/pal_monitor/terms",
+      "permanent": true
+    },
+    {
+      "source": "/temp.html",
+      "destination": "/temp",
+      "permanent": true
     }
   ],
   "headers": [
@@ -119,18 +240,6 @@
           "value": "max-age=0"
         }
       ]
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/download",
-      "destination": "/pal_monitor",
-      "permanent": true
-    },
-    {
-      "source": "/download.html",
-      "destination": "/pal_monitor",
-      "permanent": true
     }
   ]
 }

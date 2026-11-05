@@ -1,0 +1,114 @@
+{
+  "_설명": "사이트 라우팅의 단일 원본입니다. 이 파일을 고친 뒤 `npm run sync` 를 실행하면 vercel.json 과 middleware.js · worker/index.js 의 자동 생성 구간이 함께 갱신돼요. (`npm run check` 가 어긋남과 깨진 링크를 잡아 줘요)",
+  "hosts": {
+    "general": [
+      "ramalok.kr",
+      "www.ramalok.kr",
+      "palhomepage.vercel.app"
+    ],
+    "admin": [
+      "admin.ramalok.kr",
+      "adminpalhomepage.vercel.app"
+    ],
+    "adminToGeneral": {
+      "admin.ramalok.kr": "ramalok.kr",
+      "adminpalhomepage.vercel.app": "palhomepage.vercel.app"
+    },
+    "adminPrefixes": [
+      "admin."
+    ],
+    "generalToAdmin": {
+      "ramalok.kr": "admin.ramalok.kr",
+      "www.ramalok.kr": "admin.ramalok.kr",
+      "palhomepage.vercel.app": "adminpalhomepage.vercel.app"
+    }
+  },
+  "pages": {
+    "general": {
+      "/": "/site/index.html",
+      "/login": "/site/login.html",
+      "/signup": "/site/signup.html",
+      "/reset-password": "/site/reset-password.html",
+      "/verify-email": "/site/verify-email.html",
+      "/terms": "/site/terms.html",
+      "/privacy": "/site/privacy.html",
+      "/refund": "/site/refund.html",
+      "/support": "/site/support.html",
+      "/license": "/site/license.html",
+      "/404": "/404.html",
+      "/pal_monitor": "/pal_monitor/index.html",
+      "/pal_monitor/guide": "/pal_monitor/guide.html",
+      "/pal_monitor/changelog": "/pal_monitor/changelog.html",
+      "/pal_monitor/terms": "/pal_monitor/terms.html",
+      "/temp": "/tools/temp.html"
+    },
+    "admin": {
+      "/admin": "/admin/index.html"
+    }
+  },
+  "aliases": {
+    "_설명": "예전 .html 주소로 들어와도 열리게 하는 별칭 (개발 서버·워커용). 운영에서는 깨끗한 주소로 영구 이동시켜요.",
+    "/index.html": "/",
+    "/admin.html": "/admin"
+  },
+  "legacyRedirects": {
+    "_설명": "옛 주소 → 새 주소 (영구 이동)",
+    "/download": "/pal_monitor",
+    "/download.html": "/pal_monitor",
+    "/pal_monitor.html": "/pal_monitor",
+    "/pal_monitor_terms": "/pal_monitor/terms",
+    "/pal_monitor_terms.html": "/pal_monitor/terms",
+    "/guide": "/pal_monitor/guide",
+    "/guide.html": "/pal_monitor/guide",
+    "/guide.pdf": "/pal_monitor/guide.pdf",
+    "/changelog": "/pal_monitor/changelog",
+    "/changelog.html": "/pal_monitor/changelog"
+  },
+  "assetPrefixes": [
+    "/css/",
+    "/js/",
+    "/poland-quiz/",
+    "/pal-canva/",
+    "/pal_monitor/"
+  ],
+  "rootFiles": [
+    "/favicon.png",
+    "/favicon2.png",
+    "/favicon.ico",
+    "/favicon-16.png",
+    "/favicon-32.png",
+    "/favicon-192.png",
+    "/favicon-512.png"
+  ],
+  "slashDirs": [
+    "/poland-quiz",
+    "/pal-canva"
+  ],
+  "proxies": {
+    "/putreceipt": {
+      "origin": "https://putreceipt.lagem1535.workers.dev",
+      "apiPaths": [
+        "/api/ai-chat",
+        "/api/pr-action",
+        "/api/preview-status",
+        "/api/access-status",
+        "/api/notices"
+      ],
+      "apiPrefixes": [
+        "/api/management/"
+      ]
+    },
+    "/bbald_ai": {
+      "origin": "https://bbald-ai.ramalok.workers.dev"
+    }
+  },
+  "apiPrefixes": [
+    "/api/"
+  ],
+  "previewHosts": {
+    "regex": [
+      "^[a-z0-9-]+-(git-[a-z0-9-]+|[a-z0-9]{9})-[a-z0-9-]+\\.vercel\\.app$",
+      "^[a-z0-9-]+\\.[a-z0-9-]+\\.workers\\.dev$"
+    ]
+  }
+}

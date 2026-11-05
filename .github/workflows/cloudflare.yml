@@ -1,0 +1,51 @@
+# Cloudflare Workers 배포 — main 은 운영(Production), 그 외 브랜치는 미리보기(Preview).
+#   필요한 GitHub Secrets(저장소 Settings > Secrets and variables > Actions):
+#     CLOUDFLARE_API_TOKEN   (Workers 편집 권한이 있는 API 토큰)
+#     CLOUDFLARE_ACCOUNT_ID
+#   Cloudflare 대시보드의 "Workers Builds"(Git 연결)로 배포 중이라면 이 파일은 필요 없어요 — 둘 중 하나만 쓰세요.
+#   Secrets 가 없으면 아무것도 하지 않고 건너뛰어요.
+name: cloudflare
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+concurrency:
+  group: cloudflare-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 점검 (npm run check)
+        run: npm run check
+      - name: Secrets 확인
+        id: sec
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "Cloudflare Secrets 가 없어 배포를 건너뛰어요."; echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+      - name: 브랜치 별칭 만들기
+        id: slug
+        if: steps.sec.outputs.ready == 'true'
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: echo "alias=$(printf '%s' "$BRANCH" | tr '[:upper:]/_.' '[:lower:]---' | cut -c1-40)" >> "$GITHUB_OUTPUT"
+      - name: 운영 배포 (main)
+        if: steps.sec.outputs.ready == 'true' && github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+      - name: 미리보기 배포 (main 이 아닌 브랜치)
+        if: steps.sec.outputs.ready == 'true' && github.ref != 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: versions upload --preview-alias ${{ steps.slug.outputs.alias }}

@@ -49,6 +49,8 @@
   function adminUrl(cfg) {
     var custom = g.PalHome && g.PalHome.safeUrl(cfg && cfg.adminUrl);
     if (custom) return custom;
+    var ah = g.PalHosts && g.PalHosts.adminFor(location.hostname);
+    if (ah) return 'https://' + ah + '/';
     if (/(^|\.)ramalok\.kr$/i.test(location.hostname)) return 'https://admin.ramalok.kr/';
     return '/admin';
   }
