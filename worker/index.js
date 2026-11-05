@@ -338,7 +338,7 @@ const CLEAN_URL_MAP = {
 function isAllowedAsset(pathname) {
   // /poland-quiz/ : 세계박람회 폴란드 퀴즈(오프라인 설치형 정적 앱) 폴더 전체 허용
   // /pal-canva/ : PAL Canva(디자인 에디터) 폴더 전체 허용 - 페이지마다 폴더/index.html 구조
-  return pathname.startsWith("/poland-quiz/") || pathname.startsWith("/doraksil/") || pathname.startsWith("/pal-canva/") || pathname.startsWith("/css/") || pathname.startsWith("/js/") || /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
+  return pathname.startsWith("/poland-quiz/") || pathname.startsWith("/pal-canva/") || pathname.startsWith("/css/") || pathname.startsWith("/js/") || /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
 }
 
 function serveAsset(request, env, assetPath) {
@@ -398,13 +398,6 @@ export default {
     if (url.pathname === "/poland-quiz") {
       const redirectUrl = new URL(request.url);
       redirectUrl.pathname = "/poland-quiz/";
-      return Response.redirect(redirectUrl.toString(), 308);
-    }
-
-    // 도락실(/doraksil/): 폴란드 퀴즈와 같은 방식 - 슬래시 없는 주소는 슬래시 있는 주소로 맞춰줍니다.
-    if (url.pathname === "/doraksil") {
-      const redirectUrl = new URL(request.url);
-      redirectUrl.pathname = "/doraksil/";
       return Response.redirect(redirectUrl.toString(), 308);
     }
 
