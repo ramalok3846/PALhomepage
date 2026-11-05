@@ -63,6 +63,13 @@ export default function middleware(request) {
     return Response.redirect(url, 308);
   }
 
+  // 1.8.1. 도락실(도서부 오락실 '초 맞추기', /doraksil/): 폴란드 퀴즈와 같은 방식(폴더형 앱 + 서비스 워커).
+  //        슬래시 없는 주소는 슬래시 있는 주소로 맞춰줍니다. (?admin, ?board 같은 파라미터는 그대로 유지)
+  if (pathname === '/doraksil') {
+    url.pathname = '/doraksil/';
+    return Response.redirect(url, 308);
+  }
+
   // 1.9. PAL Canva(/pal-canva/): 페이지마다 폴더/index.html 구조라서 슬래시 없는
   //      주소(/pal-canva, /pal-canva/editor 등)는 슬래시 있는 주소로 맞춰줍니다.
   //      마지막 조각에 점(.)이 있으면(css/js 같은 실제 파일) 건드리지 않습니다.
@@ -153,6 +160,7 @@ export default function middleware(request) {
     pathname === '/bbald_ai' ||
     pathname.startsWith('/poland-quiz/') ||
     pathname.startsWith('/birye-sikdang/') ||
+    pathname.startsWith('/doraksil/') ||
     pathname.startsWith('/pal-canva/') ||
     pathname.startsWith('/bbald_ai/') ||
     /^\/favicon(-16|-32|-192|-512|2)?\.(png|ico)$/.test(pathname);
