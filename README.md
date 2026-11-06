@@ -21,7 +21,6 @@ poland-quiz/   폴란드 퀴즈 (서비스)
 doraksil/      도락실 (서비스)
 birye-sikdang/ PAL 비례식당 (서비스)
 pal-canva/     PAL Canva (서비스)
-ops/           운영 페이지 (/temp)
 tools/         개발 도구 (배포 안 됨)
 css/ js/       공용 스타일·스크립트
 api/           Vercel 서버 함수 (계정 관리 · 요금 · 로그인 연동 · 다운로드) — 얇은 래퍼

@@ -58,10 +58,6 @@
       "destination": "/pal_monitor/terms"
     },
     {
-      "source": "/temp",
-      "destination": "/ops/temp"
-    },
-    {
       "source": "/putreceipt",
       "destination": "https://putreceipt.lagem1535.workers.dev/"
     },
@@ -219,11 +215,6 @@
     {
       "source": "/pal_monitor/terms.html",
       "destination": "/pal_monitor/terms",
-      "permanent": true
-    },
-    {
-      "source": "/temp.html",
-      "destination": "/temp",
       "permanent": true
     }
   ],
