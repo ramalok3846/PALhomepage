@@ -6,90 +6,116 @@
 <title>우주를 향한 첫걸음! · 2026 중등과학융합 물리조</title>
 <meta name="description" content="2026 중등과학융합 물리조 발표 슬라이드 — 우주를 향한 첫걸음!">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b0b1e">
+<meta name="theme-color" content="#d9cffb">
 <link rel="icon" href="/favicon.png">
 <style>
-  :root { --bg:#0b0b1e; --bar:#12122b; --fg:#f2f3ff; --muted:#9aa0c8; --acc:#6c7bff; }
+  :root { --ink:#2a1f5c; --muted:#6c5fa8; --acc:#7a5cf0; --acc2:#9b82f7; --glass:rgba(255,255,255,.55); --line:rgba(122,92,240,.22); }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg);
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
-  body { display: flex; flex-direction: column; overflow: hidden; }
-  header { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px; padding-top: max(8px, env(safe-area-inset-top));
-    background: var(--bar); border-bottom: 1px solid #23234a; }
+  html, body { height: 100%; margin: 0; }
+  body { color: var(--ink); overflow: hidden; display: flex; flex-direction: column;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    background: radial-gradient(1100px 700px at 15% 10%, #f1ecff 0%, transparent 60%),
+                radial-gradient(900px 700px at 90% 90%, #cdbdfb 0%, transparent 60%),
+                linear-gradient(135deg, #ece6ff 0%, #d9cffb 48%, #bfaef5 100%); background-attachment: fixed; }
+  header { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top)); }
   .ttl { min-width: 0; flex: 1; line-height: 1.25; }
-  .ttl b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ttl b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ttl span { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px;
-    border: 1px solid #34346a; background: #1b1b3c; color: var(--fg); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
-  .btn:hover { background: #24244c; }
-  .btn.pri { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; }
-  .btn.pri:hover { background: #8390ff; }
+  .btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--glass); color: var(--ink); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .btn:hover { background: rgba(255,255,255,.85); }
+  .btn.pri { background: linear-gradient(135deg, var(--acc2), var(--acc)); border-color: transparent; color: #fff; font-weight: 600; }
   .btn svg { width: 16px; height: 16px; }
-  main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px; }
-  .stage { position: relative; width: min(100%, calc((100vh - 76px) * 16 / 9)); width: min(100%, calc((100dvh - 76px) * 16 / 9));
-    aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.55); }
-  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-    color: var(--muted); font-size: 14px; background: radial-gradient(circle at 50% 40%, #1a1a44, #0b0b1e); transition: opacity .4s; }
-  .loading.done { opacity: 0; pointer-events: none; }
-  .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #2c2c5c; border-top-color: var(--acc); animation: sp 0.9s linear infinite; }
+  main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px 16px 6px; }
+  .stage { position: relative; width: min(100%, calc((100vh - 112px) * 16 / 9)); width: min(100%, calc((100dvh - 112px) * 16 / 9));
+    aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #fff;
+    box-shadow: 0 0 0 6px rgba(255,255,255,.55), 0 24px 60px rgba(88,60,190,.35); }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  .cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 20px;
+    background: radial-gradient(circle at 30% 20%, #f4efff, transparent 55%), linear-gradient(135deg, #e5dcff, #c8b8fa); transition: opacity .35s; }
+  .cover.hide { opacity: 0; pointer-events: none; }
+  .cover h1 { margin: 0; font-size: clamp(22px, 5vw, 44px); line-height: 1.2; }
+  .cover p { margin: 0; color: var(--muted); font-size: clamp(12px, 2.2vw, 16px); }
+  .play { width: clamp(64px, 11vw, 92px); aspect-ratio: 1; border-radius: 50%; border: 0; cursor: pointer; color: #fff;
+    background: linear-gradient(135deg, var(--acc2), var(--acc)); box-shadow: 0 10px 30px rgba(122,92,240,.5); display: grid; place-items: center; transition: transform .15s; }
+  .play:hover { transform: scale(1.06); }
+  .play svg { width: 42%; height: 42%; margin-left: 6%; }
+  .small { font-size: 12px; color: var(--muted); }
+  .spin { display: none; width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(122,92,240,.25); border-top-color: var(--acc); animation: sp .9s linear infinite; }
+  .cover.loading .spin { display: block; } .cover.loading .play, .cover.loading .small { display: none; }
   @keyframes sp { to { transform: rotate(360deg); } }
-  .fail { display: none; text-align: center; padding: 0 20px; }
-  .fail a { color: #fff; }
-  .hint { flex: none; text-align: center; font-size: 12px; color: var(--muted); padding: 0 12px 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-  .hint kbd { background: #1b1b3c; border: 1px solid #34346a; border-radius: 5px; padding: 1px 6px; font: inherit; }
-  @media (max-width: 640px) {
-    .btn .t { display: none; } .btn { padding: 0 10px; }
-    .stage { border-radius: 0; } main { padding: 6px 0; }
-    .hint .pc { display: none; }
-  }
-  @media (max-width: 640px) and (orientation: portrait) { .rot { display: block !important; } }
-  .rot { display: none; }
-  .wrapfs:fullscreen { background: #000; } .wrapfs:fullscreen .stage { width: 100vw; border-radius: 0; box-shadow: none; }
-  .wrapfs:fullscreen main { padding: 0; }
+  .hint { flex: none; text-align: center; font-size: 12px; color: var(--muted); padding: 2px 12px 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .hint kbd { background: var(--glass); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font: inherit; color: var(--ink); }
+  @media (max-width: 640px) { .btn .t { display: none; } .btn { padding: 0 11px; } main { padding: 4px 8px 6px; } .stage { border-radius: 14px; box-shadow: 0 0 0 4px rgba(255,255,255,.55), 0 14px 36px rgba(88,60,190,.3); } .hint .pc { display: none; } }
+  #wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  #wrap:fullscreen { background: linear-gradient(135deg, #ece6ff, #bfaef5); }
+  #wrap:fullscreen .stage { width: min(100vw, calc(100vh * 16 / 9)); border-radius: 0; box-shadow: none; }
+  #wrap:fullscreen main { padding: 0; } #wrap:fullscreen header, #wrap:fullscreen .hint { display: none; }
 </style>
 </head>
 <body>
-<div class="wrapfs" id="wrap" style="display:flex;flex-direction:column;flex:1;min-height:0">
+<div id="wrap">
   <header>
     <div class="ttl"><b>우주를 향한 첫걸음!</b><span>2026 중등과학융합 물리조 · 지도교사 황인홍</span></div>
-    <button class="btn" id="fs" type="button" title="전체 화면 (F)">
+    <button class="btn" id="fs" type="button" tabindex="-1" title="전체 화면 (F)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
       <span class="t">전체 화면</span>
     </button>
-    <a class="btn pri" id="open" href="https://www.canva.com/design/DAHYOJmK268/VTMmhaJJ4P3T0Iwbq7rUgw/view" target="_blank" rel="noopener">
+    <a class="btn pri" href="https://www.canva.com/design/DAHYOJmK268/VTMmhaJJ4P3T0Iwbq7rUgw/view" target="_blank" rel="noopener" tabindex="-1">
       <span class="t">Canva에서 열기</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
     </a>
   </header>
   <main>
     <div class="stage" id="stage">
-      <iframe id="f" title="우주를 향한 첫걸음! 슬라이드" loading="eager" allowfullscreen allow="fullscreen; autoplay; encrypted-media"
-        referrerpolicy="strict-origin-when-cross-origin"
-        src="https://www.canva.com/design/DAHYOJmK268/VTMmhaJJ4P3T0Iwbq7rUgw/view?embed"></iframe>
-      <div class="loading" id="ld">
-        <div class="spin" id="sp"></div>
-        <div id="lt">슬라이드를 불러오는 중…</div>
-        <div class="fail" id="fl">슬라이드가 보이지 않으면 <a href="https://www.canva.com/design/DAHYOJmK268/VTMmhaJJ4P3T0Iwbq7rUgw/view" target="_blank" rel="noopener">Canva에서 직접 열어 주세요</a>.</div>
+      <iframe id="f" title="우주를 향한 첫걸음! 슬라이드" allowfullscreen allow="fullscreen; autoplay; encrypted-media"
+        referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <div class="cover" id="cv">
+        <h1>우주를 향한 첫걸음!</h1>
+        <p>2026 중등과학융합 물리조</p>
+        <button class="play" id="go" type="button" aria-label="슬라이드 시작"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg></button>
+        <span class="small">▶ 를 누르면 시작해요 (자동으로 재생되지 않아요)</span>
+        <div class="spin"></div>
       </div>
     </div>
   </main>
-  <div class="hint"><span class="rot">가로로 돌리면 더 크게 볼 수 있어요 · </span>슬라이드 안의 화살표나 <span class="pc"><kbd>←</kbd> <kbd>→</kbd> 키로 넘기고, </span><kbd>F</kbd> 로 전체 화면</div>
+  <div class="hint"><span class="pc"><kbd>←</kbd> <kbd>→</kbd> 슬라이드 넘기기 · </span><kbd>F</kbd> 전체 화면</div>
 </div>
 <script>
 (function () {
-  var f = document.getElementById('f'), ld = document.getElementById('ld'), wrap = document.getElementById('wrap');
-  var done = false;
-  f.addEventListener('load', function () { done = true; ld.classList.add('done'); try { f.focus(); } catch (e) {} });
-  setTimeout(function () { if (!done) { document.getElementById('sp').style.display = 'none'; document.getElementById('lt').style.display = 'none'; document.getElementById('fl').style.display = 'block'; } }, 15000);
+  var URL = 'https://www.canva.com/design/DAHYOJmK268/VTMmhaJJ4P3T0Iwbq7rUgw/view?embed';
+  var f = document.getElementById('f'), cv = document.getElementById('cv'), wrap = document.getElementById('wrap');
+  var started = false;
+  // 키 입력이 Canva 화면(iframe)으로 가도록, 포커스를 항상 iframe 으로 돌려 놓아요.
+  function focusFrame() { if (started) { try { f.focus(); } catch (e) {} } }
+  function start() {
+    if (started) return; started = true; cv.classList.add('loading');
+    f.addEventListener('load', function () { cv.classList.add('hide'); focusFrame(); setTimeout(focusFrame, 300); });
+    f.src = URL;
+    setTimeout(function () { cv.classList.add('hide'); }, 12000);
+  }
+  document.getElementById('go').addEventListener('click', start);
   function toggleFs() {
     var d = document;
-    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
-    var el = wrap, req = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (req) { try { req.call(el); } catch (e) {} } else { f.requestFullscreen && f.requestFullscreen(); }
+    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
+    else { var r = wrap.requestFullscreen || wrap.webkitRequestFullscreen; if (r) { try { r.call(wrap); } catch (e) {} } }
+    setTimeout(focusFrame, 150);
   }
   document.getElementById('fs').addEventListener('click', toggleFs);
-  document.addEventListener('keydown', function (e) { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleFs(); } });
+  // 페이지 어디를 눌러도 / 창으로 돌아와도 / 탭이 다시 보여도 iframe 으로 포커스 복귀
+  ['pointerup', 'focus', 'mouseover'].forEach(function (ev) { window.addEventListener(ev, function () { setTimeout(focusFrame, 0); }, true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) focusFrame(); });
+  document.addEventListener('fullscreenchange', function () { setTimeout(focusFrame, 100); });
+  // 포커스가 iframe 밖(배경·버튼)에 있을 때 키를 누르면: F·Enter·Space 는 여기서 처리, 방향키 등은 iframe 에 포커스를 돌려줌
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFs(); return; }
+    if (!started && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight')) { e.preventDefault(); start(); return; }
+    focusFrame();
+  });
+  // 포커스가 iframe 에서 밖으로 나가는 순간 곧바로 되돌림 (버튼 클릭 직후 등)
+  window.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== f && document.hasFocus()) focusFrame(); }, 0); });
 })();
 </script>
 </body>
