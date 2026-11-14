@@ -77,7 +77,8 @@ const SITE = {
     "/pal-canva/",
     "/doraksil/",
     "/birye-sikdang/",
-    "/pal_monitor/"
+    "/pal_monitor/",
+    "/jjedu-ms-canva/"
   ],
   "rootFiles": [
     "/favicon.png",
@@ -92,7 +93,8 @@ const SITE = {
     "/poland-quiz",
     "/pal-canva",
     "/doraksil",
-    "/birye-sikdang"
+    "/birye-sikdang",
+    "/jjedu-ms-canva"
   ],
   "proxies": {
     "/putreceipt": {

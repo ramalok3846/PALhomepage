@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우주를 향한 첫걸음! · 2026 중등과학융합 물리조</title>
+<meta name="description" content="2026 중등과학융합 물리조 발표 슬라이드 — 우주를 향한 첫걸음!">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0b1e">
+<link rel="icon" href="/favicon.png">
+<style>
+  :root { --bg:#0b0b1e; --bar:#12122b; --fg:#f2f3ff; --muted:#9aa0c8; --acc:#6c7bff; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  header { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px; padding-top: max(8px, env(safe-area-inset-top));
+    background: var(--bar); border-bottom: 1px solid #23234a; }
+  .ttl { min-width: 0; flex: 1; line-height: 1.25; }
+  .ttl b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ttl span { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px;
+    border: 1px solid #34346a; background: #1b1b3c; color: var(--fg); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
+  .btn:hover { background: #24244c; }
+  .btn.pri { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; }
+  .btn.pri:hover { background: #8390ff; }
+  .btn svg { width: 16px; height: 16px; }
+  main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .stage { position: relative; width: min(100%, calc((100vh - 76px) * 16 / 9)); width: min(100%, calc((100dvh - 76px) * 16 / 9));
+    aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.55); }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    color: var(--muted); font-size: 14px; background: radial-gradient(circle at 50% 40%, #1a1a44, #0b0b1e); transition: opacity .4s; }
+  .loading.done { opacity: 0; pointer-events: none; }
+  .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #2c2c5c; border-top-color: var(--acc); animation: sp 0.9s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .fail { display: none; text-align: center; padding: 0 20px; }
+  .fail a { color: #fff; }
+  .hint { flex: none; text-align: center; font-size: 12px; color: var(--muted); padding: 0 12px 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .hint kbd { background: #1b1b3c; border: 1px solid #34346a; border-radius: 5px; padding: 1px 6px; font: inherit; }
+  @media (max-width: 640px) {
+    .btn .t { display: none; } .btn { padding: 0 10px; }
+    .stage { border-radius: 0; } main { padding: 6px 0; }
+    .hint .pc { display: none; }
+  }
+  @media (max-width: 640px) and (orientation: portrait) { .rot { display: block !important; } }
+  .rot { display: none; }
+  .wrapfs:fullscreen { background: #000; } .wrapfs:fullscreen .stage { width: 100vw; border-radius: 0; box-shadow: none; }
+  .wrapfs:fullscreen main { padding: 0; }
+</style>
+</head>
+<body>
+<div class="wrapfs" id="wrap" style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <header>
+    <div class="ttl"><b>우주를 향한 첫걸음!</b><span>2026 중등과학융합 물리조 · 지도교사 황인홍</span></div>
+    <button class="btn" id="fs" type="button" title="전체 화면 (F)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      <span class="t">전체 화면</span>
+    </button>
+    <a class="btn pri" id="open" href="https://www.canva.com/design/DAHYOJmK268/VTMmhaJJ4P3T0Iwbq7rUgw/view" target="_blank" rel="noopener">
+      <span class="t">Canva에서 열기</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+    </a>
+  </header>
+  <main>
+    <div class="stage" id="stage">
+      <iframe id="f" title="우주를 향한 첫걸음! 슬라이드" loading="eager" allowfullscreen allow="fullscreen; autoplay; encrypted-media"
+        referrerpolicy="strict-origin-when-cross-origin"
+        src="https://www.canva.com/design/DAHYOJmK268/VTMmhaJJ4P3T0Iwbq7rUgw/view?embed"></iframe>
+      <div class="loading" id="ld">
+        <div class="spin" id="sp"></div>
+        <div id="lt">슬라이드를 불러오는 중…</div>
+        <div class="fail" id="fl">슬라이드가 보이지 않으면 <a href="https://www.canva.com/design/DAHYOJmK268/VTMmhaJJ4P3T0Iwbq7rUgw/view" target="_blank" rel="noopener">Canva에서 직접 열어 주세요</a>.</div>
+      </div>
+    </div>
+  </main>
+  <div class="hint"><span class="rot">가로로 돌리면 더 크게 볼 수 있어요 · </span>슬라이드 안의 화살표나 <span class="pc"><kbd>←</kbd> <kbd>→</kbd> 키로 넘기고, </span><kbd>F</kbd> 로 전체 화면</div>
+</div>
+<script>
+(function () {
+  var f = document.getElementById('f'), ld = document.getElementById('ld'), wrap = document.getElementById('wrap');
+  var done = false;
+  f.addEventListener('load', function () { done = true; ld.classList.add('done'); try { f.focus(); } catch (e) {} });
+  setTimeout(function () { if (!done) { document.getElementById('sp').style.display = 'none'; document.getElementById('lt').style.display = 'none'; document.getElementById('fl').style.display = 'block'; } }, 15000);
+  function toggleFs() {
+    var d = document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    var el = wrap, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) { try { req.call(el); } catch (e) {} } else { f.requestFullscreen && f.requestFullscreen(); }
+  }
+  document.getElementById('fs').addEventListener('click', toggleFs);
+  document.addEventListener('keydown', function (e) { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleFs(); } });
+})();
+</script>
+</body>
+</html>

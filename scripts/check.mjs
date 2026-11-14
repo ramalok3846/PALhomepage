@@ -76,7 +76,7 @@ try {
 } catch (e) { err('database.rules.all.json 을 읽지 못했어요: ' + e.message); }
 
 // 6) 서비스 폴더에 index.html
-for (const d of ['poland-quiz', 'pal-canva', 'pal_monitor', 'doraksil', 'birye-sikdang']) if (!exists(d + '/index.html')) err(`${d}/index.html 이 없어요`);
+for (const d of ['poland-quiz', 'pal-canva', 'pal_monitor', 'doraksil', 'birye-sikdang', 'jjedu-ms-canva']) if (!exists(d + '/index.html')) err(`${d}/index.html 이 없어요`);
 
 console.log(errors ? `\n${errors}개 오류, ${warns}개 경고` : `\n점검 통과 (경고 ${warns}개)`);
 process.exit(errors ? 1 : 0);
