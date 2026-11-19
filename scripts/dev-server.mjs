@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = fs.readFileSync(path.join(root, 'middleware.js'), 'utf8');
 let code = src.slice(src.indexOf('// <sync:router>'), src.indexOf('// </sync:router>')) + '\n;palRoute;';
-// DEV_MOBILE=1 npm run dev → m 자동 연결을 켜고 확인해요 (폰 UA 로 localhost 에 들어오면 m.localhost 로 이동)
-if (process.env.DEV_MOBILE) { const i = code.indexOf('"mobile": {'); code = code.slice(0, i) + code.slice(i).replace('"enabled": false', '"enabled": true'); }
+// 폰 UA 로 localhost 에 들어오면 m.localhost 로 이동해요. 끄고 보려면 DEV_MOBILE=0 npm run dev
+if (process.env.DEV_MOBILE === '0') { const i = code.indexOf('"mobile": {'); code = code.slice(0, i) + code.slice(i).replace('"enabled": true', '"enabled": false'); }
 const palRoute = vm.runInNewContext(code, { URL, URLSearchParams });
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
 const port = Number(process.argv[2] || process.env.PORT || 8765);
