@@ -8,15 +8,25 @@ const code = fs.readFileSync(path.join(root, 'js/pal-sso.js'), 'utf8');
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL ' + m); } else console.log('PASS ' + m); };
 
-function boot({ host, cookie = '', hash = '', admin = false, user = null, path: p = '/', session = {} }) {
+function boot({ host, cookie = '', hash = '', admin = false, user = null, path: p = '/', session = {}, hub = 'blocked' }) {
   const jar = new Map(); cookie.split(';').map((s) => s.trim()).filter(Boolean).forEach((c) => { const [k, ...v] = c.split('='); jar.set(k, v.join('=')); });
-  const out = { replaced: [], signedIn: [], signedOut: 0, history: [], sets: [] };
+  const out = { replaced: [], signedIn: [], signedOut: 0, history: [], sets: [], posted: [], fetched: [] };
   const listeners = [], docListeners = [], intervals = [];
   let authCb = null, cur = user;
   const store = (o) => ({ getItem: (k) => (k in o ? o[k] : null), setItem: (k, v) => { o[k] = String(v); }, removeItem: (k) => { delete o[k]; } });
   const sess = { ...session }, local = {};
   const location = { hostname: host, origin: 'https://' + host, protocol: 'https:', pathname: p, search: '', hash, get href() { return 'https://' + host + p + this.hash; }, replace: (u) => out.replaced.push(u) };
+  const msgs = [];
+  const hubState = { uid: null, out: false, token: 'ct', ...(typeof hub === 'object' ? hub : {}) };
   const document = {
+    body: { appendChild() {} },
+    createElement: () => {
+      const f = { style: {}, setAttribute() {}, parentNode: null, addEventListener: (ev, fn) => { if (ev === (hub === 'blocked' ? 'error' : 'load')) setTimeout(fn, 0); },
+        contentWindow: { postMessage: (m, origin) => { out.posted.push([m, origin]); const r = { ns: 'pal-bridge', id: m.id };
+          if (m.t === 'state') Object.assign(r, { uid: hubState.uid, out: hubState.out }); else if (m.t === 'get') Object.assign(r, { uid: hubState.uid, customToken: hubState.token }); else if (m.t === 'put') { r.ok = true; hubState.uid = 'pushed'; }
+          setTimeout(() => msgs.forEach((fn) => fn({ origin: 'https://www.ramalok.kr', data: r })), 0); } } };
+      return f;
+    },
     get cookie() { return [...jar].map(([k, v]) => k + '=' + v).join('; '); },
     set cookie(s) { const [kv, ...attrs] = s.split(';'); const [k, ...v] = kv.split('='); const val = v.join('='); if (/Max-Age=0/i.test(s) || val === '') jar.delete(k.trim()); else jar.set(k.trim(), val); out.sets.push(s); },
     addEventListener: (e, f) => docListeners.push([e, f]), visibilityState: 'visible', hidden: false,
@@ -29,10 +39,11 @@ function boot({ host, cookie = '', hash = '', admin = false, user = null, path: 
       signOut: async () => { out.signedOut++; cur = null; authCb && authCb(null); },
       getIdToken: async () => 'tok',
     },
-    addEventListener: (e, f) => listeners.push([e, f]), dispatchEvent: () => {}, PAL_ADMIN: admin, opener: null,
+    addEventListener: (e, f) => { if (e === 'message') msgs.push(f); else listeners.push([e, f]); }, dispatchEvent: () => {}, PAL_ADMIN: admin, opener: null,
   };
+  win.top = win; win.palAuth.getIdToken = async () => 'idt';
   win.top = win; win.location = location; win.document = document;
-  const sb = { window: win, location, document, history: { replaceState: (...a) => out.history.push(a) }, sessionStorage: store(sess), localStorage: store(local), URL, URLSearchParams, encodeURIComponent, decodeURIComponent, setTimeout, setInterval: (f) => { intervals.push(f); return 1; }, clearInterval() {}, Date, Promise, console, Event: class { constructor(t) { this.type = t; } } };
+  const sb = { fetch: async (u, o) => { out.fetched.push(u); return { ok: true, json: async () => ({ customToken: 'EX-' + (cur && cur.uid) }) }; }, window: win, location, document, history: { replaceState: (...a) => out.history.push(a) }, sessionStorage: store(sess), localStorage: store(local), URL, URLSearchParams, encodeURIComponent, decodeURIComponent, setTimeout, clearTimeout, setInterval: (f) => { intervals.push(f); return 1; }, clearInterval() {}, Date, Promise, console, Event: class { constructor(t) { this.type = t; } } };
   vm.runInNewContext(code, sb);
   return { out, jar, win, sess, fire: (e) => { listeners.filter(([n]) => n === e).forEach(([, f]) => f()); }, tick: () => new Promise((r) => setTimeout(r, 20)), intervals, setUser: (u) => { cur = u; authCb && authCb(u); } };
 }
@@ -72,6 +83,22 @@ ok(e.out.signedIn[0] === 'CUSTOMTOKEN' && e.out.history.length === 1, '8) 받은
 e = boot({ host: 'mpalhomepage.vercel.app' }); await e.tick();
 ok(e.out.replaced[0] === 'https://palhomepage.vercel.app/login?silent=1&handoff=1&redirect=' + encodeURIComponent('https://mpalhomepage.vercel.app/'), '9) mpalhomepage.vercel.app → palhomepage.vercel.app 허브에 확인: ' + e.out.replaced[0]);
 e = boot({ host: 'palhomepage.vercel.app' }); await e.tick(); ok(e.out.replaced.length === 0, '9) palhomepage.vercel.app 은 허브라 확인 안 함');
+// 11) 숨은 창(허브 /sso-bridge)으로 로그인 연결
+e = boot({ host: 'm.ramalok.kr', hub: { uid: 'hubU', token: 'TOK' } }); await e.tick(); await e.tick();
+ok(e.out.signedIn[0] === 'TOK' && e.out.replaced.length === 0, '11) 허브에 로그인이 있으면 화면 이동 없이 이어받음');
+ok(e.out.posted.every(([, o]) => o === 'https://www.ramalok.kr'), '11) 숨은 창 메시지는 허브 주소로만 보냄');
+e = boot({ host: 'admin.ramalok.kr', user: U, hub: { uid: null } }); await e.tick(); await e.tick();
+ok(e.out.posted.some(([m]) => m.t === 'put' && m.customToken === 'EX-u1'), '11) 여기만 로그인이면 허브에도 알림(put)');
+e = boot({ host: 'm.ramalok.kr', user: U, hub: { uid: null, out: true } }); await e.tick(); await e.tick();
+ok(e.out.signedOut === 1 && !e.out.posted.some(([m]) => m.t === 'put'), '11) 허브가 로그아웃 상태(out)면 여기도 로그아웃하고 알리지 않음');
+e = boot({ host: 'm.ramalok.kr', user: U, hub: { uid: 'other' } }); await e.tick(); await e.tick();
+ok(e.out.signedOut === 0 && e.out.signedIn.length === 0 && !e.out.posted.some(([m]) => m.t === 'put'), '11) 계정이 다르면 건드리지 않음');
+e = boot({ host: 'm.ramalok.kr', session: { pal_sso_nopull: '1' }, hub: { uid: 'hubU' } }); await e.tick(); await e.tick();
+ok(e.out.signedIn.length === 0, '11) 이 탭에서 직접 로그아웃했으면 허브에서 다시 끌어오지 않음');
+e = boot({ host: 'www.ramalok.kr', hub: { uid: 'x' } }); await e.tick(); await e.tick();
+ok(e.out.posted.length === 0, '11) 허브(www) 자신은 숨은 창을 열지 않음');
+e = boot({ host: 'm.ramalok.kr', path: '/sso-bridge', hub: { uid: 'x' } }); await e.tick(); await e.tick();
+ok(e.out.posted.length === 0, '11) /sso-bridge 화면에서는 동작하지 않음');
 // 10) 허브 주소 / safeTarget
 e = boot({ host: 'ramalok.kr' }); await e.tick();
 const api = e.win.PalSSO;

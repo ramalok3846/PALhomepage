@@ -67,7 +67,8 @@ const SITE = {
       "/pal_monitor": "/pal_monitor/index.html",
       "/pal_monitor/guide": "/pal_monitor/guide.html",
       "/pal_monitor/changelog": "/pal_monitor/changelog.html",
-      "/pal_monitor/terms": "/pal_monitor/terms.html"
+      "/pal_monitor/terms": "/pal_monitor/terms.html",
+      "/sso-bridge": "/site/sso-bridge.html"
     },
     "admin": {
       "/admin": "/admin/index.html"
@@ -152,7 +153,14 @@ const SITE = {
   "mobile": {
     "_설명": "폰으로 들어오면 m 주소(모바일 전용 홈)로, PC로 m 주소에 들어오면 일반 주소로 보내요. 태블릿은 PC 화면. ?view=pc|m 은 이번 한 번만 보는 선택이라 저장하지 않아요(페이지가 주소에서 지워 새로고침하면 원래대로).",
     "enabled": true,
-    "uaRegex": "iPhone|iPod|Android.+Mobile|Windows Phone|IEMobile|BlackBerry|Opera Mini|Opera Mobi|webOS"
+    "uaRegex": "iPhone|iPod|Android.+Mobile|Windows Phone|IEMobile|BlackBerry|Opera Mini|Opera Mobi|webOS",
+    "skipPaths": [
+      "/login",
+      "/signup",
+      "/reset-password",
+      "/verify-email",
+      "/sso-bridge"
+    ]
   }
 };
 
@@ -200,6 +208,8 @@ function palRoute(input) {
     var onM = isMobileHost, mTarget = onM ? S.hosts.mobileToGeneral[host] : (S.hosts.generalToMobile || {})[host];
     var method = String(input.method || 'GET').toUpperCase();
     var pageNav = (method === 'GET' || method === 'HEAD') && (has(Object.keys(S.pages.general), p) || p === '/' || has(S.slashDirs, p) || startsWithAny(S.slashDirs.map(function (x) { return x + '/'; }), p));
+    // 로그인 허브 화면(/login 등)과 로그인 연결용 숨은 창(/sso-bridge)은 폰이어도 www 에 그대로 둬요. (허브가 m 으로 옮겨 가면 로그인 연결이 끊겨요)
+    if (has(M.skipPaths || [], p)) pageNav = false;
     if (mTarget && pageNav) {
       var vq = url.searchParams.get('view'), picked = vq === 'pc' || vq === 'm' ? vq : '';
       var phone = input.chMobile === '?1' || new RegExp(M.uaRegex, 'i').test(input.ua || '');
