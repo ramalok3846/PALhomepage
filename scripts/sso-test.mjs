@@ -1,0 +1,80 @@
+// 서브도메인 로그인 연결 테스트: js/pal-sso.js 를 가짜 브라우저(쿠키·세션 저장소·Firebase)에서 돌려 확인해요. (npm run test:sso)
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const code = fs.readFileSync(path.join(root, 'js/pal-sso.js'), 'utf8');
+let fail = 0;
+const ok = (c, m) => { if (!c) { fail++; console.log('FAIL ' + m); } else console.log('PASS ' + m); };
+
+function boot({ host, cookie = '', hash = '', admin = false, user = null, path: p = '/', session = {} }) {
+  const jar = new Map(); cookie.split(';').map((s) => s.trim()).filter(Boolean).forEach((c) => { const [k, ...v] = c.split('='); jar.set(k, v.join('=')); });
+  const out = { replaced: [], signedIn: [], signedOut: 0, history: [], sets: [] };
+  const listeners = [], docListeners = [], intervals = [];
+  let authCb = null, cur = user;
+  const store = (o) => ({ getItem: (k) => (k in o ? o[k] : null), setItem: (k, v) => { o[k] = String(v); }, removeItem: (k) => { delete o[k]; } });
+  const sess = { ...session }, local = {};
+  const location = { hostname: host, origin: 'https://' + host, protocol: 'https:', pathname: p, search: '', hash, get href() { return 'https://' + host + p + this.hash; }, replace: (u) => out.replaced.push(u) };
+  const document = {
+    get cookie() { return [...jar].map(([k, v]) => k + '=' + v).join('; '); },
+    set cookie(s) { const [kv, ...attrs] = s.split(';'); const [k, ...v] = kv.split('='); const val = v.join('='); if (/Max-Age=0/i.test(s) || val === '') jar.delete(k.trim()); else jar.set(k.trim(), val); out.sets.push(s); },
+    addEventListener: (e, f) => docListeners.push([e, f]), visibilityState: 'visible', hidden: false,
+  };
+  const win = {
+    palAuth: {
+      currentUser: () => cur,
+      onAuthStateChanged: (cb) => { authCb = cb; setTimeout(() => cb(cur), 0); return () => {}; },
+      signInWithCustomToken: async (t) => { out.signedIn.push(t); },
+      signOut: async () => { out.signedOut++; cur = null; authCb && authCb(null); },
+      getIdToken: async () => 'tok',
+    },
+    addEventListener: (e, f) => listeners.push([e, f]), dispatchEvent: () => {}, PAL_ADMIN: admin, opener: null,
+  };
+  win.top = win; win.location = location; win.document = document;
+  const sb = { window: win, location, document, history: { replaceState: (...a) => out.history.push(a) }, sessionStorage: store(sess), localStorage: store(local), URL, URLSearchParams, encodeURIComponent, decodeURIComponent, setTimeout, setInterval: (f) => { intervals.push(f); return 1; }, clearInterval() {}, Date, Promise, console, Event: class { constructor(t) { this.type = t; } } };
+  vm.runInNewContext(code, sb);
+  return { out, jar, win, sess, fire: (e) => { listeners.filter(([n]) => n === e).forEach(([, f]) => f()); }, tick: () => new Promise((r) => setTimeout(r, 20)), intervals, setUser: (u) => { cur = u; authCb && authCb(u); } };
+}
+const U = { uid: 'u1', email: 'a@b.c' };
+
+// 1) m 주소: 로그인 없음 + 다른 곳에서 로그인됨(1) → 허브에 조용히 확인
+let e = boot({ host: 'm.ramalok.kr', cookie: 'pal_sso=1' }); await e.tick();
+ok(e.out.replaced.length === 1 && e.out.replaced[0] === 'https://www.ramalok.kr/login?silent=1&handoff=1&redirect=' + encodeURIComponent('https://m.ramalok.kr/'), '1) m. 에 로그인이 없고 표시=1 → 허브로 조용히 확인: ' + e.out.replaced[0]);
+// 2) 방금 시도했으면 반복하지 않음 (무한 이동 방지)
+e = boot({ host: 'm.ramalok.kr', cookie: 'pal_sso=1', session: { pal_sso_try: String(Date.now()) } }); await e.tick();
+ok(e.out.replaced.length === 0, '2) 5분 안에 이미 시도했으면 다시 이동하지 않음');
+// 3) 표시 0(로그아웃됨)·없음 → 확인 안 함
+for (const ck of ['pal_sso=0', '']) { e = boot({ host: 'm.ramalok.kr', cookie: ck }); await e.tick(); ok(e.out.replaced.length === 0, `3) 표시가 "${ck || '없음'}" 이면 허브 확인 안 함`); }
+// 4) 허브(www)는 스스로 확인하지 않음 / 로그인·가입 화면에서도 안 함
+e = boot({ host: 'www.ramalok.kr', cookie: 'pal_sso=1' }); await e.tick(); ok(e.out.replaced.length === 0, '4) 허브(www)는 자기 자신에게 확인하지 않음');
+e = boot({ host: 'm.ramalok.kr', cookie: 'pal_sso=1', path: '/login' }); await e.tick(); ok(e.out.replaced.length === 0, '4) /login 화면에서는 확인하지 않음');
+// 5) 이미 로그인돼 있으면 확인 안 함 + 표시를 1로
+e = boot({ host: 'admin.ramalok.kr', cookie: 'pal_sso=1', user: U }); await e.tick();
+ok(e.out.replaced.length === 0 && e.jar.get('pal_sso') === '1', '5) 이미 로그인: 이동 없음, 표시 1 유지');
+ok(e.out.sets.some((s) => /Domain=\.ramalok\.kr/.test(s)), '5) 표시 쿠키는 .ramalok.kr 전체에서 보여요');
+// 6) 로그아웃 → 표시 0 (관리자 화면의 자동 로그아웃은 제외)
+e = boot({ host: 'www.ramalok.kr', user: U }); await e.tick(); e.setUser(null); await e.tick();
+ok(e.jar.get('pal_sso') === '0', '6) 로그아웃하면 표시 0 → 다른 주소도 따라 로그아웃');
+e = boot({ host: 'admin.ramalok.kr', admin: true, user: U }); await e.tick(); e.setUser(null); await e.tick();
+ok(e.jar.get('pal_sso') === '1', '6) 관리자 화면의 자동 로그아웃은 회원 로그인을 풀지 않음');
+// 7) 다른 곳에서 로그아웃(표시 0)했는데 여기는 로그인 상태 → 창으로 돌아올 때 로그아웃
+e = boot({ host: 'm.ramalok.kr', user: U }); await e.tick(); e.jar.set('pal_sso', '0'); e.fire('focus'); await e.tick();
+ok(e.out.signedOut === 1, '7) 다른 주소에서 로그아웃하면 이 주소도 로그아웃');
+e = boot({ host: 'm.ramalok.kr', user: U }); await e.tick(); e.jar.set('pal_sso', '1'); e.fire('focus'); await e.tick();
+ok(e.out.signedOut === 0, '7) 표시가 1이면 로그아웃하지 않음');
+// 8) 허브가 돌려준 결과 처리
+e = boot({ host: 'm.ramalok.kr', hash: '#pal_sso=none' }); await e.tick();
+ok(e.out.signedIn.length === 0 && e.out.history.length === 1 && e.out.replaced.length === 0, '8) 허브에도 로그인이 없다는 결과(none)는 로그인 시도 없이 주소만 정리');
+e = boot({ host: 'm.ramalok.kr', hash: '#pal_sso=CUSTOMTOKEN' }); await e.tick();
+ok(e.out.signedIn[0] === 'CUSTOMTOKEN' && e.out.history.length === 1, '8) 받은 커스텀 토큰으로 로그인하고 주소창에서 지움');
+// 9) 기본 제공 주소(vercel.app): 쿠키를 못 나누므로 처음 한 번 허브에 확인
+e = boot({ host: 'mpalhomepage.vercel.app' }); await e.tick();
+ok(e.out.replaced[0] === 'https://palhomepage.vercel.app/login?silent=1&handoff=1&redirect=' + encodeURIComponent('https://mpalhomepage.vercel.app/'), '9) mpalhomepage.vercel.app → palhomepage.vercel.app 허브에 확인: ' + e.out.replaced[0]);
+e = boot({ host: 'palhomepage.vercel.app' }); await e.tick(); ok(e.out.replaced.length === 0, '9) palhomepage.vercel.app 은 허브라 확인 안 함');
+// 10) 허브 주소 / safeTarget
+e = boot({ host: 'ramalok.kr' }); await e.tick();
+const api = e.win.PalSSO;
+ok(api.hub === 'https://www.ramalok.kr', '10) ramalok.kr 도 허브는 www.ramalok.kr: ' + api.hub);
+ok(!!api.safeTarget('https://m.ramalok.kr/x') && !!api.safeTarget('https://admin.ramalok.kr/') && !!api.safeTarget('https://mpalhomepage.vercel.app/') && !api.safeTarget('https://evil.com/') && !api.safeTarget('https://ramalok.kr.evil.com/') && !api.safeTarget('http://m.ramalok.kr/'), '10) 돌아갈 주소는 우리 주소(https)만 허용');
+console.log(fail ? `\n${fail}건 실패` : '\n로그인 연결 테스트 모두 통과'); process.exit(fail ? 1 : 0);

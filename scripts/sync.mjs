@@ -15,7 +15,7 @@ const router = read('scripts/router.src.js').trimEnd();
 const SITE = {
   hosts: cfg.hosts, pages: cfg.pages, aliases: omitMeta(cfg.aliases), legacyRedirects: omitMeta(cfg.legacyRedirects),
   assetPrefixes: cfg.assetPrefixes, rootFiles: cfg.rootFiles, slashDirs: cfg.slashDirs, proxies: cfg.proxies,
-  apiPrefixes: cfg.apiPrefixes, previewHosts: cfg.previewHosts, nestedSlashDirs: cfg.nestedSlashDirs,
+  apiPrefixes: cfg.apiPrefixes, previewHosts: cfg.previewHosts, nestedSlashDirs: cfg.nestedSlashDirs, mobile: cfg.mobile,
 };
 function omitMeta(o) { const r = {}; for (const k of Object.keys(o)) if (!k.startsWith('_')) r[k] = o[k]; return r; }
 
@@ -60,7 +60,7 @@ const H = cfg.hosts;
 generated['js/site-hosts.js'] = `/* 자동 생성 파일 — config/site.json 을 고친 뒤 \`npm run sync\` 로 갱신하세요. (직접 고치지 마세요) */
 (function (g) {
   'use strict';
-  var H = ${JSON.stringify({ general: H.general, admin: H.admin, adminToGeneral: H.adminToGeneral, generalToAdmin: H.generalToAdmin, adminPrefixes: H.adminPrefixes })};
+  var H = ${JSON.stringify({ general: H.general, admin: H.admin, adminToGeneral: H.adminToGeneral, generalToAdmin: H.generalToAdmin, adminPrefixes: H.adminPrefixes, mobile: H.mobile, mobilePrefixes: H.mobilePrefixes, mobileToGeneral: H.mobileToGeneral, generalToMobile: H.generalToMobile })};
   function host(h) { return String(h || location.hostname).toLowerCase().replace(/:\\d+$/, ''); }
   g.PalHosts = {
     isAdmin: function (h) { h = host(h); if (H.admin.indexOf(h) > -1) return true; return H.adminPrefixes.some(function (p) { return h.indexOf(p) === 0; }); },
@@ -68,7 +68,11 @@ generated['js/site-hosts.js'] = `/* 자동 생성 파일 — config/site.json �
     /* 일반 도메인 → 짝이 되는 관리자 도메인 (없으면 '') */
     adminFor: function (h) { return H.generalToAdmin[host(h)] || ''; },
     /* 관리자 도메인 → 짝이 되는 일반 도메인 (없으면 '') */
-    generalFor: function (h) { return H.adminToGeneral[host(h)] || ''; }
+    generalFor: function (h) { return H.adminToGeneral[host(h)] || ''; },
+    isMobile: function (h) { h = host(h); return H.mobile.indexOf(h) > -1 || H.mobilePrefixes.some(function (p) { return h.indexOf(p) === 0; }); },
+    /* 일반 주소 → m 주소 / m 주소 → 일반 주소 (없으면 '') */
+    mobileFor: function (h) { return H.generalToMobile[host(h)] || ''; },
+    desktopFor: function (h) { return H.mobileToGeneral[host(h)] || ''; }
   };
 })(window);
 `;

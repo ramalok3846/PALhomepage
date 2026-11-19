@@ -141,6 +141,7 @@
     <button type="button" data-section="billing" aria-pressed="false" hidden>요금 · 쿠폰</button>
     <button type="button" data-section="consult" aria-pressed="false" hidden>상담</button>
     <button type="button" data-section="security" aria-pressed="false" hidden>보안</button>
+    <button type="button" data-section="legal" aria-pressed="false" hidden>약관·정책</button>
     <button type="button" data-section="audit" aria-pressed="false" hidden>활동 기록</button>
   </nav>
 
@@ -197,6 +198,11 @@
 <!-- 보안 화면 -->
 <section class="bill sec" id="security-view" hidden aria-label="보안">
   <div class="bl-wrap"><h2>보안 설정</h2><p class="ac-sub">로그인·로그아웃과 자동 로그아웃 시간을 정해요. 저장하면 홈페이지와 연결된 서비스에 바로 반영돼요.</p><div id="sc-root"></div></div>
+</section>
+
+<!-- 약관·정책 화면 -->
+<section class="bill sec" id="legal-view" hidden aria-label="약관·정책">
+  <div class="bl-wrap"><h2>약관 · 정책</h2><p class="ac-sub">이용약관, 개인정보처리방침, 요금·환불 정책을 고쳐서 게시해요. 게시하면 공개 페이지에 바로 반영돼요.</p><div id="lgd-root"></div></div>
 </section>
 
 <!-- 요금·쿠폰 화면 -->
@@ -361,10 +367,12 @@
 
 <script src="/js/site-hosts.js?v=20261104d"></script>
 <script>window.PAL_ADMIN = true;</script>
-<script src="/js/pal-roles.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261105a"></script>
+<script src="/js/legal-render.js?v=20261119a"></script>
+<script src="/js/pal-roles.js?v=20261119a"></script>
 <script src="/js/pal-gpay.js?v=20261104d"></script>
 <script src="/js/home-render.js?v=20261104d"></script>
 <script src="/js/gate.js?v=20261104d"></script>
-<script type="module" src="/js/admin-home.js?v=20261104d"></script>
+<script type="module" src="/js/admin-home.js?v=20261119a"></script>
 </body>
 </html>

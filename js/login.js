@@ -16,6 +16,8 @@ const popupMode = q.get('mode') === 'popup';
 const target = window.PalSSO.safeTarget(q.get('redirect') || '/') || new URL('/', location.origin);
 const popupOrigin = (() => { const u = window.PalSSO.safeTarget(q.get('origin') || ''); return u ? u.origin : null; })();
 const handoff = q.get('handoff') === '1';
+const silent = q.get('silent') === '1'; // 다른 주소가 "여기 로그인돼 있나요?" 하고 조용히 확인하는 경우
+if (silent) document.documentElement.style.visibility = 'hidden';
 
 const err = (c) => ({
   'auth/invalid-email': '이메일 형식이 올바르지 않아요.',
@@ -34,7 +36,8 @@ const err = (c) => ({
 
 const msg = $('#lg-msg');
 const say = (t, ok) => { msg.textContent = t || ''; msg.className = 'au-msg' + (ok ? ' ok' : ''); };
-const show = (id) => ['#lg-form', '#lg-have', '#lg-consent', '#lg-done'].forEach((s) => { $(s).hidden = s !== id; });
+const show = (id) => { if (id === '#lg-consent') document.documentElement.style.visibility = ''; return showOnly(id); };
+const showOnly = (id) => ['#lg-form', '#lg-have', '#lg-consent', '#lg-done'].forEach((s) => { $(s).hidden = s !== id; });
 const label = (u) => u.email || u.displayName || '현재 계정';
 
 // 어디로 돌아가는지 / 안내
@@ -179,6 +182,7 @@ let started = false;
 P.onAuthStateChanged((u) => {
   if (started) return;
   started = true;
+  if (silent && !u) { location.replace(target.href + (target.href.includes('#') ? '&' : '#') + 'pal_sso=none'); return; }
   if (u && q.get('prompt') !== 'login') {
     $('#lg-who').textContent = label(u);
     show('#lg-have');
