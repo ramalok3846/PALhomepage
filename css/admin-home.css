@@ -566,3 +566,15 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .cs-detail textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; resize: vertical; }
 @media (max-width: 820px) { .cs-wrap { grid-template-columns: minmax(0, 1fr); } }
 .navtabs { overflow-x: auto; scrollbar-width: none; } .navtabs::-webkit-scrollbar { display: none; } .navtabs button { flex: none; white-space: nowrap; }
+
+/* 관리자 > 약관·정책 */
+.lgd-tabs { margin-bottom: 6px; }
+.lgd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+.lgd-f { display: grid; gap: 4px; font-size: 13px; } .lgd-f.wide { grid-column: 1 / -1; margin-top: 8px; }
+.lgd-f span { font-weight: 700; color: var(--muted, #6e6794); }
+.lgd-f input { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line, #e6e0fb); background: var(--card, #fff); color: inherit; font: inherit; }
+.lgd-ta { width: 100%; min-height: 440px; padding: 12px; border-radius: 12px; border: 1px solid var(--line, #e6e0fb); background: var(--card, #fff); color: inherit; font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans KR", monospace; resize: vertical; }
+.lgd-row { margin: 8px 0; } .lgd-help { margin: 10px 0; font-size: 13px; } .lgd-help pre { white-space: pre-wrap; background: var(--card, #fff); border: 1px dashed var(--line, #e6e0fb); border-radius: 10px; padding: 10px; }
+.lgd-frame { width: 100%; height: 640px; border: 1px solid var(--line, #e6e0fb); border-radius: 14px; background: #fff; margin: 10px 0; }
+.lgd-hrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line, #e6e0fb); font-size: 13px; }
+@media (max-width: 640px) { .lgd-grid { grid-template-columns: 1fr; } }

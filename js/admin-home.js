@@ -1036,6 +1036,8 @@ function applyPerms() {
   if (aut) aut.hidden = !p.roles;
   const scb = $('#navtabs [data-section="security"]');
   if (scb) scb.hidden = !p.security;
+  const lgb = $('#navtabs [data-section="legal"]');
+  if (lgb) lgb.hidden = !p.legal;
   const ed = $('#editor');
   ed.inert = !p.edit;
   ed.classList.toggle('is-readonly', !p.edit);
@@ -1043,7 +1045,7 @@ function applyPerms() {
   g.hidden = false; g.textContent = '내 등급: ' + me.label + (p.edit ? '' : ' (보기 전용)');
   const canAccount = $('#navtabs [data-section="accounts"]');
   const sec = $('#view-app').dataset.section;
-  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden) || (sec === 'security' && scb && scb.hidden) || (sec === 'consult' && cst && cst.hidden) || (sec === 'audit' && aut && aut.hidden)) setSection('site');
+  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden) || (sec === 'security' && scb && scb.hidden) || (sec === 'legal' && lgb && lgb.hidden) || (sec === 'consult' && cst && cst.hidden) || (sec === 'audit' && aut && aut.hidden)) setSection('site');
 }
 
 // ---------- 임시저장본 안내 ----------
@@ -1505,9 +1507,11 @@ $('#btn-golive').addEventListener('click', () => goLive(activePage).catch((e) =>
 $('#view-app').appendChild($('#accounts-view'));
 $('#view-app').appendChild($('#billing-view'));
 $('#view-app').appendChild($('#security-view'));
+$('#view-app').appendChild($('#legal-view'));
 ['overview', 'consult', 'audit'].forEach((n) => $('#view-app').appendChild($('#' + n + '-view')));
 let consoleMod = null;
 let securityMod = null;
+let legalMod = null;
 let billingMod = null;
 $('#view-app').dataset.section = 'site';
 let accountsMod = null;
@@ -1516,6 +1520,7 @@ function setSection(sec) {
   $('#accounts-view').hidden = sec !== 'accounts';
   $('#billing-view').hidden = sec !== 'billing';
   $('#security-view').hidden = sec !== 'security';
+  $('#legal-view').hidden = sec !== 'legal';
   ['overview', 'consult', 'audit'].forEach((n) => { $('#' + n + '-view').hidden = sec !== n; });
   $$('#navtabs button').forEach((b) => {
     const on = b.dataset.section === sec;
@@ -1529,6 +1534,10 @@ function setSection(sec) {
   if (sec === 'security') {
     if (!securityMod) securityMod = import('./admin-security.js?v=20261104d').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     securityMod.then((api) => api.show()).catch((err) => { console.error(err); toast('보안 화면을 불러오지 못했어요.', 'err'); });
+  }
+  if (sec === 'legal') {
+    if (!legalMod) legalMod = import('./admin-legal.js?v=20261119a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
+    legalMod.then((api) => api.show()).catch((err) => { console.error(err); toast('약관 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'billing') {
     if (!billingMod) billingMod = import('./admin-billing.js?v=20261104d').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));

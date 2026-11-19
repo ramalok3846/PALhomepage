@@ -214,13 +214,19 @@ window.palSecurity.onChange((sec) => { setPersistence(auth, sec.persist === "ses
     const c = window.PAL_ADMIN ? security.session.admin : security.session.idle;
     return { enabled: c.enabled !== false, ms: c.minutes * 60 * 1000, warn: !window.PAL_ADMIN && c.warn !== false && c.minutes >= 5 };
   };
-  const read = () => { try { return Number(localStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
+  // 마지막 활동 시각은 이 주소의 localStorage 와, 서브도메인이 함께 보는 쿠키(pal_active)에 같이 적어요.
+  // (m.·www. 어느 쪽에서든 쓰고 있으면 다른 쪽이 "활동 없음"으로 로그아웃시키지 않도록 둘 중 더 최근 값을 써요)
+  const brand = /(^|\.)ramalok\.kr$/.test(location.hostname);
+  const readCookie = () => { try { const m = /(?:^|;\s*)pal_active=(\d+)/.exec(document.cookie || ""); return m ? Number(m[1]) : 0; } catch (e) { return 0; } };
+  const writeCookie = (t) => { if (!brand) return; try { document.cookie = "pal_active=" + t + "; Domain=.ramalok.kr; Path=/; Max-Age=86400; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : ""); } catch (e) {} };
+  const read = () => { let a = 0; try { a = Number(localStorage.getItem(KEY)) || 0; } catch (e) {} return Math.max(a, brand ? readCookie() : 0); };
   let lastWrite = 0;
   const touch = (force) => {
     const now = Date.now();
     if (!force && now - lastWrite < 10000) return;
     lastWrite = now;
     try { localStorage.setItem(KEY, String(now)); } catch (e) {}
+    writeCookie(now);
     hideWarn();
   };
   // 로그아웃 1분 전 안내
@@ -245,6 +251,7 @@ window.palSecurity.onChange((sec) => { setPersistence(auth, sec.persist === "ses
       stop();
       try { await signOut(auth); } catch (e) {}
       try { localStorage.removeItem(KEY); } catch (e) {}
+      if (brand) { try { document.cookie = "pal_active=; Domain=.ramalok.kr; Path=/; Max-Age=0"; } catch (e) {} }
       hideWarn();
       window.dispatchEvent(new CustomEvent("pal-idle-logout", { detail: { idleMs: c.ms } }));
     } else if (c.warn && c.ms - idle <= 60000) showWarn((c.ms - idle) / 1000);

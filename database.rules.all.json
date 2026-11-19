@@ -4,6 +4,52 @@
       ".read": true,
       ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
     },
+    "legal": {
+      ".read": true,
+      "$doc": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('legal').val() === true)",
+        ".validate": "!newData.exists() || newData.hasChildren(['title','body','updatedAt'])",
+        "title": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "tag": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "lead": {
+          ".validate": "newData.isString() && newData.val().length <= 600"
+        },
+        "effective": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "updated": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "body": {
+          ".validate": "newData.isString() && newData.val().length <= 60000"
+        },
+        "enabled": {
+          ".validate": "newData.isBoolean()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "by": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "legalHistory": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$doc": {
+        "$id": {
+          ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('legal').val() === true)",
+          ".validate": "!newData.exists() || (newData.hasChildren(['title','body','at']) && newData.child('body').isString() && newData.child('body').val().length <= 60000)"
+        }
+      }
+    },
     "settings": {
       ".read": true,
       ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && (!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner')",

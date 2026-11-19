@@ -30,6 +30,25 @@ const SITE = {
       "ramalok.kr": "admin.ramalok.kr",
       "www.ramalok.kr": "admin.ramalok.kr",
       "palhomepage.vercel.app": "adminpalhomepage.vercel.app"
+    },
+    "mobile": [
+      "m.ramalok.kr",
+      "mpalhomepage.vercel.app",
+      "m.localhost"
+    ],
+    "mobilePrefixes": [
+      "m."
+    ],
+    "mobileToGeneral": {
+      "m.ramalok.kr": "www.ramalok.kr",
+      "mpalhomepage.vercel.app": "palhomepage.vercel.app",
+      "m.localhost": "localhost"
+    },
+    "generalToMobile": {
+      "ramalok.kr": "m.ramalok.kr",
+      "www.ramalok.kr": "m.ramalok.kr",
+      "palhomepage.vercel.app": "mpalhomepage.vercel.app",
+      "localhost": "m.localhost"
     }
   },
   "pages": {
@@ -52,6 +71,9 @@ const SITE = {
     },
     "admin": {
       "/admin": "/admin/index.html"
+    },
+    "mobile": {
+      "/": "/mobile/index.html"
     }
   },
   "aliases": {
@@ -126,15 +148,21 @@ const SITE = {
   "nestedSlashDirs": [
     "/pal-canva",
     "/birye-sikdang"
-  ]
+  ],
+  "mobile": {
+    "_설명": "폰으로 들어오면 m 주소(모바일 전용 홈)로, PC로 m 주소에 들어오면 일반 주소로 보내요. 태블릿은 PC 화면. 사용자가 고른 보기(?view=pc|m)는 쿠키(pal_view)로 기억해요. ※ m.ramalok.kr 도메인을 Vercel·DNS 에 연결한 뒤에 enabled 를 true 로 바꾸세요. (연결 전에 켜면 폰 방문자가 열리지 않는 주소로 가요)",
+    "enabled": false,
+    "cookie": "pal_view",
+    "uaRegex": "iPhone|iPod|Android.+Mobile|Windows Phone|IEMobile|BlackBerry|Opera Mini|Opera Mobi|webOS"
+  }
 };
 
 // 사이트 라우터 — Vercel(middleware.js)과 Cloudflare Worker(worker/index.js)가 "똑같은 코드"로 판단합니다.
 // 이 파일의 내용이 `npm run sync` 로 두 파일의 자동 생성 구간에 그대로 복사돼요. (직접 두 곳을 고치지 마세요)
-// 입력: { url: URL, host: 'ramalok.kr', env: { preview: true|false } }
+// 입력: { url: URL, host: 'ramalok.kr', env: { preview: true|false }, method?, ua?, chMobile?, cookie? }   (ua·chMobile·cookie 는 m 주소 자동 연결에 써요)
 // 출력: { kind: 'pass' }                              — 그대로 통과(정적 파일·API 등은 각 플랫폼이 처리)
 //       { kind: 'rewrite', path, force }               — 주소는 그대로 두고 그 파일을 보여줌 (force: Vercel 미들웨어가 직접 처리해야 하는 경우)
-//       { kind: 'redirect', to, status }               — 다른 주소로 이동
+//       { kind: 'redirect', to, status, cookies? }     — 다른 주소로 이동 (cookies: 같이 심을 Set-Cookie 문자열들)
 //       { kind: 'proxy', name, path }                  — 외부 서비스(putreceipt, bbald_ai)로 프록시
 //       { kind: 'notfound' }                           — 허용되지 않은 경로 → /404
 function palRoute(input) {
@@ -151,6 +179,8 @@ function palRoute(input) {
 
   var isAdminHost = has(S.hosts.admin, host) || startsWithAny(S.hosts.adminPrefixes, host);
   var adminFile = S.pages.admin['/admin'];
+  var M = S.mobile || {};
+  var isMobileHost = !!M.enabled && (has(S.hosts.mobile || [], host) || startsWithAny(S.hosts.mobilePrefixes || [], host));
 
   // ---- 관리자 도메인: 관리자 화면 전용 ----
   if (isAdminHost) {
@@ -160,6 +190,31 @@ function palRoute(input) {
     var gen = S.hosts.adminToGeneral[host];
     if (gen && p !== '/404') return { kind: 'redirect', to: 'https://' + gen + p + search, status: 302 };
     return { kind: 'notfound' };
+  }
+
+  // ---- 모바일 자동 연결 (네이버·유튜브처럼): 폰은 m 주소, PC는 일반 주소 ----
+  // 페이지(홈·약관·서비스 폴더 등)를 열 때만 판단하고, API·이미지·스크립트 같은 파일은 건드리지 않아요.
+  // 태블릿은 PC 화면으로 봐요. 사용자가 ?view=pc / ?view=m 으로 고른 보기는 쿠키로 기억해요.
+  if (M.enabled) {
+    var onM = isMobileHost, mTarget = onM ? S.hosts.mobileToGeneral[host] : (S.hosts.generalToMobile || {})[host];
+    var method = String(input.method || 'GET').toUpperCase();
+    var pageNav = (method === 'GET' || method === 'HEAD') && (has(Object.keys(S.pages.general), p) || p === '/' || has(S.slashDirs, p) || startsWithAny(S.slashDirs.map(function (x) { return x + '/'; }), p));
+    if (mTarget && pageNav) {
+      var vq = url.searchParams.get('view'), picked = vq === 'pc' || vq === 'm' ? vq : '';
+      var ck = (new RegExp('(?:^|;\\s*)' + M.cookie + '=([^;]*)').exec(input.cookie || '') || [])[1] || '';
+      var pref = picked || (ck === 'pc' || ck === 'm' ? ck : '');
+      var phone = input.chMobile === '?1' || new RegExp(M.uaRegex, 'i').test(input.ua || '');
+      var wantM = pref ? pref === 'm' : phone;
+      var q2 = new URLSearchParams(url.search); q2.delete('view');
+      var qs = q2.toString() ? '?' + q2.toString() : '';
+      var port = url.port ? ':' + url.port : '';
+      var cookies = [];
+      if (picked) cookies.push(M.cookie + '=' + picked + '; Path=/; Max-Age=31536000; SameSite=Lax' + (url.protocol === 'https:' ? '; Secure' : '') + (/(^|\.)ramalok\.kr$/.test(host) ? '; Domain=.ramalok.kr' : ''));
+      // 호스트를 넘어갈 때는 고른 보기를 ?view= 로 같이 보내요. (vercel.app 처럼 쿠키를 나눌 수 없는 주소끼리도 서로 반대로 보내는 무한 이동이 생기지 않게)
+      var carry = pref ? (qs ? qs + '&' : '?') + 'view=' + pref : qs;
+      if (onM !== wantM) return { kind: 'redirect', to: url.protocol + '//' + mTarget + port + p + carry, status: 302, cookies: cookies, vary: true };
+      if (picked) return { kind: 'redirect', to: url.origin + p + qs, status: 302, cookies: cookies, vary: true };
+    }
   }
 
   // ---- 일반 도메인 ----
@@ -205,6 +260,7 @@ function palRoute(input) {
     return { kind: 'notfound' };
   }
   // 5) 페이지 · 에셋
+  if (isMobileHost && S.pages.mobile && Object.prototype.hasOwnProperty.call(S.pages.mobile, p)) return { kind: 'rewrite', path: S.pages.mobile[p] };
   if (Object.prototype.hasOwnProperty.call(S.pages.general, p)) return { kind: 'rewrite', path: S.pages.general[p] };
   if (startsWithAny(S.assetPrefixes, p) || startsWithAny(S.apiPrefixes, p) || has(S.rootFiles, p)) return { kind: 'pass' };
   return { kind: 'notfound' };
@@ -216,14 +272,22 @@ function palRoute(input) {
 }
 // </sync:router>
 
+// 라우터의 redirect 결과를 응답으로 (m 주소 자동 연결은 쿠키를 같이 심고, 사람·기기마다 다르니 캐시하지 않아요)
+function redirectResponse(r) {
+  const h = new Headers({ Location: r.to });
+  (r.cookies || []).forEach((c) => h.append('Set-Cookie', c));
+  if (r.vary) { h.set('Cache-Control', 'private, no-store'); h.set('Vary', 'User-Agent, Cookie, Sec-CH-UA-Mobile'); }
+  return new Response(null, { status: r.status, headers: h });
+}
+
 export default function middleware(request) {
   const url = new URL(request.url);
   const host = request.headers.get('host') || url.hostname;
   // 운영(production) 배포에서는 VERCEL_ENV 가 'production' 이라 미리보기 전용 예외(일반 주소의 /admin)가 꺼져요.
   const vercelEnv = (typeof process !== 'undefined' && process.env && process.env.VERCEL_ENV) || '';
-  const r = palRoute({ url, host, env: { preview: vercelEnv ? vercelEnv === 'preview' : true } });
+  const r = palRoute({ url, host, method: request.method, ua: request.headers.get('user-agent') || '', chMobile: request.headers.get('sec-ch-ua-mobile') || '', cookie: request.headers.get('cookie') || '', env: { preview: vercelEnv ? vercelEnv === 'preview' : true } });
 
-  if (r.kind === 'redirect') return Response.redirect(r.to, r.status);
+  if (r.kind === 'redirect') return redirectResponse(r);
   if (r.kind === 'notfound') return Response.redirect(new URL('/404', url).toString(), 302);
   if (r.kind === 'rewrite') {
     // 주소는 그대로 두고 해당 파일(site/index.html, admin/index.html …)을 보여줘요.

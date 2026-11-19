@@ -21,6 +21,25 @@
       "ramalok.kr": "admin.ramalok.kr",
       "www.ramalok.kr": "admin.ramalok.kr",
       "palhomepage.vercel.app": "adminpalhomepage.vercel.app"
+    },
+    "mobile": [
+      "m.ramalok.kr",
+      "mpalhomepage.vercel.app",
+      "m.localhost"
+    ],
+    "mobilePrefixes": [
+      "m."
+    ],
+    "mobileToGeneral": {
+      "m.ramalok.kr": "www.ramalok.kr",
+      "mpalhomepage.vercel.app": "palhomepage.vercel.app",
+      "m.localhost": "localhost"
+    },
+    "generalToMobile": {
+      "ramalok.kr": "m.ramalok.kr",
+      "www.ramalok.kr": "m.ramalok.kr",
+      "palhomepage.vercel.app": "mpalhomepage.vercel.app",
+      "localhost": "m.localhost"
     }
   },
   "pages": {
@@ -43,6 +62,9 @@
     },
     "admin": {
       "/admin": "/admin/index.html"
+    },
+    "mobile": {
+      "/": "/mobile/index.html"
     }
   },
   "aliases": {
@@ -190,5 +212,11 @@
         }
       ]
     }
-  ]
+  ],
+  "mobile": {
+    "_설명": "폰으로 들어오면 m 주소(모바일 전용 홈)로, PC로 m 주소에 들어오면 일반 주소로 보내요. 태블릿은 PC 화면. 사용자가 고른 보기(?view=pc|m)는 쿠키(pal_view)로 기억해요. ※ m.ramalok.kr 도메인을 Vercel·DNS 에 연결한 뒤에 enabled 를 true 로 바꾸세요. (연결 전에 켜면 폰 방문자가 열리지 않는 주소로 가요)",
+    "enabled": false,
+    "cookie": "pal_view",
+    "uaRegex": "iPhone|iPod|Android.+Mobile|Windows Phone|IEMobile|BlackBerry|Opera Mini|Opera Mobi|webOS"
+  }
 }

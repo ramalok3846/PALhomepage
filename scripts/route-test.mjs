@@ -10,7 +10,7 @@ function loadRouter(file) {
   const src = fs.readFileSync(path.join(root, file), 'utf8');
   const a = src.indexOf('// <sync:router>'), b = src.indexOf('// </sync:router>');
   const code = src.slice(a, b) + '\n;palRoute;';
-  return vm.runInNewContext(code, { URL });
+  return vm.runInNewContext(code, { URL, URLSearchParams });
 }
 const routers = { vercel: loadRouter('middleware.js'), worker: loadRouter('worker/index.js') };
 let fail = 0;
@@ -62,6 +62,72 @@ for (const [name, r] of Object.entries(routers)) {
   t('palhomepage-git-feat-x-ramalok3846s-projects.vercel.app', '/admin', { kind: 'notfound' }, '운영 환경에서는 같은 주소여도 닫힘', { preview: false });
   t('palhomepage.ramalok.workers.dev', '/admin', { kind: 'rewrite' }, 'workers.dev 주소 /admin 확인용', { preview: true });
   t('evil.example.com', '/admin', { kind: 'notfound' }, '모르는 도메인의 /admin 은 닫힘', { preview: true });
+}
+
+// ---- 모바일(m 주소) 자동 연결 ----
+// 운영 설정은 m 도메인 연결 전이라 enabled=false 예요. 테스트에서는 켠 상태로 확인하고, 꺼져 있을 땐 아무 영향이 없는지도 봐요.
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36';
+const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
+const ANDROID_TAB = 'Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+function loadOn(file) {
+  const src = fs.readFileSync(path.join(root, file), 'utf8');
+  const a = src.indexOf('// <sync:router>'), b = src.indexOf('// </sync:router>');
+  let code = src.slice(a, b);
+  const i = code.indexOf('"mobile": {'); code = code.slice(0, i) + code.slice(i).replace('"enabled": false', '"enabled": true');
+  return vm.runInNewContext(code + '\n;palRoute;', { URL, URLSearchParams });
+}
+const mrun = (r, host, p, extra) => r({ url: new URL('https://' + host + p), host, env: { preview: false }, ...extra });
+for (const [name, file] of [['vercel', 'middleware.js'], ['worker', 'worker/index.js']]) {
+  const r = loadOn(file);
+  const m = (host, p, extra, exp, msg) => { const got = mrun(r, host, p, extra); ok(Object.entries(exp).every(([k, v]) => got[k] === v), `[${name}·m] ${host}${p} ${msg} → ${JSON.stringify(got)}`); };
+  m('www.ramalok.kr', '/', { ua: IPHONE }, { kind: 'redirect', status: 302, to: 'https://m.ramalok.kr/' }, '아이폰은 m 으로');
+  m('www.ramalok.kr', '/terms?a=1', { ua: ANDROID }, { kind: 'redirect', to: 'https://m.ramalok.kr/terms?a=1' }, '안드로이드 폰은 m 으로(경로·쿼리 유지)');
+  m('www.ramalok.kr', '/', { ua: IPAD }, { kind: 'rewrite', path: '/site/index.html' }, '아이패드는 PC 화면');
+  m('www.ramalok.kr', '/', { ua: ANDROID_TAB }, { kind: 'rewrite', path: '/site/index.html' }, '안드로이드 태블릿은 PC 화면');
+  m('www.ramalok.kr', '/', { ua: WIN }, { kind: 'rewrite', path: '/site/index.html' }, 'PC는 그대로');
+  m('www.ramalok.kr', '/', { ua: WIN, chMobile: '?1' }, { kind: 'redirect', to: 'https://m.ramalok.kr/' }, 'Sec-CH-UA-Mobile 이 ?1 이면 m 으로');
+  m('www.ramalok.kr', '/js/home.js', { ua: IPHONE }, { kind: 'pass' }, '파일은 건드리지 않음');
+  m('www.ramalok.kr', '/api/billing', { ua: IPHONE, method: 'POST' }, { kind: 'pass' }, 'API 는 건드리지 않음');
+  m('www.ramalok.kr', '/', { ua: IPHONE, method: 'POST' }, { kind: 'rewrite' }, 'POST 는 이동하지 않음');
+  m('www.ramalok.kr', '/putreceipt/', { ua: IPHONE }, { kind: 'proxy' }, '프록시 서비스는 그대로');
+  m('www.ramalok.kr', '/poland-quiz/', { ua: IPHONE }, { kind: 'redirect', to: 'https://m.ramalok.kr/poland-quiz/' }, '서비스 폴더도 m 으로');
+  m('ramalok.kr', '/', { ua: IPHONE }, { kind: 'redirect', to: 'https://m.ramalok.kr/' }, '루트 도메인도 m 으로');
+  m('palhomepage.vercel.app', '/', { ua: IPHONE }, { kind: 'redirect', to: 'https://mpalhomepage.vercel.app/' }, 'vercel 기본 주소도 짝 주소로');
+  m('m.ramalok.kr', '/', { ua: IPHONE }, { kind: 'rewrite', path: '/mobile/index.html' }, 'm 루트는 모바일 홈');
+  m('m.ramalok.kr', '/terms', { ua: IPHONE }, { kind: 'rewrite', path: '/site/terms.html' }, 'm 의 다른 페이지는 공용 페이지');
+  m('m.ramalok.kr', '/', { ua: WIN }, { kind: 'redirect', to: 'https://www.ramalok.kr/' }, 'PC 로 m 에 오면 일반 주소로');
+  m('m.ramalok.kr', '/', { ua: IPAD }, { kind: 'redirect', to: 'https://www.ramalok.kr/' }, '태블릿이 m 에 오면 일반 주소로');
+  // 사용자가 고른 보기
+  const pc = mrun(r, 'www.ramalok.kr', '/?view=pc', { ua: IPHONE });
+  ok(pc.kind === 'redirect' && pc.to === 'https://www.ramalok.kr/' && /^pal_view=pc;.*Domain=\.ramalok\.kr/.test((pc.cookies || [])[0] || ''), `[${name}·m] 폰에서 PC 버전 보기 → 쿠키 저장 후 그대로 PC`);
+  m('www.ramalok.kr', '/', { ua: IPHONE, cookie: 'a=1; pal_view=pc' }, { kind: 'rewrite', path: '/site/index.html' }, 'PC 보기를 고른 폰은 이동하지 않음');
+  m('m.ramalok.kr', '/', { ua: IPHONE, cookie: 'pal_view=pc' }, { kind: 'redirect', to: 'https://www.ramalok.kr/?view=pc' }, 'PC 보기를 고른 폰이 m 에 오면 일반 주소로');
+  m('www.ramalok.kr', '/', { ua: WIN, cookie: 'pal_view=m' }, { kind: 'redirect', to: 'https://m.ramalok.kr/?view=m' }, '모바일 보기를 고른 PC 는 m 으로');
+  m('www.ramalok.kr', '/?view=m', { ua: WIN }, { kind: 'redirect', to: 'https://m.ramalok.kr/?view=m' }, '?view=m 은 m 으로');
+  m('admin.ramalok.kr', '/', { ua: IPHONE }, { kind: 'rewrite', path: '/admin/index.html' }, '관리자 주소는 모바일 이동 없음');
+  m('palhomepage-git-x-y.vercel.app', '/', { ua: IPHONE }, { kind: 'rewrite', path: '/site/index.html' }, '미리보기 주소는 이동 없음');
+  // 무한 이동 방지: 어느 쪽에서 시작하든 최대 3번 안에 멈춰야 해요 (쿠키가 한쪽에만 있어도)
+  for (const [startHost, ua, ck] of [['www.ramalok.kr', IPHONE, ''], ['www.ramalok.kr', WIN, ''], ['m.ramalok.kr', IPHONE, 'pal_view=pc'], ['m.ramalok.kr', WIN, 'pal_view=m'], ['palhomepage.vercel.app', IPHONE, ''], ['mpalhomepage.vercel.app', IPHONE, 'pal_view=pc']]) {
+    let u = new URL('https://' + startHost + '/'), jar = {}, hops = 0, last;
+    // 쿠키는 호스트별로 따로 보관(vercel.app 시뮬레이션: 서로 공유 안 됨)
+    jar[startHost] = ck;
+    for (; hops < 6; hops++) {
+      last = mrun(r, u.hostname, u.pathname + u.search, { ua, cookie: jar[u.hostname] || '' });
+      if (last.kind !== 'redirect') break;
+      (last.cookies || []).forEach((c) => { jar[u.hostname] = c.split(';')[0]; });
+      u = new URL(last.to);
+    }
+    ok(last.kind !== 'redirect' && hops <= 3, `[${name}·m] 무한 이동 없음: ${startHost} ${ua.slice(13, 22)} ck=${ck || '-'} → ${hops}번 이동 후 ${u.hostname}`);
+  }
+  const redir = mrun(r, 'www.ramalok.kr', '/', { ua: IPHONE });
+  ok(redir.vary === true, `[${name}·m] 이동 응답은 캐시하지 않도록 표시`);
+}
+// 설정이 꺼져 있으면(기본) 폰이어도 아무 영향 없음
+for (const [name, r] of Object.entries(routers)) {
+  const got = mrun(r, 'www.ramalok.kr', '/', { ua: IPHONE });
+  ok(got.kind === 'rewrite' && got.path === '/site/index.html', `[${name}] m 기능이 꺼져 있으면 폰도 그대로 홈 → ${JSON.stringify(got)}`);
 }
 // 두 플랫폼의 결과가 모든 경로에서 같은지
 const paths = ['/', '/login', '/admin', '/x', '/download', '/guide.pdf', '/pal_monitor/guide', '/pal_monitor/guide.pdf', '/css/home.css', '/favicon.png', '/putreceipt/', '/bbald_ai', '/temp', '/404'];

@@ -15,7 +15,7 @@ export function init(ctx) {
 
   const ACTIONS = {
     'site.publish': '홈페이지 게시', 'site.golive': '공개 화면 변경', 'site.hide': '홈페이지 숨김', 'site.show': '홈페이지 공개', 'site.restore': '이전 버전 불러오기',
-    'page.create': '시안 만들기', 'page.delete': '시안 삭제', 'security.save': '보안 설정 변경', 'security.revokeAll': '전체 회원 로그아웃',
+    'page.create': '시안 만들기', 'page.delete': '시안 삭제', 'security.save': '보안 설정 변경', 'legal.save': '약관·정책 게시', 'legal.reset': '약관·정책 기본 내용으로 되돌림', 'security.revokeAll': '전체 회원 로그아웃',
     'billing.plan.save': '요금제 저장', 'billing.plan.delete': '요금제 삭제', 'billing.coupon.create': '쿠폰 발급', 'billing.coupon.delete': '쿠폰 삭제', 'billing.coupon.toggle': '쿠폰 상태 변경',
     'billing.grant': '크레딧 지급·회수', 'billing.setPlan': '요금제 적용', 'billing.testpay': '테스트 결제', 'consult.reply': '상담 답변', 'consult.status': '상담 상태 변경',
     'account.update': '계정 수정', 'account.delete': '계정 삭제', 'account.revoke': '계정 로그아웃', 'admin.grant': '관리자 지정', 'admin.revoke': '관리자 해제', 'admin.role': '관리자 등급 변경'
@@ -106,7 +106,7 @@ export function init(ctx) {
     try { logs = (await get(ref(db, 'auditLog'))).val() || {}; } catch (e) { root.textContent = ''; root.appendChild(h('p', { class: 'ac-note', text: denied(e) ? '활동 기록을 볼 권한이 없거나 Firebase 규칙이 아직 배포되지 않았어요. (최고관리자만 볼 수 있어요)' : '불러오지 못했어요.' })); return; }
     const all = Object.keys(logs).sort().reverse().map((k) => ({ k, ...logs[k] }));
     const q = h('input', { type: 'search', placeholder: '검색 (작업·대상·사람·내용)', 'aria-label': '활동 기록 검색' });
-    const kindSel = h('select', { 'aria-label': '종류' }, h('option', { value: '', text: '전체 종류' }), ...['site', 'page', 'account', 'admin', 'billing', 'security', 'consult'].map((k) => h('option', { value: k, text: { site: '홈페이지', page: '시안', account: '계정', admin: '관리자·등급', billing: '요금·쿠폰', security: '보안', consult: '상담' }[k] })));
+    const kindSel = h('select', { 'aria-label': '종류' }, h('option', { value: '', text: '전체 종류' }), ...['site', 'page', 'account', 'admin', 'billing', 'security', 'legal', 'consult'].map((k) => h('option', { value: k, text: { site: '홈페이지', page: '시안', account: '계정', admin: '관리자·등급', billing: '요금·쿠폰', security: '보안', consult: '상담' }[k] })));
     const list = h('div', { class: 'au-list' });
     const prune = h('button', { type: 'button', class: 'btn danger btn-sm', text: '90일 지난 기록 정리' });
     prune.addEventListener('click', () => guard(prune, async () => {
