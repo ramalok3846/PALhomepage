@@ -50,7 +50,7 @@ function palRoute(input) {
       var qs = q2.toString() ? '?' + q2.toString() : '';
       var port = url.port ? ':' + url.port : '';
       var cookies = [];
-      if (picked) cookies.push(M.cookie + '=' + picked + '; Path=/; Max-Age=31536000; SameSite=Lax' + (url.protocol === 'https:' ? '; Secure' : '') + (/(^|\.)ramalok\.kr$/.test(host) ? '; Domain=.ramalok.kr' : ''));
+      if (picked) cookies.push(M.cookie + '=' + picked + '; Path=/; Max-Age=604800; SameSite=Lax' + (url.protocol === 'https:' ? '; Secure' : '') + (/(^|\.)ramalok\.kr$/.test(host) ? '; Domain=.ramalok.kr' : ''));
       // 호스트를 넘어갈 때는 고른 보기를 ?view= 로 같이 보내요. (vercel.app 처럼 쿠키를 나눌 수 없는 주소끼리도 서로 반대로 보내는 무한 이동이 생기지 않게)
       var carry = pref ? (qs ? qs + '&' : '?') + 'view=' + pref : qs;
       if (onM !== wantM) return { kind: 'redirect', to: url.protocol + '//' + mTarget + port + p + carry, status: 302, cookies: cookies, vary: true };
