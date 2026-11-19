@@ -2,6 +2,14 @@
 import { app } from '/js/firebase-init.js?v=20261104d';
 import { getDatabase, ref, set, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
+// 로그인·가입은 항상 허브(www)에서만 해요. 다른 서브도메인(m.·admin.)에서 열렸으면 허브로 보내고, 끝나면 이 주소로 돌려받아요(커스텀 토큰으로 이어받기).
+(function () {
+  const S = window.PalSSO; if (!S || S.hub === location.origin) return;
+  const q = new URLSearchParams(location.search);
+  if (!q.has('redirect')) q.set('redirect', location.origin + '/');
+  if (!q.has('handoff')) q.set('handoff', '1');
+  location.replace(S.hub + '/signup?' + q.toString());
+})();
 const P = window.palAuth;
 const db = getDatabase(app);
 const $ = (s) => document.querySelector(s);

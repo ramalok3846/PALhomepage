@@ -90,6 +90,10 @@ for (const [name, file] of [['vercel', 'middleware.js'], ['worker', 'worker/inde
   m('www.ramalok.kr', '/', { ua: WIN, chMobile: '?1' }, { kind: 'redirect', to: 'https://m.ramalok.kr/' }, 'Sec-CH-UA-Mobile 이 ?1 이면 m 으로');
   m('www.ramalok.kr', '/js/home.js', { ua: IPHONE }, { kind: 'pass' }, '파일은 건드리지 않음');
   m('www.ramalok.kr', '/api/billing', { ua: IPHONE, method: 'POST' }, { kind: 'pass' }, 'API 는 건드리지 않음');
+  m('www.ramalok.kr', '/login', { ua: IPHONE }, { kind: 'rewrite', path: '/site/login.html' }, '로그인 허브는 폰이어도 www 에 그대로');
+  m('www.ramalok.kr', '/signup', { ua: ANDROID }, { kind: 'rewrite', path: '/site/signup.html' }, '가입 화면도 www 에 그대로');
+  m('www.ramalok.kr', '/sso-bridge', { ua: IPHONE }, { kind: 'rewrite', path: '/site/sso-bridge.html' }, '로그인 연결 숨은 창은 폰이어도 www 에 그대로');
+  m('m.ramalok.kr', '/sso-bridge', { ua: IPHONE }, { kind: 'rewrite', path: '/site/sso-bridge.html' }, 'm 에서도 같은 파일');
   m('www.ramalok.kr', '/', { ua: IPHONE, method: 'POST' }, { kind: 'rewrite' }, 'POST 는 이동하지 않음');
   m('www.ramalok.kr', '/putreceipt/', { ua: IPHONE }, { kind: 'proxy' }, '프록시 서비스는 그대로');
   m('www.ramalok.kr', '/poland-quiz/', { ua: IPHONE }, { kind: 'redirect', to: 'https://m.ramalok.kr/poland-quiz/' }, '서비스 폴더도 m 으로');

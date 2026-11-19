@@ -42,6 +42,8 @@ function palRoute(input) {
     var onM = isMobileHost, mTarget = onM ? S.hosts.mobileToGeneral[host] : (S.hosts.generalToMobile || {})[host];
     var method = String(input.method || 'GET').toUpperCase();
     var pageNav = (method === 'GET' || method === 'HEAD') && (has(Object.keys(S.pages.general), p) || p === '/' || has(S.slashDirs, p) || startsWithAny(S.slashDirs.map(function (x) { return x + '/'; }), p));
+    // 로그인 허브 화면(/login 등)과 로그인 연결용 숨은 창(/sso-bridge)은 폰이어도 www 에 그대로 둬요. (허브가 m 으로 옮겨 가면 로그인 연결이 끊겨요)
+    if (has(M.skipPaths || [], p)) pageNav = false;
     if (mTarget && pageNav) {
       var vq = url.searchParams.get('view'), picked = vq === 'pc' || vq === 'm' ? vq : '';
       var phone = input.chMobile === '?1' || new RegExp(M.uaRegex, 'i').test(input.ua || '');

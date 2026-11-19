@@ -58,6 +58,10 @@
       "destination": "/pal_monitor/terms"
     },
     {
+      "source": "/sso-bridge",
+      "destination": "/site/sso-bridge"
+    },
+    {
       "source": "/putreceipt",
       "destination": "https://putreceipt.lagem1535.workers.dev/"
     },
@@ -215,6 +219,11 @@
     {
       "source": "/pal_monitor/terms.html",
       "destination": "/pal_monitor/terms",
+      "permanent": true
+    },
+    {
+      "source": "/sso-bridge.html",
+      "destination": "/sso-bridge",
       "permanent": true
     }
   ],
