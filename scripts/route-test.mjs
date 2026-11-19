@@ -99,27 +99,28 @@ for (const [name, file] of [['vercel', 'middleware.js'], ['worker', 'worker/inde
   m('m.ramalok.kr', '/terms', { ua: IPHONE }, { kind: 'rewrite', path: '/site/terms.html' }, 'm 의 다른 페이지는 공용 페이지');
   m('m.ramalok.kr', '/', { ua: WIN }, { kind: 'redirect', to: 'https://www.ramalok.kr/' }, 'PC 로 m 에 오면 일반 주소로');
   m('m.ramalok.kr', '/', { ua: IPAD }, { kind: 'redirect', to: 'https://www.ramalok.kr/' }, '태블릿이 m 에 오면 일반 주소로');
-  // 사용자가 고른 보기
-  const pc = mrun(r, 'www.ramalok.kr', '/?view=pc', { ua: IPHONE });
-  ok(pc.kind === 'redirect' && pc.to === 'https://www.ramalok.kr/' && /^pal_view=pc;.*Domain=\.ramalok\.kr/.test((pc.cookies || [])[0] || ''), `[${name}·m] 폰에서 PC 버전 보기 → 쿠키 저장 후 그대로 PC`);
-  m('www.ramalok.kr', '/', { ua: IPHONE, cookie: 'a=1; pal_view=pc' }, { kind: 'rewrite', path: '/site/index.html' }, 'PC 보기를 고른 폰은 이동하지 않음');
-  m('m.ramalok.kr', '/', { ua: IPHONE, cookie: 'pal_view=pc' }, { kind: 'redirect', to: 'https://www.ramalok.kr/?view=pc' }, 'PC 보기를 고른 폰이 m 에 오면 일반 주소로');
-  m('www.ramalok.kr', '/', { ua: WIN, cookie: 'pal_view=m' }, { kind: 'redirect', to: 'https://m.ramalok.kr/?view=m' }, '모바일 보기를 고른 PC 는 m 으로');
-  m('www.ramalok.kr', '/?view=m', { ua: WIN }, { kind: 'redirect', to: 'https://m.ramalok.kr/?view=m' }, '?view=m 은 m 으로');
+  // 이번 한 번만 고르는 보기(?view=): 저장하지 않고, 고른 화면이 있는 주소로 그대로 보내요 (파라미터 유지 → 넘어간 쪽이 되돌리지 않음)
+  m('www.ramalok.kr', '/?view=pc', { ua: IPHONE }, { kind: 'rewrite', path: '/site/index.html' }, '폰에서 ?view=pc → PC 화면 그대로(이동 없음)');
+  m('m.ramalok.kr', '/?view=pc', { ua: IPHONE }, { kind: 'redirect', to: 'https://www.ramalok.kr/?view=pc' }, 'm 에서 PC 버전 보기 → 일반 주소(?view 유지)');
+  m('m.ramalok.kr', '/terms?view=pc', { ua: IPHONE }, { kind: 'redirect', to: 'https://www.ramalok.kr/terms?view=pc' }, '약관 페이지도 같은 방식');
+  m('www.ramalok.kr', '/?view=m', { ua: WIN }, { kind: 'redirect', to: 'https://m.ramalok.kr/?view=m' }, 'PC 에서 ?view=m → m 으로');
+  m('m.ramalok.kr', '/?view=m', { ua: WIN }, { kind: 'rewrite', path: '/mobile/index.html' }, 'PC 가 ?view=m 으로 m 에 있으면 모바일 홈 그대로');
+  m('www.ramalok.kr', '/?view=zzz', { ua: IPHONE }, { kind: 'redirect', to: 'https://m.ramalok.kr/?view=zzz' }, '알 수 없는 view 값은 무시(기기 기준)');
+  // 쿠키로는 아무것도 기억하지 않아요 (새로고침하면 원래대로)
+  const nc = mrun(r, 'www.ramalok.kr', '/?view=pc', { ua: IPHONE });
+  ok(!nc.cookies, `[${name}·m] ?view 선택은 쿠키를 심지 않음`);
+  m('www.ramalok.kr', '/', { ua: IPHONE, cookie: 'pal_view=pc' }, { kind: 'redirect', to: 'https://m.ramalok.kr/' }, '예전에 심어진 pal_view 쿠키가 있어도 무시(새로고침하면 원래대로)');
   m('admin.ramalok.kr', '/', { ua: IPHONE }, { kind: 'rewrite', path: '/admin/index.html' }, '관리자 주소는 모바일 이동 없음');
   m('palhomepage-git-x-y.vercel.app', '/', { ua: IPHONE }, { kind: 'rewrite', path: '/site/index.html' }, '미리보기 주소는 이동 없음');
-  // 무한 이동 방지: 어느 쪽에서 시작하든 최대 3번 안에 멈춰야 해요 (쿠키가 한쪽에만 있어도)
-  for (const [startHost, ua, ck] of [['www.ramalok.kr', IPHONE, ''], ['www.ramalok.kr', WIN, ''], ['m.ramalok.kr', IPHONE, 'pal_view=pc'], ['m.ramalok.kr', WIN, 'pal_view=m'], ['palhomepage.vercel.app', IPHONE, ''], ['mpalhomepage.vercel.app', IPHONE, 'pal_view=pc']]) {
-    let u = new URL('https://' + startHost + '/'), jar = {}, hops = 0, last;
-    // 쿠키는 호스트별로 따로 보관(vercel.app 시뮬레이션: 서로 공유 안 됨)
-    jar[startHost] = ck;
+  // 무한 이동 방지: 어느 쪽에서 시작하든 최대 2번 안에 멈춰야 해요
+  for (const [startHost, ua, q] of [['www.ramalok.kr', IPHONE, ''], ['www.ramalok.kr', WIN, ''], ['m.ramalok.kr', IPHONE, '?view=pc'], ['m.ramalok.kr', WIN, '?view=m'], ['www.ramalok.kr', IPHONE, '?view=pc'], ['www.ramalok.kr', WIN, '?view=m'], ['palhomepage.vercel.app', IPHONE, ''], ['mpalhomepage.vercel.app', IPHONE, '?view=pc'], ['mpalhomepage.vercel.app', WIN, '']]) {
+    let u = new URL('https://' + startHost + '/' + q), hops = 0, last;
     for (; hops < 6; hops++) {
-      last = mrun(r, u.hostname, u.pathname + u.search, { ua, cookie: jar[u.hostname] || '' });
+      last = mrun(r, u.hostname, u.pathname + u.search, { ua });
       if (last.kind !== 'redirect') break;
-      (last.cookies || []).forEach((c) => { jar[u.hostname] = c.split(';')[0]; });
       u = new URL(last.to);
     }
-    ok(last.kind !== 'redirect' && hops <= 3, `[${name}·m] 무한 이동 없음: ${startHost} ${ua.slice(13, 22)} ck=${ck || '-'} → ${hops}번 이동 후 ${u.hostname}`);
+    ok(last.kind !== 'redirect' && hops <= 2, `[${name}·m] 무한 이동 없음: ${startHost}${q} ${ua.slice(13, 22)} → ${hops}번 이동 후 ${u.hostname}`);
   }
   const redir = mrun(r, 'www.ramalok.kr', '/', { ua: IPHONE });
   ok(redir.vary === true, `[${name}·m] 이동 응답은 캐시하지 않도록 표시`);
