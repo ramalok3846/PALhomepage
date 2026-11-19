@@ -27,10 +27,10 @@ http.createServer((req, res) => {
   const host = (req.headers['x-forwarded-host'] || req.headers.host || 'localhost').toString();
   const url = new URL(req.url, 'http://' + host);
   const hostName = process.env.DEV_HOST || host.replace(/:\d+$/, '');
-  const r = palRoute({ url, host: hostName, method: req.method, ua: req.headers['user-agent'] || '', chMobile: req.headers['sec-ch-ua-mobile'] || '', cookie: req.headers.cookie || '', env: { preview: true, keepAliases: true, devAdmin: true } });
+  const r = palRoute({ url, host: hostName, method: req.method, ua: req.headers['user-agent'] || '', chMobile: req.headers['sec-ch-ua-mobile'] || '', env: { preview: true, keepAliases: true, devAdmin: true } });
   if (r.kind === 'redirect') {
     const loc = /^https?:\/\/([^/]*\.)?localhost(:\d+)?\//.test(r.to) && r.to.indexOf(url.origin) !== 0 ? r.to : r.to.replace(/^https:\/\/[^/]+/, url.origin).replace(/^http:\/\/[^/]+/, url.origin);
-    const hd = { Location: loc }; if (r.cookies && r.cookies.length) hd['Set-Cookie'] = r.cookies;
+    const hd = { Location: loc };
     return send(res, r.status, hd, '');
   }
   if (r.kind === 'notfound') return serveFile(res, '/404.html', 404);
