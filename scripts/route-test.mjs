@@ -65,17 +65,17 @@ for (const [name, r] of Object.entries(routers)) {
 }
 
 // ---- 모바일(m 주소) 자동 연결 ----
-// 운영 설정은 m 도메인 연결 전이라 enabled=false 예요. 테스트에서는 켠 상태로 확인하고, 꺼져 있을 땐 아무 영향이 없는지도 봐요.
+// 설정(enabled)과 상관없이 켠 상태로 확인하고, 꺼져 있을 땐 아무 영향이 없는지도 봐요.
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36';
 const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
 const ANDROID_TAB = 'Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
-function loadOn(file) {
+function loadOn(file, on = true) {
   const src = fs.readFileSync(path.join(root, file), 'utf8');
   const a = src.indexOf('// <sync:router>'), b = src.indexOf('// </sync:router>');
   let code = src.slice(a, b);
-  const i = code.indexOf('"mobile": {'); code = code.slice(0, i) + code.slice(i).replace('"enabled": false', '"enabled": true');
+  const i = code.indexOf('"mobile": {'); code = code.slice(0, i) + code.slice(i).replace(/"enabled": (true|false)/, '"enabled": ' + on);
   return vm.runInNewContext(code + '\n;palRoute;', { URL, URLSearchParams });
 }
 const mrun = (r, host, p, extra) => r({ url: new URL('https://' + host + p), host, env: { preview: false }, ...extra });
@@ -124,8 +124,9 @@ for (const [name, file] of [['vercel', 'middleware.js'], ['worker', 'worker/inde
   const redir = mrun(r, 'www.ramalok.kr', '/', { ua: IPHONE });
   ok(redir.vary === true, `[${name}·m] 이동 응답은 캐시하지 않도록 표시`);
 }
-// 설정이 꺼져 있으면(기본) 폰이어도 아무 영향 없음
-for (const [name, r] of Object.entries(routers)) {
+// 설정이 꺼져 있으면 폰이어도 아무 영향 없음 (아래는 enabled=false 로 바꿔 확인)
+for (const [name, file] of [['vercel', 'middleware.js'], ['worker', 'worker/index.js']]) {
+  const r = loadOn(file, false);
   const got = mrun(r, 'www.ramalok.kr', '/', { ua: IPHONE });
   ok(got.kind === 'rewrite' && got.path === '/site/index.html', `[${name}] m 기능이 꺼져 있으면 폰도 그대로 홈 → ${JSON.stringify(got)}`);
 }

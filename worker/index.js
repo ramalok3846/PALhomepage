@@ -407,8 +407,8 @@ const SITE = {
     "/birye-sikdang"
   ],
   "mobile": {
-    "_설명": "폰으로 들어오면 m 주소(모바일 전용 홈)로, PC로 m 주소에 들어오면 일반 주소로 보내요. 태블릿은 PC 화면. 사용자가 고른 보기(?view=pc|m)는 쿠키(pal_view)로 기억해요. ※ m.ramalok.kr 도메인을 Vercel·DNS 에 연결한 뒤에 enabled 를 true 로 바꾸세요. (연결 전에 켜면 폰 방문자가 열리지 않는 주소로 가요)",
-    "enabled": false,
+    "_설명": "폰으로 들어오면 m 주소(모바일 전용 홈)로, PC로 m 주소에 들어오면 일반 주소로 보내요. 태블릿은 PC 화면. 사용자가 고른 보기(?view=pc|m)는 쿠키(pal_view)로 기억해요.",
+    "enabled": true,
     "cookie": "pal_view",
     "uaRegex": "iPhone|iPod|Android.+Mobile|Windows Phone|IEMobile|BlackBerry|Opera Mini|Opera Mobi|webOS"
   }

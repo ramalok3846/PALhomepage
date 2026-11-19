@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#F7F5FF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F0C1C" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.png">
+<link rel="canonical" href="https://www.ramalok.kr/">
+<link rel="alternate" media="only screen and (max-width: 640px)" href="https://m.ramalok.kr/">
 <script>
 /* 첫 화면 깜빡임 방지: 방문자가 고른 테마(또는 관리자가 정한 기본 테마)를 CSS보다 먼저 적용합니다. */
 (function(){try{var d=document.documentElement,c=JSON.parse(localStorage.getItem("pal_home_cache_v1")||"null"),t=(c&&c.data&&c.data.theme)||{},T=["system","light","dark"],al=Array.isArray(t.allowed)?T.filter(function(x){return t.allowed.indexOf(x)>-1}):T;if(!al.length)al=T;var df=al.indexOf(t.mode)>-1?t.mode:al[0],sw=t.allowSwitch!==false&&al.length>1,s=localStorage.getItem("pal_theme"),m=sw&&al.indexOf(s)>-1?s:df;if(m==="light"||m==="dark")d.setAttribute("data-theme",m)}catch(e){}})();
