@@ -147,7 +147,7 @@ export function init(ctx) {
     const content = h('section', { class: 'bl-card' }, h('h3', { text: '내용' }),
       h('div', { class: 'int-grid' },
         field('제목', () => cfg.title, (v) => (cfg.title = v), { max: 120 }), field('부제 (제목 아래 한 줄)', () => cfg.subtitle, (v) => (cfg.subtitle = v), { max: 200 }),
-        field('본문', () => cfg.body, (v) => (cfg.body = v), { area: true, rows: 9, max: 4000, wide: true, hint: '간단 서식: "- 항목" 목록, "**굵게**", "## 소제목", "[글자](https://주소)", 빈 줄로 문단 나눔. HTML은 쓸 수 없어요.' }),
+        field('본문', () => cfg.body, (v) => (cfg.body = v), { area: true, rows: 9, max: 4000, wide: true, hint: '글 안에 {{통합일}} 을 쓰면 첫 번째 일정의 날짜·시간(한국 시간)으로 자동 바뀌어요. 간단 서식: "- 항목" 목록, "**굵게**", "## 소제목", "[글자](https://주소)", 빈 줄로 문단 나눔. HTML은 쓸 수 없어요.' }),
         field('주 버튼 글자', () => cfg.link.label, (v) => (cfg.link.label = v), { max: 40 }), field('주 버튼 주소 (사이트 안 주소 또는 https://…)', () => cfg.link.url, (v) => (cfg.link.url = v), { max: 500, hint: '기본은 통합 안내 전용 페이지(/integration)예요.' }),
         field('보조 링크 글자 (공지 카드·안내 페이지)', () => cfg.link2.label, (v) => (cfg.link2.label = v), { max: 40 }), field('보조 링크 주소', () => cfg.link2.url, (v) => (cfg.link2.url = v), { max: 500 })));
 

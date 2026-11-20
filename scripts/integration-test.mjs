@@ -22,6 +22,8 @@ const base = PI.normalize(null);
 ok(base.link.url === '/integration' && base.link2.url === '/terms' && base.progress.length >= 3 && base.changes.length === 3 && base.faq.length >= 5, '기본값: 전용 페이지 링크, 진행 현황·달라지는 점·질문');
 ok(base.progress.some((x) => x.done && /데이터베이스/.test(x.label)), '기본 진행 현황에 데이터베이스 통합 완료');
 ok(!/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23F0-\u23F3]/u.test(JSON.stringify(base)), '기본 문구에 이모지 없음');
+const moved = PI.normalize({ milestones: [{ label: 'x', at: '2026-12-31T00:00:00' }] });
+ok(moved.progress[2].note === '2026.12.31(목) 0시' && moved.body.includes('2026.12.31(목) 0시') && !JSON.stringify(moved).includes('{{') && !JSON.stringify(moved).includes('12.01'), '통합일을 바꾸면 기본 문구의 날짜가 함께 바뀜(자리표시자 {{통합일}})');
 const custom = PI.normalize({ faq: [{ q: ' ', a: 'x' }, { q: '질문', a: '답' }], progress: [{ label: '', done: true }, { label: '항목', done: 'yes' }], changes: [{ title: '', desc: 'x' }] });
 ok(custom.faq.length === 1 && custom.progress.length === 1 && custom.progress[0].done === false && custom.changes.length === 0, '빈 질문·항목은 제외, done 은 true 일 때만 완료');
 ok(base.enabled && base.milestones.length === 1 && base.title.includes('PAL') && base.link.url === '/integration', '저장값이 없으면 기본 통합 안내');
