@@ -595,3 +595,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .int-pv .pal-int-notice { margin: 4px 0; } .int-pv .pal-int-banner { border-radius: 10px; }
 .int-status { font-weight: 600; }
 @media (max-width: 760px) { .int-grid { grid-template-columns: 1fr; } .int-msrow { grid-template-columns: 28px 1fr; } .int-msrow .btn { grid-column: 2; justify-self: start; } .int-msf { grid-column: 2; } }
+
+.int-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: start; padding: 10px; border: 1px solid var(--line, #e6e0fb); border-radius: 12px; }
+.int-row .int-msf textarea { min-height: 64px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #e6e0fb); background: var(--card, #fff); color: inherit; font: inherit; width: 100%; resize: vertical; }
+.int-acts { display: grid; gap: 6px; } .int-chk { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+@media (max-width: 760px) { .int-row { grid-template-columns: 28px 1fr; } .int-acts { grid-column: 2; grid-auto-flow: column; justify-content: start; } }

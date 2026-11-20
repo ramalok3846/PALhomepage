@@ -34,6 +34,43 @@
   }
 
   // RTDB는 빈 배열/빈 값을 저장하지 않으므로, 읽을 때마다 항상 같은 모양으로 맞춰줍니다.
+  // 공식 홈페이지 템플릿(js/home-templates.json 의 "official")의 자주 묻는 질문·특징 소개.
+  // 게시된 홈페이지에 이 두 섹션의 항목이 하나도 없을 때만 대신 보여줘요(저장된 데이터는 건드리지 않아요). 섹션 숨기기 스위치를 켜면 보여주지 않아요.
+  // 관리자 화면에서 이 내용을 확인하고 게시하면 실제 데이터로 저장돼요.
+  var OFFICIAL = {
+    faq: { title: '자주 묻는 질문', items: [
+      { q: 'PAL 통합 계정은 무료인가요?', a: '가입과 기본 이용은 무료예요. 일부 서비스의 추가 기능은 요금제나 크레딧이 필요할 수 있어요.' },
+      { q: '로그인이 자꾸 풀려요.', a: '안전을 위해 일정 시간 동안 활동이 없으면 자동으로 로그아웃돼요. 다시 로그인하면 바로 이어서 쓸 수 있어요.' },
+      { q: '쿠폰은 어떻게 쓰나요?', a: '로그인한 뒤 오른쪽 위 이름을 눌러 "내 요금제 · 크레딧"에서 쿠폰 번호를 등록하세요.' },
+      { q: '환불할 수 있나요?', a: '결제 후 7일 이내에 쓰지 않았다면 전액 환불돼요. 자세한 기준은 요금·환불 정책에서 확인하세요.' },
+      { q: '제 개인정보는 어떻게 보호되나요?', a: '필요한 최소한만 수집하고 탈퇴하면 지체 없이 지워요. 자세한 내용은 개인정보처리방침을 확인하세요.' },
+      { q: 'PAL모니터는 어디서 받나요?', a: '서비스 목록의 PAL모니터에서 로그인 후 내려받을 수 있어요.' },
+      { q: 'PAL과 LAGO AI 통합은 어떻게 되나요?', a: 'PAL과 LAGO AI는 같은 계정 정보를 사용하도록 통합돼요. 일정과 달라지는 점은 통합 안내 페이지(/integration)에서 확인하세요.' },
+      { q: 'LAGO AI에서 쓰던 계정으로 PAL에 로그인할 수 있나요?', a: '네. 같은 구글 계정이나 이메일로 로그인하면 돼요. 처음 접속하는 서비스에서 약관 동의를 한 번 받아요.' },
+      { q: '통합 로그인은 어떤 방식으로 하나요?', a: '구글 또는 이메일 중 한 가지로 로그인해요. 한 번 로그인하면 PAL과 LAGO AI에서 로그인이 이어져요.' }
+    ] },
+    features: { title: 'PAL 통합 계정', subtitle: '가입 한 번으로 모든 서비스에서', items: [
+      { icon: '', title: '한 번 로그인, 모든 서비스', desc: '한 번 로그인하면 연결된 서비스에서 로그인이 이어져요.' },
+      { icon: '', title: '안전한 자동 로그아웃', desc: '오래 쓰지 않으면 자동으로 로그아웃돼서 공용 기기에서도 안심이에요.' },
+      { icon: '', title: '요금제 · 크레딧 · 쿠폰', desc: '필요한 만큼만 쓰고, 쿠폰으로 혜택을 받아요. Google Pay로 간편 결제.' },
+      { icon: '', title: '상담 창으로 바로 문의', desc: '궁금한 점은 화면 왼쪽 아래 상담 창에 남겨 주세요.' }
+    ] }
+  };
+
+  // 게시된 데이터에 항목이 하나도 없으면 공식 템플릿 기본 내용으로 채워요 (섹션 숨기기를 켰거나 코드 페이지면 건드리지 않아요).
+  function fillOfficial(d) {
+    if (d.kind === 'code') return;
+    if (!d.faq.off && !d.faq.items.some(function (x) { return x.q && x.a; })) {
+      d.faq.items = OFFICIAL.faq.items.map(function (x) { return { q: x.q, a: x.a }; });
+      if (!d.faq.title) d.faq.title = OFFICIAL.faq.title;
+    }
+    if (!d.features.off && !d.features.items.some(function (x) { return x.title; })) {
+      d.features.items = OFFICIAL.features.items.map(function (x) { return { icon: x.icon, title: x.title, desc: x.desc }; });
+      if (!d.features.title) d.features.title = OFFICIAL.features.title;
+      if (!d.features.subtitle) d.features.subtitle = OFFICIAL.features.subtitle;
+    }
+  }
+
   function normalize(raw) {
     var r = obj(raw);
     var meta = obj(r.meta), brand = obj(r.brand), banner = obj(r.banner), hero = obj(r.hero);
@@ -46,7 +83,7 @@
     if (allowed.indexOf(mode) < 0) mode = allowed[0];
     var cd = obj(r.code);
     var cap = function (v) { return str(v).slice(0, 200000); };
-    return {
+    var out = {
       v: 1,
       kind: r.kind === 'code' ? 'code' : 'data',
       code: { html: cap(cd.html), css: cap(cd.css), js: cap(cd.js) },
@@ -87,11 +124,11 @@
         extra: arr(sr.extra).map(function (x) { x = obj(x); return { name: str(x.name), desc: str(x.desc), url: str(x.url) }; })
       },
       features: {
-        title: str(ft.title), subtitle: str(ft.subtitle),
+        title: str(ft.title), subtitle: str(ft.subtitle), off: ft.off === true,
         items: arr(ft.items).map(function (x) { x = obj(x); return { icon: str(x.icon), title: str(x.title), desc: str(x.desc) }; })
       },
       faq: {
-        title: str(fq.title),
+        title: str(fq.title), off: fq.off === true,
         items: arr(fq.items).map(function (x) { x = obj(x); return { q: str(x.q), a: str(x.a) }; })
       },
       consult: {
@@ -103,6 +140,8 @@
         links: arr(footer.links).map(function (x) { x = obj(x); return { label: str(x.label), url: str(x.url) }; })
       }
     };
+    fillOfficial(out);
+    return out;
   }
 
   // ---- 테마: 방문자 선택은 관리자가 정한 범위(allowed) 안에서만 적용됩니다. ----
@@ -308,18 +347,18 @@
 
   function buildFeatures(d) {
     var f = d.features, items = f.items.filter(function (x) { return x.title; });
-    if (!items.length) return null;
+    if (!items.length || f.off) return null;
     return h('section', { class: 'features', 'data-edit': 'features' },
       (f.title || f.subtitle) ? h('div', { class: 'sec-head' }, f.title ? h('h2', { text: f.title }) : null, f.subtitle ? h('p', { text: f.subtitle }) : null) : null,
-      h('div', { class: 'feat-grid' }, items.map(function (x) {
-        return h('div', { class: 'feat' }, h('span', { class: 'feat-ic', 'aria-hidden': 'true', text: x.icon || '✨' }), h('b', { text: x.title }), x.desc ? h('p', { text: x.desc }) : null);
+      h('div', { class: 'feat-grid' }, items.map(function (x, i) {
+        return h('div', { class: 'feat' }, h('span', { class: 'feat-ic' + (x.icon ? '' : ' feat-no'), 'aria-hidden': 'true', text: x.icon || String(i + 1).padStart(2, '0') }), h('b', { text: x.title }), x.desc ? h('p', { text: x.desc }) : null);
       }))
     );
   }
 
   function buildFaq(d) {
     var f = d.faq, items = f.items.filter(function (x) { return x.q && x.a; });
-    if (!items.length) return null;
+    if (!items.length || f.off) return null;
     return h('section', { class: 'faq', id: 'faq', 'data-edit': 'faq' },
       f.title ? h('div', { class: 'sec-head' }, h('h2', { text: f.title })) : null,
       h('div', { class: 'faq-list' }, items.map(function (x) { return h('details', { class: 'faq-i' }, h('summary', { text: x.q }), h('p', { text: x.a })); }))
@@ -338,7 +377,7 @@
   function buildIcon(it, opts) {
     var img = assetUrl(it.image, opts && opts.assetBase);
     if (img) return h('span', { class: 'ico ico-img', 'aria-hidden': 'true' }, h('img', { src: img, alt: '', decoding: 'async' }));
-    return h('span', { class: 'ico', 'aria-hidden': 'true', text: it.icon || '✨' });
+    return h('span', { class: 'ico' + (it.icon ? '' : ' ico-mono'), 'aria-hidden': 'true', text: it.icon || String(it.name || '').trim().charAt(0).toUpperCase() });
   }
 
   function buildServices(d, items, opts) {

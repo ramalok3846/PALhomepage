@@ -19,7 +19,12 @@ ok(PI.kst(PI.parseAt('2026-12-05T09:30:15')) === '2026.12.05(토) 9시 30분 15�
 ok(PI.toInput(PI.parseAt('2026-12-05T09:30:15')) === '2026-12-05T09:30:15', '입력칸 값 왕복');
 
 const base = PI.normalize(null);
-ok(base.enabled && base.milestones.length === 1 && base.title.includes('PAL') && base.link.url === '/terms', '저장값이 없으면 기본 통합 안내');
+ok(base.link.url === '/integration' && base.link2.url === '/terms' && base.progress.length >= 3 && base.changes.length === 3 && base.faq.length >= 5, '기본값: 전용 페이지 링크, 진행 현황·달라지는 점·질문');
+ok(base.progress.some((x) => x.done && /데이터베이스/.test(x.label)), '기본 진행 현황에 데이터베이스 통합 완료');
+ok(!/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23F0-\u23F3]/u.test(JSON.stringify(base)), '기본 문구에 이모지 없음');
+const custom = PI.normalize({ faq: [{ q: ' ', a: 'x' }, { q: '질문', a: '답' }], progress: [{ label: '', done: true }, { label: '항목', done: 'yes' }], changes: [{ title: '', desc: 'x' }] });
+ok(custom.faq.length === 1 && custom.progress.length === 1 && custom.progress[0].done === false && custom.changes.length === 0, '빈 질문·항목은 제외, done 은 true 일 때만 완료');
+ok(base.enabled && base.milestones.length === 1 && base.title.includes('PAL') && base.link.url === '/integration', '저장값이 없으면 기본 통합 안내');
 const before = KST('2026-11-30 12:00'), after = KST('2026-12-01 00:00:01');
 let s = PI.state(base, before);
 ok(s.target && !s.done && s.target.at === PI.parseAt('2026-12-01T00:00:00'), '일정 전에는 카운트다운 대상 = 통합일');
@@ -37,7 +42,8 @@ ok(PI.state(fixed, KST('2026-11-30 00:00')).target.label === 'B', '대상 일정
 // 위험한 값
 const bad = PI.normalize({ title: 'x'.repeat(500), link: { url: 'javascript:alert(1)', label: 'a' }, logo: { src: 'javascript:alert(1)' }, theme: { preset: 'custom', c1: 'red;}', c2: '#12345' }, popup: { frequency: 'weird', delay: 9999 }, countdown: { hideAfterDays: -5 } });
 ok(bad.title.length === 120 && bad.link.url === '' && bad.logo.src === '', '제목 길이 제한, javascript: 주소·로고 제거');
-ok(bad.theme.c1 === '#6a4be0' && bad.theme.c2 === '#a77bff', '잘못된 색상 값은 기본 색');
+ok(bad.theme.c1 === '#0B2A6F', '잘못된 색상 값은 기본(네이비) 색');
+ok(PI.normalize({ theme: { preset: 'violet' } }).theme.preset === 'navy' && PI.normalize({ theme: { preset: 'wine' } }).theme.c1 === '#7A2237' && PI.normalize({ theme: { preset: 'custom', c1: '#123456' } }).theme.c1 === '#123456', '예전 화려한 프리셋 이름은 기본 색으로, 차분한 프리셋·직접 고르기는 그대로');
 ok(bad.popup.frequency === 'daily' && bad.popup.delay === 30 && bad.countdown.hideAfterDays === 0, '범위 밖 값은 허용 범위로');
 ok(PI.normalize({ logo: { src: 'data:image/png;base64,AAAA' } }).logo.src.startsWith('data:image/png') && PI.normalize({ logo: { src: 'data:image/svg+xml;base64,AAAA' } }).logo.src === '', '로고: png·jpeg·webp 데이터만, svg 제외');
 ok(PI.normalize({ milestones: Array.from({ length: 20 }, (_, i) => ({ label: 'm', at: '2026-12-' + String(i + 1).padStart(2, '0') + 'T00:00:00' })) }).milestones.length === 8, '일정은 최대 8개');
