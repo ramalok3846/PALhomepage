@@ -121,6 +121,8 @@
     out.progress.forEach(function (x) { x.label = fill(x.label); x.note = fill(x.note); });
     out.changes.forEach(function (x) { x.desc = fill(x.desc); });
     out.faq.forEach(function (x) { x.q = fill(x.q); x.a = fill(x.a); });
+    // 예전 기본값(개정 약관 확인 → /terms)이 그대로 저장돼 있으면 새 기본값(통합 안내 페이지)으로 봐요. 직접 바꿔 둔 값은 건드리지 않아요.
+    if (lk.url === '/terms' && lk.label === '개정 약관 확인') { out.link = { label: D.link.label, url: D.link.url }; if (!('link2' in r)) out.link2 = { label: D.link2.label, url: D.link2.url }; }
     if (!('link' in r) && !out.link.url) out.link.url = D.link.url;
     if (!('link2' in r) && !out.link2.url) out.link2.url = D.link2.url;
     if (!Array.isArray(r.milestones)) out.milestones = D.milestones.slice();
