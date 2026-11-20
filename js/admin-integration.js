@@ -79,6 +79,27 @@ export function init(ctx) {
     draw(); return box;
   }
 
+  // 행 목록 편집기 (진행 현황 · 달라지는 점 · 자주 묻는 질문)
+  function rows(arr, specs, addLabel, blank, max) {
+    const box = h('div', { class: 'int-ms' });
+    const draw = () => {
+      box.textContent = '';
+      arr.forEach((it, i) => {
+        const cells = specs.map((sp) => {
+          if (sp.check) { const cb = h('input', { type: 'checkbox', 'aria-label': sp.label }); cb.checked = !!it[sp.key]; cb.addEventListener('change', () => { it[sp.key] = cb.checked; dirty(); }); return h('label', { class: 'int-chk' }, cb, h('span', { text: sp.label })); }
+          const inp = sp.rows ? h('textarea', { rows: sp.rows, maxlength: sp.max || 400, 'aria-label': sp.label, placeholder: sp.label }) : h('input', { type: 'text', maxlength: sp.max || 200, 'aria-label': sp.label, placeholder: sp.label });
+          inp.value = it[sp.key] || ''; inp.addEventListener('input', () => { it[sp.key] = inp.value; dirty(); }); return inp;
+        });
+        const del = h('button', { type: 'button', class: 'btn danger btn-sm', text: '삭제' }); del.addEventListener('click', () => { arr.splice(i, 1); dirty(); draw(); });
+        const up = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '위로', disabled: i === 0 }); up.addEventListener('click', () => { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; dirty(); draw(); });
+        box.appendChild(h('div', { class: 'int-row' }, h('b', { class: 'int-n', text: String(i + 1) }), h('div', { class: 'int-msf' }, cells), h('div', { class: 'int-acts' }, up, del)));
+      });
+      const add = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: addLabel, disabled: arr.length >= max }); add.addEventListener('click', () => { arr.push({ ...blank }); dirty(); draw(); });
+      box.appendChild(add);
+    };
+    draw(); return box;
+  }
+
   // ---- 로고 올리기: 가로·세로 256px 이하로 줄여서 저장 ----
   function logoUpload(urlInput) {
     const f = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': '로고 이미지 올리기' });
@@ -106,7 +127,7 @@ export function init(ctx) {
   function render() {
     root.textContent = '';
     const now = Date.now(), st = PI.state(PI.normalize(cfg)), vis = PI.visible(PI.normalize(cfg), now);
-    const status = !cfg.enabled ? '사용 안 함 (홈페이지에 아무것도 안 보여요)' : vis ? '공개 중' : '지금은 표시 기간이 아니에요 (기간 밖이거나 완료 후 숨김 시간이 지났어요)';
+    const status = !cfg.enabled ? '사용 안 함 (홈페이지의 배너·팝업·공지가 모두 사라져요. 통합 안내 페이지는 주소로 열려요)' : vis ? '공개 중' : '지금은 표시 기간이 아니에요 (기간 밖이거나 완료 후 숨김 시간이 지났어요)';
     const top = h('section', { class: 'bl-card' }, h('h3', { text: '표시 상태' }),
       h('p', { class: 'ac-note int-status', text: `${status}${st.target ? ' · 다음 일정 ' + PI.kst(st.target.at) : ''}${meta.updatedAt ? ' · 마지막 저장 ' + new Date(meta.updatedAt).toLocaleString('ko-KR') + (meta.by ? ' · ' + meta.by : '') : meta.exists ? '' : ' · 아직 저장한 적이 없어요 (지금은 기본 문구로 보여요)'}` }),
       sw('통합 안내 사용', () => cfg.enabled, (v) => (cfg.enabled = v), '끄면 팝업·배너·공지가 모두 사라져요.'),
@@ -127,38 +148,49 @@ export function init(ctx) {
       h('div', { class: 'int-grid' },
         field('제목', () => cfg.title, (v) => (cfg.title = v), { max: 120 }), field('부제 (제목 아래 한 줄)', () => cfg.subtitle, (v) => (cfg.subtitle = v), { max: 200 }),
         field('본문', () => cfg.body, (v) => (cfg.body = v), { area: true, rows: 9, max: 4000, wide: true, hint: '간단 서식: "- 항목" 목록, "**굵게**", "## 소제목", "[글자](https://주소)", 빈 줄로 문단 나눔. HTML은 쓸 수 없어요.' }),
-        field('버튼 글자', () => cfg.link.label, (v) => (cfg.link.label = v), { max: 40 }), field('버튼 주소 (/약관 처럼 사이트 안 주소 또는 https://…)', () => cfg.link.url, (v) => (cfg.link.url = v), { max: 500 })));
+        field('주 버튼 글자', () => cfg.link.label, (v) => (cfg.link.label = v), { max: 40 }), field('주 버튼 주소 (사이트 안 주소 또는 https://…)', () => cfg.link.url, (v) => (cfg.link.url = v), { max: 500, hint: '기본은 통합 안내 전용 페이지(/integration)예요.' }),
+        field('보조 링크 글자 (공지 카드·안내 페이지)', () => cfg.link2.label, (v) => (cfg.link2.label = v), { max: 40 }), field('보조 링크 주소', () => cfg.link2.url, (v) => (cfg.link2.url = v), { max: 500 })));
 
-    // 디자인
+    // 디자인: 차분한 단색 몇 가지 + 직접 고르기
     const chips = h('div', { class: 'sc-chips' });
     const paintChips = () => {
       chips.textContent = '';
-      Object.entries(PI.PRESETS).concat([['custom', { name: '직접 고르기', c1: cfg.theme.c1, c2: cfg.theme.c2 }]]).forEach(([id, p]) => {
+      Object.entries(PI.PRESETS).concat([['custom', { name: '직접 고르기', c1: cfg.theme.c1 }]]).forEach(([id, p]) => {
         const b = h('button', { type: 'button', class: 'sc-chip int-chip' + (cfg.theme.preset === id ? ' on' : ''), text: p.name });
-        b.style.backgroundImage = `linear-gradient(120deg, ${id === 'custom' ? cfg.theme.c1 : p.c1}, ${id === 'custom' ? cfg.theme.c2 : p.c2})`; b.style.color = '#fff';
-        b.addEventListener('click', () => { cfg.theme.preset = id; if (id !== 'custom') { cfg.theme.c1 = p.c1; cfg.theme.c2 = p.c2; } paintChips(); colorBox.hidden = id !== 'custom'; dirty(); });
+        b.style.background = id === 'custom' ? cfg.theme.c1 : p.c1; b.style.color = '#fff';
+        b.addEventListener('click', () => { cfg.theme.preset = id; if (id !== 'custom') { cfg.theme.c1 = p.c1; cfg.theme.c2 = p.c1; } paintChips(); colorBox.hidden = id !== 'custom'; dirty(); });
         chips.appendChild(b);
       });
     };
-    const c1 = h('input', { type: 'color', 'aria-label': '시작 색' }), c2 = h('input', { type: 'color', 'aria-label': '끝 색' });
-    c1.value = cfg.theme.c1; c2.value = cfg.theme.c2;
-    c1.addEventListener('input', () => { cfg.theme.c1 = c1.value; paintChips(); dirty(); }); c2.addEventListener('input', () => { cfg.theme.c2 = c2.value; paintChips(); dirty(); });
-    const colorBox = h('div', { class: 'int-grid' }, h('label', { class: 'int-f' }, h('span', { text: '시작 색' }), c1), h('label', { class: 'int-f' }, h('span', { text: '끝 색' }), c2)); colorBox.hidden = cfg.theme.preset !== 'custom';
+    const c1 = h('input', { type: 'color', 'aria-label': '강조 색' }); c1.value = cfg.theme.c1;
+    c1.addEventListener('input', () => { cfg.theme.c1 = c1.value; cfg.theme.c2 = c1.value; paintChips(); dirty(); });
+    const colorBox = h('div', { class: 'int-grid' }, h('label', { class: 'int-f' }, h('span', { text: '강조 색 (배너 바탕·버튼·선)' }), c1)); colorBox.hidden = cfg.theme.preset !== 'custom';
     paintChips();
     const urlInp = h('input', { type: 'text', maxlength: 500, placeholder: '/css/pal-logo.png 또는 https://…', 'aria-label': '로고 주소' });
     urlInp.value = cfg.logo.src.startsWith('data:') ? '(올린 이미지 사용 중)' : cfg.logo.src;
     urlInp.addEventListener('input', () => { cfg.logo.src = urlInp.value.trim(); dirty(); });
     const rmLogo = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '로고 빼기' }); rmLogo.addEventListener('click', () => { cfg.logo.src = ''; urlInp.value = ''; dirty(); });
     const design = h('section', { class: 'bl-card' }, h('h3', { text: '색상 · 로고' }),
-      h('p', { class: 'ac-note', text: '배너 · 팝업 머리 · 공지 카드에 같은 색이 쓰여요.' }), chips, colorBox,
-      select('글자 색', [['light', '밝은 글자 (진한 배경에)'], ['dark', '어두운 글자 (연한 배경에)']], () => cfg.theme.fg, (v) => (cfg.theme.fg = v)),
+      h('p', { class: 'ac-note', text: '배너 바탕, 버튼, 공지 카드의 선에 같은 색이 쓰여요. 화려한 색보다 차분한 단색을 권해요.' }), chips, colorBox,
+      select('배너·버튼 글자 색', [['light', '밝은 글자 (진한 색 바탕에)'], ['dark', '어두운 글자 (연한 색 바탕에)']], () => cfg.theme.fg, (v) => (cfg.theme.fg = v)),
       h('h4', { class: 'int-h4', text: 'PAL 로고 (나중에 넣어도 돼요)' }),
       h('p', { class: 'ac-note', text: '비워 두면 로고 없이 보여요. 파일을 올리면 256px 이하로 줄여서 저장해요(투명 PNG 권장). 주소로 넣을 땐 사이트 안 경로(/css/…) 또는 https 주소만 쓸 수 있어요.' }),
       h('div', { class: 'int-grid' }, h('label', { class: 'int-f wide' }, h('span', { text: '로고 이미지 주소' }), urlInp), h('label', { class: 'int-f' }, h('span', { text: '이미지 파일 올리기' }), logoUpload(urlInp)), field('로고 설명 (대체 글자)', () => cfg.logo.alt, (v) => (cfg.logo.alt = v), { max: 60 })),
       h('div', { class: 'sc-save' }, rmLogo), sw('로고 표시', () => cfg.logo.show, (v) => (cfg.logo.show = v)));
 
-    const popup = h('section', { class: 'bl-card' }, h('h3', { text: '큰 팝업' }),
-      sw('팝업 사용', () => cfg.popup.enabled, (v) => (cfg.popup.enabled = v), '홈페이지에 들어오면 화면 가운데에 크게 떠요.'),
+    const pageCard = h('section', { class: 'bl-card' }, h('h3', { text: '통합 안내 전용 페이지 (/integration)' }),
+      h('p', { class: 'ac-note', text: '배너·팝업의 "자세히 보기"가 이 페이지로 이동해요. 진행 현황, 일정, 달라지는 점, 자주 묻는 질문이 아래 내용으로 채워져요. 이 페이지는 "표시 상태"와 상관없이 주소로 들어오면 항상 열려요.' }),
+      h('p', { class: 'ac-note', text: '주소 파라미터: ?tab=faq (구역으로 바로 이동: overview·schedule·changes·faq·contact) · ?from=lago 또는 ?from=pal (출발 서비스에 맞는 안내 문구) · ?q=로그인 (질문 검색) · ?faq=3 (3번째 질문 펼침)' }),
+      h('p', null, h('a', { href: '/integration', target: '_blank', rel: 'noopener', text: '페이지 열어 보기 (새 창)' })),
+      h('h4', { class: 'int-h4', text: '진행 현황' }),
+      rows(cfg.progress, [{ key: 'label', label: '항목 (예: 계정·로그인 정보 통합)', max: 120 }, { key: 'note', label: '설명 (선택)', max: 200 }, { key: 'done', label: '완료', check: true }], '+ 항목 추가', { label: '', note: '', done: false }, 12),
+      h('h4', { class: 'int-h4', text: '달라지는 점' }),
+      rows(cfg.changes, [{ key: 'title', label: '제목 (예: 로그인)', max: 60 }, { key: 'desc', label: '설명', rows: 3, max: 400 }], '+ 항목 추가', { title: '', desc: '' }, 8),
+      h('h4', { class: 'int-h4', text: '자주 묻는 질문 (통합 안내 페이지용)' }),
+      rows(cfg.faq, [{ key: 'q', label: '질문', max: 200 }, { key: 'a', label: '답변', rows: 3, max: 1500 }], '+ 질문 추가', { q: '', a: '' }, 30));
+
+    const popup = h('section', { class: 'bl-card' }, h('h3', { text: '팝업' }),
+      sw('팝업 사용', () => cfg.popup.enabled, (v) => (cfg.popup.enabled = v), '홈페이지에 들어오면 화면 가운데에 떠요.'),
       h('div', { class: 'int-grid' },
         select('다시 보이는 방식', Object.entries(PI.FREQ), () => cfg.popup.frequency, (v) => (cfg.popup.frequency = v), '"한 번 닫으면 다시 안 보임"은 아래 "다시 보여주기"를 누르기 전까지 유지돼요.'),
         field('나타나기까지 (초)', () => cfg.popup.delay, (v) => (cfg.popup.delay = Math.max(0, Math.min(30, Number(v) || 0))), { type: 'number', step: '0.5' }),
@@ -177,7 +209,7 @@ export function init(ctx) {
 
     pvBanner = h('div', { class: 'int-pv' }); pvNotice = h('div', { class: 'int-pv' });
     const banner = h('section', { class: 'bl-card' }, h('h3', { text: '상단 배너' }),
-      sw('배너 사용', () => cfg.banner.enabled, (v) => (cfg.banner.enabled = v), '홈페이지 맨 위에 색깔 띠로 떠요. (기존 홈 편집의 "공지 배너"와는 별개라, 중복이 싫으면 사이트 설정에서 기존 배너를 끄세요.)'),
+      sw('배너 사용', () => cfg.banner.enabled, (v) => (cfg.banner.enabled = v), '홈페이지 맨 위에 얇은 띠로 떠요. (기존 홈 편집의 "공지 배너"와는 별개라, 중복이 싫으면 사이트 설정에서 기존 배너를 끄세요.)'),
       field('배너 문구 (짧게)', () => cfg.banner.text, (v) => (cfg.banner.text = v), { max: 200, wide: true }),
       sw('남은 시간 표시', () => cfg.banner.showCountdown, (v) => (cfg.banner.showCountdown = v)), sw('이동 버튼 표시', () => cfg.banner.showLink, (v) => (cfg.banner.showLink = v)), sw('방문자가 배너 닫기 허용', () => cfg.banner.dismissible, (v) => (cfg.banner.dismissible = v)),
       h('h4', { class: 'int-h4', text: '미리보기' }), pvBanner);
@@ -194,6 +226,7 @@ export function init(ctx) {
       if (cfg.milestones.some((m) => isNaN(PI.parseAt(m.at)))) throw new Error('날짜·시간이 비어 있는 일정이 있어요.');
       if (n.link.label && !n.link.url) throw new Error('버튼 주소는 /로 시작하는 사이트 안 주소 또는 https:// 주소여야 해요.');
       if (cfg.logo.src && !n.logo.src) throw new Error('로고 주소는 /로 시작하는 경로 또는 https:// 주소만 쓸 수 있어요.');
+      if (n.link.label && cfg.link.url && !n.link.url) throw new Error('주 버튼 주소가 올바르지 않아요.');
       if (!(await askConfirm({ title: '통합 안내를 공개할까요?', message: n.enabled ? '저장하면 홈페이지(PC·모바일)에 바로 반영돼요.' : '"사용 안 함"으로 저장하면 홈페이지에서 모두 사라져요.' }))) return;
       const rec = { ...n, updatedAt: Date.now(), by: email() };
       await set(ref(db, 'settings/integration'), rec);
@@ -203,7 +236,7 @@ export function init(ctx) {
     const reset = h('button', { type: 'button', class: 'btn btn-ghost', text: '기본 문구로 되돌리기' });
     reset.addEventListener('click', async () => { if (!(await askConfirm({ title: '기본 문구로 되돌릴까요?', message: '편집 중인 내용이 기본 통합 안내 문구로 바뀌어요. (저장 전까지 공개 화면은 그대로예요)' }))) return; cfg = PI.normalize(null); dirty(); render(); saveBtn.disabled = false; saveBtn.textContent = '저장하고 공개하기'; });
     const reload = h('button', { type: 'button', class: 'btn btn-ghost', text: '저장된 내용 다시 불러오기' }); reload.addEventListener('click', async () => { if (plain() !== saved && !(await askConfirm({ title: '고친 내용을 버릴까요?', message: '저장하지 않은 변경이 사라져요.' }))) return; load(); });
-    root.append(top, sched, content, design, popup, banner, notice, h('div', { class: 'sc-save int-foot' }, saveBtn, reset, reload));
+    root.append(top, sched, content, pageCard, design, popup, banner, notice, h('div', { class: 'sc-save int-foot' }, saveBtn, reset, reload));
     dirty(); paintPreview();
   }
 

@@ -730,11 +730,14 @@ function buildForm() {
     listEditor(s.search.extra, [{ key: 'name', label: '이름' }, { key: 'desc', label: '설명 (선택)' }, { key: 'url', label: '이동할 주소', url: true, ph: '/support' }], '+ 검색 항목 추가', { name: '', desc: '', url: '' })
   ]));
   ed.appendChild(section('features', '', '특징 소개', [
+    toggle('이 섹션 숨기기', () => s.features.off, (v) => (s.features.off = v)),
     h('div', { class: 'grid2' }, field('섹션 제목', () => s.features.title, (v) => (s.features.title = v)), field('섹션 설명 (선택)', () => s.features.subtitle, (v) => (s.features.subtitle = v))),
-    listEditor(s.features.items, [{ key: 'icon', label: '이모지', max: 8 }, { key: 'title', label: '제목' }, { key: 'desc', label: '설명', rows: 2 }], '+ 특징 추가', { icon: '✨', title: '', desc: '' })
+    h('p', { class: 'hint', text: '항목이 하나도 없으면 공식 템플릿의 기본 내용이 대신 보여요. 이 화면에 보이는 내용을 확인하고 게시하면 실제 내용으로 저장돼요. 아예 없애려면 "이 섹션 숨기기"를 켜세요.' }),
+    listEditor(s.features.items, [{ key: 'icon', label: '아이콘 글자 (선택, 비우면 번호)', max: 8 }, { key: 'title', label: '제목' }, { key: 'desc', label: '설명', rows: 2 }], '+ 특징 추가', { icon: '', title: '', desc: '' })
   ]));
   ed.appendChild(section('faq', '', '자주 묻는 질문', [
-    field('섹션 제목', () => s.faq.title, (v) => (s.faq.title = v), { ph: '자주 묻는 질문', help: '상담 창의 빠른 질문 버튼에도 같은 질문이 나와요.' }),
+    toggle('이 섹션 숨기기', () => s.faq.off, (v) => (s.faq.off = v)),
+    field('섹션 제목', () => s.faq.title, (v) => (s.faq.title = v), { ph: '자주 묻는 질문', help: '상담 창의 빠른 질문 버튼에도 같은 질문이 나와요. 항목이 하나도 없으면 공식 템플릿의 기본 질문이 대신 보여요(확인하고 게시하면 실제 내용으로 저장). 아예 없애려면 위 "이 섹션 숨기기"를 켜세요.' }),
     listEditor(s.faq.items, [{ key: 'q', label: '질문' }, { key: 'a', label: '답변', rows: 3 }], '+ 질문 추가', { q: '', a: '' })
   ]));
   ed.appendChild(section('consult', '', '상담 창', [

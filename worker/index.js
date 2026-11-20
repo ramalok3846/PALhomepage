@@ -325,7 +325,8 @@ const SITE = {
       "/pal_monitor/guide": "/pal_monitor/guide.html",
       "/pal_monitor/changelog": "/pal_monitor/changelog.html",
       "/pal_monitor/terms": "/pal_monitor/terms.html",
-      "/sso-bridge": "/site/sso-bridge.html"
+      "/sso-bridge": "/site/sso-bridge.html",
+      "/integration": "/site/integration.html"
     },
     "admin": {
       "/admin": "/admin/index.html"
@@ -348,7 +349,9 @@ const SITE = {
     "/guide.html": "/pal_monitor/guide",
     "/guide.pdf": "/pal_monitor/guide.pdf",
     "/changelog": "/pal_monitor/changelog",
-    "/changelog.html": "/pal_monitor/changelog"
+    "/changelog.html": "/pal_monitor/changelog",
+    "/unify": "/integration",
+    "/unify.html": "/integration"
   },
   "assetPrefixes": [
     "/css/",

@@ -62,6 +62,10 @@
       "destination": "/site/sso-bridge"
     },
     {
+      "source": "/integration",
+      "destination": "/site/integration"
+    },
+    {
       "source": "/putreceipt",
       "destination": "https://putreceipt.lagem1535.workers.dev/"
     },
@@ -162,6 +166,16 @@
       "permanent": true
     },
     {
+      "source": "/unify",
+      "destination": "/integration",
+      "permanent": true
+    },
+    {
+      "source": "/unify.html",
+      "destination": "/integration",
+      "permanent": true
+    },
+    {
       "source": "/login.html",
       "destination": "/login",
       "permanent": true
@@ -224,6 +238,11 @@
     {
       "source": "/sso-bridge.html",
       "destination": "/sso-bridge",
+      "permanent": true
+    },
+    {
+      "source": "/integration.html",
+      "destination": "/integration",
       "permanent": true
     }
   ],
