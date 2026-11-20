@@ -17,24 +17,25 @@
     subtitle: 'PAL과 LAGO AI가 하나의 계정과 데이터로 통합됩니다.',
     body: [
       '- PAL과 LAGO AI의 계정·로그인 정보는 같은 Firebase 데이터베이스로 **통합이 완료**되었습니다.',
-      '- 통합 운영과 약관 개정은 **한국 시간 2026.12.01(화) 0시**부터 시작합니다.',
+      '- 통합 운영과 약관 개정은 **한국 시간 {{통합일}}**부터 시작합니다.',
       '- PAL·LAGO 로그인 시 **구글 또는 이메일 중 한 가지**로 로그인합니다.',
       '- LAGO AI에서 처음 로그인했다면 PAL에서 약관에 동의해야 하고, PAL에서 먼저 로그인했다면 LAGO AI 약관에도 동의한 것으로 보아 자동으로 로그인됩니다.'
     ].join('\n'),
     milestones: [{ label: '통합 · 약관 개정 · 정식 운영 시작', at: '2026-12-01T00:00:00', note: '한국 시간 기준' }],
+    // 글 안에 {{통합일}} 을 쓰면 첫 번째 일정의 날짜·시간(한국 시간)으로 바뀌어요. 통합일을 바꿔도 글을 따로 고치지 않아도 돼요.
     progress: [
       { label: '계정·로그인 정보(데이터베이스) 통합', done: true, note: 'PAL과 LAGO AI가 같은 계정 정보를 사용합니다.' },
       { label: '통합 로그인(SSO) 적용', done: true, note: '한 번 로그인하면 두 서비스에서 이어집니다.' },
-      { label: '개정 약관 시행', done: false, note: '2026.12.01(화) 0시' },
-      { label: '통합 정식 운영', done: false, note: '2026.12.01(화) 0시' }
+      { label: '개정 약관 시행', done: false, note: '{{통합일}}' },
+      { label: '통합 정식 운영', done: false, note: '{{통합일}}' }
     ],
     changes: [
       { title: '로그인', desc: '구글 또는 이메일 중 한 가지로 로그인하며, PAL과 LAGO AI에서 로그인 상태가 함께 이어집니다.' },
       { title: '개인정보', desc: '개인정보와 계정 정보는 PAL과 LAGO AI에서 공유되며, 통합된 개인정보처리방침이 적용됩니다.' },
-      { title: '약관', desc: '개정 약관은 2026.12.01(화) 0시부터 시행됩니다. 처음 접속하는 서비스에서 약관 동의를 한 번 받습니다.' }
+      { title: '약관', desc: '개정 약관은 {{통합일}}부터 시행됩니다. 처음 접속하는 서비스에서 약관 동의를 한 번 받습니다.' }
     ],
     faq: [
-      { q: '언제부터 통합되나요?', a: '한국 시간 2026.12.01(화) 0시부터 통합 운영과 개정 약관이 시행됩니다. 계정·로그인 정보(데이터베이스) 통합은 이미 완료되었습니다.' },
+      { q: '언제부터 통합되나요?', a: '한국 시간 {{통합일}}부터 통합 운영과 개정 약관이 시행됩니다. 계정·로그인 정보(데이터베이스) 통합은 이미 완료되었습니다.' },
       { q: '기존 PAL 계정을 그대로 쓸 수 있나요?', a: '네. 기존 PAL 계정과 이용 내역은 그대로 유지되며 따로 옮기거나 다시 가입하실 필요가 없습니다.' },
       { q: 'LAGO AI 계정은 어떻게 되나요?', a: 'LAGO AI와 PAL은 같은 계정 정보를 사용하므로, 같은 구글 계정이나 이메일로 로그인하시면 됩니다.' },
       { q: '로그인은 어떻게 하나요?', a: '구글 또는 이메일 중 한 가지 방식으로 로그인합니다. 한 번 로그인하면 PAL과 LAGO AI에서 로그인이 이어집니다.' },
@@ -112,6 +113,14 @@
       banner: { enabled: bool(ba.enabled, true), text: str(ba.text, D.banner.text, 200), dismissible: bool(ba.dismissible, true), showCountdown: bool(ba.showCountdown, true), showLink: bool(ba.showLink, true) },
       notice: { enabled: bool(no.enabled, true), showTimeline: bool(no.showTimeline, true) }
     };
+    // {{통합일}} 치환
+    var first = out.milestones.slice().sort(function (a, b) { return parseAt(a.at) - parseAt(b.at); })[0];
+    var dateText = first ? kst(parseAt(first.at)) : '(일정 미정)';
+    var fill = function (t) { return typeof t === 'string' ? t.split('{{통합일}}').join(dateText) : t; };
+    out.subtitle = fill(out.subtitle); out.body = fill(out.body); out.countdown.doneText = fill(out.countdown.doneText); out.banner.text = fill(out.banner.text);
+    out.progress.forEach(function (x) { x.label = fill(x.label); x.note = fill(x.note); });
+    out.changes.forEach(function (x) { x.desc = fill(x.desc); });
+    out.faq.forEach(function (x) { x.q = fill(x.q); x.a = fill(x.a); });
     if (!('link' in r) && !out.link.url) out.link.url = D.link.url;
     if (!('link2' in r) && !out.link2.url) out.link2.url = D.link2.url;
     if (!Array.isArray(r.milestones)) out.milestones = D.milestones.slice();
