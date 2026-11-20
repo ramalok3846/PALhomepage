@@ -7,11 +7,12 @@
   "scripts": {
     "dev": "node scripts/dev-server.mjs 8765",
     "sync": "node scripts/sync.mjs",
-    "check": "node scripts/sync.mjs --check && node scripts/check.mjs && node scripts/route-test.mjs && node scripts/middleware-test.mjs && node scripts/worker-test.mjs && node scripts/worker-api-test.mjs && node scripts/sso-test.mjs",
+    "check": "node scripts/sync.mjs --check && node scripts/check.mjs && node scripts/route-test.mjs && node scripts/middleware-test.mjs && node scripts/worker-test.mjs && node scripts/worker-api-test.mjs && node scripts/sso-test.mjs && node scripts/integration-test.mjs",
     "test:routes": "node scripts/route-test.mjs",
     "test:worker": "node scripts/worker-test.mjs",
     "test:worker-api": "node scripts/worker-api-test.mjs",
-    "test:sso": "node scripts/sso-test.mjs"
+    "test:sso": "node scripts/sso-test.mjs",
+    "test:integration": "node scripts/integration-test.mjs"
   },
   "dependencies": {
     "firebase-admin": "^12.3.1"

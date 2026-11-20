@@ -142,6 +142,7 @@
     <button type="button" data-section="consult" aria-pressed="false" hidden>상담</button>
     <button type="button" data-section="security" aria-pressed="false" hidden>보안</button>
     <button type="button" data-section="legal" aria-pressed="false" hidden>약관·정책</button>
+    <button type="button" data-section="notice" aria-pressed="false" hidden>통합 공지</button>
     <button type="button" data-section="audit" aria-pressed="false" hidden>활동 기록</button>
   </nav>
 
@@ -198,6 +199,11 @@
 <!-- 보안 화면 -->
 <section class="bill sec" id="security-view" hidden aria-label="보안">
   <div class="bl-wrap"><h2>보안 설정</h2><p class="ac-sub">로그인·로그아웃과 자동 로그아웃 시간을 정해요. 저장하면 홈페이지와 연결된 서비스에 바로 반영돼요.</p><div id="sc-root"></div></div>
+</section>
+
+<!-- 통합 공지 화면 -->
+<section class="bill sec" id="notice-view" hidden aria-label="통합 공지">
+  <div class="bl-wrap"><h2>통합 공지 · 팝업</h2><p class="ac-sub">PAL•LAGO 통합 안내를 큰 팝업, 상단 배너, 공지 카드, 카운트다운으로 보여줘요. 통합일(한국 시간)과 문구, 색, 로고를 모두 여기서 바꿔요.</p><div id="int-root"></div></div>
 </section>
 
 <!-- 약관·정책 화면 -->
@@ -369,6 +375,8 @@
 <script>window.PAL_ADMIN = true;</script>
 <script src="/js/pal-sso.js?v=20261105a"></script>
 <script src="/js/legal-render.js?v=20261119a"></script>
+<script>window.PAL_INT_NO_AUTO = true;</script>
+<script src="/js/integration-notice.js?v=20261120a"></script>
 <script src="/js/pal-roles.js?v=20261119a"></script>
 <script src="/js/pal-gpay.js?v=20261104d"></script>
 <script src="/js/home-render.js?v=20261104d"></script>

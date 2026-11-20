@@ -578,3 +578,20 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .lgd-frame { width: 100%; height: 640px; border: 1px solid var(--line, #e6e0fb); border-radius: 14px; background: #fff; margin: 10px 0; }
 .lgd-hrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line, #e6e0fb); font-size: 13px; }
 @media (max-width: 640px) { .lgd-grid { grid-template-columns: 1fr; } }
+
+/* 관리자 > 통합 공지 */
+.int-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 8px 0; }
+.int-f { display: grid; gap: 4px; font-size: 13px; align-content: start; } .int-f.wide { grid-column: 1 / -1; }
+.int-f > span { font-weight: 700; color: var(--muted, #6e6794); } .int-f small, .int-human { color: var(--muted, #6e6794); font-size: 12px; line-height: 1.5; }
+.int-f input, .int-f select, .int-f textarea, .int-msf input { min-height: 38px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line, #e6e0fb); background: var(--card, #fff); color: inherit; font: inherit; width: 100%; }
+.int-f input[type="color"] { padding: 2px; height: 44px; cursor: pointer; } .int-f textarea { line-height: 1.6; resize: vertical; }
+.int-h4 { margin: 16px 0 6px; font-size: 14px; }
+.int-ms { display: grid; gap: 10px; margin: 8px 0 12px; }
+.int-msrow { display: grid; grid-template-columns: 28px minmax(180px, 1fr) minmax(220px, 1.4fr) auto; gap: 10px; align-items: start; padding: 10px; border: 1px solid var(--line, #e6e0fb); border-radius: 14px; }
+.int-n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--tint, #efeaff); font-size: 12px; margin-top: 6px; }
+.int-msf { display: grid; gap: 6px; }
+.int-chip { border: 0 !important; text-shadow: 0 1px 2px rgba(0,0,0,.25); } .int-chip.on { outline: 3px solid var(--text, #241c4a); outline-offset: 2px; }
+.int-pv { border: 1px dashed var(--line, #e6e0fb); border-radius: 14px; padding: 10px; background: rgba(0,0,0,.02); overflow: hidden; }
+.int-pv .pal-int-notice { margin: 4px 0; } .int-pv .pal-int-banner { border-radius: 10px; }
+.int-status { font-weight: 600; }
+@media (max-width: 760px) { .int-grid { grid-template-columns: 1fr; } .int-msrow { grid-template-columns: 28px 1fr; } .int-msrow .btn { grid-column: 2; justify-self: start; } .int-msf { grid-column: 2; } }
