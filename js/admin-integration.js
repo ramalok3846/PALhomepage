@@ -1,0 +1,212 @@
+// 관리자 > 통합 공지: PAL·LAGO 통합 안내(큰 팝업 · 상단 배너 · 공지 카드 · 카운트다운)를 자세히 편집해요.
+// 저장 위치: settings/integration (공개 읽기) — 홈페이지(PC·모바일)의 js/integration-notice.js 가 읽어서 보여줘요.
+// 시간은 모두 "한국 시간(KST)"으로 적어요. (보는 사람의 기기 시간대와 상관없이 같은 순간에 끝나요)
+export function init(ctx) {
+  const { h, $, toast, askConfirm, P, rtdb, audit } = ctx;
+  const { db, ref, get, set } = rtdb;
+  const root = $('#int-root');
+  const PI = window.PalIntegration;
+  let cfg = null, meta = {}, saved = '', pvTimer = 0, saveBtn = null, pvBanner = null, pvNotice = null;
+  const guard = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { console.error(e); toast(e.message || String(e), 'err'); } finally { btn.disabled = false; } };
+  const email = () => (P.currentUser() && P.currentUser().email) || '';
+  const plain = () => JSON.stringify(cfg);
+
+  async function load() {
+    let raw = null;
+    try { raw = (await get(ref(db, 'settings/integration'))).val(); }
+    catch (e) { if (/permission/i.test(String(e && (e.code || e.message)))) toast('통합 공지를 읽을 수 없어요. Firebase 규칙이 아직 게시되지 않았을 수 있어요.', 'err'); }
+    meta = raw ? { updatedAt: raw.updatedAt, by: raw.by, exists: true } : { exists: false };
+    cfg = PI.normalize(raw);
+    saved = plain();
+    render();
+  }
+
+  const dirty = () => { if (saveBtn) { const d = plain() !== saved; saveBtn.disabled = !d; saveBtn.textContent = d ? '저장하고 공개하기' : '저장됨'; } schedulePreview(); };
+  function schedulePreview() { clearTimeout(pvTimer); pvTimer = setTimeout(paintPreview, 150); }
+  function paintPreview() {
+    if (!pvBanner || !pvNotice) return;
+    pvBanner.textContent = ''; pvNotice.textContent = '';
+    const n = PI.normalize(cfg);
+    if (n.banner.enabled) pvBanner.appendChild(PI.build.banner(n, { preview: true })); else pvBanner.appendChild(h('p', { class: 'ac-note', text: '배너를 사용하지 않아요.' }));
+    if (n.notice.enabled) pvNotice.appendChild(PI.build.notice(n)); else pvNotice.appendChild(h('p', { class: 'ac-note', text: '공지 카드를 사용하지 않아요.' }));
+  }
+
+  // ---- 작은 입력 도구 ----
+  const field = (label, get_, set_, o = {}) => {
+    const inp = o.area ? h('textarea', { rows: o.rows || 6, maxlength: o.max || 500 }) : h('input', { type: o.type || 'text', maxlength: o.max || 200, placeholder: o.ph || '' });
+    if (o.step) inp.step = o.step;
+    inp.value = get_() == null ? '' : get_();
+    inp.addEventListener('input', () => { set_(inp.value); dirty(); });
+    return h('label', { class: 'int-f' + (o.wide ? ' wide' : '') }, h('span', { text: label }), inp, o.hint ? h('small', { text: o.hint }) : null);
+  };
+  const sw = (text, get_, set_, hint) => {
+    const cb = h('input', { type: 'checkbox' }); cb.checked = !!get_();
+    cb.addEventListener('change', () => { set_(cb.checked); dirty(); });
+    return h('label', { class: 'sw sc-sw' }, cb, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text }), hint ? h('small', { text: hint }) : null));
+  };
+  const select = (label, opts, get_, set_, hint) => {
+    const s = h('select', { 'aria-label': label }); opts.forEach(([v, t]) => s.appendChild(h('option', { value: v, text: t }))); s.value = String(get_());
+    s.addEventListener('change', () => { set_(s.value); dirty(); });
+    return h('label', { class: 'int-f' }, h('span', { text: label }), s, hint ? h('small', { text: hint }) : null);
+  };
+
+  // ---- 일정 목록 ----
+  function milestoneRows() {
+    const box = h('div', { class: 'int-ms' });
+    const draw = () => {
+      box.textContent = '';
+      cfg.milestones.forEach((m, i) => {
+        const at = h('input', { type: 'datetime-local', step: '1', 'aria-label': `일정 ${i + 1} 날짜·시간 (한국 시간)` }); at.value = (m.at || '').slice(0, 19);
+        const human = h('small', { class: 'int-human' });
+        const upd = () => { const ms = PI.parseAt(m.at); human.textContent = isNaN(ms) ? '날짜·시간을 정해 주세요' : '→ 한국 시간 ' + PI.kst(ms); };
+        at.addEventListener('input', () => { m.at = at.value.length === 16 ? at.value + ':00' : at.value; upd(); dirty(); });
+        upd();
+        const lab = h('input', { type: 'text', maxlength: 120, placeholder: '예: 통합 · 약관 개정 · 정식 운영 시작', 'aria-label': `일정 ${i + 1} 이름` }); lab.value = m.label || '';
+        lab.addEventListener('input', () => { m.label = lab.value; dirty(); });
+        const note = h('input', { type: 'text', maxlength: 200, placeholder: '설명 (선택)', 'aria-label': `일정 ${i + 1} 설명` }); note.value = m.note || '';
+        note.addEventListener('input', () => { m.note = note.value; dirty(); });
+        const del = h('button', { type: 'button', class: 'btn danger btn-sm', text: '삭제' });
+        del.addEventListener('click', () => { cfg.milestones.splice(i, 1); dirty(); render(); });
+        box.appendChild(h('div', { class: 'int-msrow' }, h('b', { class: 'int-n', text: String(i + 1) }), h('div', { class: 'int-msf' }, at, human), h('div', { class: 'int-msf' }, lab, note), del));
+      });
+      const add = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '+ 일정 추가', disabled: cfg.milestones.length >= 8 });
+      add.addEventListener('click', () => {
+        const last = cfg.milestones.length ? PI.parseAt(cfg.milestones[cfg.milestones.length - 1].at) : Date.now() + 7 * 86400e3;
+        cfg.milestones.push({ label: '', at: PI.toInput((isNaN(last) ? Date.now() : last) + 86400e3), note: '' }); dirty(); render();
+      });
+      box.appendChild(add);
+    };
+    draw(); return box;
+  }
+
+  // ---- 로고 올리기: 가로·세로 256px 이하로 줄여서 저장 ----
+  function logoUpload(urlInput) {
+    const f = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': '로고 이미지 올리기' });
+    f.addEventListener('change', () => {
+      const file = f.files && f.files[0]; if (!file) return;
+      if (file.size > 3 * 1024 * 1024) { toast('이미지는 3MB 이하만 올릴 수 있어요.', 'err'); return; }
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const k = Math.min(1, 256 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        let out = c.toDataURL('image/png');
+        if (out.length > 110000) out = c.toDataURL('image/webp', 0.9);
+        if (out.length > 110000) out = c.toDataURL('image/webp', 0.7);
+        if (out.length > 110000) { toast('이미지가 너무 커요. 더 작은 로고를 올려 주세요.', 'err'); return; }
+        cfg.logo.src = out; urlInput.value = '(올린 이미지 사용 중)'; dirty(); toast('로고를 넣었어요. 저장하면 공개돼요.');
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); toast('이미지를 읽지 못했어요.', 'err'); };
+      img.src = url;
+    });
+    return f;
+  }
+
+  function render() {
+    root.textContent = '';
+    const now = Date.now(), st = PI.state(PI.normalize(cfg)), vis = PI.visible(PI.normalize(cfg), now);
+    const status = !cfg.enabled ? '사용 안 함 (홈페이지에 아무것도 안 보여요)' : vis ? '공개 중' : '지금은 표시 기간이 아니에요 (기간 밖이거나 완료 후 숨김 시간이 지났어요)';
+    const top = h('section', { class: 'bl-card' }, h('h3', { text: '표시 상태' }),
+      h('p', { class: 'ac-note int-status', text: `${status}${st.target ? ' · 다음 일정 ' + PI.kst(st.target.at) : ''}${meta.updatedAt ? ' · 마지막 저장 ' + new Date(meta.updatedAt).toLocaleString('ko-KR') + (meta.by ? ' · ' + meta.by : '') : meta.exists ? '' : ' · 아직 저장한 적이 없어요 (지금은 기본 문구로 보여요)'}` }),
+      sw('통합 안내 사용', () => cfg.enabled, (v) => (cfg.enabled = v), '끄면 팝업·배너·공지가 모두 사라져요.'),
+      h('div', { class: 'int-grid' },
+        field('표시 시작 (선택, 한국 시간)', () => (cfg.showFrom || '').slice(0, 19), (v) => (cfg.showFrom = v), { type: 'datetime-local', step: '1', hint: '비워 두면 바로 보여요.' }),
+        field('표시 종료 (선택, 한국 시간)', () => (cfg.showUntil || '').slice(0, 19), (v) => (cfg.showUntil = v), { type: 'datetime-local', step: '1', hint: '비워 두면 일정이 끝나고 아래 "숨김" 기간이 지날 때까지 보여요.' })));
+
+    const sched = h('section', { class: 'bl-card' }, h('h3', { text: '통합 일정 · 카운트다운' }),
+      h('p', { class: 'ac-note', text: '시간은 모두 한국 시간(KST)이에요. 일정은 여러 개 넣을 수 있고, 카운트다운은 가장 가까운 다음 일정까지 줄어들어요. 통합일만 바꾸고 싶으면 1번 일정의 날짜·시간(초까지)을 고치세요.' }),
+      milestoneRows(),
+      sw('카운트다운 표시', () => cfg.countdown.enabled, (v) => (cfg.countdown.enabled = v), '팝업·배너·공지에 남은 시간이 1초마다 줄어들어요.'),
+      h('div', { class: 'int-grid' },
+        select('카운트다운 대상', [['next', '다음 일정 자동'], ...cfg.milestones.map((m, i) => [String(i), `${i + 1}번 일정만`])], () => cfg.countdown.target, (v) => (cfg.countdown.target = v)),
+        field('완료 후 숨김 (일)', () => cfg.countdown.hideAfterDays, (v) => (cfg.countdown.hideAfterDays = Math.max(0, Math.min(365, Number(v) || 0))), { type: 'number', hint: '마지막 일정이 지난 뒤 이 기간이 지나면 자동으로 사라져요. 0이면 계속 보여요.' }),
+        field('일정이 끝난 뒤 문구', () => cfg.countdown.doneText, (v) => (cfg.countdown.doneText = v), { wide: true, max: 300 })));
+
+    const content = h('section', { class: 'bl-card' }, h('h3', { text: '내용' }),
+      h('div', { class: 'int-grid' },
+        field('제목', () => cfg.title, (v) => (cfg.title = v), { max: 120 }), field('부제 (제목 아래 한 줄)', () => cfg.subtitle, (v) => (cfg.subtitle = v), { max: 200 }),
+        field('본문', () => cfg.body, (v) => (cfg.body = v), { area: true, rows: 9, max: 4000, wide: true, hint: '간단 서식: "- 항목" 목록, "**굵게**", "## 소제목", "[글자](https://주소)", 빈 줄로 문단 나눔. HTML은 쓸 수 없어요.' }),
+        field('버튼 글자', () => cfg.link.label, (v) => (cfg.link.label = v), { max: 40 }), field('버튼 주소 (/약관 처럼 사이트 안 주소 또는 https://…)', () => cfg.link.url, (v) => (cfg.link.url = v), { max: 500 })));
+
+    // 디자인
+    const chips = h('div', { class: 'sc-chips' });
+    const paintChips = () => {
+      chips.textContent = '';
+      Object.entries(PI.PRESETS).concat([['custom', { name: '직접 고르기', c1: cfg.theme.c1, c2: cfg.theme.c2 }]]).forEach(([id, p]) => {
+        const b = h('button', { type: 'button', class: 'sc-chip int-chip' + (cfg.theme.preset === id ? ' on' : ''), text: p.name });
+        b.style.backgroundImage = `linear-gradient(120deg, ${id === 'custom' ? cfg.theme.c1 : p.c1}, ${id === 'custom' ? cfg.theme.c2 : p.c2})`; b.style.color = '#fff';
+        b.addEventListener('click', () => { cfg.theme.preset = id; if (id !== 'custom') { cfg.theme.c1 = p.c1; cfg.theme.c2 = p.c2; } paintChips(); colorBox.hidden = id !== 'custom'; dirty(); });
+        chips.appendChild(b);
+      });
+    };
+    const c1 = h('input', { type: 'color', 'aria-label': '시작 색' }), c2 = h('input', { type: 'color', 'aria-label': '끝 색' });
+    c1.value = cfg.theme.c1; c2.value = cfg.theme.c2;
+    c1.addEventListener('input', () => { cfg.theme.c1 = c1.value; paintChips(); dirty(); }); c2.addEventListener('input', () => { cfg.theme.c2 = c2.value; paintChips(); dirty(); });
+    const colorBox = h('div', { class: 'int-grid' }, h('label', { class: 'int-f' }, h('span', { text: '시작 색' }), c1), h('label', { class: 'int-f' }, h('span', { text: '끝 색' }), c2)); colorBox.hidden = cfg.theme.preset !== 'custom';
+    paintChips();
+    const urlInp = h('input', { type: 'text', maxlength: 500, placeholder: '/css/pal-logo.png 또는 https://…', 'aria-label': '로고 주소' });
+    urlInp.value = cfg.logo.src.startsWith('data:') ? '(올린 이미지 사용 중)' : cfg.logo.src;
+    urlInp.addEventListener('input', () => { cfg.logo.src = urlInp.value.trim(); dirty(); });
+    const rmLogo = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '로고 빼기' }); rmLogo.addEventListener('click', () => { cfg.logo.src = ''; urlInp.value = ''; dirty(); });
+    const design = h('section', { class: 'bl-card' }, h('h3', { text: '색상 · 로고' }),
+      h('p', { class: 'ac-note', text: '배너 · 팝업 머리 · 공지 카드에 같은 색이 쓰여요.' }), chips, colorBox,
+      select('글자 색', [['light', '밝은 글자 (진한 배경에)'], ['dark', '어두운 글자 (연한 배경에)']], () => cfg.theme.fg, (v) => (cfg.theme.fg = v)),
+      h('h4', { class: 'int-h4', text: 'PAL 로고 (나중에 넣어도 돼요)' }),
+      h('p', { class: 'ac-note', text: '비워 두면 로고 없이 보여요. 파일을 올리면 256px 이하로 줄여서 저장해요(투명 PNG 권장). 주소로 넣을 땐 사이트 안 경로(/css/…) 또는 https 주소만 쓸 수 있어요.' }),
+      h('div', { class: 'int-grid' }, h('label', { class: 'int-f wide' }, h('span', { text: '로고 이미지 주소' }), urlInp), h('label', { class: 'int-f' }, h('span', { text: '이미지 파일 올리기' }), logoUpload(urlInp)), field('로고 설명 (대체 글자)', () => cfg.logo.alt, (v) => (cfg.logo.alt = v), { max: 60 })),
+      h('div', { class: 'sc-save' }, rmLogo), sw('로고 표시', () => cfg.logo.show, (v) => (cfg.logo.show = v)));
+
+    const popup = h('section', { class: 'bl-card' }, h('h3', { text: '큰 팝업' }),
+      sw('팝업 사용', () => cfg.popup.enabled, (v) => (cfg.popup.enabled = v), '홈페이지에 들어오면 화면 가운데에 크게 떠요.'),
+      h('div', { class: 'int-grid' },
+        select('다시 보이는 방식', Object.entries(PI.FREQ), () => cfg.popup.frequency, (v) => (cfg.popup.frequency = v), '"한 번 닫으면 다시 안 보임"은 아래 "다시 보여주기"를 누르기 전까지 유지돼요.'),
+        field('나타나기까지 (초)', () => cfg.popup.delay, (v) => (cfg.popup.delay = Math.max(0, Math.min(30, Number(v) || 0))), { type: 'number', step: '0.5' }),
+        field('확인 버튼 글자', () => cfg.popup.confirmLabel, (v) => (cfg.popup.confirmLabel = v), { max: 30 })),
+      sw('이동 버튼(위 "버튼 글자") 함께 표시', () => cfg.popup.showLink, (v) => (cfg.popup.showLink = v)),
+      sw('닫기(✕·Esc·바깥 누르기) 허용', () => cfg.popup.closable, (v) => (cfg.popup.closable = v), '끄면 아래 확인 버튼으로만 닫아요.'),
+      sw('"오늘 하루 보지 않기" 표시', () => cfg.popup.showHideToday, (v) => (cfg.popup.showHideToday = v)));
+    const prevPop = h('button', { type: 'button', class: 'btn btn-ghost', text: '팝업 미리보기' });
+    prevPop.addEventListener('click', () => { PI.build.popup(PI.normalize(cfg), { preview: true }).open(); });
+    const again = h('button', { type: 'button', class: 'btn btn-ghost', text: '모두에게 팝업 다시 보여주기' });
+    again.addEventListener('click', () => guard(again, async () => {
+      if (!(await askConfirm({ title: '팝업을 다시 보여줄까요?', message: '이미 닫은 방문자에게도 다시 팝업이 떠요. (저장되는 즉시 적용돼요)' }))) return;
+      cfg.version = (Number(cfg.version) || 1) + 1; dirty(); toast('버전을 올렸어요. "저장하고 공개하기"를 눌러야 적용돼요.');
+    }));
+    popup.appendChild(h('div', { class: 'sc-save' }, prevPop, again));
+
+    pvBanner = h('div', { class: 'int-pv' }); pvNotice = h('div', { class: 'int-pv' });
+    const banner = h('section', { class: 'bl-card' }, h('h3', { text: '상단 배너' }),
+      sw('배너 사용', () => cfg.banner.enabled, (v) => (cfg.banner.enabled = v), '홈페이지 맨 위에 색깔 띠로 떠요. (기존 홈 편집의 "공지 배너"와는 별개라, 중복이 싫으면 사이트 설정에서 기존 배너를 끄세요.)'),
+      field('배너 문구 (짧게)', () => cfg.banner.text, (v) => (cfg.banner.text = v), { max: 200, wide: true }),
+      sw('남은 시간 표시', () => cfg.banner.showCountdown, (v) => (cfg.banner.showCountdown = v)), sw('이동 버튼 표시', () => cfg.banner.showLink, (v) => (cfg.banner.showLink = v)), sw('방문자가 배너 닫기 허용', () => cfg.banner.dismissible, (v) => (cfg.banner.dismissible = v)),
+      h('h4', { class: 'int-h4', text: '미리보기' }), pvBanner);
+    const notice = h('section', { class: 'bl-card' }, h('h3', { text: '공지 카드' }),
+      sw('공지 카드 사용', () => cfg.notice.enabled, (v) => (cfg.notice.enabled = v), '홈페이지 첫 화면 아래에 내용·일정·카운트다운이 담긴 카드로 보여요.'),
+      sw('일정 목록 표시', () => cfg.notice.showTimeline, (v) => (cfg.notice.showTimeline = v)),
+      h('h4', { class: 'int-h4', text: '미리보기' }), pvNotice);
+
+    saveBtn = h('button', { type: 'button', class: 'btn btn-primary', text: '저장됨', disabled: true });
+    saveBtn.addEventListener('click', () => guard(saveBtn, async () => {
+      const n = PI.normalize(cfg);
+      if (!n.title.trim()) throw new Error('제목을 입력해 주세요.');
+      if (n.countdown.enabled && !n.milestones.length) throw new Error('카운트다운을 쓰려면 일정을 하나 이상 넣어 주세요.');
+      if (cfg.milestones.some((m) => isNaN(PI.parseAt(m.at)))) throw new Error('날짜·시간이 비어 있는 일정이 있어요.');
+      if (n.link.label && !n.link.url) throw new Error('버튼 주소는 /로 시작하는 사이트 안 주소 또는 https:// 주소여야 해요.');
+      if (cfg.logo.src && !n.logo.src) throw new Error('로고 주소는 /로 시작하는 경로 또는 https:// 주소만 쓸 수 있어요.');
+      if (!(await askConfirm({ title: '통합 안내를 공개할까요?', message: n.enabled ? '저장하면 홈페이지(PC·모바일)에 바로 반영돼요.' : '"사용 안 함"으로 저장하면 홈페이지에서 모두 사라져요.' }))) return;
+      const rec = { ...n, updatedAt: Date.now(), by: email() };
+      await set(ref(db, 'settings/integration'), rec);
+      if (audit) audit('notice.save', 'settings/integration', `${n.enabled ? '사용' : '끔'} · ${n.milestones.length}개 일정`);
+      meta = { updatedAt: rec.updatedAt, by: rec.by, exists: true }; cfg = PI.normalize(rec); saved = plain(); render(); toast('저장했어요. 홈페이지에 바로 반영돼요.');
+    }));
+    const reset = h('button', { type: 'button', class: 'btn btn-ghost', text: '기본 문구로 되돌리기' });
+    reset.addEventListener('click', async () => { if (!(await askConfirm({ title: '기본 문구로 되돌릴까요?', message: '편집 중인 내용이 기본 통합 안내 문구로 바뀌어요. (저장 전까지 공개 화면은 그대로예요)' }))) return; cfg = PI.normalize(null); dirty(); render(); saveBtn.disabled = false; saveBtn.textContent = '저장하고 공개하기'; });
+    const reload = h('button', { type: 'button', class: 'btn btn-ghost', text: '저장된 내용 다시 불러오기' }); reload.addEventListener('click', async () => { if (plain() !== saved && !(await askConfirm({ title: '고친 내용을 버릴까요?', message: '저장하지 않은 변경이 사라져요.' }))) return; load(); });
+    root.append(top, sched, content, design, popup, banner, notice, h('div', { class: 'sc-save int-foot' }, saveBtn, reset, reload));
+    dirty(); paintPreview();
+  }
+
+  window.addEventListener('beforeunload', (e) => { if (cfg && plain() !== saved) { e.preventDefault(); e.returnValue = ''; } });
+  return { show: load };
+}
