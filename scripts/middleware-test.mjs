@@ -42,4 +42,19 @@ for (const h of ['admin.ramalok.kr', 'adminpalhomepage.vercel.app']) {
   await t(h, '/js/admin-home.js', 'pass', '관리자 에셋');
 }
 await t('palhomepage-git-x-ramalok3846s-projects.vercel.app', '/admin', 'fetch /admin/index.html', '미리보기 주소에서 /admin 확인', 'preview');
+// 빨드 AI 프록시: BBALD_PROXY_SECRET 이 없으면 vercel.json 리라이트에 맡기고(pass), 있으면 비밀 헤더를 붙여 원본으로 보내요.
+{
+  const ok = (cond, msg) => { if (!cond) { fail++; console.log('FAIL ' + msg); } else console.log('PASS ' + msg); };
+  const call = async (p, headers) => { process.env.VERCEL_ENV = 'production'; return mw(new Request('https://www.ramalok.kr' + p, { headers: { host: 'www.ramalok.kr', ...(headers || {}) } })); };
+  delete process.env.BBALD_PROXY_SECRET;
+  ok((await call('/bbald_ai/api/chat?q=1')) === undefined, '비밀값 없음 → 기존 리라이트에 맡겨요(pass)');
+  process.env.BBALD_PROXY_SECRET = 'test-secret-value';
+  const res = await call('/bbald_ai/api/chat?q=1', { 'x-bbald-proxy': 'spoofed', 'x-real-ip': '1.2.3.4', 'user-agent': 'ua-test' });
+  ok(res && res.headers.get('x-middleware-rewrite') === 'https://bbald-origin.ramalok.kr/api/chat?q=1', '비밀값 있음 → 원본 주소로 리라이트(경로·쿼리 유지)');
+  ok(res && res.headers.get('x-middleware-request-x-bbald-proxy') === 'test-secret-value', '요청이 보낸 가짜 x-bbald-proxy 는 덮어써요');
+  ok(res && res.headers.get('x-middleware-request-x-bbald-client-ip') === '1.2.3.4', '방문자 IP 전달');
+  ok(res && /(^|,)user-agent(,|$)/.test(res.headers.get('x-middleware-override-headers')) && !/(^|,)host(,|$)/.test(res.headers.get('x-middleware-override-headers')), '다른 헤더는 유지하고 host 는 빼요');
+  ok((await call('/bbald_ai/')).headers.get('x-middleware-rewrite') === 'https://bbald-origin.ramalok.kr/', '/bbald_ai/ 루트');
+  delete process.env.BBALD_PROXY_SECRET;
+}
 console.log(fail ? `\n${fail}건 실패` : '\nVercel 미들웨어 시뮬레이션 모두 통과'); process.exit(fail ? 1 : 0);

@@ -285,6 +285,26 @@ function redirectResponse(r) {
   return new Response(null, { status: r.status, headers: h });
 }
 
+// 빨드 AI(/bbald_ai) 프록시에 비밀 헤더를 붙여요. BBALD_PROXY_SECRET 이 없으면 아무것도 하지 않아서
+// 기존처럼 vercel.json 의 rewrites 가 그대로 처리해요. (@vercel/edge 의 rewrite 와 같은 규약: x-middleware-rewrite + 요청 헤더 덮어쓰기)
+function bbaldProxy(request, url, r) {
+  const secret = (typeof process !== 'undefined' && process.env && process.env.BBALD_PROXY_SECRET) || '';
+  const conf = SITE.proxies && SITE.proxies['/bbald_ai'];
+  if (!secret || !conf || !conf.origin) return undefined;
+  const target = new URL(r.path || '/', conf.origin);
+  target.search = url.search;
+  const ip = (request.headers.get('x-real-ip') || (request.headers.get('x-forwarded-for') || '').split(',')[0] || '').trim();
+  const merged = new Headers();
+  request.headers.forEach(function (v, k) { if (k !== 'host' && k !== 'x-bbald-proxy' && k !== 'x-bbald-client-ip') merged.set(k, v); });
+  merged.set('x-bbald-proxy', secret);
+  if (ip) merged.set('x-bbald-client-ip', ip);
+  const out = new Headers({ 'x-middleware-rewrite': target.toString(), 'Cache-Control': 'private, no-store' });
+  const keys = [];
+  merged.forEach(function (v, k) { out.set('x-middleware-request-' + k, v); keys.push(k); });
+  out.set('x-middleware-override-headers', keys.join(','));
+  return new Response(null, { headers: out });
+}
+
 export default function middleware(request) {
   const url = new URL(request.url);
   const host = request.headers.get('host') || url.hostname;
@@ -294,6 +314,7 @@ export default function middleware(request) {
 
   if (r.kind === 'redirect') return redirectResponse(r);
   if (r.kind === 'notfound') return Response.redirect(new URL('/404', url).toString(), 302);
+  if (r.kind === 'proxy' && r.name === 'bbald_ai') { const px = bbaldProxy(request, url, r); if (px) return px; }
   if (r.kind === 'rewrite') {
     // 주소는 그대로 두고 해당 파일(site/index.html, admin/index.html …)을 보여줘요.
     // vercel.json 의 rewrites 는 cleanUrls 와 함께 쓰면 .html 목적지를 못 찾아 404 가 나는 경우가 있어서(루트 홈페이지 404 원인),

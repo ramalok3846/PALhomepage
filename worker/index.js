@@ -50,7 +50,7 @@ function rewriteLocationHeader(location, requestUrl) {
 // 동일한 패턴입니다. 배포 후 실제 workers.dev 주소(또는 커스텀 도메인)를
 // Cloudflare 대시보드 > Workers & Pages > palhomepage > Settings > Variables
 // 에서 BBALD_AI_ORIGIN 환경변수로 넣어주면 아래 기본값 대신 그 값을 씁니다.
-const BBALD_AI_ORIGIN_DEFAULT = "https://bbald-ai.ramalok.workers.dev";
+const BBALD_AI_ORIGIN_DEFAULT = "https://bbald-origin.ramalok.kr";
 
 function bbaldAiOrigin(env) {
   return env.BBALD_AI_ORIGIN || BBALD_AI_ORIGIN_DEFAULT;
@@ -79,6 +79,13 @@ async function proxyToBbaldAi(request, env, targetPath) {
 
   const headers = new Headers(request.headers);
   headers.delete("host");
+  headers.delete("x-bbald-proxy");
+  headers.delete("x-bbald-client-ip");
+  if (env.BBALD_PROXY_SECRET) {
+    headers.set("x-bbald-proxy", env.BBALD_PROXY_SECRET);
+    const ip = request.headers.get("cf-connecting-ip");
+    if (ip) headers.set("x-bbald-client-ip", ip);
+  }
 
   const proxyRequest = new Request(targetUrl.toString(), {
     method: request.method,
