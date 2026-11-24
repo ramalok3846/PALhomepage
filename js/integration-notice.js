@@ -7,22 +7,25 @@
  */
 (function (g) {
   'use strict';
-  var URL_CFG = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/integration.json';
-  var CACHE = 'pal_integration_v2', POPKEY = 'pal_int_pop';
+  var DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/';
+  var CACHE = 'pal_integration_v3', POPKEY = 'pal_int_pop2', POPKEY_OLD = 'pal_int_pop';
+  var BUILTIN = ['integration', 'bbald-open']; // 기본으로 들어 있는 공지 (관리자가 고치면 그 내용으로, 안 고치면 기본 문구로)
+  function validId(id) { return /^[a-z0-9][a-z0-9-]{1,30}$/.test(String(id || '')); }
 
   // ---------- 기본값 ----------
   var DEFAULTS = {
     enabled: true, version: 1, showFrom: '', showUntil: '',
+    name: 'PAL·LAGO 통합', kicker: '통합 안내', cdLabel: '통합까지 남은 시간', brand: 'LAGO',
     title: 'PAL·LAGO 통합 안내',
     subtitle: 'PAL과 LAGO AI가 하나의 계정과 데이터로 통합됩니다.',
     body: [
       '- PAL과 LAGO AI의 계정·로그인 정보는 같은 Firebase 데이터베이스로 **통합이 완료**되었습니다.',
       '- 통합 운영과 약관 개정은 **한국 시간 {{통합일}}**부터 시작합니다.',
       '- PAL·LAGO 로그인 시 **구글 또는 이메일 중 한 가지**로 로그인합니다.',
-      '- LAGO AI에서 처음 로그인했다면 PAL에서 약관에 동의해야 하고, PAL에서 먼저 로그인했다면 LAGO AI 약관에도 동의한 것으로 보아 자동으로 로그인됩니다.'
+      '- 통합 약관과 개인정보처리방침은 두 서비스에 함께 적용되며, 처음 접속할 때 **한 번만** 동의하면 됩니다.'
     ].join('\n'),
-    milestones: [{ label: '통합 · 약관 개정 · 정식 운영 시작', at: '2026-12-01T00:00:00', note: '한국 시간 기준' }],
-    // 글 안에 {{통합일}} 을 쓰면 첫 번째 일정의 날짜·시간(한국 시간)으로 바뀌어요. 통합일을 바꿔도 글을 따로 고치지 않아도 돼요.
+    milestones: [{ label: '통합 · 약관 개정 · 정식 운영 시작', at: '2026-12-31T00:00:00', note: '한국 시간 기준' }],
+    // 글 안에 {{통합일}} (또는 {{일정}}) 을 쓰면 첫 번째 일정의 날짜·시간(한국 시간)으로 바뀌어요. 통합일을 바꿔도 글을 따로 고치지 않아도 돼요.
     progress: [
       { label: '계정·로그인 정보(데이터베이스) 통합', done: true, note: 'PAL과 LAGO AI가 같은 계정 정보를 사용합니다.' },
       { label: '통합 로그인(SSO) 적용', done: true, note: '한 번 로그인하면 두 서비스에서 이어집니다.' },
@@ -39,7 +42,7 @@
       { q: '기존 PAL 계정을 그대로 쓸 수 있나요?', a: '네. 기존 PAL 계정과 이용 내역은 그대로 유지되며 따로 옮기거나 다시 가입하실 필요가 없습니다.' },
       { q: 'LAGO AI 계정은 어떻게 되나요?', a: 'LAGO AI와 PAL은 같은 계정 정보를 사용하므로, 같은 구글 계정이나 이메일로 로그인하시면 됩니다.' },
       { q: '로그인은 어떻게 하나요?', a: '구글 또는 이메일 중 한 가지 방식으로 로그인합니다. 한 번 로그인하면 PAL과 LAGO AI에서 로그인이 이어집니다.' },
-      { q: '약관 동의는 어떻게 되나요?', a: 'LAGO AI에서 처음 로그인했다면 PAL에서 약관에 동의해야 합니다. PAL에서 먼저 로그인했다면 LAGO AI 약관에도 동의한 것으로 보고 자동으로 로그인됩니다.' },
+      { q: '약관 동의는 어떻게 되나요?', a: '통합 약관과 개인정보처리방침은 PAL과 LAGO AI에 함께 적용됩니다. 시행일 이후 처음 접속할 때 한 번 동의를 받고, 그 뒤에는 두 서비스에서 다시 묻지 않습니다.' },
       { q: '구글과 이메일 로그인을 둘 다 쓰면 어떻게 되나요?', a: '로그인 방식마다 별도 계정으로 인식될 수 있으니, 사용하시던 한 가지 방식으로 계속 로그인해 주세요.' },
       { q: '문의는 어디로 하나요?', a: '홈페이지 왼쪽 아래 상담 창이나 고객지원 페이지에 남겨 주시면 확인 후 답변드립니다.' }
     ],
@@ -52,6 +55,60 @@
     banner: { enabled: true, text: 'PAL과 LAGO AI가 하나로 통합됩니다', dismissible: true, showCountdown: true, showLink: true },
     notice: { enabled: true, showTimeline: true }
   };
+  // 빨드 AI 그랜드 오픈 (정식 오픈 전까지 점검·보수가 있을 수 있다는 안내)
+  var BBALD = {
+    enabled: true, version: 1, showFrom: '', showUntil: '',
+    name: '빨드 AI 그랜드 오픈', kicker: '오픈 안내', cdLabel: '정식 오픈까지 남은 시간', brand: '빨드 AI',
+    title: '빨드 AI 그랜드 오픈',
+    subtitle: '빨드 AI가 {{일정}} 정식 오픈합니다.',
+    body: [
+      '- 빨드 AI가 **한국 시간 {{일정}}** 정식 오픈합니다.',
+      '- 정식 오픈 전까지는 **점검·보수**가 이어질 수 있어요. 이때 일부 기능이 잠시 멈추거나 접속이 원활하지 않을 수 있습니다.',
+      '- 점검이나 일정이 바뀌면 이 페이지와 홈페이지 공지로 먼저 알려 드릴게요.'
+    ].join('\n'),
+    milestones: [{ label: '빨드 AI 정식 오픈', at: '2026-11-28T10:00:00', note: '한국 시간 기준' }],
+    progress: [
+      { label: '서비스 준비 · 시험 운영', done: true, note: '정식 오픈 전까지 이어집니다.' },
+      { label: '정식 오픈 전 점검 · 보수', done: false, note: '이 기간에는 서비스가 잠시 멈추거나 느려질 수 있어요.' },
+      { label: '정식 오픈', done: false, note: '{{일정}}' }
+    ],
+    changes: [
+      { title: '오픈 전', desc: '정식 오픈 전까지는 점검·보수가 있을 수 있습니다. 이용 중 오류나 불편이 있으면 고객지원으로 알려 주세요.' },
+      { title: '점검 · 보수', desc: '점검이 필요하면 가능한 한 미리 안내합니다. 긴급 보수는 사전 안내 없이 진행될 수 있어요.' },
+      { title: '정식 오픈 후', desc: '{{일정}}부터 정식으로 운영합니다. 오픈 후 달라지는 내용은 이 페이지에 이어서 안내해요.' }
+    ],
+    faq: [
+      { q: '정식 오픈은 언제인가요?', a: '한국 시간 {{일정}}에 정식 오픈합니다.' },
+      { q: '오픈 전에도 이용할 수 있나요?', a: '이용할 수 있지만 정식 오픈 전까지 점검·보수가 있을 수 있어, 일부 기능이 잠시 멈추거나 접속이 원활하지 않을 수 있습니다.' },
+      { q: '점검 일정은 어디서 확인하나요?', a: '이 페이지와 홈페이지 상단 배너·공지로 안내합니다.' },
+      { q: '문의는 어디로 하나요?', a: '홈페이지 왼쪽 아래 상담 창이나 고객지원 페이지에 남겨 주시면 확인 후 답변드립니다.' }
+    ],
+    theme: { preset: 'indigo', c1: '#3A3494', c2: '#3A3494', fg: 'light' },
+    logo: { src: '', alt: '빨드 AI', show: true },
+    link: { label: '오픈 안내 보기', url: '/notice?id=bbald-open' },
+    link2: { label: '빨드 AI 바로가기', url: '/bbald_ai' },
+    countdown: { enabled: true, target: 'next', doneText: '빨드 AI가 정식 오픈했어요. 지금 바로 이용해 보세요.', hideAfterDays: 3 },
+    popup: { enabled: true, frequency: 'daily', delay: 1, closable: true, showHideToday: true, confirmLabel: '확인', showLink: true },
+    banner: { enabled: true, text: '빨드 AI 정식 오픈 · 오픈 전까지 점검·보수가 있을 수 있어요', dismissible: true, showCountdown: true, showLink: true },
+    notice: { enabled: true, showTimeline: true }
+  };
+  // 관리자가 새로 만드는 공지의 시작값 (팝업·배너는 꺼 둔 채로 시작해요)
+  function blank(id) {
+    return {
+      enabled: true, version: 1, showFrom: '', showUntil: '',
+      name: '새 공지', kicker: '공지', cdLabel: '남은 시간', brand: '',
+      title: '새 공지', subtitle: '', body: '',
+      milestones: [], progress: [], changes: [], faq: [],
+      theme: { preset: 'navy', c1: '#0B2A6F', c2: '#0B2A6F', fg: 'light' },
+      logo: { src: '', alt: 'PAL', show: true },
+      link: { label: '자세히 보기', url: '/notice?id=' + id }, link2: { label: '', url: '' },
+      countdown: { enabled: false, target: 'next', doneText: '일정이 끝났어요.', hideAfterDays: 7 },
+      popup: { enabled: false, frequency: 'daily', delay: 1, closable: true, showHideToday: true, confirmLabel: '확인', showLink: true },
+      banner: { enabled: false, text: '', dismissible: true, showCountdown: true, showLink: true },
+      notice: { enabled: true, showTimeline: true }
+    };
+  }
+  function defaultsFor(id) { return id === 'bbald-open' ? BBALD : (id && id !== 'integration') ? blank(id) : DEFAULTS; }
   var PRESETS = {
     navy: { name: '네이비', c1: '#0B2A6F' },
     ink: { name: '잉크', c1: '#1B2030' },
@@ -91,14 +148,15 @@
   }
   function list(v, d, n, fn) { return (Array.isArray(v) ? v : d).slice(0, n).map(function (x) { return fn(x || {}); }); }
 
-  function normalize(raw) {
-    var r = raw && typeof raw === 'object' ? raw : {}, D = DEFAULTS;
+  function normalize(raw, id) {
+    var r = raw && typeof raw === 'object' ? raw : {}, D = defaultsFor(id), isInt = !id || id === 'integration';
     var th = r.theme || {}, lg = r.logo || {}, lk = r.link || {}, l2 = r.link2 || {}, cd = r.countdown || {}, po = r.popup || {}, ba = r.banner || {}, no = r.notice || {};
     var preset = PRESETS[th.preset] ? th.preset : (th.preset === 'custom' ? 'custom' : D.theme.preset);
     var c1 = preset === 'custom' ? color(th.c1, D.theme.c1) : PRESETS[preset].c1;
     var out = {
       enabled: bool(r.enabled, D.enabled), version: num(r.version, 1, 1, 1e9),
       showFrom: str(r.showFrom, '', 30), showUntil: str(r.showUntil, '', 30),
+      name: ts(r.name, D.name, 60), kicker: ts(r.kicker, D.kicker, 20), cdLabel: ts(r.cdLabel, D.cdLabel, 40), brand: ts(r.brand, D.brand, 30),
       title: str(r.title, D.title, 120), subtitle: str(r.subtitle, D.subtitle, 200), body: str(r.body, D.body, 4000),
       milestones: list(r.milestones, D.milestones, 8, function (m) { return { label: str(m.label, '', 120), at: str(m.at, '', 30), note: str(m.note, '', 200) }; }).filter(function (m) { return !isNaN(parseAt(m.at)); }),
       progress: list(r.progress, D.progress, 12, function (x) { return { label: ts(x.label, '', 120), done: x.done === true, note: ts(x.note, '', 200) }; }).filter(function (x) { return x.label; }),
@@ -108,25 +166,26 @@
       logo: { src: safeImg(lg.src), alt: str(lg.alt, 'PAL', 60), show: bool(lg.show, true) },
       link: { label: str(lk.label, D.link.label, 40), url: safeUrl(lk.url) },
       link2: { label: str(l2.label, D.link2.label, 40), url: safeUrl(l2.url) },
-      countdown: { enabled: bool(cd.enabled, true), target: cd.target === 'next' || cd.target === undefined ? 'next' : String(num(cd.target, 0, 0, 7)), doneText: str(cd.doneText, D.countdown.doneText, 300), hideAfterDays: num(cd.hideAfterDays, 7, 0, 365) },
-      popup: { enabled: bool(po.enabled, true), frequency: FREQ[po.frequency] ? po.frequency : 'daily', delay: num(po.delay, 1, 0, 30), closable: bool(po.closable, true), showHideToday: bool(po.showHideToday, true), confirmLabel: str(po.confirmLabel, D.popup.confirmLabel, 30), showLink: bool(po.showLink, true) },
-      banner: { enabled: bool(ba.enabled, true), text: str(ba.text, D.banner.text, 200), dismissible: bool(ba.dismissible, true), showCountdown: bool(ba.showCountdown, true), showLink: bool(ba.showLink, true) },
-      notice: { enabled: bool(no.enabled, true), showTimeline: bool(no.showTimeline, true) }
+      countdown: { enabled: bool(cd.enabled, D.countdown.enabled), target: cd.target === 'next' || cd.target === undefined ? 'next' : String(num(cd.target, 0, 0, 7)), doneText: str(cd.doneText, D.countdown.doneText, 300), hideAfterDays: num(cd.hideAfterDays, D.countdown.hideAfterDays, 0, 365) },
+      popup: { enabled: bool(po.enabled, D.popup.enabled), frequency: FREQ[po.frequency] ? po.frequency : 'daily', delay: num(po.delay, 1, 0, 30), closable: bool(po.closable, true), showHideToday: bool(po.showHideToday, true), confirmLabel: str(po.confirmLabel, D.popup.confirmLabel, 30), showLink: bool(po.showLink, true) },
+      banner: { enabled: bool(ba.enabled, D.banner.enabled), text: str(ba.text, D.banner.text, 200), dismissible: bool(ba.dismissible, true), showCountdown: bool(ba.showCountdown, true), showLink: bool(ba.showLink, true) },
+      notice: { enabled: bool(no.enabled, D.notice.enabled), showTimeline: bool(no.showTimeline, true) }
     };
     // {{통합일}} 치환
     var first = out.milestones.slice().sort(function (a, b) { return parseAt(a.at) - parseAt(b.at); })[0];
     var dateText = first ? kst(parseAt(first.at)) : '(일정 미정)';
-    var fill = function (t) { return typeof t === 'string' ? t.split('{{통합일}}').join(dateText) : t; };
+    var fill = function (t) { return typeof t === 'string' ? t.split('{{통합일}}').join(dateText).split('{{일정}}').join(dateText) : t; };
     out.subtitle = fill(out.subtitle); out.body = fill(out.body); out.countdown.doneText = fill(out.countdown.doneText); out.banner.text = fill(out.banner.text);
     out.progress.forEach(function (x) { x.label = fill(x.label); x.note = fill(x.note); });
     out.changes.forEach(function (x) { x.desc = fill(x.desc); });
     out.faq.forEach(function (x) { x.q = fill(x.q); x.a = fill(x.a); });
     // 예전 기본값(개정 약관 확인 → /terms)이 그대로 저장돼 있으면 새 기본값(통합 안내 페이지)으로 봐요. 직접 바꿔 둔 값은 건드리지 않아요.
-    if (lk.url === '/terms' && lk.label === '개정 약관 확인') { out.link = { label: D.link.label, url: D.link.url }; if (!('link2' in r)) out.link2 = { label: D.link2.label, url: D.link2.url }; }
+    if (isInt && lk.url === '/terms' && lk.label === '개정 약관 확인') { out.link = { label: D.link.label, url: D.link.url }; if (!('link2' in r)) out.link2 = { label: D.link2.label, url: D.link2.url }; }
     if (!('link' in r) && !out.link.url) out.link.url = D.link.url;
     if (!('link2' in r) && !out.link2.url) out.link2.url = D.link2.url;
     if (!Array.isArray(r.milestones)) out.milestones = D.milestones.slice();
     out.milestones.sort(function (a, b) { return parseAt(a.at) - parseAt(b.at); });
+    out.id = id || 'integration';
     return out;
   }
 
@@ -157,6 +216,7 @@
   var pad = function (n) { return String(n).padStart(2, '0'); };
 
   // ---------- DOM 도우미 ----------
+  var X_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function css() {
     if (document.getElementById('pal-int-css')) return;
@@ -165,13 +225,14 @@
       '.pal-int{--pi-ac:#0B2A6F;--pi-fg:#fff;--pi-card:#fff;--pi-ink:#1b2030;--pi-mut:#5b6376;--pi-line:#e1e5ee;--pi-soft:#f3f5fa;font-family:inherit;line-height:1.55}',
       '@media (prefers-color-scheme:dark){.pal-int{--pi-card:#171b25;--pi-ink:#e9ecf4;--pi-mut:#a6aec2;--pi-line:#2a3040;--pi-soft:#1e2330}}',
       '.pal-int.dark{--pi-fg:#1b2030}',
+      '.pal-int-banners{position:relative;z-index:30}',
       /* 배너: 얇은 한 줄 */
       '.pal-int-banner{position:relative;z-index:30;display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;justify-content:center;padding:9px 44px 9px 16px;background:var(--pi-ac);color:var(--pi-fg);font-size:13px}',
       '.pal-int-banner .pi-lab{font-weight:700;opacity:.8;letter-spacing:.02em}',
       '.pal-int-banner .pi-txt{font-weight:600}',
       '.pal-int-banner .pi-sep{opacity:.35}',
       '.pal-int-banner a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}',
-      '.pal-int-banner .pi-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;background:none;color:inherit;font-size:20px;line-height:1;cursor:pointer;opacity:.8}',
+      '.pal-int-banner .pi-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;opacity:.8}',
       '.pal-int-logo{height:20px;max-width:90px;object-fit:contain;flex:none}',
       '.pi-chip{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}',
       /* 카운트다운: 숫자 칸 */
@@ -192,7 +253,7 @@
       '.pal-int-dlg .pi-logo{height:30px;max-width:150px;object-fit:contain;display:block;margin:0 0 12px}',
       '.pal-int-dlg .pi-cdw{padding:14px 24px 0}',
       '.pal-int-dlg .pi-when{margin-top:10px;font-size:13px;color:var(--pi-mut)}',
-      '.pal-int-dlg .pi-x{position:absolute;right:12px;top:14px;width:32px;height:32px;border:0;background:none;color:var(--pi-mut);font-size:22px;line-height:1;cursor:pointer}',
+      '.pal-int-dlg .pi-x{position:absolute;right:12px;top:14px;width:32px;height:32px;border:0;background:none;color:var(--pi-mut);display:grid;place-items:center;cursor:pointer}',
       '.pal-int-dlg .pi-bodywrap{padding:12px 24px 4px}',
       '.pi-body{font-size:14.5px;line-height:1.75}',
       '.pi-body p{margin:8px 0}.pi-body ul,.pi-body ol{margin:8px 0 8px 1.2em;display:grid;gap:6px}.pi-body ul{list-style:disc}.pi-body strong{font-weight:700}',
@@ -207,6 +268,7 @@
       '.pal-int-dlg .pi-btn.sec{background:transparent;color:var(--pi-ink);border-color:var(--pi-line)}',
       '.pal-int-dlg .pi-hide{margin-left:auto;border:0;background:none;color:var(--pi-mut);font-size:12.5px;cursor:pointer;text-decoration:underline;padding:4px}',
       /* 공지 카드 */
+      '.pal-int-notices{display:grid;gap:12px;padding:0 0}',
       '.pal-int-notice{margin:18px auto;max-width:1080px;border:1px solid var(--pi-line);border-left:4px solid var(--pi-ac);border-radius:10px;background:var(--pi-card);color:var(--pi-ink);padding:18px 20px}',
       '.pal-int-notice .pi-nh{display:flex;gap:14px 20px;align-items:flex-start;flex-wrap:wrap;justify-content:space-between}',
       '.pal-int-notice .pi-kicker{font-size:12px;font-weight:700;color:var(--pi-mut)}',
@@ -255,7 +317,7 @@
     node.hidden = false;
     if (!st.target) {
       if (node.__k === 'done') return; node.__k = 'done'; node.textContent = '';
-      if (kind === 'chip') node.appendChild(document.createTextNode(st.ms.length ? '통합 완료' : ''));
+      if (kind === 'chip') node.appendChild(document.createTextNode(st.ms.length ? '일정 완료' : ''));
       else if (st.ms.length) { node.className = 'pi-done'; node.textContent = cfg.countdown.doneText; }
       else node.hidden = true;
       return;
@@ -285,27 +347,27 @@
   // ---------- 구성 요소 ----------
   function banner(cfg, opts) {
     opts = opts || {}; css();
-    var b = wrapTheme(cfg, el('div', 'pal-int-banner')); b.setAttribute('role', 'region'); b.setAttribute('aria-label', '통합 안내');
+    var b = wrapTheme(cfg, el('div', 'pal-int-banner')); b.setAttribute('role', 'region'); b.setAttribute('aria-label', cfg.kicker || '안내');
     var lg = logo(cfg, 'pal-int-logo'); if (lg) b.appendChild(lg);
-    b.appendChild(el('span', 'pi-lab', '통합 안내'));
+    if (cfg.kicker) b.appendChild(el('span', 'pi-lab', cfg.kicker));
     b.appendChild(el('span', 'pi-txt', cfg.banner.text || cfg.title));
     var st = state(cfg);
     if (st.target) { b.appendChild(el('span', 'pi-sep', '|')); b.appendChild(el('span', null, kst(st.target.at))); }
     if (cfg.banner.showCountdown && cfg.countdown.enabled) { b.appendChild(el('span', 'pi-sep', '|')); b.appendChild(cdChip(cfg)); }
     if (cfg.banner.showLink) { var a = linkEl(cfg.link, ''); if (a) b.appendChild(a); }
     if (cfg.banner.dismissible && !opts.preview) {
-      var x = el('button', 'pi-x', '×'); x.type = 'button'; x.setAttribute('aria-label', '배너 닫기');
-      x.addEventListener('click', function () { try { sessionStorage.setItem('pal_int_bx', String(cfg.version)); } catch (e) {} b.remove(); });
+      var x = el('button', 'pi-x'); x.innerHTML = X_SVG; x.type = 'button'; x.setAttribute('aria-label', '배너 닫기');
+      x.addEventListener('click', function () { try { sessionStorage.setItem('pal_int_bx_' + cfg.id, String(cfg.version)); } catch (e) {} b.remove(); });
       b.appendChild(x);
     }
     return b;
   }
   function notice(cfg) {
     css();
-    var n = wrapTheme(cfg, el('section', 'pal-int-notice')); n.setAttribute('aria-label', '통합 공지');
+    var n = wrapTheme(cfg, el('section', 'pal-int-notice')); n.setAttribute('aria-label', cfg.kicker || '공지');
     var h = el('div', 'pi-nh'); var l = el('div');
     var lg = logo(cfg, 'pal-int-logo'); if (lg) { lg.style.display = 'block'; lg.style.marginBottom = '8px'; l.appendChild(lg); }
-    l.appendChild(el('div', 'pi-kicker', '공지')); l.appendChild(el('h3', null, cfg.title)); if (cfg.subtitle) l.appendChild(el('p', 'pi-sub', cfg.subtitle));
+    l.appendChild(el('div', 'pi-kicker', cfg.kicker || '공지')); l.appendChild(el('h3', null, cfg.title)); if (cfg.subtitle) l.appendChild(el('p', 'pi-sub', cfg.subtitle));
     h.appendChild(l);
     if (cfg.countdown.enabled) h.appendChild(cdBox(cfg, true));
     n.appendChild(h);
@@ -321,7 +383,7 @@
     var ov = el('div', 'pal-int-ov'); var dlg = wrapTheme(cfg, el('div', 'pal-int-dlg')); dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'pi-t');
     var head = el('div', 'pi-head');
     var lg = logo(cfg, 'pi-logo'); if (lg) head.appendChild(lg);
-    head.appendChild(el('div', 'pi-kicker', '통합 안내'));
+    if (cfg.kicker) head.appendChild(el('div', 'pi-kicker', cfg.kicker));
     var t = el('h2', null, cfg.title); t.id = 'pi-t'; head.appendChild(t);
     if (cfg.subtitle) head.appendChild(el('p', null, cfg.subtitle));
     dlg.appendChild(head);
@@ -337,7 +399,7 @@
       if (opener && opener.focus) try { opener.focus(); } catch (e) {}
       if (opts.onClose) opts.onClose(save);
     }
-    if (cfg.popup.closable) { var xb = el('button', 'pi-x', '×'); xb.type = 'button'; xb.setAttribute('aria-label', '닫기'); xb.addEventListener('click', function () { close(); }); head.appendChild(xb); }
+    if (cfg.popup.closable) { var xb = el('button', 'pi-x'); xb.innerHTML = X_SVG; xb.type = 'button'; xb.setAttribute('aria-label', '닫기'); xb.addEventListener('click', function () { close(); }); head.appendChild(xb); }
     var bw = el('div', 'pi-bodywrap'); bw.appendChild(bodyEl(cfg)); if (st.ms.length) bw.appendChild(timeline(cfg, st)); dlg.appendChild(bw);
     var foot = el('div', 'pi-foot');
     var a = cfg.popup.showLink ? linkEl(cfg.link, 'pi-btn pri') : null; if (a) foot.appendChild(a);
@@ -349,75 +411,116 @@
     return { el: ov, open: function () { opener = document.activeElement; prevOv = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden'; document.body.appendChild(ov); document.addEventListener('keydown', onKey); dlg.scrollTop = 0; try { (a || ok).focus({ preventScroll: true }); } catch (e) {} dlg.scrollTop = 0; }, close: close };
   }
 
-  // ---------- 설정 읽기 (홈 · /integration 공용) ----------
-  function load(cb) {
+  // ---------- 설정 읽기 (홈 · 공지 페이지 공용) ----------
+  // 공지는 여러 개예요: integration(settings/integration) · bbald-open · 관리자가 만든 것(settings/notices/{id}).
+  // 내용이 바뀌면 각 공지는 따로 보여주고 따로 닫아요. (팝업·배너·공지 카드·전용 페이지 모두 공지마다 따로)
+  function compose(rawInt, rawNot) {
+    var nots = rawNot && typeof rawNot === 'object' ? rawNot : {};
+    var extra = Object.keys(nots).filter(function (k) { return BUILTIN.indexOf(k) < 0 && validId(k) && nots[k] && typeof nots[k] === 'object'; })
+      .sort(function (a, b) { return (Number(nots[a].createdAt) || Number(nots[a].updatedAt) || 0) - (Number(nots[b].createdAt) || Number(nots[b].updatedAt) || 0); });
+    return BUILTIN.concat(extra).map(function (id) { return { id: id, cfg: normalize(id === 'integration' ? rawInt : nots[id], id), raw: id === 'integration' ? rawInt : nots[id] }; });
+  }
+  function fetchJson(path, ctrl) { return fetch(DB + path, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined }).then(function (r) { return r.ok ? r.json() : undefined; }); }
+  function loadAll(cb) {
     var cached = null; try { cached = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (e) {}
-    var applied = false, last = '';
-    function apply(raw, fresh) { var cfg = normalize(raw), sig = JSON.stringify(cfg); if (applied && sig === last) return; applied = true; last = sig; cb(cfg, !fresh); }
+    var applied = false, last = '', freshSeen = false;
+    function apply(rawInt, rawNot, fresh) { var list = compose(rawInt, rawNot), sig = JSON.stringify(list); if (applied && sig === last && (!fresh || freshSeen)) return; applied = true; last = sig; if (fresh) freshSeen = true; cb(list, !fresh); }
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     var to = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : 0;
-    if (cached && cached.raw !== undefined) apply(cached.raw, false);
-    fetch(URL_CFG, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
-      .then(function (r) { return r.ok ? r.json() : undefined; })
-      .then(function (raw) {
-        if (raw === undefined) { if (!applied) apply(null, true); return; }
-        try { localStorage.setItem(CACHE, JSON.stringify({ raw: raw, t: Date.now() })); } catch (e) {}
-        apply(raw, true);
+    if (cached && cached.int !== undefined) apply(cached.int, cached.not, false);
+    Promise.all([fetchJson('integration.json', ctrl), fetchJson('notices.json', ctrl)])
+      .then(function (r) {
+        if (r[0] === undefined && r[1] === undefined) { if (!applied) apply(null, null, true); return; }
+        var ri = r[0] === undefined && cached ? cached.int : r[0], rn = r[1] === undefined && cached ? cached.not : r[1];
+        try { localStorage.setItem(CACHE, JSON.stringify({ int: ri === undefined ? null : ri, not: rn === undefined ? null : rn, t: Date.now() })); } catch (e) {}
+        apply(ri, rn, true);
       })
-      .catch(function () { if (!applied) apply(null, true); })
+      .catch(function () { if (!applied) apply(null, null, true); })
       .then(function () { clearTimeout(to); });
+  }
+  // 공지 하나만 필요한 곳(전용 페이지): load(cb, id) — 없는 공지면 cb(null)
+  function load(cb, id) {
+    id = id || 'integration';
+    loadAll(function (list, cached) {
+      var it = list.filter(function (x) { return x.id === id; })[0];
+      if (!it && cached) return; // 캐시에 없으면 새로 받은 뒤에 판단
+      cb(it ? it.cfg : null, cached);
+    });
   }
 
   // ---------- 홈페이지에 붙이기 ----------
-  var cur = null, bannerEl = null, noticeEl = null, popupDone = false, obs = null;
+  var cur = null, bannerBox = null, noticeBox = null, popupStarted = false, obs = null, popTimer = 0;
+  function popRec() { var all = {}; try { all = JSON.parse(localStorage.getItem(POPKEY) || '{}') || {}; } catch (e) {} return all; }
   function popupDue(cfg) {
-    var rec = {}; try { rec = JSON.parse(localStorage.getItem(POPKEY) || '{}') || {}; } catch (e) {}
+    var all = popRec(), rec = all[cfg.id];
+    if (!rec && cfg.id === 'integration') { try { rec = JSON.parse(localStorage.getItem(POPKEY_OLD) || 'null') || null; } catch (e) {} } // 예전 기록 이어받기
+    rec = rec || {};
     var now = Date.now();
     if (rec.hideUntil && now < rec.hideUntil && rec.v === cfg.version) return false;
     var f = cfg.popup.frequency;
     if (f === 'always') return true;
-    if (f === 'session') { try { return sessionStorage.getItem('pal_int_ps') !== String(cfg.version); } catch (e) { return true; } }
+    if (f === 'session') { try { return sessionStorage.getItem('pal_int_ps_' + cfg.id) !== String(cfg.version); } catch (e) { return true; } }
     if (f === 'once') return rec.v !== cfg.version || !rec.seen;
     return rec.v !== cfg.version || !rec.t || now - rec.t > 86400e3;
   }
   function remember(cfg, how) {
-    var rec = {}; try { rec = JSON.parse(localStorage.getItem(POPKEY) || '{}') || {}; } catch (e) {}
+    var all = popRec(), rec = all[cfg.id] || {};
     if (rec.v !== cfg.version) rec = { v: cfg.version };
     rec.t = Date.now(); rec.seen = true; if (how === 'today') rec.hideUntil = Date.now() + 86400e3;
-    try { localStorage.setItem(POPKEY, JSON.stringify(rec)); sessionStorage.setItem('pal_int_ps', String(cfg.version)); } catch (e) {}
+    all[cfg.id] = rec;
+    try { localStorage.setItem(POPKEY, JSON.stringify(all)); sessionStorage.setItem('pal_int_ps_' + cfg.id, String(cfg.version)); } catch (e) {}
   }
   function place() {
-    if (!noticeEl) return;
+    if (!noticeBox) return;
     var host = document.querySelector('#main') || document.querySelector('main');
     if (!host) return;
     var hero = host.querySelector('.hero');
-    if (noticeEl.parentNode === host && (hero ? noticeEl.previousElementSibling === hero : !noticeEl.previousElementSibling)) return;
+    if (noticeBox.parentNode === host && (hero ? noticeBox.previousElementSibling === hero : !noticeBox.previousElementSibling)) return;
     var ref = hero ? hero.nextSibling : host.firstChild;
-    if (ref === noticeEl) return;
-    host.insertBefore(noticeEl, ref);
+    if (ref === noticeBox) return;
+    host.insertBefore(noticeBox, ref);
   }
   function clear() {
-    if (bannerEl) bannerEl.remove(); if (noticeEl) noticeEl.remove(); bannerEl = noticeEl = null; tickers = [];
+    if (bannerBox) bannerBox.remove(); if (noticeBox) noticeBox.remove(); bannerBox = noticeBox = null; tickers = [];
+    clearTimeout(popTimer);
     var o = document.querySelector('.pal-int-ov'); if (o) o.remove(); document.documentElement.style.overflow = '';
   }
-  function mount(cfg, firstTime) {
-    clear(); cur = cfg;
-    if (!visible(cfg)) return;
-    var bx = ''; try { bx = sessionStorage.getItem('pal_int_bx'); } catch (e) {}
-    if (cfg.banner.enabled && bx !== String(cfg.version)) { bannerEl = banner(cfg); document.body.insertBefore(bannerEl, document.body.firstChild); }
-    if (cfg.notice.enabled) {
-      noticeEl = notice(cfg); place();
+  function mount(list, firstTime) {
+    clear(); cur = list;
+    var shown = list.filter(function (it) { return visible(it.cfg); });
+    var bn = shown.filter(function (it) {
+      var bx = ''; try { bx = sessionStorage.getItem('pal_int_bx_' + it.id); } catch (e) {}
+      return it.cfg.banner.enabled && bx !== String(it.cfg.version);
+    });
+    if (bn.length) {
+      bannerBox = el('div', 'pal-int-banners'); bn.forEach(function (it) { bannerBox.appendChild(banner(it.cfg)); });
+      document.body.insertBefore(bannerBox, document.body.firstChild);
+    }
+    var nt = shown.filter(function (it) { return it.cfg.notice.enabled; });
+    if (nt.length) {
+      noticeBox = el('div', 'pal-int-notices'); nt.forEach(function (it) { noticeBox.appendChild(notice(it.cfg)); }); place();
       var app = document.getElementById('app');
       if (app && !obs && g.MutationObserver) { obs = new MutationObserver(function () { place(); }); obs.observe(app, { childList: true }); }
     }
-    if (firstTime && cfg.popup.enabled && !popupDone && popupDue(cfg)) {
-      popupDone = true;
-      setTimeout(function () { if (cur !== cfg || !visible(cfg)) return; popup(cfg, { onClose: function (how) { remember(cfg, how); } }).open(); }, Math.round(cfg.popup.delay * 1000));
+    if (firstTime && !popupStarted) {
+      var queue = shown.filter(function (it) { return it.cfg.popup.enabled && popupDue(it.cfg); }).map(function (it) { return it.id; });
+      if (queue.length) { popupStarted = true; next(queue); }
     }
   }
-  function run() { var first = true; load(function (cfg) { mount(cfg, first); first = false; }); }
+  // 팝업은 공지마다 따로, 하나 닫으면 다음 공지의 팝업이 이어서 떠요
+  function next(queue) {
+    var id = queue.shift(); if (!id) return;
+    var it = (cur || []).filter(function (x) { return x.id === id; })[0];
+    if (!it || !visible(it.cfg)) return next(queue);
+    popTimer = setTimeout(function () {
+      var now = (cur || []).filter(function (x) { return x.id === id; })[0];
+      if (!now || !visible(now.cfg)) return next(queue);
+      popup(now.cfg, { onClose: function (how) { remember(now.cfg, how); setTimeout(function () { next(queue); }, 350); } }).open();
+    }, Math.round(it.cfg.popup.delay * 1000));
+  }
+  function run() { var first = true, sig = ''; loadAll(function (list) { var n = JSON.stringify(list); if (n === sig) return; sig = n; mount(list, first); first = false; }); }
 
-  g.PalIntegration = { DEFAULTS: DEFAULTS, PRESETS: PRESETS, FREQ: FREQ, normalize: normalize, state: state, visible: visible, parseAt: parseAt, toInput: toInput, kst: kst, load: load, parts: parts, build: { banner: banner, notice: notice, popup: popup, cdBox: cdBox, cdChip: cdChip, body: bodyEl, timeline: timeline, css: css } };
+  g.PalIntegration = { DEFAULTS: DEFAULTS, BBALD: BBALD, BUILTIN: BUILTIN, blank: blank, validId: validId, compose: compose, loadAll: loadAll, PRESETS: PRESETS, FREQ: FREQ, normalize: normalize, state: state, visible: visible, parseAt: parseAt, toInput: toInput, kst: kst, load: load, parts: parts, build: { banner: banner, notice: notice, popup: popup, cdBox: cdBox, cdChip: cdChip, body: bodyEl, timeline: timeline, css: css } };
   if (!g.PAL_INT_NO_AUTO && g.top === g) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
   }

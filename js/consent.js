@@ -2,7 +2,9 @@
 // ※ 아래 개인정보 안내문은 기본 양식입니다. 실제 서비스 운영 기준에 맞는지 운영자가 검토해 수정하세요.
 (function (g) {
   'use strict';
-  var VERSION = '2026-11-04';
+  var VERSION = '2026-12-31'; // 개정 약관·처리방침 시행일(한국 시간 12월 31일 0시)과 같은 버전
+  var LEGACY = ['2026-11-04']; // 시행일 전까지는 예전 버전에 동의한 회원도 그대로 이용하고, 시행일부터는 다시 동의를 받아요
+  var EFFECTIVE_AT = Date.UTC(2026, 11, 30, 15, 0, 0);
   var ITEMS = [
     { id: 'terms', required: true, label: '이용약관에 동의합니다', link: '/terms', linkLabel: '전문 보기' },
     {
@@ -24,6 +26,6 @@
     var minor = !!(age && age.minor);
     return { version: VERSION, terms: true, privacy: true, age14: !minor, minor: minor, marketing: !minor && state.marketing === true, at: Date.now(), via: via };
   }
-  function isCurrent(c) { return !!(c && c.version === VERSION && c.terms === true && c.privacy === true && (c.age14 === true || c.minor === true)); }
-  g.PalConsent = { VERSION: VERSION, ITEMS: ITEMS, requiredOk: requiredOk, record: record, isCurrent: isCurrent };
+  function isCurrent(c) { return !!(c && (c.version === VERSION || (LEGACY.indexOf(c.version) > -1 && Date.now() < EFFECTIVE_AT)) && c.terms === true && c.privacy === true && (c.age14 === true || c.minor === true)); }
+  g.PalConsent = { VERSION: VERSION, EFFECTIVE_AT: EFFECTIVE_AT, LEGACY: LEGACY, ITEMS: ITEMS, requiredOk: requiredOk, record: record, isCurrent: isCurrent };
 })(window);

@@ -13,20 +13,27 @@
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/home.css?v=20261124a">
-<link rel="stylesheet" href="/css/auth.css?v=20261124a">
+<link rel="stylesheet" href="/css/home.css?v=20261124b">
+<link rel="stylesheet" href="/css/auth.css?v=20261124b">
 </head>
 <body class="ax-body">
 <div class="ax">
   <aside class="ax-side" aria-label="PAL 소개">
-    <a class="ax-brand" href="/" aria-label="PAL 홈"><span class="ax-word">PAL</span><span class="ax-dot" aria-hidden="true">·</span><span class="ax-word ax-lago">LAGO</span></a>
+    <svg class="ax-art" viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+      <circle cx="200" cy="200" r="64"/><circle cx="200" cy="200" r="124"/><circle cx="200" cy="200" r="184"/>
+      <path d="M200 136V16M255 232l104 60M145 232 41 292" stroke-dasharray="3 5"/>
+      <circle class="core" cx="200" cy="200" r="26"/>
+      <circle class="fillc" cx="200" cy="16" r="6"/><circle class="fillc" cx="359" cy="292" r="6"/><circle class="fillc" cx="41" cy="292" r="6"/>
+      <circle class="fillc" cx="200" cy="76" r="3.5"/><circle class="fillc" cx="311" cy="264" r="3.5"/><circle class="fillc" cx="89" cy="264" r="3.5"/>
+    </svg>
+    <a class="ax-brand" href="/" aria-label="PAL 홈"><svg class="ax-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="16" r="8"/><circle cx="20" cy="16" r="8"/></svg><span class="ax-word">PAL</span></a>
     <div class="ax-copy">
-      <p class="ax-eyebrow">통합 계정</p>
-      <h2>하나의 계정으로<br>PAL과 LAGO AI를</h2>
+      <p class="ax-eyebrow">보호자 확인</p>
+      <h2>아이의 가입에는<br>보호자의 동의가 필요해요</h2>
       <ul class="ax-points">
-        <li><b>한 번 로그인</b><span>연결된 서비스에서 로그인이 이어져요.</span></li>
-        <li><b>구글 또는 이메일</b><span>쓰던 방식 한 가지로 로그인해요.</span></li>
-        <li><b>안전하게</b><span>활동이 없으면 정해진 시간 뒤 자동으로 로그아웃돼요.</span></li>
+        <li><i class="ax-ico ic-mail" aria-hidden="true"></i><div><b>이메일로 본인 확인</b><span>동의 요청을 받은 메일의 링크로 확인해요.</span></div></li>
+        <li><i class="ax-ico ic-shield" aria-hidden="true"></i><div><b>필요한 정보만</b><span>동의에 꼭 필요한 정보만 받고, 탈퇴하면 지워요.</span></div></li>
+        <li><i class="ax-ico ic-clock" aria-hidden="true"></i><div><b>언제든 철회</b><span>고객지원으로 동의 철회·열람·삭제를 요청할 수 있어요.</span></div></li>
       </ul>
     </div>
     <p class="ax-foot"><a href="/integration">통합 안내</a> · <a href="/terms">이용약관</a> · <a href="/privacy">개인정보처리방침</a></p>
@@ -43,8 +50,8 @@
       <!-- 1) 보호자 이메일 확인 (메일 링크를 연 기기에 이메일이 저장돼 있지 않을 때) -->
       <form id="gd-email-form" hidden novalidate>
         <p class="au-sub">동의 요청을 받은 <b>보호자 이메일 주소</b>를 입력해 주세요. 본인 확인에만 써요.</p>
-        <label class="au-fld"><span>보호자 이메일</span><input id="gd-email" type="email" autocomplete="email" inputmode="email" required></label>
-        <button class="au-btn pri" id="gd-email-go" type="submit">확인하기</button>
+        <label class="au-fld fic fic-mail"><span>보호자 이메일</span><input id="gd-email" type="email" autocomplete="email" inputmode="email" required></label>
+        <button class="au-btn pri go" id="gd-email-go" type="submit">확인하기</button>
       </form>
 
       <!-- 2) 동의 -->
@@ -63,13 +70,13 @@
         </div>
         <label class="cs-item gd-chk"><label><input type="checkbox" id="gd-c1"><span><span class="cs-tag req">필수</span>저는 위 아동의 법정대리인이며, 아동의 개인정보 수집·이용에 동의합니다.</span></label></label>
         <label class="cs-item gd-chk"><label><input type="checkbox" id="gd-c2"><span><span class="cs-tag req">필수</span>이용약관과 개인정보처리방침을 확인했고, 아동의 서비스 이용에 동의합니다.</span></label></label>
-        <label class="au-fld"><span>법정대리인 이름 (서명)</span><input id="gd-name" type="text" maxlength="60" autocomplete="name" placeholder="이름을 직접 입력해 주세요"></label>
+        <label class="au-fld fic fic-user"><span>법정대리인 이름 (서명)</span><input id="gd-name" type="text" maxlength="60" autocomplete="name" placeholder="이름을 직접 입력해 주세요"></label>
         <div class="au-row"><button class="au-btn pri" id="gd-approve" type="button" disabled>동의합니다</button><button class="au-btn danger" id="gd-reject" type="button">동의하지 않습니다</button></div>
       </div>
 
       <!-- 3) 끝 -->
       <div id="gd-done" class="su-done" hidden>
-        <div class="ax-check" aria-hidden="true">✓</div>
+        <div class="ax-check" aria-hidden="true"><i class="ic ic-check"></i></div>
         <h2 class="ax-h2" id="gd-done-title"></h2>
         <p id="gd-done-text"></p>
         <a class="au-btn" href="/">홈으로</a>
@@ -79,6 +86,6 @@
 </div>
 
 <script>window.PAL_ALLOW_MINOR = true;</script>
-<script type="module" src="/js/guardian.js?v=20261124a"></script>
+<script type="module" src="/js/guardian.js?v=20261124b"></script>
 </body>
 </html>

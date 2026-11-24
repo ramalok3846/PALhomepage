@@ -133,6 +133,23 @@
             ".validate": "newData.isString() && newData.val().length <= 120000"
           }
         }
+      },
+      "notices": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('notice').val() === true)",
+        "$id": {
+          ".validate": "$id.matches(/^[a-z0-9][a-z0-9-]{1,30}$/) && (!newData.exists() || (newData.hasChildren(['title','updatedAt']) && newData.child('title').isString() && newData.child('title').val().length <= 120 && newData.child('updatedAt').isNumber()))",
+          "body": {
+            ".validate": "newData.isString() && newData.val().length <= 4000"
+          },
+          "subtitle": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "logo": {
+            "src": {
+              ".validate": "newData.isString() && newData.val().length <= 120000"
+            }
+          }
+        }
       }
     },
     "admins": {

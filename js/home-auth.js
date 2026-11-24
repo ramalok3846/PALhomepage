@@ -89,7 +89,7 @@
     document.body.appendChild(ov);
     return api;
   }
-  function xBtn(m) { var x = h('button', { type: 'button', class: 'au-x', 'aria-label': '닫기', text: '✕' }); x.addEventListener('click', m.close); return x; }
+  function xBtn(m) { var x = h('button', { type: 'button', class: 'au-x', 'aria-label': '닫기' }); x.addEventListener('click', m.close); return x; }
 
   // ---------- 헤더 표시 ----------
   function initial(u) { return (u.displayName || u.email || 'U').trim().charAt(0).toUpperCase(); }

@@ -66,6 +66,10 @@
       "destination": "/site/integration"
     },
     {
+      "source": "/notice",
+      "destination": "/site/notice"
+    },
+    {
       "source": "/guardian",
       "destination": "/site/guardian"
     },
@@ -247,6 +251,11 @@
     {
       "source": "/integration.html",
       "destination": "/integration",
+      "permanent": true
+    },
+    {
+      "source": "/notice.html",
+      "destination": "/notice",
       "permanent": true
     },
     {

@@ -70,6 +70,7 @@ const SITE = {
       "/pal_monitor/terms": "/pal_monitor/terms.html",
       "/sso-bridge": "/site/sso-bridge.html",
       "/integration": "/site/integration.html",
+      "/notice": "/site/notice.html",
       "/guardian": "/site/guardian.html"
     },
     "admin": {

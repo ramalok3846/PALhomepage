@@ -11,7 +11,7 @@ const q = new URLSearchParams(location.search);
 const childUid = (q.get('c') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 128);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const KEY = 'pal_guardian_email';
-const msg = (t, ok) => { const m = $('#gd-msg'); m.textContent = t || ''; m.className = 'au-msg' + (ok ? ' ok' : ''); };
+const msg = (t, ok) => { const m = $('#gd-msg'); m.textContent = t || ''; m.className = 'au-msg' + (ok === 'info' ? ' info' : ok ? ' ok' : ''); };
 const only = (id) => ['#gd-loading', '#gd-email-form', '#gd-consent', '#gd-done'].forEach((s) => { $(s).hidden = s !== id; });
 const errText = (e) => ({
   'auth/invalid-action-code': '링크가 만료됐거나 이미 사용됐어요. 아동 계정의 "동의 요청 다시 보내기"로 새 메일을 받아 주세요.',
@@ -91,6 +91,6 @@ async function signInWithLink(email) {
     if (saved && EMAIL_RE.test(saved)) signInWithLink(saved); else { only('#gd-email-form'); }
   } else {
     // 이미 확인된 상태로 다시 연 경우
-    P.onAuthStateChanged((u) => { if (u) loadConsent(); else { only('#gd-email-form'); msg('메일로 받은 링크를 열어 주세요. 링크를 열면 본인 확인이 시작돼요.'); } });
+    P.onAuthStateChanged((u) => { if (u) loadConsent(); else { only('#gd-email-form'); msg('메일로 받은 링크를 열어 주세요. 링크를 열면 본인 확인이 시작돼요.', 'info'); } });
   }
 })();

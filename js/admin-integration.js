@@ -7,26 +7,37 @@ export function init(ctx) {
   const root = $('#int-root');
   const PI = window.PalIntegration;
   let cfg = null, meta = {}, saved = '', pvTimer = 0, saveBtn = null, pvBanner = null, pvNotice = null;
+  let curId = 'integration', ids = [], rawMap = {}; // ids: 공지 주소 목록, rawMap: 저장된 원본
+  const pathOf = (id) => (id === 'integration' ? 'settings/integration' : `settings/notices/${id}`);
+  const pageOf = (id) => (id === 'integration' ? '/integration' : `/notice?id=${id}`);
   const guard = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { console.error(e); toast(e.message || String(e), 'err'); } finally { btn.disabled = false; } };
   const email = () => (P.currentUser() && P.currentUser().email) || '';
   const plain = () => JSON.stringify(cfg);
+  const norm = (c) => PI.normalize(c, curId);
 
-  async function load() {
-    let raw = null;
-    try { raw = (await get(ref(db, 'settings/integration'))).val(); }
-    catch (e) { if (/permission/i.test(String(e && (e.code || e.message)))) toast('통합 공지를 읽을 수 없어요. Firebase 규칙이 아직 게시되지 않았을 수 있어요.', 'err'); }
+  async function load(id) {
+    if (typeof id === 'string') curId = id;
+    let rawInt = null, rawNot = null;
+    try { rawInt = (await get(ref(db, 'settings/integration'))).val(); rawNot = (await get(ref(db, 'settings/notices'))).val(); }
+    catch (e) { if (/permission/i.test(String(e && (e.code || e.message)))) toast('공지를 읽을 수 없어요. Firebase 규칙이 아직 게시되지 않았을 수 있어요.', 'err'); }
+    const list = PI.compose(rawInt, rawNot);
+    rawMap = Object.fromEntries(list.map((x) => [x.id, x.raw || {}]));
+    ids = list.map((x) => ({ id: x.id, name: x.cfg.name || x.cfg.title, cfg: x.cfg, exists: !!x.raw }));
+    if (!ids.some((x) => x.id === curId)) curId = 'integration';
+    const it = list.find((x) => x.id === curId), raw = it && it.raw;
     meta = raw ? { updatedAt: raw.updatedAt, by: raw.by, exists: true } : { exists: false };
-    cfg = PI.normalize(raw);
+    cfg = PI.normalize(raw, curId);
     saved = plain();
     render();
   }
+  const slug = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
 
   const dirty = () => { if (saveBtn) { const d = plain() !== saved; saveBtn.disabled = !d; saveBtn.textContent = d ? '저장하고 공개하기' : '저장됨'; } schedulePreview(); };
   function schedulePreview() { clearTimeout(pvTimer); pvTimer = setTimeout(paintPreview, 150); }
   function paintPreview() {
     if (!pvBanner || !pvNotice) return;
     pvBanner.textContent = ''; pvNotice.textContent = '';
-    const n = PI.normalize(cfg);
+    const n = norm(cfg);
     if (n.banner.enabled) pvBanner.appendChild(PI.build.banner(n, { preview: true })); else pvBanner.appendChild(h('p', { class: 'ac-note', text: '배너를 사용하지 않아요.' }));
     if (n.notice.enabled) pvNotice.appendChild(PI.build.notice(n)); else pvNotice.appendChild(h('p', { class: 'ac-note', text: '공지 카드를 사용하지 않아요.' }));
   }
@@ -126,17 +137,44 @@ export function init(ctx) {
 
   function render() {
     root.textContent = '';
-    const now = Date.now(), st = PI.state(PI.normalize(cfg)), vis = PI.visible(PI.normalize(cfg), now);
-    const status = !cfg.enabled ? '사용 안 함 (홈페이지의 배너·팝업·공지가 모두 사라져요. 통합 안내 페이지는 주소로 열려요)' : vis ? '공개 중' : '지금은 표시 기간이 아니에요 (기간 밖이거나 완료 후 숨김 시간이 지났어요)';
-    const top = h('section', { class: 'bl-card' }, h('h3', { text: '표시 상태' }),
+    const now = Date.now(), st = PI.state(norm(cfg)), vis = PI.visible(norm(cfg), now);
+    const status = !cfg.enabled ? `사용 안 함 (홈페이지의 배너·팝업·공지 카드가 사라져요. 전용 페이지 ${pageOf(curId)} 는 주소로 열려요)` : vis ? '공개 중' : '지금은 표시 기간이 아니에요 (기간 밖이거나 완료 후 숨김 시간이 지났어요)';
+    // 공지 목록: 공지마다 팝업·배너·공지 카드·전용 페이지·일정이 따로예요
+    const chipsRow = h('div', { class: 'sc-chips int-list' });
+    ids.forEach((x) => {
+      const n = x.cfg, on = PI.visible(n);
+      const b = h('button', { type: 'button', class: 'sc-chip int-notice-chip' + (x.id === curId ? ' on' : ''), text: `${x.name || x.id}${x.draft ? ' (저장 전)' : on ? '' : ' · 숨김'}` });
+      b.addEventListener('click', () => guard(b, async () => { if (x.id === curId) return; if (plain() !== saved && !(await askConfirm({ title: '고친 내용을 버릴까요?', message: '저장하지 않은 변경이 사라져요.' }))) return; if (x.draft) { cfg = norm(null); } else await load(x.id); }));
+      chipsRow.appendChild(b);
+    });
+    const newName = h('input', { type: 'text', maxlength: 60, placeholder: '새 공지 이름 (예: 점검 안내)', 'aria-label': '새 공지 이름' });
+    const newId = h('input', { type: 'text', maxlength: 31, placeholder: '주소 (영문 소문자·숫자·-)', 'aria-label': '새 공지 주소' });
+    newName.addEventListener('input', () => { if (!newId.dataset.touched) newId.value = slug(newName.value); });
+    newId.addEventListener('input', () => { newId.dataset.touched = '1'; });
+    const mk = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '+ 새 공지 만들기' });
+    mk.addEventListener('click', () => guard(mk, async () => {
+      const id = slug(newId.value), name = newName.value.trim();
+      if (!name) throw new Error('공지 이름을 적어 주세요.');
+      if (!PI.validId(id)) throw new Error('공지 주소는 영문 소문자·숫자·-로 2~31자예요. (예: maintenance-1130)');
+      if (ids.some((x) => x.id === id)) throw new Error('같은 주소의 공지가 이미 있어요.');
+      if (plain() !== saved && !(await askConfirm({ title: '고친 내용을 버릴까요?', message: '저장하지 않은 변경이 사라져요.' }))) return;
+      curId = id; cfg = PI.normalize({ name, title: name }, id); cfg.createdAt = Date.now();
+      ids.push({ id, name, cfg, draft: true }); meta = { exists: false }; saved = ''; render(); toast('새 공지를 만들었어요. 내용을 채우고 "저장하고 공개하기"를 눌러야 적용돼요.');
+    }));
+    const listCard = h('section', { class: 'bl-card' }, h('h3', { text: '공지 목록' }),
+      h('p', { class: 'ac-note', text: '공지마다 팝업·배너·공지 카드·전용 페이지·일정이 따로예요. 서로 섞이지 않고, 홈페이지에서는 각각 따로 떠요. 아래에서 고를 공지를 선택하세요.' }), chipsRow,
+      h('div', { class: 'int-grid' }, h('label', { class: 'int-f' }, h('span', { text: '새 공지 이름' }), newName), h('label', { class: 'int-f' }, h('span', { text: '전용 페이지 주소' }), newId, h('small', { text: '만들면 /notice?id=주소 로 열려요.' }))), h('div', { class: 'sc-save' }, mk));
+
+    const top = h('section', { class: 'bl-card' }, h('h3', { text: `표시 상태 — ${cfg.name || curId}` }),
       h('p', { class: 'ac-note int-status', text: `${status}${st.target ? ' · 다음 일정 ' + PI.kst(st.target.at) : ''}${meta.updatedAt ? ' · 마지막 저장 ' + new Date(meta.updatedAt).toLocaleString('ko-KR') + (meta.by ? ' · ' + meta.by : '') : meta.exists ? '' : ' · 아직 저장한 적이 없어요 (지금은 기본 문구로 보여요)'}` }),
-      sw('통합 안내 사용', () => cfg.enabled, (v) => (cfg.enabled = v), '끄면 팝업·배너·공지가 모두 사라져요.'),
+      sw('이 공지 사용', () => cfg.enabled, (v) => (cfg.enabled = v), '끄면 이 공지의 팝업·배너·공지 카드가 모두 사라져요. 다른 공지는 그대로예요.'),
+      h('div', { class: 'int-grid' }, field('관리용 이름 (이 화면에서만 보여요)', () => cfg.name, (v) => (cfg.name = v), { max: 60 }), field('작은 라벨 (배너·팝업 위에 표시, 예: 점검 안내)', () => cfg.kicker, (v) => (cfg.kicker = v), { max: 20 }), field('카운트다운 위 문구', () => cfg.cdLabel, (v) => (cfg.cdLabel = v), { max: 40 }), field('전용 페이지 오른쪽 이름 (비우면 PAL만)', () => cfg.brand, (v) => (cfg.brand = v), { max: 30 })),
       h('div', { class: 'int-grid' },
         field('표시 시작 (선택, 한국 시간)', () => (cfg.showFrom || '').slice(0, 19), (v) => (cfg.showFrom = v), { type: 'datetime-local', step: '1', hint: '비워 두면 바로 보여요.' }),
         field('표시 종료 (선택, 한국 시간)', () => (cfg.showUntil || '').slice(0, 19), (v) => (cfg.showUntil = v), { type: 'datetime-local', step: '1', hint: '비워 두면 일정이 끝나고 아래 "숨김" 기간이 지날 때까지 보여요.' })));
 
-    const sched = h('section', { class: 'bl-card' }, h('h3', { text: '통합 일정 · 카운트다운' }),
-      h('p', { class: 'ac-note', text: '시간은 모두 한국 시간(KST)이에요. 일정은 여러 개 넣을 수 있고, 카운트다운은 가장 가까운 다음 일정까지 줄어들어요. 통합일만 바꾸고 싶으면 1번 일정의 날짜·시간(초까지)을 고치세요.' }),
+    const sched = h('section', { class: 'bl-card' }, h('h3', { text: '일정 · 카운트다운' }),
+      h('p', { class: 'ac-note', text: '시간은 모두 한국 시간(KST)이에요. 일정은 여러 개 넣을 수 있고, 카운트다운은 가장 가까운 다음 일정까지 줄어들어요. 일정 하나만 바꾸고 싶으면 1번 일정의 날짜·시간(초까지)을 고치세요. 다른 행사는 일정에 섞지 말고 위 "공지 목록"에서 새 공지로 따로 만드세요.' }),
       milestoneRows(),
       sw('카운트다운 표시', () => cfg.countdown.enabled, (v) => (cfg.countdown.enabled = v), '팝업·배너·공지에 남은 시간이 1초마다 줄어들어요.'),
       h('div', { class: 'int-grid' },
@@ -147,8 +185,8 @@ export function init(ctx) {
     const content = h('section', { class: 'bl-card' }, h('h3', { text: '내용' }),
       h('div', { class: 'int-grid' },
         field('제목', () => cfg.title, (v) => (cfg.title = v), { max: 120 }), field('부제 (제목 아래 한 줄)', () => cfg.subtitle, (v) => (cfg.subtitle = v), { max: 200 }),
-        field('본문', () => cfg.body, (v) => (cfg.body = v), { area: true, rows: 9, max: 4000, wide: true, hint: '글 안에 {{통합일}} 을 쓰면 첫 번째 일정의 날짜·시간(한국 시간)으로 자동 바뀌어요. 간단 서식: "- 항목" 목록, "**굵게**", "## 소제목", "[글자](https://주소)", 빈 줄로 문단 나눔. HTML은 쓸 수 없어요.' }),
-        field('주 버튼 글자', () => cfg.link.label, (v) => (cfg.link.label = v), { max: 40 }), field('주 버튼 주소 (사이트 안 주소 또는 https://…)', () => cfg.link.url, (v) => (cfg.link.url = v), { max: 500, hint: '기본은 통합 안내 전용 페이지(/integration)예요.' }),
+        field('본문', () => cfg.body, (v) => (cfg.body = v), { area: true, rows: 9, max: 4000, wide: true, hint: '글 안에 {{일정}} (또는 {{통합일}}) 을 쓰면 첫 번째 일정의 날짜·시간(한국 시간)으로 자동 바뀌어요. 간단 서식: "- 항목" 목록, "**굵게**", "## 소제목", "[글자](https://주소)", 빈 줄로 문단 나눔. HTML은 쓸 수 없어요.' }),
+        field('주 버튼 글자', () => cfg.link.label, (v) => (cfg.link.label = v), { max: 40 }), field('주 버튼 주소 (사이트 안 주소 또는 https://…)', () => cfg.link.url, (v) => (cfg.link.url = v), { max: 500, hint: `기본은 이 공지의 전용 페이지(${pageOf(curId)})예요.` }),
         field('보조 링크 글자 (공지 카드·안내 페이지)', () => cfg.link2.label, (v) => (cfg.link2.label = v), { max: 40 }), field('보조 링크 주소', () => cfg.link2.url, (v) => (cfg.link2.url = v), { max: 500 })));
 
     // 디자인: 차분한 단색 몇 가지 + 직접 고르기
@@ -178,15 +216,15 @@ export function init(ctx) {
       h('div', { class: 'int-grid' }, h('label', { class: 'int-f wide' }, h('span', { text: '로고 이미지 주소' }), urlInp), h('label', { class: 'int-f' }, h('span', { text: '이미지 파일 올리기' }), logoUpload(urlInp)), field('로고 설명 (대체 글자)', () => cfg.logo.alt, (v) => (cfg.logo.alt = v), { max: 60 })),
       h('div', { class: 'sc-save' }, rmLogo), sw('로고 표시', () => cfg.logo.show, (v) => (cfg.logo.show = v)));
 
-    const pageCard = h('section', { class: 'bl-card' }, h('h3', { text: '통합 안내 전용 페이지 (/integration)' }),
+    const pageCard = h('section', { class: 'bl-card' }, h('h3', { text: `전용 페이지 (${pageOf(curId)})` }),
       h('p', { class: 'ac-note', text: '배너·팝업의 "자세히 보기"가 이 페이지로 이동해요. 진행 현황, 일정, 달라지는 점, 자주 묻는 질문이 아래 내용으로 채워져요. 이 페이지는 "표시 상태"와 상관없이 주소로 들어오면 항상 열려요.' }),
-      h('p', { class: 'ac-note', text: '주소 파라미터: ?tab=faq (구역으로 바로 이동: overview·schedule·changes·faq·contact) · ?from=lago 또는 ?from=pal (출발 서비스에 맞는 안내 문구) · ?q=로그인 (질문 검색) · ?faq=3 (3번째 질문 펼침)' }),
-      h('p', null, h('a', { href: '/integration', target: '_blank', rel: 'noopener', text: '페이지 열어 보기 (새 창)' })),
+      h('p', { class: 'ac-note', text: '주소 파라미터 (통합 안내): ?tab=faq (구역으로 바로 이동: overview·schedule·changes·faq·contact) · ?from=lago 또는 ?from=pal (출발 서비스에 맞는 안내 문구) · ?q=로그인 (질문 검색) · ?faq=3 (3번째 질문 펼침)' }),
+      h('p', null, h('a', { href: pageOf(curId), target: '_blank', rel: 'noopener', text: '페이지 열어 보기 (새 창)' })),
       h('h4', { class: 'int-h4', text: '진행 현황' }),
       rows(cfg.progress, [{ key: 'label', label: '항목 (예: 계정·로그인 정보 통합)', max: 120 }, { key: 'note', label: '설명 (선택)', max: 200 }, { key: 'done', label: '완료', check: true }], '+ 항목 추가', { label: '', note: '', done: false }, 12),
-      h('h4', { class: 'int-h4', text: '달라지는 점' }),
+      h('h4', { class: 'int-h4', text: '안내 사항 (달라지는 점)' }),
       rows(cfg.changes, [{ key: 'title', label: '제목 (예: 로그인)', max: 60 }, { key: 'desc', label: '설명', rows: 3, max: 400 }], '+ 항목 추가', { title: '', desc: '' }, 8),
-      h('h4', { class: 'int-h4', text: '자주 묻는 질문 (통합 안내 페이지용)' }),
+      h('h4', { class: 'int-h4', text: '자주 묻는 질문 (전용 페이지용)' }),
       rows(cfg.faq, [{ key: 'q', label: '질문', max: 200 }, { key: 'a', label: '답변', rows: 3, max: 1500 }], '+ 질문 추가', { q: '', a: '' }, 30));
 
     const popup = h('section', { class: 'bl-card' }, h('h3', { text: '팝업' }),
@@ -199,7 +237,7 @@ export function init(ctx) {
       sw('닫기(✕·Esc·바깥 누르기) 허용', () => cfg.popup.closable, (v) => (cfg.popup.closable = v), '끄면 아래 확인 버튼으로만 닫아요.'),
       sw('"오늘 하루 보지 않기" 표시', () => cfg.popup.showHideToday, (v) => (cfg.popup.showHideToday = v)));
     const prevPop = h('button', { type: 'button', class: 'btn btn-ghost', text: '팝업 미리보기' });
-    prevPop.addEventListener('click', () => { PI.build.popup(PI.normalize(cfg), { preview: true }).open(); });
+    prevPop.addEventListener('click', () => { PI.build.popup(norm(cfg), { preview: true }).open(); });
     const again = h('button', { type: 'button', class: 'btn btn-ghost', text: '모두에게 팝업 다시 보여주기' });
     again.addEventListener('click', () => guard(again, async () => {
       if (!(await askConfirm({ title: '팝업을 다시 보여줄까요?', message: '이미 닫은 방문자에게도 다시 팝업이 떠요. (저장되는 즉시 적용돼요)' }))) return;
@@ -220,23 +258,31 @@ export function init(ctx) {
 
     saveBtn = h('button', { type: 'button', class: 'btn btn-primary', text: '저장됨', disabled: true });
     saveBtn.addEventListener('click', () => guard(saveBtn, async () => {
-      const n = PI.normalize(cfg);
+      const n = norm(cfg);
       if (!n.title.trim()) throw new Error('제목을 입력해 주세요.');
       if (n.countdown.enabled && !n.milestones.length) throw new Error('카운트다운을 쓰려면 일정을 하나 이상 넣어 주세요.');
       if (cfg.milestones.some((m) => isNaN(PI.parseAt(m.at)))) throw new Error('날짜·시간이 비어 있는 일정이 있어요.');
       if (n.link.label && !n.link.url) throw new Error('버튼 주소는 /로 시작하는 사이트 안 주소 또는 https:// 주소여야 해요.');
       if (cfg.logo.src && !n.logo.src) throw new Error('로고 주소는 /로 시작하는 경로 또는 https:// 주소만 쓸 수 있어요.');
       if (n.link.label && cfg.link.url && !n.link.url) throw new Error('주 버튼 주소가 올바르지 않아요.');
-      if (!(await askConfirm({ title: '통합 안내를 공개할까요?', message: n.enabled ? '저장하면 홈페이지(PC·모바일)에 바로 반영돼요.' : '"사용 안 함"으로 저장하면 홈페이지에서 모두 사라져요.' }))) return;
-      const rec = { ...n, updatedAt: Date.now(), by: email() };
-      await set(ref(db, 'settings/integration'), rec);
-      if (audit) audit('notice.save', 'settings/integration', `${n.enabled ? '사용' : '끔'} · ${n.milestones.length}개 일정`);
-      meta = { updatedAt: rec.updatedAt, by: rec.by, exists: true }; cfg = PI.normalize(rec); saved = plain(); render(); toast('저장했어요. 홈페이지에 바로 반영돼요.');
+      if (!(await askConfirm({ title: `"${n.name || n.title}" 공지를 공개할까요?`, message: n.enabled ? '저장하면 홈페이지(PC·모바일)에 바로 반영돼요. 다른 공지에는 영향이 없어요.' : '"사용 안 함"으로 저장하면 이 공지가 홈페이지에서 사라져요.' }))) return;
+      const rec = { ...n, updatedAt: Date.now(), by: email() }; delete rec.id;
+      if (curId !== 'integration') rec.createdAt = Number(cfg.createdAt) || Number((rawMap[curId] || {}).createdAt) || Date.now();
+      await set(ref(db, pathOf(curId)), rec);
+      if (audit) audit('notice.save', pathOf(curId), `${n.name || n.title} · ${n.enabled ? '사용' : '끔'} · ${n.milestones.length}개 일정`);
+      await load(curId); toast('저장했어요. 홈페이지에 바로 반영돼요.');
     }));
     const reset = h('button', { type: 'button', class: 'btn btn-ghost', text: '기본 문구로 되돌리기' });
-    reset.addEventListener('click', async () => { if (!(await askConfirm({ title: '기본 문구로 되돌릴까요?', message: '편집 중인 내용이 기본 통합 안내 문구로 바뀌어요. (저장 전까지 공개 화면은 그대로예요)' }))) return; cfg = PI.normalize(null); dirty(); render(); saveBtn.disabled = false; saveBtn.textContent = '저장하고 공개하기'; });
+    reset.addEventListener('click', async () => { if (!(await askConfirm({ title: '기본 문구로 되돌릴까요?', message: '편집 중인 내용이 이 공지의 기본 문구로 바뀌어요. (저장 전까지 공개 화면은 그대로예요)' }))) return; cfg = norm(null); dirty(); render(); saveBtn.disabled = false; saveBtn.textContent = '저장하고 공개하기'; });
     const reload = h('button', { type: 'button', class: 'btn btn-ghost', text: '저장된 내용 다시 불러오기' }); reload.addEventListener('click', async () => { if (plain() !== saved && !(await askConfirm({ title: '고친 내용을 버릴까요?', message: '저장하지 않은 변경이 사라져요.' }))) return; load(); });
-    root.append(top, sched, content, pageCard, design, popup, banner, notice, h('div', { class: 'sc-save int-foot' }, saveBtn, reset, reload));
+    const del = curId === 'integration' ? null : h('button', { type: 'button', class: 'btn danger', text: PI.BUILTIN.includes(curId) ? '저장된 내용 지우고 기본으로' : '이 공지 삭제' });
+    if (del) del.addEventListener('click', () => guard(del, async () => {
+      if (!(await askConfirm({ title: PI.BUILTIN.includes(curId) ? '저장된 내용을 지울까요?' : '이 공지를 삭제할까요?', message: PI.BUILTIN.includes(curId) ? '기본 문구로 돌아가요. 아예 숨기려면 "이 공지 사용"을 끄고 저장하세요.' : '홈페이지의 팝업·배너·공지 카드와 전용 페이지가 모두 사라져요. 되돌릴 수 없어요.' }))) return;
+      await set(ref(db, pathOf(curId)), null);
+      if (audit) audit('notice.delete', pathOf(curId), cfg.name || curId);
+      toast('지웠어요.'); await load(PI.BUILTIN.includes(curId) ? curId : 'integration');
+    }));
+    root.append(listCard, top, sched, content, pageCard, design, popup, banner, notice, h('div', { class: 'sc-save int-foot' }, saveBtn, reset, reload, del));
     dirty(); paintPreview();
   }
 

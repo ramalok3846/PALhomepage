@@ -30,12 +30,12 @@ ok(moved.progress[2].note === '2026.12.31(목) 0시' && moved.body.includes('202
 const custom = PI.normalize({ faq: [{ q: ' ', a: 'x' }, { q: '질문', a: '답' }], progress: [{ label: '', done: true }, { label: '항목', done: 'yes' }], changes: [{ title: '', desc: 'x' }] });
 ok(custom.faq.length === 1 && custom.progress.length === 1 && custom.progress[0].done === false && custom.changes.length === 0, '빈 질문·항목은 제외, done 은 true 일 때만 완료');
 ok(base.enabled && base.milestones.length === 1 && base.title.includes('PAL') && base.link.url === '/integration', '저장값이 없으면 기본 통합 안내');
-const before = KST('2026-11-30 12:00'), after = KST('2026-12-01 00:00:01');
+const before = KST('2026-12-30 12:00'), after = KST('2026-12-31 00:00:01');
 let s = PI.state(base, before);
-ok(s.target && !s.done && s.target.at === PI.parseAt('2026-12-01T00:00:00'), '일정 전에는 카운트다운 대상 = 통합일');
+ok(s.target && !s.done && s.target.at === PI.parseAt('2026-12-31T00:00:00'), '일정 전에는 카운트다운 대상 = 통합일(12.31)');
 s = PI.state(base, after); ok(s.done && !s.target, '일정이 지나면 완료 상태');
 ok(PI.visible(base, before) && PI.visible(base, after), '완료 직후에도 표시');
-ok(!PI.visible(base, KST('2026-12-09 00:00:00')) && PI.visible(base, KST('2026-12-07 23:00:00')), '완료 후 7일(기본)이 지나면 숨김');
+ok(!PI.visible(base, KST('2027-01-08 00:00:00')) && PI.visible(base, KST('2027-01-06 23:00:00')), '완료 후 7일(기본)이 지나면 숨김');
 ok(!PI.visible({ ...base, enabled: false }, before), '사용 안 함이면 숨김');
 const win2 = PI.normalize({ showFrom: '2026-11-25T00:00:00', showUntil: '2026-11-28T00:00:00' });
 ok(!PI.visible(win2, KST('2026-11-24 12:00')) && PI.visible(win2, KST('2026-11-26 12:00')) && !PI.visible(win2, KST('2026-11-29 12:00')), '표시 기간(시작·종료)');
@@ -52,4 +52,20 @@ ok(PI.normalize({ theme: { preset: 'violet' } }).theme.preset === 'navy' && PI.n
 ok(bad.popup.frequency === 'daily' && bad.popup.delay === 30 && bad.countdown.hideAfterDays === 0, '범위 밖 값은 허용 범위로');
 ok(PI.normalize({ logo: { src: 'data:image/png;base64,AAAA' } }).logo.src.startsWith('data:image/png') && PI.normalize({ logo: { src: 'data:image/svg+xml;base64,AAAA' } }).logo.src === '', '로고: png·jpeg·webp 데이터만, svg 제외');
 ok(PI.normalize({ milestones: Array.from({ length: 20 }, (_, i) => ({ label: 'm', at: '2026-12-' + String(i + 1).padStart(2, '0') + 'T00:00:00' })) }).milestones.length === 8, '일정은 최대 8개');
+
+// ---- 공지가 여러 개: 서로 섞이지 않아요
+const bb = PI.normalize(null, 'bbald-open');
+ok(bb.id === 'bbald-open' && bb.milestones.length === 1 && bb.milestones[0].at === '2026-11-28T10:00:00', '빨드 AI 기본 공지: 2026-11-28 10:00 정식 오픈');
+ok(PI.kst(PI.parseAt(bb.milestones[0].at)) === '2026.11.28(토) 10시' && bb.body.includes('2026.11.28(토) 10시') && !bb.body.includes('{{'), '빨드 AI 문구에 오픈 일시가 들어감: ' + PI.kst(PI.parseAt(bb.milestones[0].at)));
+ok(/점검/.test(bb.body) && /보수/.test(bb.body) && /점검|보수/.test(bb.banner.text), '정식 오픈 전 점검·보수 안내');
+ok(bb.link.url === '/notice?id=bbald-open' && bb.kicker === '오픈 안내' && bb.theme.preset === 'indigo', '전용 페이지 주소·라벨·색은 통합 안내와 따로');
+ok(!/통합/.test(JSON.stringify(bb)), '빨드 AI 공지에 통합 안내 문구가 섞이지 않음');
+const T0 = KST('2026-11-26 12:00');
+ok(PI.state(bb, T0).target.at === KST('2026-11-28 10:00') && PI.state(base, T0).target.at === KST('2026-12-31 00:00'), '두 공지의 카운트다운이 각자의 일정으로 따로 줄어듦');
+ok(PI.visible(bb, KST('2026-11-29 12:00')) && !PI.visible(bb, KST('2026-12-02 12:00')), '빨드 AI: 오픈 후 3일 뒤 자동으로 숨김');
+const list = PI.compose({ title: '통합', updatedAt: 1, milestones: [{ label: 'a', at: '2026-12-31T00:00:00' }] }, { 'maint-1130': { title: '점검', name: '점검 안내', updatedAt: 5, createdAt: 5, milestones: [{ label: '점검', at: '2026-11-30T02:00:00' }], countdown: { enabled: true }, banner: { enabled: true, text: '점검' } }, 'bad id': { title: 'x', updatedAt: 1 } });
+ok(list.map((x) => x.id).join() === 'integration,bbald-open,maint-1130', '목록: 통합 → 빨드 AI → 직접 만든 공지(잘못된 주소는 제외)');
+ok(list[2].cfg.milestones.length === 1 && list[0].cfg.milestones.length === 1 && list[0].cfg.milestones[0].at === '2026-12-31T00:00:00', '직접 만든 공지의 일정이 통합 일정에 섞이지 않음');
+ok(list[2].cfg.link.url === '/notice?id=maint-1130' && list[2].cfg.popup.enabled === false, '새 공지는 팝업이 꺼진 채로 시작, 전용 페이지 주소 자동');
+ok(PI.validId('maint-1130') && !PI.validId('A b') && !PI.validId('x') && !PI.validId('../x'), '공지 주소 검증');
 console.log(fail ? `\n${fail}건 실패` : '\n통합 공지 테스트 모두 통과'); process.exit(fail ? 1 : 0);
