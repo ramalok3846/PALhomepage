@@ -1,4 +1,4 @@
-/* 통합 안내 전용 페이지(/integration) — 설정(settings/integration)을 읽어 그려요.
+/* 공지 전용 페이지 — /integration (통합 안내) · /notice?id=공지주소 (빨드 AI 오픈 등). 설정(settings/integration · settings/notices/{id})을 읽어 그려요.
  * 주소 파라미터:
  *   ?tab=overview|schedule|changes|faq|contact   해당 구역으로 바로 이동 (#faq 같은 해시도 같아요)
  *   ?from=lago|pal                               LAGO AI / PAL 에서 넘어온 사람에게 맞는 안내 문구를 위에 표시
@@ -10,7 +10,8 @@
   var PI = window.PalIntegration, root = document.getElementById('ig-root'), nav = document.getElementById('ig-nav');
   if (!PI || !root) return;
   var qs = new URLSearchParams(location.search);
-  var TABS = [['overview', '진행 현황'], ['schedule', '일정'], ['changes', '달라지는 점'], ['faq', '자주 묻는 질문'], ['contact', '문의']];
+  var NID = document.body.getAttribute('data-nid') || qs.get('id') || 'bbald-open';
+  var TABS = [['overview', '진행 현황'], ['schedule', '일정'], ['changes', '안내 사항'], ['faq', '자주 묻는 질문'], ['contact', '문의']];
   var FROM = {
     lago: 'LAGO AI에서 오셨네요. LAGO AI에서 쓰던 구글 계정이나 이메일로 로그인하시면 PAL과 같은 계정으로 이어집니다. 처음 접속하는 서비스에서 약관 동의를 한 번 받습니다.',
     pal: 'PAL에서 오셨네요. 지금 쓰시는 PAL 계정 그대로 LAGO AI에서도 로그인하실 수 있습니다. LAGO AI 약관에도 동의한 것으로 보고 자동으로 로그인됩니다.'
@@ -27,24 +28,26 @@
     root.textContent = ''; nav.textContent = '';
     var st = PI.state(cfg);
     document.title = cfg.title + ' — PAL';
+    document.body.style.setProperty('--ig-navy', cfg.theme.c1);
+    var b2 = document.getElementById('ig-brand2'); if (b2) { b2.textContent = cfg.brand || ''; var xs = document.getElementById('ig-brandx'); if (xs) xs.hidden = !cfg.brand; b2.hidden = !cfg.brand; }
 
     // 상단 안내
     var hero = el('section', 'ig-hero'), hw = el('div', 'ig-wrap');
-    hw.appendChild(el('p', 'ig-kicker', '통합 안내'));
+    if (cfg.kicker) hw.appendChild(el('p', 'ig-kicker', cfg.kicker));
     hw.appendChild(el('h1', null, cfg.title));
     if (cfg.subtitle) hw.appendChild(el('p', 'ig-sub', cfg.subtitle));
     if (cfg.countdown.enabled && cfg.milestones.length) {
       var when = el('div', 'ig-when'), l = el('div');
-      if (st.target) { l.appendChild(el('div', 'ig-d', '통합까지 남은 시간')); }
+      if (st.target) { l.appendChild(el('div', 'ig-d', cfg.cdLabel || '남은 시간')); }
       l.appendChild(PI.build.cdBox(cfg, false)); when.appendChild(l);
-      if (st.target) { var r = el('div'); r.appendChild(el('div', 'ig-d', '시작 일시 (한국 시간)')); r.appendChild(el('div', 'ig-dv', PI.kst(st.target.at))); if (st.target.label) r.appendChild(el('div', 'ig-d', st.target.label)); when.appendChild(r); }
+      if (st.target) { var r = el('div'); r.appendChild(el('div', 'ig-d', '일정 (한국 시간)')); r.appendChild(el('div', 'ig-dv', PI.kst(st.target.at))); if (st.target.label) r.appendChild(el('div', 'ig-d', st.target.label)); when.appendChild(r); }
       hw.appendChild(when);
     }
     hero.appendChild(hw); root.appendChild(hero);
-    var from = qs.get('from'); if (FROM[from]) { var fw = el('div', 'ig-wrap'); fw.appendChild(el('p', 'ig-from', FROM[from])); root.appendChild(fw); }
+    var from = qs.get('from'); if (NID === 'integration' && FROM[from]) { var fw = el('div', 'ig-wrap'); fw.appendChild(el('p', 'ig-from', FROM[from])); root.appendChild(fw); }
 
     // 진행 현황 + 안내
-    var o = sec('overview', '진행 현황', '통합 작업이 어디까지 진행되었는지 안내합니다.');
+    var o = sec('overview', '진행 현황', '어디까지 진행되었는지 안내합니다.');
     if (cfg.progress.length) {
       var ul = el('ul', 'ig-prog');
       cfg.progress.forEach(function (x) { var li = el('li'); li.appendChild(el('span', 'ig-tag' + (x.done ? ' done' : ''), x.done ? '완료' : '예정')); var d = el('div'); d.appendChild(el('b', null, x.label)); if (x.note) d.appendChild(el('small', null, x.note)); li.appendChild(d); ul.appendChild(li); });
@@ -54,7 +57,7 @@
     root.appendChild(o[0]);
 
     // 일정
-    var s = sec('schedule', '통합 일정', '모든 시간은 한국 시간(KST) 기준입니다.');
+    var s = sec('schedule', '일정', '모든 시간은 한국 시간(KST) 기준입니다.');
     if (st.ms.length) {
       var tl = el('ol', 'ig-tl');
       st.ms.forEach(function (m) { var li = el('li', m.at <= st.now ? 'past' : ''); var t = el('div', 'ig-t', PI.kst(m.at) + (m.label ? ' — ' + m.label : '')); t.appendChild(el('span', 'ig-s', m.at <= st.now ? '완료' : '예정')); li.appendChild(t); if (m.note) li.appendChild(el('div', 'ig-n', m.note)); tl.appendChild(li); });
@@ -64,7 +67,7 @@
 
     // 달라지는 점
     if (cfg.changes.length) {
-      var c = sec('changes', '달라지는 점', '통합으로 바뀌는 내용을 정리했습니다.');
+      var c = sec('changes', '안내 사항', '꼭 알아 두실 내용을 정리했습니다.');
       var g = el('div', 'ig-chg'); cfg.changes.forEach(function (x) { var cd = el('div', 'ig-card'); cd.appendChild(el('h3', null, x.title)); cd.appendChild(el('p', null, x.desc)); g.appendChild(cd); });
       c[1].appendChild(g); root.appendChild(c[0]);
     }
@@ -92,7 +95,7 @@
 
     // 목차
     var present = TABS.filter(function (t) { return document.getElementById(t[0]); });
-    present.forEach(function (t) { var a = el('a', null, t[1]); a.href = '?tab=' + t[0] + (qs.get('from') ? '&from=' + encodeURIComponent(qs.get('from')) : '') + '#' + t[0]; a.setAttribute('data-t', t[0]); a.addEventListener('click', function (e) { e.preventDefault(); go(t[0], true); history.replaceState(null, '', a.getAttribute('href')); mark(t[0]); }); nav.appendChild(a); });
+    present.forEach(function (t) { var a = el('a', null, t[1]); a.href = '?' + (NID !== 'integration' ? 'id=' + encodeURIComponent(NID) + '&' : '') + 'tab=' + t[0] + (qs.get('from') ? '&from=' + encodeURIComponent(qs.get('from')) : '') + '#' + t[0]; a.setAttribute('data-t', t[0]); a.addEventListener('click', function (e) { e.preventDefault(); go(t[0], true); history.replaceState(null, '', a.getAttribute('href')); mark(t[0]); }); nav.appendChild(a); });
     function mark(id) { nav.querySelectorAll('a').forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('data-t') === id ? 'true' : 'false'); }); }
     if (window.IntersectionObserver) {
       var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) mark(e.target.id); }); }, { rootMargin: '-30% 0px -60% 0px' });
@@ -105,5 +108,10 @@
       var yr = document.querySelector('.yr'); if (yr) yr.textContent = new Date().getFullYear();
     }
   }
-  PI.load(function (cfg) { render(cfg); });
+  function missing() {
+    root.textContent = ''; nav.textContent = '';
+    var h = el('section', 'ig-hero'), w = el('div', 'ig-wrap'); w.appendChild(el('h1', null, '공지를 찾을 수 없어요')); w.appendChild(el('p', 'ig-sub', '주소가 바뀌었거나 종료된 공지일 수 있어요.'));
+    var a = el('a', 'ig-btn pri', '홈으로'); a.href = '/'; a.style.marginTop = '16px'; a.style.display = 'inline-flex'; w.appendChild(a); h.appendChild(w); root.appendChild(h);
+  }
+  PI.load(function (cfg) { if (cfg) render(cfg); else missing(); }, NID);
 })();

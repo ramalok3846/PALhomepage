@@ -103,10 +103,21 @@ export function init(ctx) {
       draft = await fromStatic(); dirtyFlag = true; render(); toast('기본 내용을 불러왔어요. 게시하기 전까지 공개 페이지는 그대로예요.');
     }));
 
+    const btnDraft = h('button', { type: 'button', class: 'btn btn-ghost', text: '2026-11 개정안 불러오기' });
+    btnDraft.addEventListener('click', () => guard(btnDraft, async () => {
+      if (!(await askConfirm({ title: '개정안을 불러올까요?', message: '편집 중인 내용이 개정안(만 14세 미만 법정대리인 동의, 쿠키·국외 이전 안내, 통합 운영 문구 정리 등)으로 바뀌어요. 게시하기 전까지 공개 페이지는 그대로예요. 불러온 뒤 【입력 필요】 표시를 모두 채워야 게시할 수 있어요.' }))) return;
+      const r = await fetch('/js/legal-drafts.json?_=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('개정안을 불러오지 못했어요 (' + r.status + ')');
+      const all = await r.json(), d = all[cur.id];
+      if (!d) throw new Error('이 문서의 개정안이 없어요.');
+      draft = { tag: d.tag || '', title: d.title || '', lead: d.lead || '', effective: d.effective || '', updated: d.updated || '', body: d.body || '' };
+      dirtyFlag = true; render(); toast('개정안을 불러왔어요. 시행일과 【입력 필요】 표시를 확인한 뒤 게시해 주세요.');
+    }));
     const btnSave = h('button', { type: 'button', class: 'btn btn-primary', text: '게시하기' });
     btnSave.addEventListener('click', () => guard(btnSave, async () => {
       if (!draft.title.trim()) throw new Error('제목을 입력해 주세요.');
       if (!draft.body.trim()) throw new Error('본문을 입력해 주세요.');
+      if (/【입력 필요/.test(draft.body)) throw new Error('본문에 【입력 필요】 표시가 남아 있어요. 운영자 정보·개인정보 보호책임자 등을 채우거나 해당 문장을 지운 뒤 게시해 주세요.');
       if (!(await askConfirm({ title: `${cur.label}을 게시할까요?`, message: '공개 페이지에 바로 반영돼요. 이용약관·개인정보처리방침은 회원과의 약속이라 신중히 확인해 주세요.' }))) return;
       const now = Date.now();
       const rec = { title: draft.title.trim(), tag: (draft.tag || '').trim(), lead: (draft.lead || '').trim(), effective: (draft.effective || '').trim(), updated: (draft.updated || '').trim(), body: draft.body, enabled: true, updatedAt: now, by: email() };
@@ -145,7 +156,7 @@ export function init(ctx) {
         h('div', { class: 'lgd-grid' }, field('제목', 'title', '이용약관'), field('영문 라벨 (제목 위 작은 글자)', 'tag', 'Terms of Service'), field('시행일', 'effective', '2026-11-04'), field('최종 수정일', 'updated', '2026-11-04'), field('설명 (제목 아래 한 줄)', 'lead', '', true)),
         h('div', { class: 'lgd-row' }, btnToday),
         h('label', { class: 'lgd-f wide' }, h('span', { text: '본문' }), ta), help,
-        h('div', { class: 'sc-save' }, btnSave, btnPv, btnBase, btnReset)),
+        h('div', { class: 'sc-save' }, btnSave, btnPv, btnDraft, btnBase, btnReset)),
       pv,
       h('section', { class: 'bl-card' }, h('h3', { text: '이전 게시 버전' }), btnHist, histBox));
   }

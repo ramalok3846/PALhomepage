@@ -89,7 +89,7 @@
     document.body.appendChild(ov);
     return api;
   }
-  function xBtn(m) { var x = h('button', { type: 'button', class: 'au-x', 'aria-label': '닫기', text: '✕' }); x.addEventListener('click', m.close); return x; }
+  function xBtn(m) { var x = h('button', { type: 'button', class: 'au-x', 'aria-label': '닫기' }); x.addEventListener('click', m.close); return x; }
 
   // ---------- 헤더 표시 ----------
   function initial(u) { return (u.displayName || u.email || 'U').trim().charAt(0).toUpperCase(); }
@@ -238,16 +238,30 @@
     var ok = h('button', { type: 'button', class: 'au-btn pri', text: '동의하고 계속', disabled: true });
     var no = h('button', { type: 'button', class: 'au-btn', text: '동의하지 않고 로그아웃' });
     var msg = h('div', { class: 'au-msg', role: 'alert' });
-    var list = consentList(state, function () { ok.disabled = !window.PalConsent.requiredOk(state); });
+    var ageBox = h('div', null);
+    var gate = null;
+    function refresh() { ok.disabled = !(window.PalConsent.requiredOk(state) && (!gate || gate.valid())); }
+    var list = consentList(state, refresh);
     m.card.appendChild(h('h2', { text: '약관에 동의해 주세요' }));
-    m.card.appendChild(h('p', { class: 'au-sub', text: '서비스를 이용하려면 아래 필수 항목에 동의가 필요해요.' }));
-    m.card.appendChild(list); m.card.appendChild(msg); m.card.appendChild(h('div', { class: 'au-row' }, no, ok));
+    m.card.appendChild(h('p', { class: 'au-sub', text: '서비스를 이용하려면 아래 내용을 확인하고 동의해 주세요.' }));
+    m.card.appendChild(ageBox); m.card.appendChild(list); m.card.appendChild(msg); m.card.appendChild(h('div', { class: 'au-row' }, no, ok));
+    if (window.PalAgeGate) gate = window.PalAgeGate.build(ageBox, { ownEmail: function () { return u.email || ''; }, onChange: refresh });
     ok.addEventListener('click', function () {
       ok.disabled = true;
+      var av = gate ? gate.value() : null;
       var via = (u.providerData && u.providerData[0] && u.providerData[0].providerId === 'google.com') ? 'google' : 'login';
-      fb.m.set(fb.m.ref(fb.db, 'users/' + u.uid + '/consent'), window.PalConsent.record(state, via))
-        .then(function () { m.locked = false; m.close(); toast('동의가 저장됐어요.'); })
-        .catch(function () { msg.textContent = '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'; ok.disabled = false; });
+      fb.m.set(fb.m.ref(fb.db, 'users/' + u.uid + '/consent'), window.PalConsent.record(state, via, av))
+        .then(function () {
+          if (av && av.minor) {
+            // 만 14세 미만: 법정대리인에게 동의 요청을 보내고, 동의 전에는 로그아웃해요
+            return window.PalMinor.request(fb.P, fb.m, fb.db, u, av).then(function () {
+              m.locked = false; m.close(); fb.P.signOut();
+              toast('만 14세 미만은 보호자의 동의가 필요해요. 보호자 이메일로 동의 요청을 보냈어요.');
+            });
+          }
+          m.locked = false; m.close(); toast('동의가 저장됐어요.');
+        })
+        .catch(function () { msg.textContent = '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'; refresh(); });
     });
     no.addEventListener('click', function () { m.locked = false; m.close(); fb.P.signOut(); });
   }

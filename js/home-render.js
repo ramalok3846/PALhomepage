@@ -501,6 +501,7 @@
     sync: function (raw) { syncPage(normalize(raw)); },
     current: function () { return currentData || normalize(null); },
     codeDoc: codeDoc,
+    official: function () { return JSON.parse(JSON.stringify(OFFICIAL)); },
     THEMES: THEMES, resolveTheme: resolveTheme, applyTheme: applyTheme, setTheme: setTheme, setFavicon: setFavicon
   };
 })(window);

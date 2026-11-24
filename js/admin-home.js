@@ -729,6 +729,24 @@ function buildForm() {
     h('div', { class: 'sub-h', text: '추가 검색 항목 (약관·고객지원 등 카드가 아닌 바로가기)' }),
     listEditor(s.search.extra, [{ key: 'name', label: '이름' }, { key: 'desc', label: '설명 (선택)' }, { key: 'url', label: '이동할 주소', url: true, ph: '/support' }], '+ 검색 항목 추가', { name: '', desc: '', url: '' })
   ]));
+  // 공식 템플릿의 자주 묻는 질문·특징 소개만 지금 바로 게시 (다른 내용·임시저장본은 건드리지 않아요)
+  const restoreBtn = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '공식 기본 질문·특징을 지금 바로 게시' });
+  restoreBtn.addEventListener('click', async () => {
+    if (!me.perms.publish) return toast('게시 권한이 없어요. 최고관리자에게 등급 변경을 요청하세요.', 'err');
+    const ok = await askConfirm({ title: '자주 묻는 질문·특징 소개를 게시할까요?', message: '공식 홈페이지 템플릿의 기본 질문(통합 질문 포함)과 특징 소개를 공개 중인 홈페이지에 바로 올려요. 공개 중인 다른 내용(서비스·문구·디자인)과 지금 편집 중인 내용은 건드리지 않아요. 이미 이 두 섹션에 직접 쓴 항목이 있으면 그 섹션은 그대로 둬요.' });
+    if (!ok) return;
+    restoreBtn.disabled = true;
+    try {
+      const off = window.PalHome.official();
+      const live = (await get(ref(db, 'settings/home'))).val() || {};
+      const done = [];
+      if (!((live.faq && live.faq.items) || []).some((x) => x && x.q && x.a)) { await set(ref(db, 'settings/home/faq'), { title: (live.faq && live.faq.title) || off.faq.title, off: false, items: off.faq.items }); done.push('자주 묻는 질문'); }
+      if (!((live.features && live.features.items) || []).some((x) => x && x.title)) { await set(ref(db, 'settings/home/features'), { title: (live.features && live.features.title) || off.features.title, subtitle: (live.features && live.features.subtitle) || off.features.subtitle, off: false, items: off.features.items }); done.push('특징 소개'); }
+      if (!done.length) toast('두 섹션에 이미 내용이 게시돼 있어요. 그대로 뒀어요.');
+      else { audit('site.restoreSections', 'home', done.join('·') + ' (공식 기본 내용)'); toast(done.join('·') + '을(를) 게시했어요. 공개 페이지에 바로 반영돼요. 이 화면은 새로고침할게요.'); setTimeout(() => location.reload(), 1500); }
+    } catch (e) { console.error(e); toast('게시하지 못했어요: ' + (e.message || e), 'err'); }
+    restoreBtn.disabled = false;
+  });
   ed.appendChild(section('features', '', '특징 소개', [
     toggle('이 섹션 숨기기', () => s.features.off, (v) => (s.features.off = v)),
     h('div', { class: 'grid2' }, field('섹션 제목', () => s.features.title, (v) => (s.features.title = v)), field('섹션 설명 (선택)', () => s.features.subtitle, (v) => (s.features.subtitle = v))),
@@ -736,6 +754,7 @@ function buildForm() {
     listEditor(s.features.items, [{ key: 'icon', label: '아이콘 글자 (선택, 비우면 번호)', max: 8 }, { key: 'title', label: '제목' }, { key: 'desc', label: '설명', rows: 2 }], '+ 특징 추가', { icon: '', title: '', desc: '' })
   ]));
   ed.appendChild(section('faq', '', '자주 묻는 질문', [
+    h('div', { class: 'sub-h', text: '기본 질문 한 번에 게시' }), h('p', { class: 'hint', text: '질문·특징이 비어 있다면 아래 버튼으로 공식 기본 내용만 따로 게시할 수 있어요. (공개 중인 다른 내용은 건드리지 않아요)' }), restoreBtn,
     toggle('이 섹션 숨기기', () => s.faq.off, (v) => (s.faq.off = v)),
     field('섹션 제목', () => s.faq.title, (v) => (s.faq.title = v), { ph: '자주 묻는 질문', help: '상담 창의 빠른 질문 버튼에도 같은 질문이 나와요. 항목이 하나도 없으면 공식 템플릿의 기본 질문이 대신 보여요(확인하고 게시하면 실제 내용으로 저장). 아예 없애려면 위 "이 섹션 숨기기"를 켜세요.' }),
     listEditor(s.faq.items, [{ key: 'q', label: '질문' }, { key: 'a', label: '답변', rows: 3 }], '+ 질문 추가', { q: '', a: '' })
@@ -1544,11 +1563,11 @@ function setSection(sec) {
     securityMod.then((api) => api.show()).catch((err) => { console.error(err); toast('보안 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'notice') {
-    if (!noticeMod) noticeMod = import('./admin-integration.js?v=20261120a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
+    if (!noticeMod) noticeMod = import('./admin-integration.js?v=20261124a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     noticeMod.then((api) => api.show()).catch((err) => { console.error(err); toast('통합 공지 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'legal') {
-    if (!legalMod) legalMod = import('./admin-legal.js?v=20261119a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
+    if (!legalMod) legalMod = import('./admin-legal.js?v=20261124a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     legalMod.then((api) => api.show()).catch((err) => { console.error(err); toast('약관 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'billing') {
