@@ -137,7 +137,7 @@ const SITE = {
       ]
     },
     "/bbald_ai": {
-      "origin": "https://bbald-ai.ramalok.workers.dev"
+      "origin": "https://bbald-origin.ramalok.kr"
     }
   },
   "apiPrefixes": [

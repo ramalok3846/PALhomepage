@@ -103,15 +103,15 @@
     },
     {
       "source": "/bbald_ai",
-      "destination": "https://bbald-ai.ramalok.workers.dev/"
+      "destination": "https://bbald-origin.ramalok.kr/"
     },
     {
       "source": "/bbald_ai/",
-      "destination": "https://bbald-ai.ramalok.workers.dev/"
+      "destination": "https://bbald-origin.ramalok.kr/"
     },
     {
       "source": "/bbald_ai/(.*)",
-      "destination": "https://bbald-ai.ramalok.workers.dev/$1"
+      "destination": "https://bbald-origin.ramalok.kr/$1"
     }
   ],
   "redirects": [
