@@ -66,6 +66,10 @@
       "destination": "/site/integration"
     },
     {
+      "source": "/guardian",
+      "destination": "/site/guardian"
+    },
+    {
       "source": "/putreceipt",
       "destination": "https://putreceipt.lagem1535.workers.dev/"
     },
@@ -243,6 +247,11 @@
     {
       "source": "/integration.html",
       "destination": "/integration",
+      "permanent": true
+    },
+    {
+      "source": "/guardian.html",
+      "destination": "/guardian",
       "permanent": true
     }
   ],

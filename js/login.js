@@ -45,7 +45,7 @@ const err = (c) => ({
 const msg = $('#lg-msg');
 const say = (t, ok) => { msg.textContent = t || ''; msg.className = 'au-msg' + (ok ? ' ok' : ''); };
 const show = (id) => { if (id === '#lg-consent') document.documentElement.style.visibility = ''; return showOnly(id); };
-const showOnly = (id) => ['#lg-form', '#lg-have', '#lg-consent', '#lg-done'].forEach((s) => { $(s).hidden = s !== id; });
+const showOnly = (id) => ['#lg-form', '#lg-have', '#lg-consent', '#lg-minor', '#lg-done'].forEach((s) => { $(s).hidden = s !== id; });
 const label = (u) => u.email || u.displayName || '현재 계정';
 
 // 어디로 돌아가는지 / 안내
@@ -115,14 +115,71 @@ function buildConsent(onChange) {
 }
 
 let pendingUser = null;
+const M = { ref, get, set };
+
+// ---------- 만 14세 미만: 법정대리인 동의 대기 ----------
+function showMinor(user, rec) {
+  show('#lg-minor');
+  const pending = rec.status === 'pending';
+  const maskd = window.PalMinor.maskEmail(rec.guardian && rec.guardian.email);
+  $('#lg-minor-title').textContent = pending ? '법정대리인 동의를 기다리고 있어요' : '법정대리인이 동의하지 않았어요';
+  $('#lg-minor-text').textContent = pending
+    ? `만 14세 미만은 법정대리인의 동의가 있어야 서비스를 쓸 수 있어요. 보호자 이메일(${maskd})로 동의 요청을 보냈어요. 보호자가 메일의 링크를 열어 동의하면 다시 로그인해 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.`
+    : '이 계정은 법정대리인의 동의를 받지 못해 이용할 수 없어요. 궁금한 점은 고객지원으로 문의해 주세요.';
+  $('#lg-minor-resend').hidden = !pending; $('#lg-minor-edit').hidden = !pending;
+  $('#lg-g-name').value = (rec.guardian && rec.guardian.name) || ''; $('#lg-g-mail').value = '';
+  const mm = $('#lg-minor-msg'); const say2 = (t, ok) => { mm.textContent = t || ''; mm.className = 'au-msg' + (ok ? ' ok' : ''); };
+  say2('');
+  $('#lg-minor-resend').onclick = async () => {
+    $('#lg-minor-resend').disabled = true;
+    try { await window.PalMinor.resend(P, M, db, user); say2('동의 요청을 다시 보냈어요.', true); }
+    catch (e) { say2(e && e.code === 'too_soon' ? '조금 뒤에 다시 눌러 주세요. (1분에 한 번만 보낼 수 있어요)' : '요청을 보내지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+    setTimeout(() => ($('#lg-minor-resend').disabled = false), 4000);
+  };
+  $('#lg-g-save').onclick = async () => {
+    const name = $('#lg-g-name').value.trim(), email = $('#lg-g-mail').value.trim().toLowerCase();
+    if (name.length < 2) return say2('보호자 이름을 적어 주세요.');
+    if (!EMAIL_RE.test(email)) return say2('보호자 이메일 형식이 올바르지 않아요.');
+    if (user.email && email === user.email.toLowerCase()) return say2('보호자 이메일은 본인 이메일과 달라야 해요.');
+    $('#lg-g-save').disabled = true;
+    try { const next = await window.PalMinor.changeGuardian(P, M, db, user, { name, relation: (rec.guardian && rec.guardian.relation) || 'parent', email }); showMinor(user, next); say2('보호자 정보를 바꾸고 동의 요청을 보냈어요.', true); }
+    catch (e) { say2('바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+    $('#lg-g-save').disabled = false;
+  };
+  $('#lg-minor-out').onclick = async () => { try { await P.signOut(); } catch (e) {} show('#lg-form'); };
+}
+
 async function afterLogin(user, via) {
   pendingUser = user;
+  // 만 14세 미만이면 법정대리인이 동의하기 전까지는 여기서 멈춰요 (통합 로그인 이어받기도 서버가 막아요)
+  try {
+    const mi = await window.PalMinor.get(M, db, user.uid);
+    if (mi && mi.status !== 'approved') return showMinor(user, mi);
+  } catch (e) { /* 읽지 못하면 아래로 진행 — 서버가 한 번 더 확인해요 */ }
   if (await needConsent(user)) {
     show('#lg-consent');
-    const state = buildConsent((ok) => { $('#lg-agree').disabled = !ok; });
-    $('#lg-agree').onclick = async () => {
-      $('#lg-agree').disabled = true;
-      try { await set(ref(db, `users/${user.uid}/consent`), window.PalConsent.record(state, via || 'sso')); } catch (e) { /* 저장 실패해도 로그인은 진행, 다음 접속 때 다시 확인 */ }
+    const agree = $('#lg-agree'), cmsg = $('#lg-consent-msg');
+    const gate = window.PalAgeGate.build((() => { const w = $('#lg-age'); w.textContent = ''; return w; })(), { ownEmail: () => user.email || '', onChange: () => refresh() });
+    const state = buildConsent(() => refresh());
+    function refresh() { agree.disabled = !(window.PalConsent.requiredOk(state) && gate.valid()); }
+    refresh();
+    agree.onclick = async () => {
+      agree.disabled = true; cmsg.textContent = '';
+      const av = gate.value();
+      try {
+        await set(ref(db, `users/${user.uid}/consent`), window.PalConsent.record(state, via || 'sso', av));
+      } catch (e) { /* 저장 실패해도 로그인은 진행, 다음 접속 때 다시 확인 */ }
+      if (av.minor) {
+        try {
+          const rec = await window.PalMinor.request(P, M, db, user, av);
+          await P.signOut();
+          showMinor({ uid: user.uid, email: user.email }, rec);
+          $('#lg-minor-resend').hidden = true; $('#lg-minor-edit').hidden = true;
+          $('#lg-minor-title').textContent = '보호자에게 동의 요청을 보냈어요';
+          $('#lg-minor-out').onclick = () => show('#lg-form');
+        } catch (e) { console.error(e); try { await P.signOut(); } catch (e2) {} cmsg.textContent = '동의 요청을 보내지 못해 로그아웃했어요. 다시 로그인해서 시도해 주세요.'; }
+        return;
+      }
       complete(user);
     };
     return;

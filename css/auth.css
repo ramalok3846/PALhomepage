@@ -81,3 +81,74 @@
 
 /* hidden 속성이 버튼·입력 칸의 display 설정에 밀리지 않게 */
 .su-card [hidden], .au-card [hidden] { display: none !important; }
+
+/* =====================================================================
+   2026-11 재디자인: 차분한 로그인·가입 화면 (좌측 소개 + 우측 폼) / 단색·얇은 선·작은 그림자
+   위쪽의 기존 규칙(헤더 칩·모달·약관 동의)도 같은 톤으로 덮어써요.
+   ===================================================================== */
+.auth-btn, .au-btn.pri { background: var(--grad); box-shadow: none; }
+.auth-btn:hover, .au-btn.pri:hover:not(:disabled) { background: var(--primary); transform: none; box-shadow: none; }
+.auth-chip { box-shadow: none; }
+.au-ov { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(15, 18, 25, 0.55); }
+.au-card { border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); }
+.au-fld > span { color: var(--text); font-weight: 600; font-size: 0.84rem; }
+.au-fld input[type=text], .au-fld input[type=email], .au-fld input[type=password], .au-fld input[type=search] { background: var(--card); border-radius: 8px; padding: 12px 14px; }
+.au-fld input:focus { box-shadow: none; border-color: var(--primary); outline: 2px solid var(--primary); outline-offset: 0; }
+.au-btn { border-radius: 8px; font-weight: 600; padding: 13px 16px; }
+.cs-item { border-radius: 8px; background: var(--card); }
+.cs-item.all { background: var(--tint); font-weight: 700; }
+.cs-tag { border-radius: 4px; font-weight: 700; }
+
+body.ax-body { background: var(--bg); }
+.ax { min-height: 100vh; display: grid; grid-template-columns: minmax(320px, 40%) 1fr; }
+.ax-side { background: #0B2A6F; color: #fff; padding: 44px 52px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
+.ax-brand { display: inline-flex; align-items: baseline; gap: 8px; color: #fff; }
+.ax-word { font-weight: 800; letter-spacing: .05em; font-size: 20px; }
+.ax-lago { opacity: .85; } .ax-dot { opacity: .5; }
+.ax-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; opacity: .7; margin-bottom: 10px; }
+.ax-copy h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.3; font-weight: 700; letter-spacing: -.01em; }
+.ax-points { list-style: none; margin-top: 28px; display: grid; gap: 14px; max-width: 360px; }
+.ax-points li { padding-left: 14px; border-left: 2px solid rgba(255, 255, 255, .35); }
+.ax-points b { display: block; font-size: 15px; font-weight: 600; }
+.ax-points span { display: block; font-size: 13.5px; opacity: .75; margin-top: 2px; line-height: 1.55; }
+.ax-foot { font-size: 12.5px; opacity: .7; } .ax-foot a { text-decoration: underline; text-underline-offset: 3px; }
+.ax-main { display: grid; place-items: center; padding: 40px 24px; }
+.ax-card.su-card { width: min(440px, 100%); max-width: 440px; padding: 0; background: transparent; border: 0; box-shadow: none; border-radius: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.ax-card h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -.01em; margin-bottom: 4px; }
+.ax-h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 6px; }
+.ax-to { font-size: .8rem; color: var(--muted); margin-bottom: 6px; }
+.ax-small { margin: 14px 0 0; font-size: .8rem; }
+.ax-small a { color: var(--primary-deep); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.ax-card .au-sub { color: var(--muted); }
+.ax-check { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--primary); color: var(--primary); display: grid; place-items: center; margin: 4px auto 14px; font-size: 1.3rem; font-weight: 700; }
+.ax-more { margin-top: 16px; font-size: .88rem; } .ax-more summary { cursor: pointer; color: var(--primary-deep); font-weight: 600; margin-bottom: 10px; }
+.ax-more .au-fld { margin-top: 10px; }
+.ax-card .au-btn svg { flex: none; }
+@media (max-width: 880px) {
+  .ax { grid-template-columns: 1fr; }
+  .ax-side { padding: 18px 22px; flex-direction: row; align-items: center; gap: 12px; }
+  .ax-copy, .ax-foot { display: none; }
+  .ax-main { padding: 28px 20px 48px; place-items: start center; }
+}
+
+/* 생년월일·법정대리인 */
+.ag { margin: 4px 0 14px; }
+.ag-lab { font-size: .84rem; font-weight: 600; margin-bottom: 6px; }
+.ag-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.ag select, .ag input { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: .92rem; }
+.ag select:focus, .ag input:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: var(--primary); }
+.ag-hint { margin-top: 6px; font-size: .78rem; color: var(--muted); line-height: 1.55; }
+.ag-msg { min-height: 1.2em; margin-top: 6px; font-size: .82rem; font-weight: 600; } .ag-msg.err { color: #C0392B; }
+.ag-minor { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-left: 3px solid #B7791F; border-radius: 8px; background: var(--tint); }
+.ag-minor h3 { font-size: .95rem; margin-bottom: 6px; } .ag-minor p { font-size: .84rem; color: var(--muted); line-height: 1.65; margin-bottom: 8px; }
+.ag-f { display: block; margin-top: 10px; } .ag-f > span { display: block; font-size: .8rem; font-weight: 600; margin-bottom: 4px; }
+.ag [hidden] { display: none !important; }
+
+/* 법정대리인 동의 페이지 */
+.gd-box { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 4px 0 12px; background: var(--card); }
+.gd-box h3 { font-size: .95rem; margin-bottom: 8px; }
+.gd-list { list-style: none; display: grid; gap: 8px; font-size: .86rem; line-height: 1.6; color: var(--muted); }
+.gd-list b { color: var(--text); margin-right: 6px; }
+.gd-links { margin-top: 10px; font-size: .84rem; } .gd-links a { color: var(--primary-deep); text-decoration: underline; text-underline-offset: 3px; }
+.gd-chk { margin-bottom: 8px; display: block; }
+.ax-card .au-kv { grid-template-columns: 110px 1fr; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--tint); }

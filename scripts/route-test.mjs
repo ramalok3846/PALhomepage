@@ -92,6 +92,7 @@ for (const [name, file] of [['vercel', 'middleware.js'], ['worker', 'worker/inde
   m('www.ramalok.kr', '/api/billing', { ua: IPHONE, method: 'POST' }, { kind: 'pass' }, 'API 는 건드리지 않음');
   m('www.ramalok.kr', '/login', { ua: IPHONE }, { kind: 'rewrite', path: '/site/login.html' }, '로그인 허브는 폰이어도 www 에 그대로');
   m('www.ramalok.kr', '/signup', { ua: ANDROID }, { kind: 'rewrite', path: '/site/signup.html' }, '가입 화면도 www 에 그대로');
+  m('www.ramalok.kr', '/guardian', { ua: IPHONE }, { kind: 'rewrite', path: '/site/guardian.html' }, '법정대리인 동의 페이지는 폰이어도 www 에 그대로');
   m('www.ramalok.kr', '/sso-bridge', { ua: IPHONE }, { kind: 'rewrite', path: '/site/sso-bridge.html' }, '로그인 연결 숨은 창은 폰이어도 www 에 그대로');
   m('m.ramalok.kr', '/sso-bridge', { ua: IPHONE }, { kind: 'rewrite', path: '/site/sso-bridge.html' }, 'm 에서도 같은 파일');
   m('www.ramalok.kr', '/', { ua: IPHONE, method: 'POST' }, { kind: 'rewrite' }, 'POST 는 이동하지 않음');

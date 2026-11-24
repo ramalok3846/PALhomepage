@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>법정대리인 동의 — PAL</title>
+<meta name="description" content="만 14세 미만 아동의 PAL 가입에 대한 법정대리인(보호자) 동의 확인 페이지입니다.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B2A6F">
+<link rel="icon" href="/favicon.png">
+<script>
+(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/css/home.css?v=20261124a">
+<link rel="stylesheet" href="/css/auth.css?v=20261124a">
+</head>
+<body class="ax-body">
+<div class="ax">
+  <aside class="ax-side" aria-label="PAL 소개">
+    <a class="ax-brand" href="/" aria-label="PAL 홈"><span class="ax-word">PAL</span><span class="ax-dot" aria-hidden="true">·</span><span class="ax-word ax-lago">LAGO</span></a>
+    <div class="ax-copy">
+      <p class="ax-eyebrow">통합 계정</p>
+      <h2>하나의 계정으로<br>PAL과 LAGO AI를</h2>
+      <ul class="ax-points">
+        <li><b>한 번 로그인</b><span>연결된 서비스에서 로그인이 이어져요.</span></li>
+        <li><b>구글 또는 이메일</b><span>쓰던 방식 한 가지로 로그인해요.</span></li>
+        <li><b>안전하게</b><span>활동이 없으면 정해진 시간 뒤 자동으로 로그아웃돼요.</span></li>
+      </ul>
+    </div>
+    <p class="ax-foot"><a href="/integration">통합 안내</a> · <a href="/terms">이용약관</a> · <a href="/privacy">개인정보처리방침</a></p>
+  </aside>
+  <main class="ax-main">
+    <div class="ax-card su-card" id="gd-card">
+      <h1 id="gd-h1">법정대리인 동의</h1>
+      <p class="au-sub" id="gd-sub">만 14세 미만 아동의 PAL 가입에 대한 동의를 확인하는 페이지예요.</p>
+      <div class="au-msg" id="gd-msg" role="alert"></div>
+
+      <!-- 0) 불러오는 중 -->
+      <div id="gd-loading"><p class="au-sub">확인하는 중이에요…</p></div>
+
+      <!-- 1) 보호자 이메일 확인 (메일 링크를 연 기기에 이메일이 저장돼 있지 않을 때) -->
+      <form id="gd-email-form" hidden novalidate>
+        <p class="au-sub">동의 요청을 받은 <b>보호자 이메일 주소</b>를 입력해 주세요. 본인 확인에만 써요.</p>
+        <label class="au-fld"><span>보호자 이메일</span><input id="gd-email" type="email" autocomplete="email" inputmode="email" required></label>
+        <button class="au-btn pri" id="gd-email-go" type="submit">확인하기</button>
+      </form>
+
+      <!-- 2) 동의 -->
+      <div id="gd-consent" hidden>
+        <dl class="au-kv" id="gd-summary"></dl>
+        <div class="gd-box">
+          <h3>수집·이용에 동의해 주세요</h3>
+          <ul class="gd-list">
+            <li><b>수집 항목</b> 아동의 이메일 주소·이름(닉네임)·로그인 기록·약관 동의 기록, 법정대리인의 이름·이메일, 동의 일시</li>
+            <li><b>이용 목적</b> 아동 계정 생성과 서비스 제공, 법정대리인 동의 확인, 문의 응대, 부정 이용 방지</li>
+            <li><b>보유 기간</b> 아동이 탈퇴할 때까지(탈퇴하면 지체 없이 파기). 법령에 따라 보관해야 하는 정보는 그 기간 동안만 보관</li>
+            <li><b>제한 사항</b> 만 14세 미만 회원은 유료 결제를 이용할 수 없고, 소식·공지 메일은 받지 않아요.</li>
+            <li><b>동의 철회</b> 언제든지 고객지원으로 동의 철회·열람·삭제를 요청할 수 있어요. 철회하면 아동 계정은 삭제돼요.</li>
+          </ul>
+          <p class="gd-links"><a href="/terms" target="_blank" rel="noopener">이용약관</a> · <a href="/privacy" target="_blank" rel="noopener">개인정보처리방침</a></p>
+        </div>
+        <label class="cs-item gd-chk"><label><input type="checkbox" id="gd-c1"><span><span class="cs-tag req">필수</span>저는 위 아동의 법정대리인이며, 아동의 개인정보 수집·이용에 동의합니다.</span></label></label>
+        <label class="cs-item gd-chk"><label><input type="checkbox" id="gd-c2"><span><span class="cs-tag req">필수</span>이용약관과 개인정보처리방침을 확인했고, 아동의 서비스 이용에 동의합니다.</span></label></label>
+        <label class="au-fld"><span>법정대리인 이름 (서명)</span><input id="gd-name" type="text" maxlength="60" autocomplete="name" placeholder="이름을 직접 입력해 주세요"></label>
+        <div class="au-row"><button class="au-btn pri" id="gd-approve" type="button" disabled>동의합니다</button><button class="au-btn danger" id="gd-reject" type="button">동의하지 않습니다</button></div>
+      </div>
+
+      <!-- 3) 끝 -->
+      <div id="gd-done" class="su-done" hidden>
+        <div class="ax-check" aria-hidden="true">✓</div>
+        <h2 class="ax-h2" id="gd-done-title"></h2>
+        <p id="gd-done-text"></p>
+        <a class="au-btn" href="/">홈으로</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>window.PAL_ALLOW_MINOR = true;</script>
+<script type="module" src="/js/guardian.js?v=20261124a"></script>
+</body>
+</html>

@@ -333,7 +333,8 @@ const SITE = {
       "/pal_monitor/changelog": "/pal_monitor/changelog.html",
       "/pal_monitor/terms": "/pal_monitor/terms.html",
       "/sso-bridge": "/site/sso-bridge.html",
-      "/integration": "/site/integration.html"
+      "/integration": "/site/integration.html",
+      "/guardian": "/site/guardian.html"
     },
     "admin": {
       "/admin": "/admin/index.html"
@@ -426,7 +427,8 @@ const SITE = {
       "/signup",
       "/reset-password",
       "/verify-email",
-      "/sso-bridge"
+      "/sso-bridge",
+      "/guardian"
     ]
   }
 };

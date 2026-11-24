@@ -27,6 +27,9 @@ import {
   sendEmailVerification,
   reauthenticateWithPopup,
   signInWithCustomToken,
+  sendSignInLinkToEmail,
+  isSignInWithEmailLink,
+  signInWithEmailLink,
   setPersistence,
   browserLocalPersistence,
   browserSessionPersistence,
@@ -150,6 +153,10 @@ window.palAuth = {
   },
   // 통합 로그인(SSO): 다른 주소(서브도메인)에서 받은 커스텀 토큰으로 이 주소에도 로그인 (js/pal-sso.js 가 사용)
   signInWithCustomToken: (token) => signInWithCustomToken(auth, token),
+  // 법정대리인 동의: 보호자 이메일로 "로그인 링크"를 보내고, 링크를 연 보호자가 그 이메일로 본인 확인을 해요 (js/guardian.js)
+  sendEmailLink: (email, continueUrl) => sendSignInLinkToEmail(auth, email, { url: continueUrl, handleCodeInApp: true }),
+  isEmailLink: (href) => isSignInWithEmailLink(auth, href),
+  signInWithEmailLink: (email, href) => signInWithEmailLink(auth, email, href),
   currentUser: () => auth.currentUser,
   // ---- 비밀번호 재설정 링크(oobCode) 처리용 ----
   // PAL 자체 디자인의 /reset-password 페이지에서 사용합니다.
@@ -202,6 +209,29 @@ window.palSecurity = {
 if (security.persist === "session") setPersistence(auth, browserSessionPersistence).catch(() => {});
 else setPersistence(auth, browserLocalPersistence).catch(() => {});
 window.palSecurity.onChange((sec) => { setPersistence(auth, sec.persist === "session" ? browserSessionPersistence : browserLocalPersistence).catch(() => {}); });
+
+// ---------- 만 14세 미만 회원: 법정대리인 동의 전에는 로그인 상태를 유지하지 않아요 ----------
+// minors/{uid} 기록이 있고 status 가 approved 가 아니면 바로 로그아웃해요. (가입·동의 대기 화면은 window.PAL_ALLOW_MINOR = true 로 예외)
+// 서버 쪽(/api/sso-exchange · /api/billing)도 같은 기준으로 막아요. 이 검사는 화면 단의 보조 장치예요.
+onAuthStateChanged(auth, async (user) => {
+  if (!user || window.PAL_ALLOW_MINOR) return;
+  const key = "pal_minor_ok_" + user.uid;
+  try { const t = Number(sessionStorage.getItem(key)) || 0; if (t && Date.now() - t < 10 * 60 * 1000) return; } catch (e) {}
+  try {
+    const token = await user.getIdToken();
+    const r = await fetch(`${firebaseConfig.databaseURL}/minors/${encodeURIComponent(user.uid)}.json?auth=${encodeURIComponent(token)}`, { cache: "no-store" });
+    if (!r.ok) return;
+    let v = await r.json();
+    if (!v) { // minors 기록이 없어도 가입 때 만 14세 미만으로 기록됐다면(저장 실패 등) 동의 대기로 봐요
+      const r2 = await fetch(`${firebaseConfig.databaseURL}/users/${encodeURIComponent(user.uid)}/consent/minor.json?auth=${encodeURIComponent(token)}`, { cache: "no-store" });
+      if (r2.ok && (await r2.json()) === true) v = { status: "pending" };
+    }
+    if (v && v.status !== "approved") {
+      try { await signOut(auth); } catch (e) {}
+      window.dispatchEvent(new CustomEvent("pal-minor-blocked", { detail: { status: v.status } }));
+    } else { try { sessionStorage.setItem(key, String(Date.now())); } catch (e) {} }
+  } catch (e) { /* 읽지 못하면 다음 접속 때 다시 확인해요 */ }
+});
 
 // ---------- 자동 로그아웃 (통합 로그인 공통: 설정한 시간 동안 터치·키 입력이 없으면 로그아웃) ----------
 // 같은 주소의 모든 탭·서비스가 마지막 활동 시각(localStorage)을 공유하므로, 한 곳에서 활동하면 전체가 유지됩니다.

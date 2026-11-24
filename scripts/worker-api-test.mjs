@@ -171,5 +171,25 @@ const verified = parts.length === 3 && crypto.verify('RSA-SHA256', Buffer.from(p
 ok(r.status === 200 && verified && claims.uid === 'M2' && claims.iss === EMAIL && claims.aud.includes('identitytoolkit'), 'sso-exchange: 서비스 계정으로 서명한 커스텀 토큰(uid, iss, aud)');
 ok(calls.filter((c) => c.startsWith('POST oauth2.googleapis.com')).length === 1, 'OAuth 액세스 토큰은 캐시해서 한 번만 받음');
 
+// 6) 만 14세 미만 회원(법정대리인 동의)
+setAt('minors/M2', { status: 'pending', birth: '2016-05-05', guardian: { name: '부모', relation: 'parent', email: 'p@x.y' } });
+r = await api('/api/sso-exchange', U, {});
+ok(r.status === 403 && r.body.error === 'guardian_consent_required' && !r.body.customToken, '아동 계정은 법정대리인 동의 전에 통합 로그인 이어받기가 막힘');
+r = await api('/api/billing', U, { action: 'pay', plan: 'pro', token: 'tok' });
+ok(r.status === 403 && r.body.error === 'minor_payment_blocked', '아동(동의 전) 계정은 유료 결제 불가');
+setAt('minors/M2/status', 'approved');
+r = await api('/api/sso-exchange', U, {});
+ok(r.status === 200 && !!r.body.customToken, '법정대리인이 동의(approved)하면 통합 로그인 이어받기 가능');
+r = await api('/api/billing', U, { action: 'pay', plan: 'pro', token: 'tok' });
+ok(r.status === 403 && r.body.error === 'minor_payment_blocked', '동의를 받았어도 만 14세 미만은 유료 결제 불가');
+setAt('minors/M2/birth', '2000-01-01');
+r = await api('/api/billing', U, { action: 'pay', plan: 'pro', token: 'tok' });
+ok(r.status === 409 && r.body.error === 'live_disabled', '만 14세가 지나면(승인 상태) 결제 검사를 통과');
+setAt('minors/M2', null);
+setAt('users/M2/consent', { minor: true, age14: false, terms: true, privacy: true });
+r = await api('/api/sso-exchange', U, {});
+ok(r.status === 403 && r.body.error === 'guardian_consent_required', '가입 때 만 14세 미만으로 기록됐는데 동의 요청 기록이 없으면(저장 실패 등) 안전하게 막음');
+setAt('users/M2/consent', null);
+
 console.log(fail ? `\n${fail}건 실패` : '\nWorker API 테스트 모두 통과');
 process.exit(fail ? 1 : 0);
