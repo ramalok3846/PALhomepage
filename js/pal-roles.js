@@ -19,6 +19,7 @@
     { id: 'notice', label: '통합 공지·팝업', desc: '홈페이지의 통합 안내 팝업·배너·공지·카운트다운(통합일·문구·색·로고)을 고쳐요' },
     { id: 'legal', label: '약관·정책 수정', desc: '이용약관·개인정보처리방침·요금/환불 정책을 고쳐 게시해요 (회원과의 약속이라 신중히 맡기세요)' },
     { id: 'security', label: '보안 설정', desc: '자동 로그아웃·로그인 방식 등 보안 설정을 바꾸고 전체 로그아웃을 실행해요' },
+    { id: 'apikeys', label: 'PAL 콘솔 키 발급·관리', desc: 'PAL 콘솔에서 PAL API 키·Firebase 키를 발급하고 폐기해요 (서비스 연동에 쓰이니 신중히 맡기세요)' },
     { id: 'roles', label: '관리자 등급 관리', desc: '다른 관리자의 등급과 권한을 바꿔요 (최고관리자 전용)' }
   ];
   var ALL = PERMS.map(function (p) { return p.id; });

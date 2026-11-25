@@ -1,5 +1,6 @@
 {
   "rules": {
+    ".read": "auth != null && root.child('admins').child(auth.uid).val() === true && (!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner')",
     "sections": {
       ".read": true,
       ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
@@ -428,6 +429,62 @@
     "$other": {
       ".read": false,
       ".write": false
+    },
+    "analytics": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "ev": {
+        "$day": {
+          ".indexOn": [
+            "t"
+          ],
+          "$id": {
+            ".write": "!data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['t','app','path','sid']) && newData.child('t').isNumber() && newData.child('t').val() <= now + 300000 && newData.child('t').val() >= now - 86400000",
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "app": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "path": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "sid": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "ref": {
+              ".validate": "newData.isString() && newData.val().length <= 120"
+            },
+            "dev": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
+            },
+            "lang": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
+            },
+            "scr": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "uid": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "consoleApps": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "apiKeys": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('apikeys').val() === true)"
+    },
+    "consoleKeys": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('apikeys').val() === true)"
     }
   }
 }
