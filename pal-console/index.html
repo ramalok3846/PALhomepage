@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#F4F2FB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0B1A" media="(prefers-color-scheme: dark)">
+<title>PAL 콘솔</title>
+<link rel="icon" href="/favicon.png">
+<script>
+/* 첫 화면 깜빡임 방지: 관리자 화면과 같은 테마 설정을 CSS보다 먼저 적용 */
+(function(){try{var m=localStorage.getItem("pal_admin_theme")||localStorage.getItem("pal_admin_site_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+/* 콘솔은 관리자 화면이라 자동 로그아웃도 '관리자 세션' 설정을 따라요 (관리자 화면 > 보안) */
+window.PAL_ADMIN = true;
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/pal-console/console.css?v=1">
+</head>
+<body>
+
+<div class="splash" id="view-loading"><div class="spinner" aria-label="불러오는 중"></div></div>
+
+<!-- 로그인 (PAL 통합 로그인 SSO 팝업) -->
+<div class="gate" id="view-gate" hidden>
+  <div class="gate-card">
+    <span class="mark">P</span>
+    <span class="eyebrow">PAL CONSOLE</span>
+    <h1>PAL 콘솔</h1>
+    <p class="gate-sub">PAL 서비스의 접속 통계 · 회원 · 데이터베이스 · 키를 한 곳에서 관리해요.<br>관리자로 등록된 계정만 들어올 수 있어요.</p>
+    <button type="button" class="btn btn-primary btn-lg" id="btn-login">PAL 계정으로 로그인</button>
+    <p class="gate-err" id="gate-err" role="alert" hidden></p>
+    <p class="gate-hint">로그인 창이 팝업으로 열려요. 팝업이 막혀 있으면 허용해 주세요.<br>홈페이지에서 이미 로그인했다면 같은 로그인이 그대로 이어져요.</p>
+    <button type="button" class="btn btn-ghost btn-sm" id="btn-switch" hidden>다른 계정으로 로그인</button>
+  </div>
+</div>
+
+<!-- 콘솔 -->
+<div class="shell" id="view-app" hidden>
+  <header class="top">
+    <button type="button" class="icon-btn only-narrow" id="btn-menu" aria-label="메뉴">☰</button>
+    <a class="brand" href="/console"><span class="mark">P</span><b>PAL 콘솔</b></a>
+    <span class="proj" title="연결된 Firebase 프로젝트"><span id="proj-id">pal-inte-db</span></span>
+    <span class="grow"></span>
+    <div class="seg seg-sm" role="group" aria-label="화면 테마">
+      <button type="button" data-theme-btn="system">시스템</button>
+      <button type="button" data-theme-btn="light">라이트</button>
+      <button type="button" data-theme-btn="dark">다크</button>
+    </div>
+    <a class="btn btn-ghost btn-sm" id="lnk-admin" href="/admin" target="_blank" rel="noopener">관리자 화면</a>
+    <span class="who" id="who"></span>
+    <button type="button" class="btn btn-ghost btn-sm" id="btn-logout">로그아웃</button>
+  </header>
+  <aside class="side" id="side"><nav id="nav"></nav></aside>
+  <div class="scrim" id="scrim" hidden></div>
+  <main class="main" id="main" tabindex="-1"></main>
+</div>
+
+<div class="modal" id="modal" hidden><div class="modal-card" role="dialog" aria-modal="true"><h3 id="m-title"></h3><div id="m-body"></div><div class="modal-actions" id="m-actions"></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/js/site-hosts.js"></script>
+<script src="/js/pal-roles.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js"></script>
+<script type="module" src="/pal-console/console.js?v=1"></script>
+</body>
+</html>

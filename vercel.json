@@ -74,6 +74,10 @@
       "destination": "/site/guardian"
     },
     {
+      "source": "/console",
+      "destination": "/pal-console/"
+    },
+    {
       "source": "/putreceipt",
       "destination": "https://putreceipt.lagem1535.workers.dev/"
     },
@@ -261,6 +265,11 @@
     {
       "source": "/guardian.html",
       "destination": "/guardian",
+      "permanent": true
+    },
+    {
+      "source": "/console.html",
+      "destination": "/console",
       "permanent": true
     }
   ],

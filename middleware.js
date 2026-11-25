@@ -71,7 +71,8 @@ const SITE = {
       "/sso-bridge": "/site/sso-bridge.html",
       "/integration": "/site/integration.html",
       "/notice": "/site/notice.html",
-      "/guardian": "/site/guardian.html"
+      "/guardian": "/site/guardian.html",
+      "/console": "/pal-console/index.html"
     },
     "admin": {
       "/admin": "/admin/index.html"
@@ -106,7 +107,8 @@ const SITE = {
     "/doraksil/",
     "/birye-sikdang/",
     "/pal_monitor/",
-    "/jjedu-ms-canva/"
+    "/jjedu-ms-canva/",
+    "/pal-console/"
   ],
   "rootFiles": [
     "/favicon.png",
