@@ -3,6 +3,7 @@
 import { app } from '/js/firebase-init.js?v=20261104d';
 import * as rtdb from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import { $, $$, h, toast } from './util.js';
+import { ico } from './icons.js';
 import { analyticsModule, DEFAULT_APPS } from './v-analytics.js';
 import { dataModule } from './v-data.js';
 import { keysModule } from './v-keys.js';
@@ -17,19 +18,19 @@ ctx.audit = (action, target, detail) => {
 
 const NAV = [
   { h: '프로젝트 바로가기' },
-  { id: 'overview', t: '프로젝트 개요', ic: '🏠' },
-  { id: 'analytics', t: 'Analytics', ic: '📊' },
-  { id: 'realtime', t: '실시간', ic: '⚡' },
-  { id: 'apps', t: '앱 연결', ic: '🔌' },
+  { id: 'overview', t: '프로젝트 개요', ic: 'home' },
+  { id: 'analytics', t: 'Analytics', ic: 'chart' },
+  { id: 'realtime', t: '실시간', ic: 'bolt' },
+  { id: 'apps', t: '앱 연결', ic: 'plug' },
   { h: '빌드' },
-  { id: 'auth', t: 'Authentication', ic: '👥' },
-  { id: 'rtdb', t: 'Realtime Database', ic: '🗄️' },
-  { id: 'firestore', t: 'Firestore', ic: '🔥' },
-  { id: 'storage', t: 'Storage', ic: '📁' },
+  { id: 'auth', t: 'Authentication', ic: 'users' },
+  { id: 'rtdb', t: 'Realtime Database', ic: 'db' },
+  { id: 'firestore', t: 'Firestore', ic: 'flame' },
+  { id: 'storage', t: 'Storage', ic: 'folder' },
   { h: '보안 · 운영' },
-  { id: 'keys', t: '키 관리', ic: '🔑' },
-  { id: 'audit', t: '활동 로그', ic: '📜' },
-  { id: 'settings', t: '설정', ic: '⚙️' },
+  { id: 'keys', t: '키 관리', ic: 'key' },
+  { id: 'audit', t: '활동 로그', ic: 'log' },
+  { id: 'settings', t: '설정', ic: 'gear' },
 ];
 
 let route = 'overview', modules = null, apps = DEFAULT_APPS, started = false;
@@ -80,7 +81,7 @@ function buildNav() {
   const nav = $('#nav'); nav.textContent = '';
   NAV.forEach((i) => nav.appendChild(i.h
     ? h('div', { class: 'nav-h', text: i.h })
-    : h('button', { type: 'button', class: 'nav-i', 'data-id': i.id, onclick: () => { location.hash = '#/' + i.id; closeMenu(); } }, h('span', { class: 'ic', text: i.ic }), h('span', { text: i.t }))));
+    : h('button', { type: 'button', class: 'nav-i', 'data-id': i.id, onclick: () => { location.hash = '#/' + i.id; closeMenu(); } }, h('span', { class: 'ic' }, ico(i.ic)), h('span', { text: i.t }))));
 }
 $('#btn-menu').addEventListener('click', () => { $('#side').classList.add('open'); $('#scrim').hidden = false; });
 $('#scrim').addEventListener('click', closeMenu);
@@ -88,7 +89,7 @@ $('#scrim').addEventListener('click', closeMenu);
 async function loadApps() {
   try {
     const v = (await rtdb.get(rtdb.ref(db, 'consoleApps'))).val() || {};
-    apps = DEFAULT_APPS.concat(Object.entries(v).filter(([id]) => !DEFAULT_APPS.some((a) => a.id === id)).map(([id, a]) => ({ id, custom: true, name: a.name || id, path: a.path || '/' + id, icon: a.icon || '📦' })));
+    apps = DEFAULT_APPS.concat(Object.entries(v).filter(([id]) => !DEFAULT_APPS.some((a) => a.id === id)).map(([id, a]) => ({ id, custom: true, name: a.name || id, path: a.path || '/' + id, icon: a.icon || 'box' })));
   } catch (e) { apps = DEFAULT_APPS; }
 }
 

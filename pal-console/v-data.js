@@ -1,4 +1,5 @@
 // Authentication(회원) · Realtime Database · Firestore · Storage 화면
+import { ico } from './icons.js';
 import { h, n, ago, fmtTime, bytes, page, stat, modal, confirmBox, toast, copy } from './util.js';
 
 export function dataModule(ctx) {
@@ -72,7 +73,7 @@ export function dataModule(ctx) {
           h('button', { class: 'btn btn-sm', text: isObj ? 'JSON 전체 보기·편집' : '값 편집', onclick: () => editor(st.path, shallow, false) }),
           h('button', { class: 'btn btn-sm', text: '내보내기(.json)', onclick: () => exportJson() }),
           st.path ? h('button', { class: 'btn btn-sm danger', text: '이 항목 삭제', onclick: () => del(st.path) }) : null);
-        const body = isObj ? (keys.length ? h('div', { class: 'tree' }, keys.map((k) => h('div', { class: 'row', onclick: () => go((st.path ? st.path + '/' : '') + k) }, h('span', { text: shallow[k] === true ? '📁' : '·' }), h('span', { class: 'k', text: k }), h('span', { class: 'v', text: shallow[k] === true ? '' : '' })))) : h('p', { class: 'empty', text: '비어 있어요.' })) : h('pre', { class: 'json', text: JSON.stringify(shallow, null, 2) });
+        const body = isObj ? (keys.length ? h('div', { class: 'tree' }, keys.map((k) => h('div', { class: 'row', onclick: () => go((st.path ? st.path + '/' : '') + k) }, h('span', null, shallow[k] === true ? ico('folder', 15) : '·'), h('span', { class: 'k', text: k }), h('span', { class: 'v', text: shallow[k] === true ? '' : '' })))) : h('p', { class: 'empty', text: '비어 있어요.' })) : h('pre', { class: 'json', text: JSON.stringify(shallow, null, 2) });
         panel.replaceChildren(head, body);
       } catch (e) { panel.replaceChildren(h('div', { class: 'warnbox', text: e.message === 'permission_denied' ? '이 경로를 읽을 권한이 없어요. (수정된 Firebase 규칙을 콘솔에 게시했는지 확인하세요)' : '불러오지 못했어요: ' + e.message })); }
     }
@@ -128,7 +129,7 @@ export function dataModule(ctx) {
         const l = await S.list(S.ref(sto, st.path), { maxResults: 200 });
         const files = await Promise.all(l.items.map(async (it) => { try { const m = await S.getMetadata(it); return { name: it.name, size: m.size, type: m.contentType, updated: m.updated, url: await S.getDownloadURL(it) }; } catch (e) { return { name: it.name, size: 0 }; } }));
         out.replaceChildren(l.prefixes.length + files.length ? h('table', { class: 't' }, h('thead', null, h('tr', null, ['이름', '크기', '형식', '수정'].map((x) => h('th', { text: x })))), h('tbody', null,
-          l.prefixes.map((p) => h('tr', null, h('td', null, h('button', { class: 'btn-link', text: '📁 ' + p.name, onclick: () => { st.path = p.fullPath; show(); } })), h('td'), h('td'), h('td'))),
+          l.prefixes.map((p) => h('tr', null, h('td', null, h('button', { class: 'btn-link', onclick: () => { st.path = p.fullPath; show(); } }, ico('folder', 15), ' ' + p.name)), h('td'), h('td'), h('td'))),
           files.map((f) => h('tr', null, h('td', null, f.url ? h('a', { href: f.url, target: '_blank', rel: 'noopener', text: f.name }) : f.name), h('td', { text: bytes(f.size || 0) }), h('td', { text: f.type || '' }), h('td', { text: f.updated ? fmtTime(f.updated) : '' }))))) : h('p', { class: 'empty', text: '비어 있어요.' }));
       } catch (e) { out.replaceChildren(h('div', { class: 'warnbox', text: /unauthorized|permission/i.test(String(e.code || e.message)) ? '권한이 없어요. Storage 보안 규칙에서 관리자 읽기를 허용해야 해요.' : '불러오지 못했어요: ' + (e.code || e.message) })); }
     };
