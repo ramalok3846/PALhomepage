@@ -1,17 +1,19 @@
 // 개요 · Analytics · 실시간 · 앱 연결 화면
+import { ico, ICON_NAMES } from './icons.js';
 import { h, n, ago, fmtTime, dayKey, dayLabel, lastDays, lineChart, barChart, rankList, stat, page, modal, toast, copy } from './util.js';
 
+const ICON_LABEL = { home: '집', chart: '차트', bolt: '번개', plug: '플러그', users: '사람들', db: '데이터', flame: '불꽃', folder: '폴더', key: '열쇠', log: '문서', gear: '톱니', box: '상자', monitor: '모니터', pen: '연필', palette: '팔레트', timer: '타이머', utensils: '식사', puzzle: '퍼즐', bot: '로봇', receipt: '영수증' };
 // 기본 앱 목록 (config/site.json 의 서비스 폴더와 같아요). 콘솔 > 앱 연결에서 더 추가할 수 있어요 (consoleApps).
 export const DEFAULT_APPS = [
-  { id: 'home', name: 'PAL 홈페이지', path: '/', icon: '🏠' },
-  { id: 'pal_monitor', name: 'PAL 모니터', path: '/pal_monitor', icon: '🖥️' },
-  { id: 'poland-quiz', name: '폴란드 퀴즈', path: '/poland-quiz', icon: '📝' },
-  { id: 'pal-canva', name: 'PAL 캔바', path: '/pal-canva', icon: '🎨' },
-  { id: 'doraksil', name: '도락실', path: '/doraksil', icon: '⏱️' },
-  { id: 'birye-sikdang', name: '비례식당', path: '/birye-sikdang', icon: '🍳' },
-  { id: 'jjedu-ms-canva', name: '쩨듀 MS 캔바', path: '/jjedu-ms-canva', icon: '🧩' },
-  { id: 'bbald_ai', name: '빨드 AI', path: '/bbald_ai', icon: '🤖', external: true },
-  { id: 'putreceipt', name: '푸트리시트', path: '/putreceipt', icon: '🧾', external: true },
+  { id: 'home', name: 'PAL 홈페이지', path: '/', icon: 'home' },
+  { id: 'pal_monitor', name: 'PAL 모니터', path: '/pal_monitor', icon: 'monitor' },
+  { id: 'poland-quiz', name: '폴란드 퀴즈', path: '/poland-quiz', icon: 'pen' },
+  { id: 'pal-canva', name: 'PAL 캔바', path: '/pal-canva', icon: 'palette' },
+  { id: 'doraksil', name: '도락실', path: '/doraksil', icon: 'timer' },
+  { id: 'birye-sikdang', name: '비례식당', path: '/birye-sikdang', icon: 'utensils' },
+  { id: 'jjedu-ms-canva', name: '쩨듀 MS 캔바', path: '/jjedu-ms-canva', icon: 'puzzle' },
+  { id: 'bbald_ai', name: '빨드 AI', path: '/bbald_ai', icon: 'bot', external: true },
+  { id: 'putreceipt', name: '푸트리시트', path: '/putreceipt', icon: 'receipt', external: true },
 ];
 
 export function analyticsModule(ctx) {
@@ -125,7 +127,7 @@ export function analyticsModule(ctx) {
       const v = S ? (S.apps.find((x) => x.name === a.id) || { value: 0 }).value : null;
       const last = S ? S.all.filter((e) => e.app === a.id).reduce((m, e) => Math.max(m, e.t), 0) : 0;
       grid.appendChild(h('section', { class: 'card' },
-        h('h3', null, h('span', { text: a.icon || '📦' }), h('span', { text: a.name }), h('span', { class: 'grow' }), h('span', { class: 'pill ' + (v ? 'ok' : 'warn'), text: v ? '연결됨' : '기록 없음' })),
+        h('h3', null, h('span', { class: 'app-ic' }, ico(a.icon)), h('span', { text: a.name }), h('span', { class: 'grow' }), h('span', { class: 'pill ' + (v ? 'ok' : 'warn'), text: v ? '연결됨' : '기록 없음' })),
         h('p', { class: 'note' }, h('code', { text: a.id }), ' · ', h('a', { href: a.path, target: '_blank', rel: 'noopener', text: a.path }), a.external ? ' · 외부 서비스' : ''),
         h('div', { class: 'stats' }, stat('7일 조회', v == null ? '-' : n(v)), stat('마지막 기록', last ? ago(last) : '-')),
         a.custom ? h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn btn-sm', text: '연결 해제', onclick: async () => { await ctx.rtdb.remove(ref(db, 'consoleApps/' + a.id)); ctx.audit('console.app.remove', a.id); toast('해제했어요'); ctx.rerender(); } })) : null));
@@ -137,12 +139,12 @@ export function analyticsModule(ctx) {
       h('p', { class: 'note', style: 'margin-top:12px', text: '앱 안의 중요한 행동은 PalAnalytics.event("행동이름") 으로 남길 수 있어요. 서비스 폴더 이름이 앱 ID 가 돼요 (예: /doraksil → doraksil).' })));
   }
   function addApp() {
-    const id = h('input', { type: 'text', placeholder: '예: my-app (영문·숫자·-·_)' }), name = h('input', { type: 'text', placeholder: '표시 이름' }), path = h('input', { type: 'text', placeholder: '/my-app' }), icon = h('input', { type: 'text', placeholder: '이모지', maxlength: 4, value: '📦' });
+    const id = h('input', { type: 'text', placeholder: '예: my-app (영문·숫자·-·_)' }), name = h('input', { type: 'text', placeholder: '표시 이름' }), path = h('input', { type: 'text', placeholder: '/my-app' }), icon = h('select', null, ...ICON_NAMES.map((n) => h('option', { value: n, text: ICON_LABEL[n] || n })));
     const body = h('div', { style: 'display:grid;gap:10px' }, h('label', { class: 'fld' }, '앱 ID', id), h('label', { class: 'fld' }, '이름', name), h('label', { class: 'fld' }, '주소', path), h('label', { class: 'fld' }, '아이콘', icon));
     modal({ title: '앱 추가', body, actions: [{ text: '취소' }, { text: '추가', primary: true, onclick: async (close) => {
       const i = id.value.trim(); if (!/^[a-z0-9_-]{2,40}$/.test(i)) return toast('앱 ID 는 영문 소문자·숫자·-·_ 2~40자예요', 'err');
       if (!name.value.trim()) return toast('이름을 입력해 주세요', 'err');
-      try { await ctx.rtdb.set(ref(db, 'consoleApps/' + i), { name: name.value.trim().slice(0, 40), path: path.value.trim().slice(0, 100) || '/' + i, icon: icon.value.trim().slice(0, 4) || '📦', addedAt: Date.now() }); ctx.audit('console.app.add', i); close(); toast('추가했어요'); ctx.rerender(); } catch (e) { toast(e.message, 'err'); }
+      try { await ctx.rtdb.set(ref(db, 'consoleApps/' + i), { name: name.value.trim().slice(0, 40), path: path.value.trim().slice(0, 100) || '/' + i, icon: ICON_NAMES.includes(icon.value) ? icon.value : 'box', addedAt: Date.now() }); ctx.audit('console.app.add', i); close(); toast('추가했어요'); ctx.rerender(); } catch (e) { toast(e.message, 'err'); }
     } }] });
   }
 

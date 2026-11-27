@@ -167,7 +167,8 @@ const SITE = {
       "/reset-password",
       "/verify-email",
       "/sso-bridge",
-      "/guardian"
+      "/guardian",
+      "/console"
     ]
   }
 };

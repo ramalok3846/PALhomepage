@@ -138,3 +138,6 @@ pre.json{background:var(--panel-2);border:1px solid var(--line);border-radius:10
   .who,.proj,#lnk-admin{display:none}
   .grid.g2{grid-template-columns:1fr}
 }
+
+/* 아이콘(SVG) */
+.ci{display:inline-flex;vertical-align:-3px}.ci svg{display:block}.nav-i .ic{display:inline-grid;place-items:center}.app-ic{display:inline-flex;margin-right:2px;color:var(--ac,currentColor)}.btn-link .ci{margin-right:2px}
