@@ -188,6 +188,16 @@
       "permanent": true
     },
     {
+      "source": "/notice/",
+      "destination": "/notice",
+      "permanent": true
+    },
+    {
+      "source": "/integration/",
+      "destination": "/integration",
+      "permanent": true
+    },
+    {
       "source": "/login.html",
       "destination": "/login",
       "permanent": true

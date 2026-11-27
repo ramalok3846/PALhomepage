@@ -97,7 +97,9 @@ const SITE = {
     "/changelog": "/pal_monitor/changelog",
     "/changelog.html": "/pal_monitor/changelog",
     "/unify": "/integration",
-    "/unify.html": "/integration"
+    "/unify.html": "/integration",
+    "/notice/": "/notice",
+    "/integration/": "/integration"
   },
   "assetPrefixes": [
     "/css/",
