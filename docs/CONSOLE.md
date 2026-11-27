@@ -24,6 +24,18 @@ Firebase 콘솔처럼 PAL 서비스의 접속 통계·회원·데이터베이스
 - 앱 안 행동은 `PalAnalytics.event('이름')`.
 - 한계: 하루 6,000건까지만 화면에 집계해요(초안). 트래픽이 늘면 서버 집계(일별 카운터)로 옮기세요.
 - 외부 서비스(`/bbald_ai`, `/putreceipt`)는 해당 서비스 코드에 같은 스크립트를 넣어야 해요.
+
+### 외부 서비스 연결 현황
+| 서비스 | 저장소 | 연결 | 비고 |
+|---|---|---|---|
+| 빨드 AI (`/bbald_ai`) | `ramalok3846/bbald_ai` | ✅ 연결됨 | `public/index.html` `<head>`에 `<script src="/js/pal-analytics.js" defer></script>` 한 줄. 같은 `www.ramalok.kr` 주소 아래에서 서빙되므로 `/js/…` 경로가 그대로 통해요. 관리자 화면(`/bbald_ai/admin`)에는 넣지 않아요(기록 제외). |
+| 푸트리시트 (`/putreceipt`) | 외부 | ⬜ 미연결 | 해당 서비스 `<head>`에 같은 한 줄을 넣으면 연결돼요. |
+
+- 빨드 AI는 앱 이름 `bbald_ai` 로 기록돼요. 주소의 첫 마디(`/bbald_ai/…`)로 자동 판별(`js/pal-analytics.js`의 `APPS`).
+- 앱 안 행동 이벤트(콘솔 > Analytics > 이벤트): `bbald-chat`(메시지 전송) · `bbald-image`(사진 첨부 전송) · `bbald-sticker`(스티커 보너스 받음).
+- 빨드 AI 원본 주소(`bbald-origin.ramalok.kr`)는 직접 접속이 막혀 있어요(`BBALD_PROXY_SECRET`). 접속 기록은 항상 `www.ramalok.kr/bbald_ai` 로 들어온 방문만 쌓여요.
+- 연결 확인: 콘솔 > **앱 연결** 에서 "빨드 AI" 카드가 **연결됨**(기록 있음)으로 바뀌면 정상이에요. "기록 없음"이면 ① `/bbald_ai/` 를 열어 한 번 방문(브라우저 '추적 안 함'을 끄고) ② Firebase 규칙(`analytics`)이 게시됐는지 확인하세요.
+- 브라우저 '추적 안 함(DNT)'을 켠 방문자는 기록되지 않아요(의도된 동작).
 - `poland-quiz/index.html` 은 zip 으로 교체하는 폴더라 교체 후 위 한 줄을 다시 넣어야 해요.
 
 ## PAL API 키
