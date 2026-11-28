@@ -17,6 +17,10 @@
 ## 브랜치 · 배포
 - `main` → **Production** 배포(Vercel · Cloudflare). 그 외 모든 브랜치 → **Preview** 배포.
 - 사용자가 요청하기 전에는 main 에 직접 올리지 않아요. (요청받으면 올려요)
+- **Vercel(Hobby)은 작성자가 계정 주인(happynuri486@naver.com)이 아닌 커밋은 Production 배포를 막아요.**
+  GitHub 도구로 PR을 '병합'하면 병합 커밋 작성자가 다른 계정으로 찍혀 배포가 안 돼요(2026-11-28, PR #26~#28).
+  main 에 넣을 때는 작성자를 `ramalok3846 <happynuri486@naver.com>` 으로 둔 커밋이 main 끝에 오게 해요
+  (예: 로컬에서 `git merge --no-ff` 후 push). 배포 확인: 사이트 HTML 의 `?v=` 버전 값이 바뀌었는지 봐요.
 
 ## 폴더 구조 (서비스별 폴더)
 - `site/` 일반 도메인 페이지(홈·로그인·가입·약관·고객지원 등) / `admin/` 관리자 화면
