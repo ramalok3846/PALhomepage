@@ -620,7 +620,7 @@
     if (promo && pos === 'top') frag.appendChild(promo);
     frag.appendChild(h('main', { id: 'main' }, buildHero(d), pos === 'middle' ? promo : null, buildServices(d, items, opts), pos === 'bottom' ? promo : null, buildFeatures(d), buildFaq(d)));
     frag.appendChild(buildFooter(d));
-    if (!opts.preview) { var cn = buildConsult(d); if (cn) frag.appendChild(cn); }
+    var cn = buildConsult(d); if (cn) frag.appendChild(cn); // 미리보기에서도 보여요 (누르면 상담 창 편집 칸으로 이동)
 
     root.textContent = '';
     root.appendChild(frag);

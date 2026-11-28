@@ -379,9 +379,10 @@ async function fetchAsset(url, kind) {
 }
 function loadFrameDoc() {
   if (!frameDocPromise) {
-    frameDocPromise = Promise.all([fetchAsset('/css/home.css'), fetchAsset('/js/home-render.js')]).then(([css, js]) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    frameDocPromise = Promise.all([fetchAsset('/css/home.css'), fetchAsset('/js/home-render.js'), fetchAsset('/css/auth.css').catch(() => '')]).then(([css, js, authCss]) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<style>${css}</style></head><body class="is-preview"><div id="app"></div>
+<style>${css}
+${authCss}</style></head><body class="is-preview"><div id="app"></div>
 <script>${js.replace(/<\/script/gi, '<\\/script')}<\/script>
 <script>
 var app = document.getElementById('app');
@@ -649,8 +650,12 @@ function codeCard() {
 // 큰 배너(슬라이드) 편집: 배너마다 문구·버튼·그림·배경 색을 정하고, 전체 위치·높이·자동 넘김을 정해요.
 const openSlides = new Set();
 function promoCard() {
-  const p = state.promo;
   const STY = window.PalHome.PROMO_STYLES;
+  // 브라우저에 예전 렌더러(home-render.js)가 남아 있으면 배너 정보를 몰라요 → 편집기 전체가 멈추지 않게 안내만 보여줘요
+  if (!STY || !state.promo) {
+    return section('promo', '', '큰 배너 (슬라이드)', [h('p', { class: 'hint', text: '화면 파일이 예전 버전이에요. 새로고침(Ctrl+Shift+R, 휴대폰은 새로고침)한 뒤 다시 열어 주세요.' })]);
+  }
+  const p = state.promo;
   const box = h('div', { class: 'list' });
   const render = () => {
     box.textContent = '';
@@ -1062,7 +1067,7 @@ function itemCard(it, i, items, rerender) {
         field('이름', () => it.name, (v) => (it.name = v), { onInput: (v) => (nameEl.textContent = v || '(이름 없음)') }),
         field('이모지 아이콘', () => it.icon, (v) => (it.icon = v), { max: 8, onInput: paintIcon })),
       field('설명', () => it.desc, (v) => (it.desc = v)),
-      field('자세한 설명 (선택)', () => it.detail, (v) => (it.detail = v), { rows: 3, ph: '예: Windows용 모니터링 프로그램이에요. 설치 파일과 업데이트 기록을 받을 수 있어요.', help: '방문자가 카드에 마우스를 올리면(키보드로 고르면) 카드 위에 말풍선으로 보여요. 줄바꿈도 그대로 보여요. 휴대폰에서는 보이지 않아요.' }),
+      field('자세한 설명 (선택)', () => it.detail, (v) => (it.detail = v), { rows: 3, ph: '예: Windows용 모니터링 프로그램이에요. 설치 파일과 업데이트 기록을 받을 수 있어요.', help: '방문자가 카드에 마우스를 올리면(키보드로 고르면) 카드 아래에 말풍선으로 보여요. 줄바꿈도 그대로 보여요. 휴대폰에서는 보이지 않아요.' }),
       h('div', { class: 'grid2' },
         field('배지 (선택)', () => it.badge, (v) => (it.badge = v), { max: 10, ph: '신규 · 준비 중' }),
         field('분류 (선택)', () => it.category, (v) => (it.category = v), { max: 12, ph: '프로그램 · 웹앱 · AI', help: '분류가 2개 이상이면 카드 위에 분류 버튼이 생겨요.' })),
