@@ -97,6 +97,7 @@
           visible: x.visible !== false,
           tag: str(x.tag), title: str(x.title), text: str(x.text),
           btnLabel: str(x.btnLabel), url: str(x.url), image: str(x.image), bgImage: str(x.bgImage),
+          full: str(x.full), fullMobile: str(x.fullMobile),
           style: st, c1: hex(x.c1, ps.c1), c2: hex(x.c2, ps.c2),
           angle: ang >= 0 && ang <= 360 ? ang : 120,
           ink: pick(x.ink, ['light', 'dark'], ps.ink),
@@ -164,7 +165,7 @@
           it = obj(it);
           return {
             id: str(it.id, 's' + i), icon: str(it.icon), image: str(it.image),
-            name: str(it.name), desc: str(it.desc), url: str(it.url), visible: it.visible !== false,
+            name: str(it.name), desc: str(it.desc), detail: str(it.detail), url: str(it.url), visible: it.visible !== false,
             badge: str(it.badge), category: str(it.category)
           };
         })
@@ -382,7 +383,7 @@
   function buildPromo(d, opts) {
     var p = d.promo;
     if (!p.enabled) return null;
-    var slides = p.slides.filter(function (x) { return x.visible && (x.title || x.text || x.image || x.bgImage); });
+    var slides = p.slides.filter(function (x) { return x.visible && (x.title || x.text || x.image || x.bgImage || safeUrl(x.full)); });
     if (!slides.length) return null;
     var track = h('div', { class: 'promo-track' });
     slides.forEach(function (x, i) {
@@ -394,6 +395,18 @@
         x.text ? h('p', { class: 'promo-text', text: x.text }) : null,
         url && x.btnLabel ? h('span', { class: 'promo-btn', text: x.btnLabel }) : null
       );
+      // 통이미지 배너: 이미지 한 장이 배너 전체를 채워요 (문구·색은 쓰지 않아요)
+      var full = assetUrl(x.full, opts.assetBase);
+      if (full) {
+        var fm = assetUrl(x.fullMobile, opts.assetBase);
+        var fa = { class: 'promo-slide is-full', role: 'group', 'aria-roledescription': 'slide', 'aria-label': (i + 1) + ' / ' + slides.length };
+        var fe = url ? h('a', Object.assign(fa, linkAttrs(url))) : h('div', fa);
+        fe.appendChild(h('picture', null,
+          fm ? h('source', { media: '(max-width: 560px)', srcset: fm }) : null,
+          h('img', { src: full, alt: x.title || x.text || '배너', decoding: 'async', loading: i ? 'lazy' : null })));
+        track.appendChild(fe);
+        return;
+      }
       var attrs = { class: 'promo-slide ink-' + x.ink + ' al-' + x.align + (img ? ' has-img' : ''), role: 'group', 'aria-roledescription': 'slide', 'aria-label': (i + 1) + ' / ' + slides.length };
       var el = url ? h('a', Object.assign(attrs, linkAttrs(url))) : h('div', attrs);
       el.appendChild(h('div', { class: 'promo-in' }, body, img ? h('div', { class: 'promo-art', 'aria-hidden': 'true' }, h('img', { src: img, alt: '', decoding: 'async', loading: i ? 'lazy' : null })) : null));
@@ -530,10 +543,13 @@
     var s = d.services;
     var grid = h('div', { class: 'grid' });
     items.forEach(function (it, n) {
-      var card = h('a', Object.assign({ class: 'svc', 'data-edit': 'service:' + it.__i, 'data-cat': it.category || null }, linkAttrs(it.url)),
+      var tipId = it.detail ? 'svc-tip-' + n : null;
+      var card = h('a', Object.assign({ class: 'svc' + (it.detail ? ' has-tip' : ''), 'data-edit': 'service:' + it.__i, 'data-cat': it.category || null, 'aria-describedby': tipId }, linkAttrs(it.url)),
         buildIcon(it, opts),
         h('span', { class: 'txt' }, h('b', null, it.name, it.badge ? h('em', { class: 'badge', text: it.badge }) : null), it.desc ? h('small', { text: it.desc }) : null),
-        h('span', { class: 'go', 'aria-hidden': 'true', text: '›' })
+        h('span', { class: 'go', 'aria-hidden': 'true', text: '›' }),
+        // 마우스를 올리거나 키보드로 고르면 보이는 자세한 설명 (관리자 '바로가기 카드'에서 입력)
+        it.detail ? h('span', { class: 'svc-tip', role: 'tooltip', id: tipId }, h('b', { text: it.name }), h('span', { text: it.detail })) : null
       );
       card.style.setProperty('--i', n);
       grid.appendChild(card);

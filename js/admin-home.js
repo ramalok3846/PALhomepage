@@ -682,6 +682,9 @@ function promoCard() {
           h('div', { class: 'grid2' },
             field('버튼 글자 (선택)', () => x.btnLabel, (v) => (x.btnLabel = v), { max: 20, ph: '바로가기' }),
             field('누르면 이동할 주소 (선택)', () => x.url, (v) => (x.url = v), { url: true, ph: '/bbald_ai', help: '주소만 넣고 버튼 글자를 비우면 배너 전체가 링크가 돼요.' })),
+          h('div', { class: 'sub-h', text: '통이미지 배너 (선택)' }),
+          field('배너 이미지 주소', () => x.full, (v) => (x.full = v), { url: true, ph: 'https://…/banner.png', help: '넣으면 아래 문구·색 대신 이 이미지 한 장이 배너 전체를 채워요(가장자리는 잘릴 수 있어요). 권장: 가운데·아래 위치 2160×560, 맨 위 위치 2560×560. 위의 "누르면 이동할 주소"로 링크돼요. 큰 제목은 화면 낭독용 설명으로 쓰여요.' }),
+          field('휴대폰용 배너 이미지 주소 (선택)', () => x.fullMobile, (v) => (x.fullMobile = v), { url: true, ph: 'https://…/banner-m.png', help: '휴대폰 화면(560px 이하)에서 대신 보여줄 이미지. 권장 1080×660.' }),
           h('div', { class: 'sub-h', text: '디자인' }),
           h('div', { class: 'grid2' },
             choice('배경 색', Object.keys(STY).map((k) => [k, STY[k].label]), () => x.style, (v) => {
@@ -701,7 +704,7 @@ function promoCard() {
       box.appendChild(d);
     });
     box.appendChild(h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '+ 배너 추가', onclick: () => {
-      const x = { visible: true, tag: '', title: '새 배너', text: '', btnLabel: '', url: '', image: '', bgImage: '', style: 'indigo', c1: STY.indigo.c1, c2: STY.indigo.c2, angle: 120, ink: 'light', align: 'left' };
+      const x = { visible: true, tag: '', title: '새 배너', text: '', btnLabel: '', url: '', image: '', bgImage: '', full: '', fullMobile: '', style: 'indigo', c1: STY.indigo.c1, c2: STY.indigo.c2, angle: 120, ink: 'light', align: 'left' };
       p.slides.push(x); render(); touch();
       const last = box.querySelectorAll(':scope > details'); const el = last[last.length - 1]; if (el) { el.open = true; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     } }));
@@ -1059,6 +1062,7 @@ function itemCard(it, i, items, rerender) {
         field('이름', () => it.name, (v) => (it.name = v), { onInput: (v) => (nameEl.textContent = v || '(이름 없음)') }),
         field('이모지 아이콘', () => it.icon, (v) => (it.icon = v), { max: 8, onInput: paintIcon })),
       field('설명', () => it.desc, (v) => (it.desc = v)),
+      field('자세한 설명 (선택)', () => it.detail, (v) => (it.detail = v), { rows: 3, ph: '예: Windows용 모니터링 프로그램이에요. 설치 파일과 업데이트 기록을 받을 수 있어요.', help: '방문자가 카드에 마우스를 올리면(키보드로 고르면) 카드 위에 말풍선으로 보여요. 줄바꿈도 그대로 보여요. 휴대폰에서는 보이지 않아요.' }),
       h('div', { class: 'grid2' },
         field('배지 (선택)', () => it.badge, (v) => (it.badge = v), { max: 10, ph: '신규 · 준비 중' }),
         field('분류 (선택)', () => it.category, (v) => (it.category = v), { max: 12, ph: '프로그램 · 웹앱 · AI', help: '분류가 2개 이상이면 카드 위에 분류 버튼이 생겨요.' })),
