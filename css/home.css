@@ -14,8 +14,11 @@
   --primary: #4B44B8;
   --primary-deep: #3A3494;
   --tint: #EEF0F7;
-  --grad: #3A3494;
-  --grad-bar: #3A3494;
+  --grad: linear-gradient(135deg, #4B44B8 0%, #6A55D8 100%);
+  --grad-bar: linear-gradient(90deg, #3A3494 0%, #5348C4 50%, #3A3494 100%);
+  --grad-soft: linear-gradient(135deg, rgba(75, 68, 184, 0.10), rgba(138, 104, 232, 0.14));
+  --glow-a: rgba(91, 80, 214, 0.16);
+  --glow-b: rgba(160, 120, 240, 0.12);
   --shadow: 0 1px 2px rgba(27, 32, 48, 0.06), 0 4px 14px rgba(27, 32, 48, 0.05);
   --shadow-hover: 0 2px 4px rgba(27, 32, 48, 0.08), 0 8px 22px rgba(27, 32, 48, 0.09);
   --blob-a: transparent;
@@ -37,8 +40,11 @@
     --primary: #9A93F0;
     --primary-deep: #B5B0F6;
     --tint: #1E2330;
-    --grad: #6C64D8;
-    --grad-bar: #6C64D8;
+    --grad: linear-gradient(135deg, #5F57D2 0%, #8268E6 100%);
+    --grad-bar: linear-gradient(90deg, #3F3899 0%, #5A4FC8 50%, #3F3899 100%);
+    --grad-soft: linear-gradient(135deg, rgba(122, 112, 236, 0.16), rgba(164, 128, 244, 0.18));
+    --glow-a: rgba(108, 100, 216, 0.16);
+    --glow-b: rgba(150, 110, 240, 0.08);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.45);
     --blob-a: transparent;
@@ -58,8 +64,11 @@
   --primary: #9A93F0;
   --primary-deep: #B5B0F6;
   --tint: #1E2330;
-  --grad: #6C64D8;
-  --grad-bar: #6C64D8;
+  --grad: linear-gradient(135deg, #5F57D2 0%, #8268E6 100%);
+  --grad-bar: linear-gradient(90deg, #3F3899 0%, #5A4FC8 50%, #3F3899 100%);
+  --grad-soft: linear-gradient(135deg, rgba(122, 112, 236, 0.16), rgba(164, 128, 244, 0.18));
+  --glow-a: rgba(108, 100, 216, 0.16);
+  --glow-b: rgba(150, 110, 240, 0.08);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.45);
   --blob-a: transparent;
@@ -91,8 +100,10 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .skip:focus { left: 8px; }
 
 /* ---------- 배경 ---------- */
-/* 흐린 색 덩어리·움직이는 효과는 쓰지 않고, 차분한 단색 바탕만 써요. (마크업의 .bg 는 그대로 두고 보이지 않게만 해요) */
+/* 흐린 색 덩어리·움직이는 효과는 쓰지 않아요. (마크업의 .bg 는 그대로 두고 보이지 않게만 해요)
+   대신 히어로 뒤에만 아주 옅은 그라데이션 빛을 깔아요 (.hero::before). */
 .bg { display: none; }
+#app { position: relative; isolation: isolate; }
 
 /* ---------- 상단 공지 배너 ---------- */
 .banner { position: relative; background: var(--grad-bar); color: #fff; font-size: 0.9rem; line-height: 1.55; }
@@ -106,10 +117,10 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .banner-x:hover { opacity: 1; background: rgba(255, 255, 255, 0.18); }
 
 /* ---------- 헤더 ---------- */
-.top { position: sticky; top: 0; z-index: 20; background: var(--card-soft); -webkit-backdrop-filter: saturate(1.5) blur(16px); backdrop-filter: saturate(1.5) blur(16px); border-bottom: 1px solid var(--line); }
+.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--card) 78%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(16px); backdrop-filter: saturate(1.5) blur(16px); border-bottom: 1px solid var(--line); }
 .top-in { max-width: 1080px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.01em; }
-.mark { width: 38px; height: 38px; border-radius: 12px; background: var(--grad); color: #fff; display: grid; place-items: center; font-size: 1.1rem; font-weight: 800; box-shadow: 0 6px 16px rgba(124, 92, 252, 0.35); }
+.mark { width: 38px; height: 38px; border-radius: 12px; background: var(--grad); color: #fff; display: grid; place-items: center; font-size: 1.1rem; font-weight: 800; box-shadow: 0 6px 16px rgba(91, 80, 214, 0.30); }
 .top-r { display: flex; align-items: center; gap: 8px; }
 .mark-img { background: var(--card); box-shadow: 0 6px 16px rgba(124, 92, 252, 0.18); border: 1px solid var(--line); overflow: hidden; }
 .mark-img img { width: 100%; height: 100%; object-fit: contain; }
@@ -125,7 +136,13 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 
 /* ---------- 히어로 ---------- */
 main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-.hero { max-width: 760px; margin: 0 auto; padding: 84px 0 52px; text-align: center; }
+.hero { position: relative; max-width: 760px; margin: 0 auto; padding: 84px 0 52px; text-align: center; }
+.hero::before { content: ''; position: absolute; z-index: -1; left: 50%; top: -40px; width: min(1200px, 100vw); height: 560px; transform: translateX(-50%); pointer-events: none;
+  background:
+    radial-gradient(60% 70% at 50% 30%, var(--glow-a), transparent 72%),
+    radial-gradient(35% 45% at 82% 20%, var(--glow-b), transparent 70%),
+    radial-gradient(35% 45% at 18% 55%, var(--glow-b), transparent 70%);
+  -webkit-mask-image: radial-gradient(50% 50% at 50% 50%, #000 45%, transparent 100%); mask-image: radial-gradient(50% 50% at 50% 50%, #000 45%, transparent 100%); }
 .pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 999px; background: var(--card-soft); border: 1px solid var(--line); color: var(--primary-deep); font-size: 0.82rem; font-weight: 800; box-shadow: var(--shadow); margin-bottom: 22px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #F5A524; box-shadow: 0 0 0 0 rgba(245, 165, 36, 0.6); animation: pulse 2s ease-out infinite; }
 @keyframes pulse {
@@ -133,7 +150,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
   70% { box-shadow: 0 0 0 10px rgba(245, 165, 36, 0); }
   100% { box-shadow: 0 0 0 0 rgba(245, 165, 36, 0); }
 }
-.hero h1 { font-size: clamp(2rem, 1.1rem + 4.4vw, 3.5rem); line-height: 1.18; font-weight: 800; letter-spacing: -0.025em; margin-bottom: 22px; text-wrap: balance; word-break: keep-all; }
+.hero h1 { background: linear-gradient(180deg, var(--text) 35%, color-mix(in srgb, var(--text) 62%, var(--primary))); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: 0.06em; font-size: clamp(2rem, 1.1rem + 4.4vw, 3.5rem); line-height: 1.18; font-weight: 800; letter-spacing: -0.025em; margin-bottom: 22px; text-wrap: balance; word-break: keep-all; }
 .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
 .lead { color: var(--muted); font-size: 1.04rem; line-height: 1.85; word-break: keep-all; }
 .lead p + p { margin-top: 12px; }
@@ -148,23 +165,26 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 .services { padding: 8px 0 80px; scroll-margin-top: 72px; }
 .sec-head { text-align: center; margin-bottom: 28px; }
 .sec-head h2 { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; color: var(--text); display: inline-flex; align-items: center; gap: 12px; }
-.sec-head h2::before, .sec-head h2::after { content: ''; width: 28px; height: 2px; border-radius: 2px; background: var(--grad); opacity: 0.7; }
+.sec-head h2::before, .sec-head h2::after { content: ''; width: 36px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--primary)); opacity: 0.75; }
+.sec-head h2::after { background: linear-gradient(90deg, var(--primary), transparent); }
 .sec-head p { color: var(--muted); font-size: 0.95rem; margin-top: 8px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 .svc { position: relative; display: flex; align-items: center; gap: 16px; padding: 20px; border-radius: 22px; background: var(--card-soft); border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform 0.25s cubic-bezier(.2, .8, .2, 1), box-shadow 0.25s, border-color 0.25s; }
-.svc:hover { transform: none; box-shadow: var(--shadow-hover); border-color: var(--primary); }
-.ico { flex: none; width: 56px; height: 56px; border-radius: 17px; display: grid; place-items: center; font-size: 1.7rem; background: linear-gradient(135deg, rgba(124, 92, 252, 0.16), rgba(229, 139, 217, 0.20)); overflow: hidden; }
+.svc::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; background: var(--grad); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+.svc:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+.svc:hover::before { opacity: 1; }
+.ico { flex: none; width: 56px; height: 56px; border-radius: 17px; display: grid; place-items: center; font-size: 1.7rem; background: var(--grad-soft); overflow: hidden; }
 .ico-img { background: var(--card); border: 1px solid var(--line); }
 .ico img { width: 100%; height: 100%; object-fit: cover; }
 .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .txt b { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; }
 .txt small { color: var(--muted); font-size: 0.88rem; line-height: 1.5; word-break: keep-all; }
 .go { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); color: var(--primary-deep); font-size: 1.3rem; line-height: 1; transition: transform 0.25s, background 0.25s, color 0.25s; }
-.svc:hover .go { transform: none; background: var(--primary); color: #fff; }
+.svc:hover .go { transform: translateX(2px); background: var(--grad); color: #fff; }
 @keyframes up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* ---------- 푸터 ---------- */
-.foot { text-align: center; padding: 28px 20px 48px; color: var(--faint); font-size: 0.82rem; border-top: 1px solid var(--line); max-width: 1080px; margin: 0 auto; }
+.foot { text-align: center; padding: 28px 20px 48px; color: var(--faint); font-size: 0.82rem; border-top: 1px solid transparent; border-image: linear-gradient(90deg, transparent, var(--line) 20%, var(--line) 80%, transparent) 1; max-width: 1080px; margin: 0 auto; }
 
 /* ---------- 관리자 미리보기 ---------- */
 .is-preview .top { position: static; }
@@ -172,6 +192,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 .is-preview [data-edit]:hover { outline: 2px dashed var(--primary); outline-offset: 4px; border-radius: 14px; }
 .is-preview .banner[data-edit]:hover { outline-offset: -2px; }
 .is-preview .svc { animation: none; }
+.is-preview .svc:hover { transform: none; }
 
 @media (max-width: 560px) {
   .hero { padding: 52px 0 36px; }
