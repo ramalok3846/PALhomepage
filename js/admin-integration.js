@@ -235,7 +235,7 @@ export function init(ctx) {
         field('확인 버튼 글자', () => cfg.popup.confirmLabel, (v) => (cfg.popup.confirmLabel = v), { max: 30 })),
       sw('이동 버튼(위 "버튼 글자") 함께 표시', () => cfg.popup.showLink, (v) => (cfg.popup.showLink = v)),
       sw('닫기(✕·Esc·바깥 누르기) 허용', () => cfg.popup.closable, (v) => (cfg.popup.closable = v), '끄면 아래 확인 버튼으로만 닫아요.'),
-      sw('"오늘 하루 보지 않기" 표시', () => cfg.popup.showHideToday, (v) => (cfg.popup.showHideToday = v)));
+      sw('"오늘 하루 보지 않기" 표시 (빈도가 "열 때마다"면 숨겨요)', () => cfg.popup.showHideToday, (v) => (cfg.popup.showHideToday = v)));
     const prevPop = h('button', { type: 'button', class: 'btn btn-ghost', text: '팝업 미리보기' });
     prevPop.addEventListener('click', () => { PI.build.popup(norm(cfg), { preview: true }).open(); });
     const again = h('button', { type: 'button', class: 'btn btn-ghost', text: '모두에게 팝업 다시 보여주기' });

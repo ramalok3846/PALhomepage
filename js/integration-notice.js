@@ -404,7 +404,7 @@
     var foot = el('div', 'pi-foot');
     var a = cfg.popup.showLink ? linkEl(cfg.link, 'pi-btn pri') : null; if (a) foot.appendChild(a);
     var ok = el('button', 'pi-btn ' + (a ? 'sec' : 'pri'), cfg.popup.confirmLabel || '확인'); ok.type = 'button'; ok.addEventListener('click', function () { close(); }); foot.appendChild(ok);
-    if (cfg.popup.showHideToday && !opts.preview) { var hb = el('button', 'pi-hide', '오늘 하루 보지 않기'); hb.type = 'button'; hb.addEventListener('click', function () { close('today'); }); foot.appendChild(hb); }
+    if (cfg.popup.showHideToday && cfg.popup.frequency !== 'always' && !opts.preview) { var hb = el('button', 'pi-hide', '오늘 하루 보지 않기'); hb.type = 'button'; hb.addEventListener('click', function () { close('today'); }); foot.appendChild(hb); }
     dlg.appendChild(foot); ov.appendChild(dlg);
     function onKey(e) { if (e.key === 'Escape' && cfg.popup.closable) close(); }
     if (cfg.popup.closable) ov.addEventListener('mousedown', function (e) { if (e.target === ov) close(); });
@@ -456,9 +456,9 @@
     if (!rec && cfg.id === 'integration') { try { rec = JSON.parse(localStorage.getItem(POPKEY_OLD) || 'null') || null; } catch (e) {} } // 예전 기록 이어받기
     rec = rec || {};
     var now = Date.now();
-    if (rec.hideUntil && now < rec.hideUntil && rec.v === cfg.version) return false;
     var f = cfg.popup.frequency;
-    if (f === 'always') return true;
+    if (f === 'always') return true; // '열 때마다'면 예전에 '오늘 하루 보지 않기'를 눌렀어도 매번 띄워요
+    if (rec.hideUntil && now < rec.hideUntil && rec.v === cfg.version) return false;
     if (f === 'session') { try { return sessionStorage.getItem('pal_int_ps_' + cfg.id) !== String(cfg.version); } catch (e) { return true; } }
     if (f === 'once') return rec.v !== cfg.version || !rec.seen;
     return rec.v !== cfg.version || !rec.t || now - rec.t > 86400e3;
