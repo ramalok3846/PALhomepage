@@ -1062,7 +1062,7 @@ function itemCard(it, i, items, rerender) {
         field('이름', () => it.name, (v) => (it.name = v), { onInput: (v) => (nameEl.textContent = v || '(이름 없음)') }),
         field('이모지 아이콘', () => it.icon, (v) => (it.icon = v), { max: 8, onInput: paintIcon })),
       field('설명', () => it.desc, (v) => (it.desc = v)),
-      field('자세한 설명 (선택)', () => it.detail, (v) => (it.detail = v), { rows: 3, ph: '예: Windows용 모니터링 프로그램이에요. 설치 파일과 업데이트 기록을 받을 수 있어요.', help: '방문자가 카드에 마우스를 올리면(키보드로 고르면) 카드 위에 말풍선으로 보여요. 줄바꿈도 그대로 보여요. 휴대폰에서는 보이지 않아요.' }),
+      field('자세한 설명 (선택)', () => it.detail, (v) => (it.detail = v), { rows: 3, ph: '예: Windows용 모니터링 프로그램이에요. 설치 파일과 업데이트 기록을 받을 수 있어요.', help: '방문자가 카드에 마우스를 올리면(키보드로 고르면) 카드 아래에 말풍선으로 보여요. 줄바꿈도 그대로 보여요. 휴대폰에서는 보이지 않아요.' }),
       h('div', { class: 'grid2' },
         field('배지 (선택)', () => it.badge, (v) => (it.badge = v), { max: 10, ph: '신규 · 준비 중' }),
         field('분류 (선택)', () => it.category, (v) => (it.category = v), { max: 12, ph: '프로그램 · 웹앱 · AI', help: '분류가 2개 이상이면 카드 위에 분류 버튼이 생겨요.' })),
