@@ -379,9 +379,10 @@ async function fetchAsset(url, kind) {
 }
 function loadFrameDoc() {
   if (!frameDocPromise) {
-    frameDocPromise = Promise.all([fetchAsset('/css/home.css'), fetchAsset('/js/home-render.js')]).then(([css, js]) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    frameDocPromise = Promise.all([fetchAsset('/css/home.css'), fetchAsset('/js/home-render.js'), fetchAsset('/css/auth.css').catch(() => '')]).then(([css, js, authCss]) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<style>${css}</style></head><body class="is-preview"><div id="app"></div>
+<style>${css}
+${authCss}</style></head><body class="is-preview"><div id="app"></div>
 <script>${js.replace(/<\/script/gi, '<\\/script')}<\/script>
 <script>
 var app = document.getElementById('app');
@@ -649,8 +650,12 @@ function codeCard() {
 // 큰 배너(슬라이드) 편집: 배너마다 문구·버튼·그림·배경 색을 정하고, 전체 위치·높이·자동 넘김을 정해요.
 const openSlides = new Set();
 function promoCard() {
-  const p = state.promo;
   const STY = window.PalHome.PROMO_STYLES;
+  // 브라우저에 예전 렌더러(home-render.js)가 남아 있으면 배너 정보를 몰라요 → 편집기 전체가 멈추지 않게 안내만 보여줘요
+  if (!STY || !state.promo) {
+    return section('promo', '', '큰 배너 (슬라이드)', [h('p', { class: 'hint', text: '화면 파일이 예전 버전이에요. 새로고침(Ctrl+Shift+R, 휴대폰은 새로고침)한 뒤 다시 열어 주세요.' })]);
+  }
+  const p = state.promo;
   const box = h('div', { class: 'list' });
   const render = () => {
     box.textContent = '';
