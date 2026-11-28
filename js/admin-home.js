@@ -524,7 +524,8 @@ const SEC_ICONS = {
   search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/>',
   features: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   faq: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
-  consult: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'
+  consult: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  promo: '<rect x="2.5" y="5" width="19" height="12" rx="3"/><path d="M6 20.5h.01M10 20.5h4M18 20.5h.01"/>'
 };
 function secIcon(id) {
   const sp = h('span', { class: 'ci', 'aria-hidden': 'true' });
@@ -577,6 +578,23 @@ function moveIn(list, i, dir) {
   return true;
 }
 
+// 선택 상자 (options: [[값, 글자], ...])
+function choice(label, options, get_, set_, o = {}) {
+  const sel = h('select', null, options.map(([v, t]) => h('option', { value: v, text: t })));
+  sel.value = get_();
+  sel.addEventListener('change', () => { set_(sel.value); if (o.onChange) o.onChange(sel.value); touch(); });
+  return h('label', { class: 'fld' }, h('span', null, label), sel, o.help ? h('small', { class: 'help', text: o.help }) : null);
+}
+// 색 고르기 (색 상자 + #코드 입력)
+function colorField(label, get_, set_) {
+  const pick = h('input', { type: 'color', class: 'clr-pick', 'aria-label': label + ' 고르기' });
+  const txt = h('input', { type: 'text', maxlength: 7, placeholder: '#3A34A8', 'aria-label': label + ' 코드' });
+  pick.value = txt.value = get_();
+  pick.addEventListener('input', () => { txt.value = pick.value.toUpperCase(); set_(txt.value); touch(); });
+  txt.addEventListener('input', () => { const v = txt.value.trim(); if (/^#[0-9a-f]{6}$/i.test(v)) { pick.value = v; set_(v); touch(); } });
+  return h('div', { class: 'fld' }, h('span', null, label), h('div', { class: 'clr-row' }, pick, txt));
+}
+
 // ============================================================
 // 편집 폼
 // ============================================================
@@ -625,6 +643,83 @@ function codeCard() {
   return section('code', '', '코드 (HTML · CSS · JS)', [
     h('div', { class: 'code-warn', text: canCode ? '이 코드는 방문자 화면의 보안 샌드박스(iframe) 안에서 실행돼요. 이 사이트의 로그인 정보·저장소에는 접근할 수 없지만, 외부로 요청을 보내거나 화면을 마음대로 꾸밀 수 있어요. 신뢰할 수 있는 코드만 넣고, 서비스 링크는 <a href="/주소" target="_top"> 처럼 target="_top" 으로 열어 주세요.' : '코드 페이지를 고치려면 "코드 페이지 작성" 권한이 필요해요. (보기만 할 수 있어요)' }),
     tabs, h('div', { class: 'code-ed' }, ta)
+  ], true);
+}
+
+// 큰 배너(슬라이드) 편집: 배너마다 문구·버튼·그림·배경 색을 정하고, 전체 위치·높이·자동 넘김을 정해요.
+const openSlides = new Set();
+function promoCard() {
+  const p = state.promo;
+  const STY = window.PalHome.PROMO_STYLES;
+  const box = h('div', { class: 'list' });
+  const render = () => {
+    box.textContent = '';
+    p.slides.forEach((x, i) => {
+      if (!x.__k) Object.defineProperty(x, '__k', { value: uid8(), enumerable: false });
+      const sw = h('span', { class: 'pm-sw' });
+      const paintSw = () => { sw.style.background = `linear-gradient(${x.angle}deg, ${x.c1}, ${x.c2})`; };
+      paintSw();
+      const nameEl = h('b', { class: 'it-name', text: x.title || '(제목 없음)' });
+      const vis = h('input', { type: 'checkbox' });
+      vis.checked = x.visible !== false;
+      vis.addEventListener('change', () => { x.visible = vis.checked; d.classList.toggle('is-off', !x.visible); touch(); });
+      const stop = (e) => e.stopPropagation();
+      const btn = (txt, title, fn, extra) => h('button', { type: 'button', class: 'ib' + (extra ? ' ' + extra : ''), title, 'aria-label': title, text: txt, onclick: (e) => { e.preventDefault(); e.stopPropagation(); fn(); } });
+      const custom = h('div', { class: 'grid2', hidden: x.style !== 'custom' },
+        colorField('시작 색', () => x.c1, (v) => { x.c1 = v; paintSw(); }),
+        colorField('끝 색', () => x.c2, (v) => { x.c2 = v; paintSw(); }));
+      const d = h('details', { class: 'item' + (x.visible === false ? ' is-off' : '') },
+        h('summary', null, sw, nameEl, h('span', { class: 'it-tools', onclick: stop },
+          h('label', { class: 'sw sw-sm', title: '홈페이지에 표시', onclick: stop }, vis, h('i', { 'aria-hidden': 'true' })),
+          btn('↑', '위로', () => { if (moveIn(p.slides, i, -1)) { render(); touch(); } }),
+          btn('↓', '아래로', () => { if (moveIn(p.slides, i, 1)) { render(); touch(); } }),
+          btn('🗑', '삭제', () => { if (confirm(`"${x.title || '이 배너'}" 배너를 삭제할까요?`)) { p.slides.splice(i, 1); render(); touch(); } }, 'ib-danger'))),
+        h('div', { class: 'item-body' },
+          h('div', { class: 'grid2' },
+            field('작은 라벨 (선택)', () => x.tag, (v) => (x.tag = v), { max: 20, ph: '신규 · 이벤트' }),
+            field('큰 제목', () => x.title, (v) => (x.title = v), { max: 60, onInput: (v) => (nameEl.textContent = v || '(제목 없음)') })),
+          field('설명 (선택)', () => x.text, (v) => (x.text = v), { rows: 2 }),
+          h('div', { class: 'grid2' },
+            field('버튼 글자 (선택)', () => x.btnLabel, (v) => (x.btnLabel = v), { max: 20, ph: '바로가기' }),
+            field('누르면 이동할 주소 (선택)', () => x.url, (v) => (x.url = v), { url: true, ph: '/bbald_ai', help: '주소만 넣고 버튼 글자를 비우면 배너 전체가 링크가 돼요.' })),
+          h('div', { class: 'sub-h', text: '통이미지 배너 (선택)' }),
+          field('배너 이미지 주소', () => x.full, (v) => (x.full = v), { url: true, ph: 'https://…/banner.png', help: '넣으면 아래 문구·색 대신 이 이미지 한 장이 배너 전체를 채워요(가장자리는 잘릴 수 있어요). 권장: 가운데·아래 위치 2160×560, 맨 위 위치 2560×560. 위의 "누르면 이동할 주소"로 링크돼요. 큰 제목은 화면 낭독용 설명으로 쓰여요.' }),
+          field('휴대폰용 배너 이미지 주소 (선택)', () => x.fullMobile, (v) => (x.fullMobile = v), { url: true, ph: 'https://…/banner-m.png', help: '휴대폰 화면(560px 이하)에서 대신 보여줄 이미지. 권장 1080×660.' }),
+          h('div', { class: 'sub-h', text: '디자인' }),
+          h('div', { class: 'grid2' },
+            choice('배경 색', Object.keys(STY).map((k) => [k, STY[k].label]), () => x.style, (v) => {
+              x.style = v;
+              if (v !== 'custom') { x.c1 = STY[v].c1; x.c2 = STY[v].c2; x.ink = STY[v].ink; render(); return; }
+              custom.hidden = false; paintSw();
+            }),
+            choice('글자 색', [['light', '흰 글자'], ['dark', '어두운 글자']], () => x.ink, (v) => (x.ink = v))),
+          custom,
+          h('div', { class: 'grid2' },
+            choice('그라데이션 방향', [['90', '왼쪽 → 오른쪽'], ['120', '대각선 ↘'], ['180', '위 → 아래'], ['45', '대각선 ↗']], () => String(x.angle), (v) => { x.angle = Number(v); paintSw(); }),
+            choice('글자 정렬', [['left', '왼쪽 (그림은 오른쪽)'], ['center', '가운데 (그림 숨김)']], () => x.align, (v) => (x.align = v))),
+          field('오른쪽 그림 주소 (선택)', () => x.image, (v) => (x.image = v), { url: true, ph: '/css/bbald-icon.png', help: '서비스 아이콘·일러스트 등. 정사각형 PNG가 잘 어울려요.' }),
+          field('배경 사진 주소 (선택)', () => x.bgImage, (v) => (x.bgImage = v), { url: true, ph: 'https://…/photo.jpg', help: '넣으면 색 대신 사진이 깔리고, 글자가 잘 보이게 살짝 어둡게(또는 밝게) 덮어요.' })));
+      d.open = openSlides.has(x.__k);
+      d.addEventListener('toggle', () => { d.open ? openSlides.add(x.__k) : openSlides.delete(x.__k); });
+      box.appendChild(d);
+    });
+    box.appendChild(h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '+ 배너 추가', onclick: () => {
+      const x = { visible: true, tag: '', title: '새 배너', text: '', btnLabel: '', url: '', image: '', bgImage: '', full: '', fullMobile: '', style: 'indigo', c1: STY.indigo.c1, c2: STY.indigo.c2, angle: 120, ink: 'light', align: 'left' };
+      p.slides.push(x); render(); touch();
+      const last = box.querySelectorAll(':scope > details'); const el = last[last.length - 1]; if (el) { el.open = true; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    } }));
+  };
+  render();
+  return section('promo', '', '큰 배너 (슬라이드)', [
+    toggle('큰 배너 표시', () => p.enabled, (v) => (p.enabled = v)),
+    h('div', { class: 'grid2' },
+      choice('위치', [['top', '맨 위 (헤더 바로 아래, 화면 너비 가득)'], ['middle', '가운데 (메인 안내 아래)'], ['bottom', '바로가기 아래']], () => p.position, (v) => (p.position = v)),
+      choice('높이', [['s', '낮게'], ['m', '보통'], ['l', '높게']], () => p.height, (v) => (p.height = v))),
+    h('div', { class: 'grid2' },
+      toggle('자동으로 넘기기', () => p.autoplay, (v) => (p.autoplay = v)),
+      choice('넘기는 간격', [3, 4, 5, 6, 8, 10, 15].map((n) => [String(n), n + '초']), () => String(p.interval), (v) => (p.interval = Number(v)))),
+    h('small', { class: 'help', style: 'display:block;margin:-4px 0 12px', text: '배너가 2개 이상이면 화살표·점·밀어서 넘기기가 생겨요. 방문자가 마우스를 올리면 자동 넘김이 잠시 멈춰요.' }),
+    box
   ], true);
 }
 
@@ -683,7 +778,7 @@ function buildForm() {
 
   ed.appendChild(section('hero', '✨', '메인 안내', [
     field('작은 라벨', () => s.hero.badge, (v) => (s.hero.badge = v), { ph: '긴급 안내', max: 30 }),
-    field('큰 제목', () => s.hero.title, (v) => (s.hero.title = v), { help: '**이렇게** 감싸면 그 부분이 보라색 그라데이션으로 강조돼요.' }),
+    field('큰 제목', () => s.hero.title, (v) => (s.hero.title = v), { help: '**이렇게** 감싸면 그 부분이 파란 그라데이션 글자로 강조돼요.' }),
     h('div', { class: 'sub-h', text: '설명 문단' }), paraBox,
     h('div', { class: 'ai-row' },
       h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '본문 자동 요약', title: '모든 문단을 한 문단(120자 안쪽)으로 요약해요',
@@ -700,6 +795,8 @@ function buildForm() {
       field('보조 버튼 글자', () => s.hero.secondary.label, (v) => (s.hero.secondary.label = v)),
       field('보조 버튼 주소', () => s.hero.secondary.url, (v) => (s.hero.secondary.url = v), { url: true }))
   ], true));
+
+  ed.appendChild(promoCard());
 
   const listBox = h('div', { class: 'list' });
   const renderItems = () => {
@@ -790,7 +887,7 @@ function buildForm() {
 
   // 코드 페이지: 코드 + 탭 제목/파비콘만 보여줘요. 시안 편집 중에는 공개 설정(테마·관리자 진입·로그인)을 숨겨요(공개할 때 지금 공개 중인 설정을 이어받아요).
   const hideIds = [];
-  if (s.kind === 'code') hideIds.push('banner', 'brand', 'hero', 'services', 'search', 'features', 'faq', 'consult', 'footer');
+  if (s.kind === 'code') hideIds.push('banner', 'brand', 'hero', 'promo', 'services', 'search', 'features', 'faq', 'consult', 'footer');
   if (activePage !== 'live') hideIds.push('theme', 'gate', 'auth');
   hideIds.forEach((id) => { const el = ed.querySelector(`:scope > details[data-sec="${id}"]`); if (el) el.remove(); });
   if (s.kind === 'code') ed.prepend(codeCard());
@@ -965,6 +1062,7 @@ function itemCard(it, i, items, rerender) {
         field('이름', () => it.name, (v) => (it.name = v), { onInput: (v) => (nameEl.textContent = v || '(이름 없음)') }),
         field('이모지 아이콘', () => it.icon, (v) => (it.icon = v), { max: 8, onInput: paintIcon })),
       field('설명', () => it.desc, (v) => (it.desc = v)),
+      field('자세한 설명 (선택)', () => it.detail, (v) => (it.detail = v), { rows: 3, ph: '예: Windows용 모니터링 프로그램이에요. 설치 파일과 업데이트 기록을 받을 수 있어요.', help: '방문자가 카드에 마우스를 올리면(키보드로 고르면) 카드 위에 말풍선으로 보여요. 줄바꿈도 그대로 보여요. 휴대폰에서는 보이지 않아요.' }),
       h('div', { class: 'grid2' },
         field('배지 (선택)', () => it.badge, (v) => (it.badge = v), { max: 10, ph: '신규 · 준비 중' }),
         field('분류 (선택)', () => it.category, (v) => (it.category = v), { max: 12, ph: '프로그램 · 웹앱 · AI', help: '분류가 2개 이상이면 카드 위에 분류 버튼이 생겨요.' })),

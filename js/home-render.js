@@ -26,7 +26,7 @@
 
   var THEMES = ['system', 'light', 'dark'];
   var THEME_KEY = 'pal_theme';
-  var THEME_COLOR = { light: '#F7F5FF', dark: '#0F0C1C' };
+  var THEME_COLOR = { light: '#F6F7FA', dark: '#0F1219' };
   function themeList(v) {
     var a = arr(v);
     var out = THEMES.filter(function (t) { return a.indexOf(t) > -1; });
@@ -57,6 +57,56 @@
     ] }
   };
 
+  // ---- 큰 배너(슬라이드) ----
+  // 색 조합 프리셋: 관리자 화면의 '배경 색' 선택지와 같아요. custom 은 c1·c2 를 그대로 써요.
+  var PROMO_STYLES = {
+    indigo: { label: '남색 → 파랑', c1: '#3A34A8', c2: '#2D86F0', ink: 'light' },
+    ocean: { label: '파랑 → 청록', c1: '#1556D6', c2: '#14B3C6', ink: 'light' },
+    night: { label: '밤하늘', c1: '#151A33', c2: '#3A34A8', ink: 'light' },
+    sunset: { label: '노을', c1: '#F0533C', c2: '#F6A33A', ink: 'light' },
+    mint: { label: '민트', c1: '#0E9F7E', c2: '#5CCB6E', ink: 'light' },
+    sky: { label: '하늘(밝은 바탕)', c1: '#E6EEFF', c2: '#F4F0FF', ink: 'dark' },
+    custom: { label: '직접 고르기', c1: '#3A34A8', c2: '#2D86F0', ink: 'light' }
+  };
+  var HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+  function hex(v, d) { v = str(v).trim(); return HEX.test(v) ? v : d; }
+  function pick(v, list, d) { return list.indexOf(v) > -1 ? v : d; }
+  // 게시된 데이터에 promo 가 아예 없을 때만 쓰는 기본 슬라이드 (관리자에서 확인하고 게시하면 실제 데이터로 저장돼요)
+  var PROMO_DEFAULT = {
+    enabled: true, position: 'middle', height: 'm', autoplay: true, interval: 5,
+    slides: [
+      { tag: '정식 오픈', title: '빨드 AI가 정식 오픈했어요', text: '궁금한 건 무엇이든 빨드에게 물어보세요.', btnLabel: '빨드 AI 바로가기', url: '/bbald_ai', image: '', style: 'indigo', align: 'left' },
+      { tag: '통합 안내', title: 'PAL과 LAGO AI가 하나로', text: '하나의 계정으로 두 서비스를 함께 이용할 수 있어요.', btnLabel: '자세히 보기', url: '/integration', image: '', style: 'night', align: 'left' }
+    ]
+  };
+  function normPromo(raw) {
+    if (raw == null) raw = PROMO_DEFAULT;
+    var p = obj(raw);
+    var iv = Math.round(Number(p.interval));
+    return {
+      enabled: p.enabled === true,
+      position: pick(p.position, ['top', 'middle', 'bottom'], 'middle'),
+      height: pick(p.height, ['s', 'm', 'l'], 'm'),
+      autoplay: p.autoplay !== false,
+      interval: iv >= 2 && iv <= 30 ? iv : 5,
+      slides: arr(p.slides).map(function (x) {
+        x = obj(x);
+        var st = PROMO_STYLES[x.style] ? x.style : 'indigo', ps = PROMO_STYLES[st];
+        var ang = Math.round(Number(x.angle));
+        return {
+          visible: x.visible !== false,
+          tag: str(x.tag), title: str(x.title), text: str(x.text),
+          btnLabel: str(x.btnLabel), url: str(x.url), image: str(x.image), bgImage: str(x.bgImage),
+          full: str(x.full), fullMobile: str(x.fullMobile),
+          style: st, c1: hex(x.c1, ps.c1), c2: hex(x.c2, ps.c2),
+          angle: ang >= 0 && ang <= 360 ? ang : 120,
+          ink: pick(x.ink, ['light', 'dark'], ps.ink),
+          align: pick(x.align, ['left', 'center'], 'left')
+        };
+      })
+    };
+  }
+
   // 게시된 데이터에 항목이 하나도 없으면 공식 템플릿 기본 내용으로 채워요 (섹션 숨기기를 켰거나 코드 페이지면 건드리지 않아요).
   function fillOfficial(d) {
     if (d.kind === 'code') return;
@@ -78,6 +128,7 @@
     var pri = obj(hero.primary), sec = obj(hero.secondary);
     var gt = obj(r.gate), gs = obj(gt.secret), au = obj(r.auth);
     var sr = obj(r.search), ft = obj(r.features), fq = obj(r.faq), cs = obj(r.consult);
+    var hasConsult = r.consult != null && typeof r.consult === 'object';
     var th = obj(r.theme), allowed = themeList(th.allowed);
     var mode = THEMES.indexOf(th.mode) > -1 ? th.mode : 'system';
     if (allowed.indexOf(mode) < 0) mode = allowed[0];
@@ -114,7 +165,7 @@
           it = obj(it);
           return {
             id: str(it.id, 's' + i), icon: str(it.icon), image: str(it.image),
-            name: str(it.name), desc: str(it.desc), url: str(it.url), visible: it.visible !== false,
+            name: str(it.name), desc: str(it.desc), detail: str(it.detail), url: str(it.url), visible: it.visible !== false,
             badge: str(it.badge), category: str(it.category)
           };
         })
@@ -132,9 +183,10 @@
         items: arr(fq.items).map(function (x) { x = obj(x); return { q: str(x.q), a: str(x.a) }; })
       },
       consult: {
-        enabled: cs.enabled === true, title: str(cs.title, '상담'),
+        enabled: hasConsult ? cs.enabled !== false : true, title: str(cs.title, '상담'),
         greeting: str(cs.greeting, '궁금한 점을 남겨 주세요. 확인 후 답변드려요.'), notice: str(cs.notice)
       },
+      promo: normPromo(r.promo),
       footer: {
         text: str(footer.text),
         links: arr(footer.links).map(function (x) { x = obj(x); return { label: str(x.label), url: str(x.url) }; })
@@ -319,6 +371,112 @@
     );
   }
 
+  // 작은 라벨 앞 아이콘 (확성기)
+  function pillIcon() {
+    var svg = themeIcon('M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11');
+    svg.setAttribute('class', 'pill-ic');
+    return svg;
+  }
+
+  // 큰 배너(슬라이드). 넘기는 동작은 아래 initPromo 가 맡아요.
+  var IMG_OK = /^[^"'()\\\s<>]+$/;
+  function buildPromo(d, opts) {
+    var p = d.promo;
+    if (!p.enabled) return null;
+    var slides = p.slides.filter(function (x) { return x.visible && (x.title || x.text || x.image || x.bgImage || safeUrl(x.full)); });
+    if (!slides.length) return null;
+    var track = h('div', { class: 'promo-track' });
+    slides.forEach(function (x, i) {
+      var url = safeUrl(x.url);
+      var img = assetUrl(x.image, opts.assetBase);
+      var body = h('div', { class: 'promo-body' },
+        x.tag ? h('span', { class: 'promo-tag', text: x.tag }) : null,
+        x.title ? h('h2', { class: 'promo-title', text: x.title }) : null,
+        x.text ? h('p', { class: 'promo-text', text: x.text }) : null,
+        url && x.btnLabel ? h('span', { class: 'promo-btn', text: x.btnLabel }) : null
+      );
+      // 통이미지 배너: 이미지 한 장이 배너 전체를 채워요 (문구·색은 쓰지 않아요)
+      var full = assetUrl(x.full, opts.assetBase);
+      if (full) {
+        var fm = assetUrl(x.fullMobile, opts.assetBase);
+        var fa = { class: 'promo-slide is-full', role: 'group', 'aria-roledescription': 'slide', 'aria-label': (i + 1) + ' / ' + slides.length };
+        var fe = url ? h('a', Object.assign(fa, linkAttrs(url))) : h('div', fa);
+        fe.appendChild(h('picture', null,
+          fm ? h('source', { media: '(max-width: 560px)', srcset: fm }) : null,
+          h('img', { src: full, alt: x.title || x.text || '배너', decoding: 'async', loading: i ? 'lazy' : null })));
+        track.appendChild(fe);
+        return;
+      }
+      var attrs = { class: 'promo-slide ink-' + x.ink + ' al-' + x.align + (img ? ' has-img' : ''), role: 'group', 'aria-roledescription': 'slide', 'aria-label': (i + 1) + ' / ' + slides.length };
+      var el = url ? h('a', Object.assign(attrs, linkAttrs(url))) : h('div', attrs);
+      el.appendChild(h('div', { class: 'promo-in' }, body, img ? h('div', { class: 'promo-art', 'aria-hidden': 'true' }, h('img', { src: img, alt: '', decoding: 'async', loading: i ? 'lazy' : null })) : null));
+      el.style.setProperty('--pc1', x.c1);
+      el.style.setProperty('--pc2', x.c2);
+      el.style.setProperty('--pa', x.angle + 'deg');
+      var bg = assetUrl(x.bgImage, opts.assetBase);
+      if (bg && IMG_OK.test(bg)) { el.classList.add('has-bg'); el.style.setProperty('--pimg', 'url("' + bg + '")'); }
+      track.appendChild(el);
+    });
+    var many = slides.length > 1;
+    var nav = many ? [
+      h('button', { type: 'button', class: 'promo-nav prev', 'aria-label': '이전 배너', text: '‹' }),
+      h('button', { type: 'button', class: 'promo-nav next', 'aria-label': '다음 배너', text: '›' }),
+      h('div', { class: 'promo-dots', role: 'group', 'aria-label': '배너 선택' }, slides.map(function (x, i) {
+        return h('button', { type: 'button', 'data-i': String(i), 'aria-label': (i + 1) + '번 배너' + (x.title ? ': ' + x.title : ''), 'aria-current': i ? null : 'true' });
+      }))
+    ] : null;
+    return h('section', {
+      class: 'promo pos-' + p.position + ' h-' + p.height, 'data-edit': 'promo', 'aria-roledescription': 'carousel', 'aria-label': '배너',
+      'data-auto': p.autoplay && many ? String(p.interval) : null
+    }, h('div', { class: 'promo-vp' }, track), nav);
+  }
+
+  // 슬라이드 넘기기: 자동 넘김(마우스를 올리거나 포커스가 있으면 멈춤) · 화살표 · 점 · 밀어서 넘기기
+  var promoTimers = [];
+  var promoIdx = 0;
+  function initPromo(root, preview) {
+    promoTimers.forEach(clearInterval); promoTimers = [];
+    Array.prototype.forEach.call(root.querySelectorAll('.promo'), function (box) {
+      var track = box.querySelector('.promo-track');
+      var slides = track ? track.children : [];
+      var n = slides.length;
+      if (!n) return;
+      var cur = preview ? Math.min(promoIdx, n - 1) : 0, hold = false;
+      var dots = box.querySelectorAll('.promo-dots button');
+      function go(i) {
+        cur = (i + n) % n;
+        if (preview) promoIdx = cur;
+        track.style.transform = 'translateX(' + (-100 * cur) + '%)';
+        for (var k = 0; k < n; k++) {
+          if (k === cur) { slides[k].removeAttribute('aria-hidden'); slides[k].removeAttribute('inert'); }
+          else { slides[k].setAttribute('aria-hidden', 'true'); slides[k].setAttribute('inert', ''); }
+        }
+        Array.prototype.forEach.call(dots, function (b, k) { if (k === cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+      }
+      box.__go = function (dir, abs) { go(abs != null ? abs : cur + dir); };
+      go(cur);
+      var sec = Number(box.getAttribute('data-auto'));
+      var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (sec && !preview && !still) {
+        promoTimers.push(setInterval(function () { if (!hold && !document.hidden) go(cur + 1); }, sec * 1000));
+        box.addEventListener('mouseenter', function () { hold = true; });
+        box.addEventListener('mouseleave', function () { hold = false; });
+        box.addEventListener('focusin', function () { hold = true; });
+        box.addEventListener('focusout', function () { hold = false; });
+      }
+      // 터치로 밀어서 넘기기
+      var x0 = null, moved = false;
+      box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; moved = false; }, { passive: true });
+      box.addEventListener('touchmove', function (e) { if (x0 != null && Math.abs(e.touches[0].clientX - x0) > 10) moved = true; }, { passive: true });
+      box.addEventListener('touchend', function (e) {
+        if (x0 == null) return;
+        var dx = e.changedTouches[0].clientX - x0; x0 = null;
+        if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1));
+      });
+      box.addEventListener('click', function (e) { if (moved) { e.preventDefault(); moved = false; } }, true);
+    });
+  }
+
   function buildHero(d) {
     var hero = d.hero;
     if (!hero.badge && !hero.title && !hero.paragraphs.length) return null;
@@ -326,7 +484,7 @@
     if (hero.primary.label && safeUrl(hero.primary.url)) ctas.push(h('a', Object.assign({ class: 'btn btn-primary', text: hero.primary.label }, linkAttrs(hero.primary.url))));
     if (hero.secondary.label && safeUrl(hero.secondary.url)) ctas.push(h('a', Object.assign({ class: 'btn btn-ghost', text: hero.secondary.label }, linkAttrs(hero.secondary.url))));
     return h('section', { class: 'hero', 'data-edit': 'hero' },
-      hero.badge ? h('span', { class: 'pill' }, h('i', { class: 'dot', 'aria-hidden': 'true' }), hero.badge) : null,
+      hero.badge ? h('span', { class: 'pill' }, pillIcon(), hero.badge) : null,
       hero.title ? h('h1', null, accent(hero.title)) : null,
       hero.paragraphs.length ? h('div', { class: 'lead' }, hero.paragraphs.filter(Boolean).map(function (p) { return h('p', { text: p }); })) : null,
       ctas.length ? h('div', { class: 'cta' }, ctas) : null,
@@ -385,10 +543,13 @@
     var s = d.services;
     var grid = h('div', { class: 'grid' });
     items.forEach(function (it, n) {
-      var card = h('a', Object.assign({ class: 'svc', 'data-edit': 'service:' + it.__i, 'data-cat': it.category || null }, linkAttrs(it.url)),
+      var tipId = it.detail ? 'svc-tip-' + n : null;
+      var card = h('a', Object.assign({ class: 'svc' + (it.detail ? ' has-tip' : ''), 'data-edit': 'service:' + it.__i, 'data-cat': it.category || null, 'aria-describedby': tipId }, linkAttrs(it.url)),
         buildIcon(it, opts),
         h('span', { class: 'txt' }, h('b', null, it.name, it.badge ? h('em', { class: 'badge', text: it.badge }) : null), it.desc ? h('small', { text: it.desc }) : null),
-        h('span', { class: 'go', 'aria-hidden': 'true', text: '›' })
+        h('span', { class: 'go', 'aria-hidden': 'true', text: '›' }),
+        // 마우스를 올리거나 키보드로 고르면 보이는 자세한 설명 (관리자 '바로가기 카드'에서 입력)
+        it.detail ? h('span', { class: 'svc-tip', role: 'tooltip', id: tipId }, h('b', { text: it.name }), h('span', { text: it.detail })) : null
       );
       card.style.setProperty('--i', n);
       grid.appendChild(card);
@@ -440,7 +601,7 @@
     var d = normalize(raw);
     var key = hash(d) + (opts.preview ? 'p' : '');
     if (opts.preview) previewMode = true;
-    if (!opts.force && root.getAttribute('data-h') === key) { syncPage(d); return false; }
+    if (!opts.force && root.getAttribute('data-h') === key) { if (!root.__promoInit) { root.__promoInit = true; initPromo(root, !!opts.preview); } syncPage(d); return false; }
     if (d.kind === 'code') return mountCode(root, d, key, opts);
     document.body.classList.remove('is-code-page');
 
@@ -455,13 +616,17 @@
     var banner = buildBanner(d, opts);
     if (banner) frag.appendChild(banner);
     frag.appendChild(buildHeader(d, items, opts));
-    frag.appendChild(h('main', { id: 'main' }, buildHero(d), buildServices(d, items, opts), buildFeatures(d), buildFaq(d)));
+    var promo = buildPromo(d, opts), pos = d.promo.position;
+    if (promo && pos === 'top') frag.appendChild(promo);
+    frag.appendChild(h('main', { id: 'main' }, buildHero(d), pos === 'middle' ? promo : null, buildServices(d, items, opts), pos === 'bottom' ? promo : null, buildFeatures(d), buildFaq(d)));
     frag.appendChild(buildFooter(d));
     if (!opts.preview) { var cn = buildConsult(d); if (cn) frag.appendChild(cn); }
 
     root.textContent = '';
     root.appendChild(frag);
     root.setAttribute('data-h', key);
+    root.__promoInit = true;
+    initPromo(root, !!opts.preview);
 
     syncPage(d);
     if (!opts.preview) { try { document.dispatchEvent(new Event('pal-home-mounted')); } catch (e) {} }
@@ -474,6 +639,9 @@
       root.addEventListener('click', function (e) {
         var a = e.target.closest && e.target.closest('a');
         if (a) e.preventDefault();
+        var pv = e.target.closest && e.target.closest('.promo-nav, .promo-dots button');
+        if (pv) { var bx1 = pv.closest('.promo'); if (bx1 && bx1.__go) { if (pv.hasAttribute('data-i')) bx1.__go(0, Number(pv.getAttribute('data-i'))); else bx1.__go(pv.classList.contains('prev') ? -1 : 1); } return; }
+        if (e.target.closest && e.target.closest('.promo-dots')) return;
         var t = e.target.closest && e.target.closest('[data-edit]');
         if (t && typeof opts.onEdit === 'function') opts.onEdit(t.getAttribute('data-edit'));
       });
@@ -484,6 +652,8 @@
   // 정적으로 미리 그려 둔 화면의 버튼도 동작하도록 클릭은 문서 전체에서 한 번만 받습니다.
   document.addEventListener('click', function (e) {
     if (previewMode || !e.target.closest) return;
+    var pn = e.target.closest('.promo-nav, .promo-dots button');
+    if (pn) { var bx0 = pn.closest('.promo'); if (bx0 && bx0.__go) { if (pn.hasAttribute('data-i')) bx0.__go(0, Number(pn.getAttribute('data-i'))); else bx0.__go(pn.classList.contains('prev') ? -1 : 1); } return; }
     var tb = e.target.closest('.theme-sw button');
     if (tb) { setTheme(tb.getAttribute('data-mode')); return; }
     var bx = e.target.closest('.banner-x');
@@ -498,10 +668,15 @@
 
   g.PalHome = {
     normalize: normalize, mount: mount, hash: hash, safeUrl: safeUrl,
-    sync: function (raw) { syncPage(normalize(raw)); },
+    sync: function (raw) {
+      syncPage(normalize(raw));
+      var app = document.getElementById('app');
+      if (app && !app.__promoInit && !previewMode) { app.__promoInit = true; initPromo(app, false); }
+    },
     current: function () { return currentData || normalize(null); },
     codeDoc: codeDoc,
     official: function () { return JSON.parse(JSON.stringify(OFFICIAL)); },
+    PROMO_STYLES: PROMO_STYLES,
     THEMES: THEMES, resolveTheme: resolveTheme, applyTheme: applyTheme, setTheme: setTheme, setFavicon: setFavicon
   };
 })(window);
