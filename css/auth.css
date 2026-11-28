@@ -2,8 +2,8 @@
 
 /* ---------- 헤더 로그인 버튼 · 회원 칩 ---------- */
 .auth-slot { position: relative; display: flex; align-items: center; }
-.auth-btn { padding: 8px 16px; border-radius: 999px; font-weight: 800; font-size: 0.86rem; color: #fff; background: var(--grad); box-shadow: 0 6px 16px rgba(124, 92, 252, 0.3); transition: transform 0.15s, box-shadow 0.15s; white-space: nowrap; }
-.auth-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(124, 92, 252, 0.4); }
+.auth-btn { padding: 8px 16px; border-radius: 999px; font-weight: 800; font-size: 0.86rem; color: #fff; background: var(--grad); box-shadow: 0 4px 12px rgba(27, 32, 48, 0.15); transition: transform 0.15s, box-shadow 0.15s; white-space: nowrap; }
+.auth-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(27, 32, 48, 0.2); }
 .auth-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--card-soft); border: 1px solid var(--line); font-weight: 700; font-size: 0.84rem; max-width: 190px; }
 .auth-chip:hover { background: var(--tint); }
 .auth-chip .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -32,7 +32,7 @@
 .au-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px 16px; border-radius: 12px; font-weight: 800; font-size: 0.94rem; border: 1px solid var(--line); background: var(--card); color: inherit; transition: transform 0.15s, background 0.15s; }
 .au-btn:hover:not(:disabled) { background: var(--tint); }
 .au-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.au-btn.pri { border: 0; color: #fff; background: var(--grad); box-shadow: 0 8px 20px rgba(124, 92, 252, 0.3); }
+.au-btn.pri { border: 0; color: #fff; background: var(--grad); box-shadow: 0 4px 12px rgba(27, 32, 48, 0.15); }
 .au-btn.pri:hover:not(:disabled) { background: var(--grad); transform: translateY(-1px); }
 .au-btn.danger { border-color: #E5485D; color: #E5485D; }
 .au-btn.danger:hover:not(:disabled) { background: #E5485D; color: #fff; }
