@@ -11,6 +11,7 @@ export const DEFAULT_APPS = [
   { id: 'pal-canva', name: 'PAL 캔바', path: '/pal-canva', icon: 'palette' },
   { id: 'doraksil', name: '도락실', path: '/doraksil', icon: 'timer' },
   { id: 'birye-sikdang', name: '비례식당', path: '/birye-sikdang', icon: 'utensils' },
+  { id: 'palmath', name: 'PaLMath', path: '/palmath', icon: 'chart' },
   { id: 'jjedu-ms-canva', name: '쩨듀 MS 캔바', path: '/jjedu-ms-canva', icon: 'puzzle' },
   { id: 'bbald_ai', name: '빨드 AI', path: '/bbald_ai', icon: 'bot', external: true },
   { id: 'putreceipt', name: '푸트리시트', path: '/putreceipt', icon: 'receipt', external: true },
