@@ -607,3 +607,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .clr-row { display: flex; gap: 8px; align-items: center; }
 .clr-row .clr-pick { flex: none; width: 44px; height: 40px; padding: 3px; border-radius: 10px; cursor: pointer; }
 .pm-sw { flex: none; width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line); }
+
+/* 새 버전 알림 막대 */
+.newver { position: sticky; top: 0; z-index: 80; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; background: linear-gradient(90deg, #3A34A8, #2D86F0); color: #fff; font-size: 0.88rem; font-weight: 700; text-align: center; }
+.newver button { padding: 6px 14px; border-radius: 999px; background: #fff; color: #1B2030; font-weight: 800; }

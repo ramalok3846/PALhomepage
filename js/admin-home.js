@@ -7,6 +7,40 @@ import { app } from './firebase-init.js?v=20261104d';
 import { getDatabase, ref, get, set, push, update } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const P = window.palAuth;
+
+// 새 버전 알림: 열어 둔 관리자 화면이 예전 코드면(배포 뒤 새로고침 전, 앱 안 브라우저가 화면을 그대로 되살린 경우 등)
+// 위에 '새로고침' 막대를 띄워요. 편집 중인 내용은 임시저장되니 새로고침해도 이어서 고칠 수 있어요.
+(function watchNewVersion() {
+  const tag = document.querySelector('script[src*="admin-home.js"]');
+  const mine = tag && (tag.getAttribute('src').match(/[?&]v=([\w.-]+)/) || [])[1];
+  if (!mine) return;
+  let shown = false;
+  const check = () => {
+    if (shown || document.hidden) return;
+    fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((html) => {
+        const live = (html.match(/admin-home\.js\?v=([\w.-]+)/) || [])[1];
+        if (!live || live === mine || shown) return;
+        shown = true;
+        const bar = document.createElement('div');
+        bar.className = 'newver';
+        bar.setAttribute('role', 'alert');
+        const t = document.createElement('span');
+        t.textContent = '관리자 화면이 새 버전으로 바뀌었어요. 새로고침해야 새 기능이 보여요.';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = '새로고침';
+        b.addEventListener('click', () => { location.replace(location.pathname + '?r=' + Date.now() + location.hash); });
+        bar.append(t, b);
+        document.body.prepend(bar);
+      })
+      .catch(() => {});
+  };
+  setTimeout(check, 4000);
+  setInterval(check, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+})();
 const db = getDatabase(app);
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
