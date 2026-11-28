@@ -110,6 +110,30 @@
     ]
   },
   "footer": {
-    "text": "PAL. All rights reserved."
+    "text": "PAL. All rights reserved.",
+    "links": [
+      {
+        "label": "이용약관",
+        "url": "/terms"
+      },
+      {
+        "label": "개인정보처리방침",
+        "url": "/privacy"
+      },
+      {
+        "label": "환불 정책",
+        "url": "/refund"
+      },
+      {
+        "label": "고객지원",
+        "url": "/support"
+      }
+    ]
+  },
+  "consult": {
+    "enabled": true,
+    "title": "상담",
+    "greeting": "궁금한 점을 남겨 주세요. 확인 후 답변드려요.",
+    "notice": ""
   }
 }

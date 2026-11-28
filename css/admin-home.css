@@ -600,3 +600,10 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .int-row .int-msf textarea { min-height: 64px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #e6e0fb); background: var(--card, #fff); color: inherit; font: inherit; width: 100%; resize: vertical; }
 .int-acts { display: grid; gap: 6px; } .int-chk { display: flex; gap: 8px; align-items: center; font-size: 13px; }
 @media (max-width: 760px) { .int-row { grid-template-columns: 28px 1fr; } .int-acts { grid-column: 2; grid-auto-flow: column; justify-content: start; } }
+
+/* 큰 배너 편집 */
+.fld select { width: 100%; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 0.92rem; color: inherit; }
+.fld select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--tint); }
+.clr-row { display: flex; gap: 8px; align-items: center; }
+.clr-row .clr-pick { flex: none; width: 44px; height: 40px; padding: 3px; border-radius: 10px; cursor: pointer; }
+.pm-sw { flex: none; width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line); }
