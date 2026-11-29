@@ -104,4 +104,21 @@ e = boot({ host: 'ramalok.kr' }); await e.tick();
 const api = e.win.PalSSO;
 ok(api.hub === 'https://www.ramalok.kr', '10) ramalok.kr 도 허브는 www.ramalok.kr: ' + api.hub);
 ok(!!api.safeTarget('https://m.ramalok.kr/x') && !!api.safeTarget('https://admin.ramalok.kr/') && !!api.safeTarget('https://mpalhomepage.vercel.app/') && !api.safeTarget('https://evil.com/') && !api.safeTarget('https://ramalok.kr.evil.com/') && !api.safeTarget('http://m.ramalok.kr/'), '10) 돌아갈 주소는 우리 주소(https)만 허용');
+
+// ---- 서비스 안내(js/pal-services.js): 이름 + ? 앞 주소, 로그인↔가입 요청 정보 이어 가기 ----
+{
+  const win = {}; vm.runInNewContext(fs.readFileSync(path.join(root, 'js/pal-services.js'), 'utf8'), { window: win, URL, URLSearchParams, Object, Array, document: {} }, {});
+  const S = win.PalServices, Q = (o) => new URLSearchParams(o);
+  const d1 = S.describe(Q({ service: 'bbald_ai' }), new URL('https://ramalok.kr/bbald_ai/?chat=12&x=1'), false, null, 'https://www.ramalok.kr');
+  ok(d1.name === '빨드 AI' && d1.addr === 'ramalok.kr/bbald_ai/' && d1.known, '11) 빨드 AI: 이름 + 주소(? 앞, www 없이): ' + d1.name + ' ' + d1.addr);
+  const d2 = S.describe(Q({}), new URL('https://www.ramalok.kr/bbald_ai/?a=1'), false, null, 'https://www.ramalok.kr');
+  ok(d2.name === '빨드 AI' && d2.addr === 'ramalok.kr/bbald_ai/', '12) service 파라미터가 없어도 주소로 서비스를 알아봄');
+  const d3 = S.describe(Q({ service: 'bbald_ai' }), new URL('https://evil.ramalok.kr/x?y=1'), false, null, 'https://www.ramalok.kr');
+  ok(!d3.known && d3.addr === 'evil.ramalok.kr/x' && !/빨드/.test(d3.name), '13) 주소가 맞지 않으면 서비스 이름을 빌려 쓰지 못함');
+  const d4 = S.describe(Q({ service: 'palmath', mode: 'popup' }), new URL('https://math.ramalok.kr/home/?z=1'), true, 'https://math.ramalok.kr', 'https://www.ramalok.kr');
+  ok(d4.known && /PaLMath/.test(d4.name) && d4.addr === 'math.ramalok.kr/home/', '14) 팝업에서도 서비스 이름과 돌아갈 주소 표시');
+  const cq = S.ctxQuery(Q({ redirect: 'https://ramalok.kr/bbald_ai/', service: 'bbald_ai', mode: 'popup', origin: 'https://ramalok.kr', handoff: '1', prompt: 'login', junk: 'x' }));
+  ok(/redirect=/.test(cq) && /service=bbald_ai/.test(cq) && /mode=popup/.test(cq) && /handoff=1/.test(cq) && !/prompt|junk/.test(cq), '15) 가입 화면으로 넘어갈 때 요청 정보(redirect·service·mode·origin·handoff)만 이어 감');
+  ok(S.ctxQuery(Q({})) === '', '16) 요청 정보가 없으면 빈 값');
+}
 console.log(fail ? `\n${fail}건 실패` : '\n로그인 연결 테스트 모두 통과'); process.exit(fail ? 1 : 0);

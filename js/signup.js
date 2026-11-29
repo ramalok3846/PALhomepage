@@ -88,13 +88,24 @@ $('#su-google').innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path f
 async function saveConsent(uid, via, av) {
   await set(ref(db, `users/${uid}/consent`), window.PalConsent.record(state, via, av));
 }
-const backTo = (() => { const u = window.PalSSO && window.PalSSO.safeTarget(new URLSearchParams(location.search).get('redirect') || ''); return u ? u.href : null; })();
-if (backTo) { const l = document.querySelector('#su-login'); if (l) l.href = '/login?redirect=' + encodeURIComponent(backTo); }
+const qs = new URLSearchParams(location.search);
+const S2 = window.PalServices;
+const backTo = (() => { const u = window.PalSSO && window.PalSSO.safeTarget(qs.get('redirect') || ''); return u ? u.href : null; })();
+const popupMode = qs.get('mode') === 'popup';
+const popupOrigin = (() => { const u = window.PalSSO && window.PalSSO.safeTarget(qs.get('origin') || ''); return u ? u.origin : null; })();
+// 로그인 화면에서 넘어온 요청 정보(돌아갈 주소·요청 서비스·팝업·이어받기)를 가입 후에도 이어 가요
+const ctxQs = S2 ? S2.ctxQuery(qs) : '';
+const loginBack = '/login' + ctxQs; // 로그인 화면으로 돌아가면 이미 로그인돼 있어서 바로 이어서 처리돼요 (팝업이면 결과를 보내고 닫아요)
+if (backTo && S2) { const to = document.querySelector('#su-to'); if (to) S2.paint(to, S2.describe(qs, new URL(backTo), popupMode, popupOrigin, location.origin)); }
+{ const l = document.querySelector('#su-login'); if (l) l.href = loginBack; }
 function finish(text) {
   $('#su-done-title').textContent = '가입이 완료됐어요';
   $('#su-form').hidden = true; $('#su-signed').hidden = true; $('#su-done').hidden = false; $('#su-done-msg').textContent = text;
   try { localStorage.setItem('pal_auth_hint', '1'); } catch (e) {}
-  if (backTo) { const a = document.querySelector('#su-done a.au-btn'); if (a) { a.href = backTo; a.textContent = '원래 가려던 곳으로'; } }
+  if (backTo) {
+    const a = document.querySelector('#su-done a.au-btn'); if (a) { a.href = loginBack; a.textContent = '계속하기'; }
+    setTimeout(() => { location.replace(loginBack); }, 1400); // 가입이 끝나면 요청한 서비스로 이어서 돌아가요
+  }
 }
 function busy(on) { ['#su-submit', '#su-google'].forEach((s) => { $(s).disabled = on || !(window.PalConsent.requiredOk(state) && gate.valid()); }); }
 // 만 14세 미만: 법정대리인에게 동의 요청을 보내고, 동의 전에는 로그인 상태를 두지 않아요
@@ -105,7 +116,7 @@ async function startMinor(user, av, via) {
   $('#su-form').hidden = true; $('#su-signed').hidden = true; $('#su-done').hidden = false;
   $('#su-done-title').textContent = '보호자에게 동의 요청을 보냈어요';
   $('#su-done-msg').textContent = `만 14세 미만은 법정대리인의 동의가 필요해요. 보호자 이메일(${window.PalMinor.maskEmail(rec.guardian.email)})로 동의 요청을 보냈어요. 보호자가 메일의 링크에서 동의하면 로그인해서 쓸 수 있어요. 메일이 안 보이면 스팸함도 확인해 주세요.`;
-  const a = document.querySelector('#su-done a.au-btn'); if (a) { a.href = '/login'; a.textContent = '로그인 화면으로'; }
+  const a = document.querySelector('#su-done a.au-btn'); if (a) { a.href = '/login' + ctxQs; a.textContent = '로그인 화면으로'; }
 }
 
 $('#su-form').addEventListener('submit', async (e) => {
@@ -174,5 +185,6 @@ P.onAuthStateChanged((u) => {
   if (!u || !$('#su-done').hidden) return;
   $('#su-who').textContent = u.email || u.displayName || '현재 계정';
   $('#su-signed').hidden = false; $('#su-form').hidden = true;
+  if (backTo) { const g = document.querySelector('#su-signed a.au-btn'); if (g) { g.href = loginBack; g.textContent = '계속하기'; } }
 });
 $('#su-logout').addEventListener('click', async () => { await P.signOut(); location.reload(); });
