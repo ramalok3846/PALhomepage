@@ -12,6 +12,8 @@
     doraksil: { name: '도락실', path: '/doraksil/' },
     'birye-sikdang': { name: '비례식당', path: '/birye-sikdang/' },
     'jjedu-ms-canva': { name: '쩨듀 MS 캔바', path: '/jjedu-ms-canva/' },
+    bbald_ai: { name: '빨드 AI', path: '/bbald_ai/', hosts: ['bbald-origin.ramalok.kr'] },
+    putreceipt: { name: '푸트리시트', path: '/putreceipt/' },
     console: { name: 'PAL 콘솔', path: '/console' },
     admin: { name: 'PAL 관리자', path: '/admin', hosts: ['admin.ramalok.kr', 'adminpalhomepage.vercel.app'] }
   };
@@ -32,5 +34,32 @@
     if (!popupOrigin && target.pathname === '/' && !claimed) return { id: 'home', name: LIST.home.name, verified: true };
     return null;
   }
-  window.PalServices = { list: LIST, identify: identify };
+  // 화면에 보여 줄 주소: 앞의 www. 와 ? 뒤의 요청 정보·# 는 빼고 "ramalok.kr/bbald_ai/" 처럼 보여 줘요
+  function shown(u) { return u.host.replace(/^www\./, '') + (u.pathname === '/' ? '' : u.pathname); }
+  /** 로그인·가입 화면 위쪽 "어느 서비스가 요청했나" 안내를 채워요. q: 요청 정보(URLSearchParams), target: 돌아갈 주소(URL) */
+  function describe(q, target, popup, popupOrigin, hubOrigin) {
+    var svc = identify(q.get('service'), target, popup ? popupOrigin : null, hubOrigin);
+    var from = popup && popupOrigin ? new URL(popupOrigin).host.replace(/^www\./, '') : null;
+    var name = svc ? svc.name : (from || target.host.replace(/^www\./, ''));
+    var addr = shown(target);
+    var note = popup ? '로그인하면 이 창이 닫히고 원래 화면으로 돌아가요.' : '로그인하면 위 주소로 돌아가요.';
+    if (!svc) note = popup ? '로그인하면 이 창이 닫혀요. 아는 사이트가 아니라면 닫아 주세요.' : 'PAL 서비스 목록에 없는 주소예요. 아는 곳이 아니라면 로그인하지 마세요.';
+    return { svc: svc, label: svc ? svc.name : '알 수 없는 요청', name: name, addr: addr, note: note, known: !!svc };
+  }
+  /** 요청 정보 중 로그인↔가입 화면을 오갈 때 이어 가야 하는 것만 모아요 (주소창에서 지워도 이어지게) */
+  function ctxQuery(q) {
+    var o = new URLSearchParams();
+    ['redirect', 'service', 'mode', 'origin', 'handoff'].forEach(function (k) { if (q.get(k)) o.set(k, q.get(k)); });
+    var s = o.toString(); return s ? '?' + s : '';
+  }
+  /** 안내 상자 그리기 (box: .ax-to 요소) */
+  function paint(box, d) {
+    box.hidden = false; box.textContent = ''; box.className = 'ax-to' + (d.known ? '' : ' warn');
+    var k = document.createElement('small'); k.className = 'ax-to-k'; k.textContent = d.known ? '로그인을 요청한 서비스' : '로그인을 요청한 곳';
+    var n = document.createElement('strong'); n.className = 'ax-to-n'; n.textContent = d.name;
+    var a = document.createElement('span'); a.className = 'ax-to-a'; a.textContent = d.addr;
+    var m = document.createElement('small'); m.className = 'ax-to-m'; m.textContent = d.note;
+    box.append(k, n, a, m);
+  }
+  window.PalServices = { list: LIST, identify: identify, describe: describe, ctxQuery: ctxQuery, paint: paint, shown: shown };
 })();

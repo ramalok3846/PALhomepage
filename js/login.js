@@ -27,7 +27,7 @@ const q = (() => {
     try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
   } else {
     const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
-    if (nav.type === 'reload') { try { const c = JSON.parse(sessionStorage.getItem(CTX_KEY) || 'null'); if (c && Date.now() - c.t < 10 * 60 * 1000) raw = c.s; } catch (e) {} }
+    if (nav.type === 'reload' || nav.type === 'back_forward') { try { const c = JSON.parse(sessionStorage.getItem(CTX_KEY) || 'null'); if (c && Date.now() - c.t < 10 * 60 * 1000) raw = c.s; } catch (e) {} }
     else { try { sessionStorage.removeItem(CTX_KEY); } catch (e) {} }
   }
   return new URLSearchParams(raw);
@@ -62,17 +62,11 @@ const show = (id) => { if (id === '#lg-consent') document.documentElement.style.
 const showOnly = (id) => ['#lg-form', '#lg-have', '#lg-consent', '#lg-minor', '#lg-done'].forEach((s) => { $(s).hidden = s !== id; });
 const label = (u) => u.email || u.displayName || '현재 계정';
 
-// 어디로 돌아가는지 / 안내
-{
-  const svc = window.PalServices ? window.PalServices.identify(q.get('service'), target, popupMode ? popupOrigin : null, location.origin) : null;
-  const to = $('#lg-to'); to.hidden = false; to.textContent = '';
-  const line1 = document.createElement('strong');
-  line1.textContent = svc ? `${svc.name} 에서 로그인을 요청했어요` : (popupMode && popupOrigin ? `${new URL(popupOrigin).host} 에서 로그인을 요청했어요` : `${target.host} 로 로그인 정보를 보내요`);
-  const line2 = document.createElement('small'); line2.style.display = 'block'; line2.style.marginTop = '2px';
-  line2.textContent = popupMode ? (svc ? '로그인하면 이 창이 닫히고 원래 화면으로 돌아가요.' : '로그인하면 이 창이 닫혀요. 아는 사이트가 아니라면 닫아 주세요.') : `로그인하면 ${target.host}${target.pathname === '/' ? '' : target.pathname} 로 돌아가요.` + (svc ? '' : ' (PAL 서비스가 아닌 주소예요)');
-  to.append(line1, line2);
-}
-$('#lg-signup').href = '/signup?redirect=' + encodeURIComponent(target.href);
+// 어디로 돌아가는지 / 안내: 서비스 이름 + 돌아갈 주소(? 앞까지)를 화면에 보여 줘요. (주소창에는 /login 만 남아요)
+const S2 = window.PalServices;
+const ctxQs = S2 ? S2.ctxQuery(q) : '?redirect=' + encodeURIComponent(target.href);
+if (S2) S2.paint($('#lg-to'), S2.describe(q, target, popupMode, popupOrigin, location.origin));
+$('#lg-signup').href = '/signup' + ctxQs;
 $('#lg-google').innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Google로 로그인</span>';
 
 window.addEventListener('pal-idle-logout', () => { const n = $('#lg-note'); n.hidden = false; n.textContent = '활동이 없어 안전을 위해 로그아웃했어요. 다시 로그인해 주세요.'; });
