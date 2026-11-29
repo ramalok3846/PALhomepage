@@ -36,7 +36,7 @@ def _match(s, i):
 def tex2py(s):
     s = s.strip()
     s = s.replace('\\left', '').replace('\\right', '').replace('\\,', '').replace('{,}', '').replace('\\!', '').replace('\\ ', ' ')
-    s = re.sub(r'\\text\{[^}]*\}', '', s)
+    s = re.sub(r'\\text\{[^}]*\}(\^\{?\d+\}?)?', '', s)  # 단위(cm^3 등)는 지워요
     s = s.replace('\\cdot', '*').replace('\\times', '*').replace('\\div', '@DIV@').replace('\\dfrac', '\\frac').replace('\\tfrac', '\\frac')
     s = s.replace('−', '-').replace('\\pi', 'pi').replace('\\%', '/100')
     s = re.sub(r'\^\\circ', '', s)
@@ -125,7 +125,22 @@ def eq(u, v):
         u = sp.nsimplify(u, rational=True) if getattr(u, 'is_Float', False) else u
         v = sp.nsimplify(v, rational=True) if getattr(v, 'is_Float', False) else v
         if sp.simplify(u - v) == 0: return True
-        return abs(sp.N(u - v, 40)) < sp.Float('1e-12')
+        d_ = sp.N(u - v, 40)
+        if d_.free_symbols: return False  # 문자가 남은 식은 수치로 비교하지 않아요
+        return bool(abs(d_) < sp.Float('1e-12'))
+    except Exception:
+        return False
+
+
+def eqr(u, v):
+    """정답 비교: 정확히 같거나, 엔진이 소수 d자리(<=4)로 반올림해 보여 준 값과 같으면 통과"""
+    if eq(u, v): return True
+    try:
+        v = sp.Rational(v)
+        d = 0
+        while d <= 4 and (v * 10 ** d).q != 1: d += 1
+        if getattr(u, 'free_symbols', None): return False
+        return bool(d <= 4 and d >= 1 and abs(sp.N(u - v, 30)) <= sp.Rational(1, 2 * 10 ** d) and not eq(u, round(u)))
     except Exception:
         return False
 
@@ -162,7 +177,7 @@ def solve_stem(q):
         sol = sp.solve(sp.Eq(l, r), sq)
         return sol[0] if len(sol) == 1 else None
     # 3) 일차/이차 방정식 해 한 개 (x)
-    if len(M) == 1 and '=' in mm and re.search(r'(방정식|해는\?|해를 구하세요|만족하는 .* 값은\?)', plain) and 'cases' not in mm and '\\log' not in mm and '^{x' not in mm and '\\sqrt' not in mm:
+    if len(M) == 1 and '=' in mm and re.search(r'(방정식|해는\?|해를 구하세요|만족하는 .* 값은\?)', plain) and not re.search(r'근|개수|합|곱', plain) and 'cases' not in mm and '\\log' not in mm and '^{x' not in mm and '\\sqrt' not in mm:
         lhs, rhs = mm.split('=', 1)
         try:
             sol = sp.solve(sp.Eq(P(lhs), P(rhs)), x)
@@ -306,18 +321,23 @@ def s_int(q):
     return None
 
 
+def rt(e):
+    """중근을 두 번 세는 근의 목록"""
+    return sp.roots(sp.Poly(e, x), multiple=True)
+
+
 @solver('이차방정식 근의 합·곱')
 def s_quad(q):
     st = q['stem']
     m = re.search(r'이차방정식 \$(.+?) = 0\$ 의 두 근의 합', st)
-    if m: return sum(sp.solve(P(m.group(1)), x))
+    if m: return sum(rt(P(m.group(1))))
     m = re.search(r'이차방정식 \$(.+?) = 0\$ 의 두 근 중 큰 근', st)
-    if m: return max(sp.solve(P(m.group(1)), x))
+    if m: return max(rt(P(m.group(1))))
     m = re.search(r'이차방정식 \$(.+?) = 0\$ 의 두 근의 곱', st)
-    if m: return sp.prod(sp.solve(P(m.group(1)), x))
+    if m: return sp.prod(rt(P(m.group(1))))
     m = re.search(r'\\alpha, \\beta 라 할 때 \$\\alpha\^2 \+ \\beta\^2\$', st)
     m2 = re.search(r'이차방정식 \$(.+?) = 0\$ 의 두 근을', st)
-    if m2 and m: r1 = sp.solve(P(m2.group(1)), x); return sum(v ** 2 for v in r1)
+    if m2 and m: r1 = rt(P(m2.group(1))); return sum(v ** 2 for v in r1)
     m = re.search(r'이차방정식 \$(.+?) = 0\$ 의 서로 다른 실근의 개수', st)
     if m:
         poly = sp.Poly(P(m.group(1)), x); A, B, C = poly.all_coeffs(); D = B * B - 4 * A * C
@@ -567,6 +587,13 @@ def s_equiv(q):
     return None  # choice 전용: 아래 choice_equiv 에서 처리
 
 
+import importlib.util as _iu, os as _os
+for _f in ('bank-verify2.py', 'bank-verify3.py', 'bank-verify4.py', 'bank-verify5.py'):  # 추가 풀이기 모음
+    _fp = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), _f)
+    if _os.path.exists(_fp):
+        _sp = _iu.spec_from_file_location(_f[:-3].replace('-', '_'), _fp); _mod = _iu.module_from_spec(_sp); _sp.loader.exec_module(_mod); _mod.install(globals())
+
+
 def numeric(r):
     return r is not None and not getattr(r, 'free_symbols', set())
 
@@ -623,8 +650,32 @@ def struct_check(c):
 def choice_value(q, i):
     t = first_math_of(q['choices'][i]) if q['choices'] else None
     if t is None: return None
-    try: return S(t)
+    try: return S(t.replace('\\%', ''))  # 보기의 % 는 단위 표기라 수치만 읽어요
     except Exception: return None
+
+
+def norm_txt(t):
+    t = re.sub(r'\\text\{([^}]*)\}', r'\1', str(t))
+    return re.sub(r'[\s$\\{}]', '', t)
+
+
+def text_verdict(q, r, res):
+    """풀이기가 문자열(도형 이름·시각·요일 등) 또는 ('IDX', 보기번호)를 돌려준 경우"""
+    if isinstance(r, tuple):
+        ok = q['kind'] == 'choice' and r[1] == q['correct']
+        res['status'] = 'verified' if ok else 'mismatch'
+        if not ok: res['notes'] = [f'독립 보기 {r[1] + 1} vs 엔진 {q.get("correct")}']
+        return res
+    tgt = norm_txt(r)
+    if q['kind'] == 'short':
+        ok = norm_txt(q['answerText']) == tgt
+    elif q['kind'] == 'choice':
+        ok = norm_txt(q['choices'][q['correct']]) == tgt and all(norm_txt(c) != tgt for i, c in enumerate(q['choices']) if i != q['correct'])
+    else:
+        res['status'] = 'unsolved'; return res
+    res['status'] = 'verified' if ok else 'mismatch'
+    if not ok: res['notes'] = [f'독립 {r} vs 엔진 {q["answerText"]}']
+    return res
 
 
 def verify(c):
@@ -641,7 +692,7 @@ def verify(c):
             r, name = eval_solvers(sub)
             if r is None: res['status'] = 'unsolved'; return res
             exp = ans_value(s['ans'])
-            if exp is None or not eq(r, exp): res['status'] = 'mismatch'; res['notes'] = [f'하위 문제 불일치: 독립 {r} vs 엔진 {exp}']; return res
+            if exp is None or not eqr(r, exp): res['status'] = 'mismatch'; res['notes'] = [f'하위 문제 불일치: 독립 {r} vs 엔진 {exp}']; return res
             vals.append(r)
         try:
             expr = q['expr'].replace('a', 'A_').replace('b', 'B_').replace('c', 'C_')
@@ -650,9 +701,9 @@ def verify(c):
         except Exception as e:
             res['status'] = 'unsolved'; res['notes'] = ['결합식 해석 실패']; return res
         exp = ans_value(q['ans']) if q['ans'] else None
-        if exp is not None and q['kind'] in ('short',): ok = eq(final, exp)
+        if exp is not None and q['kind'] in ('short',): ok = eqr(final, exp)
         elif q['kind'] == 'choice':
-            cv = choice_value(q, q['correct']); ok = cv is not None and eq(final, cv)
+            cv = choice_value(q, q['correct']); ok = cv is not None and eqr(final, cv)
         else: ok = False
         res['status'] = 'verified' if ok else 'mismatch'; res['solver'] = '결합형(하위 풀이 + 결합식)'
         if not ok: res['notes'] = [f'결합 결과 독립 {final} vs 엔진']
@@ -689,10 +740,12 @@ def verify(c):
                     if cv is not None: res['status'] = 'mismatch'; res['notes'] = ['정답 보기가 지문과 다른 식']; return res
         res['status'] = 'unsolved'; return res
     res['solver'] = name
+    if isinstance(r, (str, tuple)): return text_verdict(q, r, res)
     exp = ans_value(q['ans']) if q.get('ans') else None
+    if exp is None and '\\frac' not in q['answerText'] and q['kind'] == 'short': exp = num_in(q['answerText'])
     if q['kind'] == 'short':
         if exp is None: res['status'] = 'unsolved'; return res
-        res['status'] = 'verified' if eq(r, exp) else 'mismatch'
+        res['status'] = 'verified' if eqr(r, exp) else 'mismatch'
         if res['status'] == 'mismatch': res['notes'] = [f'독립 {r} vs 엔진 {exp}']
         return res
     # 객관식: 정답 보기의 값이 독립 풀이와 같고, 나머지 보기는 다름
@@ -701,7 +754,7 @@ def verify(c):
         # 보기 값을 못 읽으면 엔진 정답과 독립 풀이만 비교
         if exp is not None: res['status'] = 'verified' if eq(r, exp) else 'mismatch'; return res
         res['status'] = 'unsolved'; return res
-    if not eq(r, cv): res['status'] = 'mismatch'; res['notes'] = [f'독립 {r} vs 정답 보기 {cv}']; return res
+    if not eqr(r, cv): res['status'] = 'mismatch'; res['notes'] = [f'독립 {r} vs 정답 보기 {cv}']; return res
     for i in range(len(q['choices'])):
         if i == q['correct']: continue
         v = choice_value(q, i)
