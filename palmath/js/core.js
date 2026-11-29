@@ -198,6 +198,7 @@
       diff: spec.diff || ctx.diff || 1,
       topic: spec.topic || ctx.topic || '',
       hint: spec.hint || '',
+      ans: ans, unit: ans.unit || '',
       kind: fmt,
       explain: spec.explain || ''
     };

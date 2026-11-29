@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>시험 — PaLMath</title>
-<link rel="icon" href="../images/rago_happy.png">
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/app.css">
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <script defer src="../vendor/katex/katex.min.js"></script>
 <script defer src="../vendor/katex/auto-render.min.js"></script>
-<script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
+<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
 <script src="../js/topics-elem1.js"></script><script src="../js/topics-elem2.js"></script><script src="../js/topics-mid.js"></script><script src="../js/topics-high1.js"></script><script src="../js/topics-high2.js"></script>
 <script src="../js/store.js"></script>
-<script src="../vendor/qrcode.js"></script><script src="../js/examgen.js"></script><script src="../js/omr.js"></script>
+<script src="../vendor/qrcode.js"></script><script src="../js/examgen.js"></script><script src="../js/omr.js"></script><script src="../js/org.js"></script>
 <script type="module" src="/js/firebase-init.js?v=20261104d"></script>
 <script src="/js/pal-sso.js?v=20261124b"></script>
 <script type="module" src="../js/db.js"></script>
@@ -21,160 +21,249 @@
 <script src="../js/app.js"></script>
 </head>
 <body>
-<main class="wrap narrow page" id="root"></main>
+<main class="wrap page" id="root"></main>
 <script>
 (async () => {
-  const { $, el, esc } = PM;
+  const { $, el, icon } = PM;
   const u = await PM.boot({ active: 'exam/' });
   if (!u) return;
-  const L = PAL.curriculum.LEVELS, st = PAL.store, root = $('#root');
+  const L = PAL.curriculum.LEVELS, st = PAL.store, EG = PAL.examgen, root = $('#root');
   const Q = new URLSearchParams(location.search);
-  const rand = () => Math.random().toString(36).slice(2, 8).toUpperCase();
+  const rand = () => PAL.omr.makeCode();
+  if (Q.get('go') === '1') return run();
+  return setup();
 
-  /* ============ 설정 화면 ============ */
-  if (Q.get('go') !== '1') return setup();
-  return run();
-
+  /* ================= 설정 화면 ================= */
   function setup() {
     const prof = st.get().profile;
-    const cfg = {
-      level: Q.get('level') || prof.level || 'middle', grade: Number(Q.get('grade') || prof.grade || 1), semester: Number(Q.get('semester') || prof.semester || 1), revision: Q.get('revision') || prof.revision || '2022',
-      chapters: Q.get('chapter') ? [Q.get('chapter')] : [], q: Number(Q.get('q') || 15), type: 'mixed', diff: 'mix', limit: 0, mode: 'online', seed: Q.get('seed') || rand(), src: Q.get('src') || 'gen'
+    const S = {
+      tab: Q.get('code') ? 'code' : 'make', level: prof.level || 'middle', rev: prof.revision || '2022',
+      sel: {},
+      kinds: { choice: 0, short: 0, essay: 0 }, tiers: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, styles: { many: 0, multi: 0 }, manualKinds: false, manualTiers: false,
+      points: { total: 100, mode: 'tier' }, order: 'tier', limit: 0, code: Q.get('code') || rand(),
+      paper: { school: '', title: '', subtitle: '', space: 'none', cols: 1, fs: 'm', wm: 'PaLMath', qr: true, key: 'full', fields: ['grade', 'class', 'no', 'name'] }, preset: 'standard'
     };
-    const wrongN = st.get().wrong.length;
-    function draw() {
-      const chs = PAL.curriculum.chapters(cfg.level, cfg.grade, cfg.semester, cfg.revision);
-      if (!cfg.chapters.length || !cfg.chapters.every((c) => chs.includes(c))) cfg.chapters = cfg.chapters.filter((c) => chs.includes(c));
-      const opt = (arr, key, fmt) => el('div', { class: 'seg' }, arr.map(([v, t]) => el('button', { class: cfg[key] === v ? 'on' : '', onclick: () => { cfg[key] = v; draw(); } }, t)));
-      PM.mount(root,
-        el('h1', {}, '📝 시험지 만들기'), el('p', { class: 'lead' }, '단원을 고르면 매번 새로운 문제로 시험지를 만들어 줘요. 같은 "시험 코드"로는 항상 같은 시험지가 나와서 친구와 같이 풀 수 있어요.'),
-        el('div', { class: 'card sec' },
-          el('div', { class: 'row' }, el('div', { class: 'seg' }, [['gen', '단원에서 출제'], ['wrong', `오답노트에서 (${wrongN})`]].map(([v, t]) => el('button', { class: cfg.src === v ? 'on' : '', onclick: () => { cfg.src = v; draw(); } }, t)))),
-          cfg.src === 'gen' ? el('div', { style: 'margin-top:14px' },
-            el('div', { class: 'seg' }, Object.keys(L).map((k) => el('button', { class: cfg.level === k ? 'on' : '', onclick: () => { cfg.level = k; cfg.grade = 1; cfg.chapters = []; draw(); } }, L[k].emoji + ' ' + L[k].name))),
-            el('div', { class: 'row', style: 'margin-top:10px' },
-              el('div', { class: 'seg' }, Array.from({ length: L[cfg.level].grades }, (_, i) => el('button', { class: cfg.grade === i + 1 ? 'on' : '', onclick: () => { cfg.grade = i + 1; cfg.chapters = []; draw(); } }, (i + 1) + '학년'))),
-              el('div', { class: 'seg' }, [1, 2].map((s) => el('button', { class: cfg.semester === s ? 'on' : '', onclick: () => { cfg.semester = s; cfg.chapters = []; draw(); } }, s + '학기'))),
-              cfg.level === 'elementary' ? null : el('div', { class: 'seg' }, ['2022', '2015'].map((r) => el('button', { class: cfg.revision === r ? 'on' : '', onclick: () => { cfg.revision = r; cfg.chapters = []; draw(); } }, r + '개정')))),
-            el('div', { class: 'lbl', style: 'margin:14px 0 6px' }, `출제 단원 (여러 개 선택 가능 · 선택 안 하면 이 학기 전체)`),
-            el('div', { class: 'grid', style: 'gap:6px' }, chs.map((c) => el('label', { class: 'choice' }, el('input', { type: 'checkbox', checked: cfg.chapters.includes(c), onchange: (e) => { cfg.chapters = e.target.checked ? cfg.chapters.concat(c) : cfg.chapters.filter((x) => x !== c); } }), el('span', { class: 'ctext' }, c))))) : el('p', { class: 'muted', style: 'margin-top:12px' }, wrongN ? `오답노트의 문제 ${wrongN}개로 시험지를 만들어요. 다시 풀어 보며 약점을 잡아 보세요.` : '아직 오답노트가 비어 있어요. 단원 학습에서 틀린 문제가 여기에 모여요.')),
-        cfg.src === 'gen' ? el('div', { class: 'card sec' }, el('div', { class: 'grid g2' },
-          el('div', { class: 'fld' }, el('label', {}, '문항 수'), opt([[10, '10문항'], [15, '15문항'], [20, '20문항'], [30, '30문항']], 'q')),
-          el('div', { class: 'fld' }, el('label', {}, '문제 형식'), opt([['mixed', '섞어서'], ['choice', '객관식'], ['short', '주관식']], 'type')),
-          el('div', { class: 'fld' }, el('label', {}, '난이도'), opt([['mix', '골고루'], [1, '기본'], [2, '표준'], [3, '심화']], 'diff')),
-          el('div', { class: 'fld' }, el('label', {}, '시간 제한'), opt([[0, '없음'], [20, '20분'], [40, '40분'], [60, '60분']], 'limit')))) : null,
-        el('div', { class: 'card sec' }, el('div', { class: 'grid g2' },
-          el('div', { class: 'fld' }, el('label', {}, '풀이 방식'), opt([['online', '화면에서 풀고 채점'], ['print', '인쇄용 시험지']], 'mode')),
-          el('div', { class: 'fld' }, el('label', {}, '시험 코드 (같은 코드 = 같은 시험지)'), el('input', { type: 'text', value: cfg.seed, maxlength: 12, 'aria-label': '시험 코드', oninput: (e) => { cfg.seed = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') || rand(); } })))),
-        el('div', { class: 'row', style: 'margin-top:18px;justify-content:center' }, el('button', { class: 'btn btn-primary btn-lg', disabled: cfg.src === 'wrong' && !wrongN, onclick: start }, cfg.mode === 'print' ? '🖨 시험지 만들기' : '▶ 시험 시작')));
+    const key = (i) => `${i.revision}|${i.level}|${i.grade}|${i.semester}|${i.chapter}`;
+    if (Q.get('chapter')) { const i = { level: Q.get('level') || 'middle', grade: Number(Q.get('grade') || 1), semester: Number(Q.get('semester') || 1), revision: Q.get('revision') || '2022', chapter: Q.get('chapter'), n: Number(Q.get('q') || 10), concepts: null }; S.sel[key(i)] = i; S.level = i.level; S.rev = i.revision; }
+    S.org = Q.get('org') || ''; S.orgInfo = null; S.assign = { title: '', due: '', cls: '', marks: 'submit', answers: 'submit', solutions: 'submit' }; S.classes = [];
+    if (S.org && PM.user) { PAL.org.getOrg(S.org).then((o) => { S.orgInfo = o; return PAL.org.classes(S.org); }).then((c) => { S.classes = c; draw(); }).catch(() => {}); }
+    const total = () => Object.values(S.sel).reduce((a, i) => a + (Number(i.n) || 0), 0);
+    function autoSplit() {
+      const t = total();
+      if (!S.manualTiers) { const p = EG.split(t, EG.PRESETS[S.preset].t); S.tiers = { 1: p[0], 2: p[1], 3: p[2], 4: p[3], 5: p[4] }; }
+      if (!S.manualKinds) { const c = Math.round(t * 0.65); S.kinds = { choice: c, short: t - c, essay: 0 }; }
     }
-    function start() {
-      const p = { go: 1, src: cfg.src, mode: cfg.mode, seed: cfg.seed };
-      if (cfg.src === 'gen') Object.assign(p, { level: cfg.level, grade: cfg.grade, semester: cfg.semester, revision: cfg.revision, q: cfg.q, type: cfg.type, diff: cfg.diff, limit: cfg.limit, chapter: cfg.chapters.join('||') });
-      location.href = PM.url('exam/', p);
+    const numIn = (val, on, o) => { const i = el('input', Object.assign({ type: 'number', value: val, min: 0, max: (o && o.max) || 200, inputmode: 'numeric' }, o || {})); i.addEventListener('change', () => on(Math.max(0, Number(i.value) || 0))); return i; };
+    const field = (label, ctrl, hint) => el('div', { class: 'fld' }, el('label', {}, label), ctrl, hint ? el('span', { class: 'faint', style: 'font-size:.78rem' }, hint) : null);
+    const segOf = (arr, cur, on) => el('div', { class: 'seg' }, arr.map(([v, t]) => el('button', { type: 'button', class: String(cur) === String(v) ? 'on' : '', onclick: () => on(v) }, t)));
+
+    function draw() {
+      autoSplit();
+      PM.mount(root, el('div', { class: 'row between' }, el('div', {}, el('div', { class: 'kicker' }, 'EXAM BUILDER'), el('h1', {}, '시험 만들기')), el('div', { class: 'seg' }, [['make', '시험지 만들기'], ['code', '시험 코드로 입장'], ['wrong', '오답노트 시험']].map(([k, t]) => el('button', { class: S.tab === k ? 'on' : '', onclick: () => { S.tab = k; draw(); } }, t)))),
+        S.tab === 'code' ? codeTab() : S.tab === 'wrong' ? wrongTab() : makeTab());
+      PM.typeset(root);
+    }
+    function codeTab() {
+      const inp = el('input', { type: 'text', value: Q.get('code') || '', maxlength: 16, placeholder: '시험 코드', style: 'font-size:1.3rem;font-weight:800;letter-spacing:.15em;text-align:center;max-width:300px;margin:0 auto', 'aria-label': '시험 코드' });
+      const msg = el('p', { class: 'muted', style: 'min-height:1.4em;margin-top:8px' });
+      return el('div', { class: 'card sec login-box' }, el('h3', {}, '시험 코드로 시험 보기'), el('p', { class: 'muted', style: 'margin:6px 0 14px' }, '선생님이나 친구가 알려 준 코드를 입력하면 같은 문제로 시험을 볼 수 있어요.'), inp, msg,
+        el('div', { class: 'row', style: 'justify-content:center;margin-top:12px' }, el('button', { class: 'btn btn-primary btn-lg', onclick: async () => { const c = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 6) return (msg.textContent = '코드를 다시 확인해 주세요.'); msg.textContent = '시험을 찾는 중…'; const cfg = await PAL.omr.lookup(c); if (!cfg) { msg.textContent = '해당 코드의 시험을 찾지 못했어요. 코드를 확인하거나 시험을 만든 사람에게 문의해 주세요.'; return; } PM.event('exam-code-join'); location.href = PM.url('exam/', { go: 1, mode: 'online', code: c }); } }, icon('play', 18), '시험 시작')));
+    }
+    function wrongTab() {
+      const n = st.get().wrong.length;
+      return el('div', { class: 'card sec login-box' }, el('h3', {}, '오답노트로 시험 보기'), el('p', { class: 'muted', style: 'margin:6px 0 14px' }, n ? `오답노트의 문제 ${Math.min(20, n)}개로 시험을 구성해요.` : '아직 오답노트가 비어 있어요.'), el('button', { class: 'btn btn-primary btn-lg', disabled: !n, onclick: () => (location.href = PM.url('exam/', { go: 1, src: 'wrong', mode: 'online', code: rand() })) }, icon('play', 18), '오답 시험 시작'));
+    }
+    function scopeTree() {
+      const lvTabs = el('div', { class: 'row between' }, el('div', { class: 'seg' }, Object.keys(L).map((k) => el('button', { type: 'button', class: S.level === k ? 'on' : '', onclick: () => { S.level = k; draw(); } }, L[k].name))), S.level === 'elementary' ? null : segOf([['2022', '2022 개정'], ['2015', '2015 개정']], S.rev, (v) => { S.rev = v; draw(); }));
+      const tree = el('div', { class: 'tree', style: 'margin-top:12px' });
+      for (let gr = 1; gr <= L[S.level].grades; gr++) {
+        const selCnt = Object.values(S.sel).filter((i) => i.level === S.level && i.grade === gr && i.revision === (S.level === 'elementary' ? i.revision : S.rev)).length;
+        const d = el('details', { open: selCnt > 0 || gr === 1 }, el('summary', {}, icon('down', 16), `${L[S.level].full} ${gr}학년`, selCnt ? el('span', { class: 'cnt' }, `${selCnt}개 단원 선택`) : null));
+        [1, 2].forEach((sem) => {
+          const chs = PAL.curriculum.chapters(S.level, gr, sem, S.rev); if (!chs.length) return;
+          const infoOf = (c) => ({ level: S.level, grade: gr, semester: sem, revision: S.rev, chapter: c, n: 5, concepts: null });
+          const allOn = chs.every((c) => S.sel[key(infoOf(c))]);
+          d.append(el('div', { class: 'chrow', style: 'background:var(--surface-soft);font-weight:700' }, el('span', {}, `${sem}학기`), el('button', { type: 'button', class: 'btn btn-ghost btn-sm', style: 'margin-left:auto', onclick: () => { chs.forEach((c) => { const i = infoOf(c); if (allOn) delete S.sel[key(i)]; else if (!S.sel[key(i)]) S.sel[key(i)] = i; }); draw(); } }, allOn ? '학기 전체 해제' : '학기 전체 선택')));
+          chs.forEach((c) => {
+            const i = infoOf(c), k = key(i), on = S.sel[k], t = PAL.engine.resolve(S.level, c), o = t ? PAL.engine.outline(i) : null;
+            d.append(el('div', { class: 'chrow' }, el('input', { type: 'checkbox', checked: !!on, 'aria-label': c, onchange: (e) => { if (e.target.checked) S.sel[k] = i; else delete S.sel[k]; draw(); } }), el('span', { class: 'grow' }, c), on ? el('span', { class: 'row', style: 'gap:6px' }, el('span', { class: 'faint', style: 'font-size:.8rem' }, '문항'), numIn(on.n, (v) => { on.n = v; if (!v) delete S.sel[k]; draw(); }, { 'aria-label': c + ' 문항 수' })) : null));
+            if (on && o) {
+              const sub = el('div', { class: 'sub' }, el('div', { class: 'faint', style: 'margin-bottom:4px' }, '중단원(차시)별로 출제 범위를 좁힐 수 있어요. 모두 선택하면 단원 전체에서 출제해요.'));
+              o.sections.forEach((sc) => sub.append(el('label', {}, el('input', { type: 'checkbox', checked: !on.concepts || on.concepts.includes(sc.idx), onchange: (e) => { const all = o.sections.map((x) => x.idx); const cur = on.concepts ? on.concepts.slice() : all.slice(); const at = cur.indexOf(sc.idx); if (e.target.checked && at < 0) cur.push(sc.idx); if (!e.target.checked && at >= 0) cur.splice(at, 1); on.concepts = cur.length === all.length || !cur.length ? null : cur; } }), el('span', {}, el('b', {}, sc.title), ` — ${sc.goals[0]} (문제 유형 ${sc.count}개)`))));
+              d.append(sub);
+            }
+          });
+        });
+        tree.append(d);
+      }
+      return el('div', {}, lvTabs, tree);
+    }
+    function makeTab() {
+      const t = total();
+      const sumK = S.kinds.choice + S.kinds.short + S.kinds.essay, sumT = [1, 2, 3, 4, 5].reduce((a, k) => a + S.tiers[k], 0);
+      const okK = sumK === t, okT = sumT === t;
+      const kinds = el('div', { class: 'setgrid' }, [['choice', '객관식'], ['short', '단답형'], ['essay', '서술형']].map(([k, lb]) => el('div', { class: 'numrow' }, el('label', {}, lb), numIn(S.kinds[k], (v) => { S.kinds[k] = v; S.manualKinds = true; draw(); }))));
+      const tiers = el('div', { class: 'setgrid' }, [1, 2, 3, 4, 5].map((k) => el('div', { class: 'numrow' }, el('label', {}, EG.TIERS[k]), numIn(S.tiers[k], (v) => { S.tiers[k] = v; S.manualTiers = true; draw(); }))));
+      const presets = el('div', { class: 'seg' }, Object.entries(EG.PRESETS).map(([k, p]) => el('button', { type: 'button', class: S.preset === k && !S.manualTiers ? 'on' : '', onclick: () => { S.preset = k; S.manualTiers = false; draw(); } }, p.name)));
+      const P = S.paper;
+      const fields = el('div', { class: 'row', style: 'gap:6px' }, [['grade', '학년'], ['class', '반'], ['no', '번호'], ['name', '이름'], ['score', '점수']].map(([k, lb]) => el('label', { class: 'pill', style: 'cursor:pointer' }, el('input', { type: 'checkbox', checked: P.fields.includes(k), style: 'margin-right:4px', onchange: (e) => { P.fields = e.target.checked ? P.fields.concat(k) : P.fields.filter((x) => x !== k); } }), lb)));
+      const codeIn = el('input', { type: 'text', value: S.code, maxlength: 12, 'aria-label': '시험 코드', oninput: (e) => { S.code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') || rand(); } });
+
+      const A = S.assign;
+      const assignSec = S.org && S.orgInfo ? el('section', { class: 'card sec', style: 'border-color:var(--primary-light)' }, el('h2', {}, `5. 과제 배포 — ${S.orgInfo.name}`), el('div', { class: 'setgrid' },
+        field('과제 이름', el('input', { type: 'text', value: A.title, placeholder: '예: 2학기 1단원 확인 평가', oninput: (e) => (A.title = e.target.value) })),
+        field('마감 일시', el('input', { type: 'datetime-local', value: A.due, oninput: (e) => (A.due = e.target.value) }), '비우면 마감 없음'),
+        field('대상 학급', el('select', { onchange: (e) => (A.cls = e.target.value) }, el('option', { value: '' }, '전체'), S.classes.map((c) => el('option', { value: c.name, selected: A.cls === c.name }, c.name)))),
+        field('채점 결과 공개', segOf([['submit', '제출 즉시'], ['due', '마감 후'], ['never', '비공개']], A.marks, (v) => { A.marks = v; draw(); })),
+        field('정답 공개', segOf([['submit', '제출 즉시'], ['due', '마감 후'], ['never', '비공개']], A.answers, (v) => { A.answers = v; draw(); })),
+        field('해설 공개', segOf([['submit', '제출 즉시'], ['due', '마감 후'], ['never', '비공개']], A.solutions, (v) => { A.solutions = v; draw(); })))) : null;
+      const canAssign = !!(S.org && S.orgInfo);
+      const bar = el('div', { class: 'sumbar' }, el('span', { class: 'tot' }, `총 ${t}문항 · ${Object.keys(S.sel).length}개 단원`), !okK ? el('span', { class: 'bad' }, `유형 합계 ${sumK} ≠ ${t}`) : null, !okT ? el('span', { class: 'bad' }, `난이도 합계 ${sumT} ≠ ${t}`) : null, el('span', { class: 'grow' }),
+        canAssign ? el('button', { class: 'btn btn-primary', disabled: !t || !okK || !okT || !A.title.trim(), onclick: () => publishAssign() }, icon('users', 18), '과제로 배포') : null,
+        el('button', { class: 'btn btn-ghost', disabled: !t || !okK || !okT, onclick: () => start('print') }, icon('print', 18), '인쇄용 시험지'),
+        el('button', { class: canAssign ? 'btn btn-ghost' : 'btn btn-primary', disabled: !t || !okK || !okT, onclick: () => start('online') }, icon('play', 18), '화면에서 시험 보기'));
+      return el('div', {},
+        el('section', { class: 'card sec' }, el('h2', {}, '1. 출제 범위'), el('p', { class: 'muted', style: 'margin-bottom:8px;font-size:.9rem' }, '여러 학년·학기의 단원을 함께 고를 수 있어요. 단원마다 문항 수를 직접 입력하고, 대단원 아래 중단원(차시)까지 좁혀 출제할 수 있어요.'), scopeTree()),
+        el('section', { class: 'card sec' }, el('h2', {}, '2. 문항 구성'),
+          el('div', { class: 'lbl' }, '문제 유형별 문항 수'), kinds, el('p', { class: 'faint', style: 'font-size:.8rem;margin:4px 0 12px' }, '서술형은 시험지에 풀이를 쓰고 교사가 채점해요(자동 채점 제외).'),
+          el('div', { class: 'lbl' }, '난이도 구성 · 기본 → 표준 → 심화 → 최상(2단계 결합) → 킬러(3단계 결합)'), presets, el('div', { style: 'margin-top:8px' }, tiers),
+          el('div', { class: 'lbl', style: 'margin-top:14px' }, '문항 스타일 (객관식 안에서)'), el('div', { class: 'setgrid' }, el('div', { class: 'numrow' }, el('label', {}, '보기 多 (7지)'), numIn(S.styles.many, (v) => { S.styles.many = v; })), el('div', { class: 'numrow' }, el('label', {}, '정답 多'), numIn(S.styles.multi, (v) => { S.styles.multi = v; }))),
+          el('div', { class: 'setgrid', style: 'margin-top:14px' },
+            field('총점', numIn(S.points.total, (v) => { S.points.total = v || 100; }, { max: 1000 })), field('배점 방식', segOf([['tier', '난이도별 차등'], ['equal', '균등']], S.points.mode, (v) => { S.points.mode = v; draw(); })),
+            field('출제 순서', segOf([['tier', '난이도순'], ['chapter', '단원순'], ['shuffle', '섞기']], S.order, (v) => { S.order = v; draw(); })), field('시간 제한(분)', numIn(S.limit, (v) => { S.limit = v; }, { max: 300 }), '0이면 제한 없음'))),
+        el('section', { class: 'card sec' }, el('h2', {}, '3. 시험지 양식'), el('div', { class: 'setgrid' },
+          field('학교·기관명', el('input', { type: 'text', value: P.school, placeholder: '예: ○○중학교', oninput: (e) => (P.school = e.target.value) })), field('시험 제목', el('input', { type: 'text', value: P.title, placeholder: '비워 두면 단원명으로 자동', oninput: (e) => (P.title = e.target.value) })), field('부제', el('input', { type: 'text', value: P.subtitle, placeholder: '예: 2학기 중간고사 대비', oninput: (e) => (P.subtitle = e.target.value) })), field('워터마크', el('input', { type: 'text', value: P.wm, placeholder: '비우면 없음', maxlength: 24, oninput: (e) => (P.wm = e.target.value) }))),
+          el('div', { class: 'lbl', style: 'margin-top:12px' }, '머리글 칸'), fields,
+          el('div', { class: 'setgrid', style: 'margin-top:12px' }, field('필기 공간(여백)', segOf([['none', '없음'], ['s', '조금'], ['m', '보통'], ['l', '넉넉']], P.space, (v) => { P.space = v; draw(); })), field('단 구성', segOf([[1, '1단'], [2, '2단']], P.cols, (v) => { P.cols = v; draw(); })), field('글자 크기', segOf([['s', '작게'], ['m', '보통'], ['l', '크게']], P.fs, (v) => { P.fs = v; draw(); })), field('정답지', segOf([['none', '없음'], ['answer', '정답표'], ['full', '정답과 해설']], P.key, (v) => { P.key = v; draw(); })))),
+        assignSec,
+        el('section', { class: 'card sec' }, el('h2', {}, '4. 시험 코드'), el('div', { class: 'setgrid' }, field('시험 코드 (같은 코드 = 같은 시험)', codeIn, '이 코드를 알려 주면 누구나 "시험 코드로 입장"에서 같은 시험을 볼 수 있어요.'))),
+        bar);
+    }
+
+    function curCfg() { return { v: 2, seed: S.code, title: S.assign.title || S.paper.title, org: S.paper.school, items: Object.values(S.sel).map((i) => ({ level: i.level, grade: i.grade, semester: i.semester, revision: i.revision, chapter: i.chapter, n: i.n, concepts: i.concepts })), kinds: S.kinds, tiers: S.tiers, styles: S.styles, points: S.points, order: S.order, limit: S.limit, paper: S.paper }; }
+    async function publishAssign() {
+      const cfg = curCfg(), b = EG.build(cfg), A = S.assign;
+      if (!b.items.length) return PM.toast('문제를 만들지 못했어요. 범위를 확인해 주세요', 'err');
+      const meta = Object.assign(EG.meta(b.items, A.title.trim()), { rev: JSON.stringify({ marks: A.marks, answers: A.answers, solutions: A.solutions }), stu: true });
+      const ok = await PAL.omr.publish(S.code, meta, cfg);
+      if (!ok) return PM.toast('배포하지 못했어요. 규칙이 게시되지 않았거나 이미 사용 중인 코드예요.', 'err');
+      try { await PAL.org.createAssign(PM.user.uid, S.org, { title: A.title.trim(), code: S.code, due: A.due ? new Date(A.due).getTime() : 0, cls: A.cls, rev: { marks: A.marks, answers: A.answers, solutions: A.solutions }, n: b.items.length }); }
+      catch (e) { return PM.toast('과제를 등록하지 못했어요.', 'err'); }
+      PM.event('assign-create');
+      PM.modal('과제를 배포했어요', el('div', {}, el('p', {}, `"${A.title}" — ${b.items.length}문항, 시험 코드 `, el('b', {}, S.code)), el('p', { class: 'muted', style: 'margin-top:6px' }, '학생은 학생 코드로 로그인하면 과제 목록에서 풀 수 있어요. 종이 시험으로도 쓰려면 인쇄용 시험지의 QR로 OMR 답안을 제출하게 하세요.')), [{ label: '시험지 보기', onclick: () => { location.href = PM.url('exam/', { go: 1, mode: 'print', code: S.code }); return false; } }, { label: '단체 관리로', primary: true, onclick: () => { location.href = PM.url('org/', { tab: 'assign' }); return false; } }]);
+    }
+    function start(mode) {
+      const cfg = { v: 2, seed: S.code, title: S.paper.title, org: S.paper.school, items: Object.values(S.sel).map((i) => ({ level: i.level, grade: i.grade, semester: i.semester, revision: i.revision, chapter: i.chapter, n: i.n, concepts: i.concepts })), kinds: S.kinds, tiers: S.tiers, styles: S.styles, points: S.points, order: S.order, limit: S.limit, paper: S.paper };
+      st.setProfile({ level: S.level, revision: S.rev });
+      location.href = PM.url('exam/', { go: 1, mode, code: S.code, cfg: EG.encode(cfg) });
     }
     draw();
   }
 
-  /* ============ 시험 진행 ============ */
-  function run() {
-    const src = Q.get('src') || 'gen', mode = Q.get('mode') || 'online', seed = Q.get('seed') || rand();
-    let items = []; // {q, info}
-    let title, subtitle, cfg = null;
+  /* ================= 시험 진행 / 인쇄 ================= */
+  async function run() {
+    const mode = Q.get('mode') || 'online', src = Q.get('src') || 'gen';
+    const code = (Q.get('code') || rand()).toUpperCase();
+    if (!Q.get('code')) { const u2 = new URL(location.href); u2.searchParams.set('code', code); history.replaceState(null, '', u2.pathname + u2.search); }
+    let cfg = null, items = [], title, subtitle, fromCode = false;
     if (src === 'wrong') {
       const w = st.get().wrong.slice(0, 20);
-      items = w.map((x) => ({ q: JSON.parse(JSON.stringify(x.q)), info: Object.assign({ revision: '2022' }, x.info), wid: x.id }));
-      title = '오답 다시 풀기 시험'; subtitle = `오답노트 ${items.length}문항`;
+      items = w.map((x, i) => ({ q: Object.assign(JSON.parse(JSON.stringify(x.q)), { id: i + 1, tier: x.q.tier || x.q.diff || 2 }), info: Object.assign({ revision: '2022' }, x.info), pts: Math.round((100 / w.length) * 2) / 2 }));
+      title = '오답 다시 풀기 시험'; subtitle = `오답노트 ${items.length}문항`; cfg = EG.defaults({ seed: code, items: [], paper: {} });
     } else {
-      cfg = PAL.examgen.cfgFrom(Q); cfg.seed = seed;
-      const b = PAL.examgen.build(cfg); items = b.items; title = b.title; subtitle = b.subtitle;
+      if (Q.get('cfg')) { try { cfg = EG.cfgFrom(Q); } catch (e) { cfg = null; } }
+      if (!cfg) { cfg = await PAL.omr.lookup(code); fromCode = !!cfg; if (cfg) cfg = EG.defaults(cfg); }
+      if (!cfg) { PM.mount(root, el('div', { class: 'card empty' }, el('p', {}, '시험 정보를 찾지 못했어요. 코드를 확인해 주세요.'), el('a', { class: 'btn btn-primary', href: PM.url('exam/') }, '시험 만들기로'))); return; }
+      const b = EG.build(cfg); items = b.items; title = b.title; subtitle = b.subtitle;
     }
-    if (!items.length) { root.replaceChildren(el('div', { class: 'card empty' }, '출제할 문제가 없어요.'), el('a', { class: 'btn btn-primary', href: PM.url('exam/') }, '← 설정으로')); return; }
-    items.forEach((it, i) => (it.q.id = i + 1));
+    if (!items.length) { PM.mount(root, el('div', { class: 'card empty' }, '출제할 문제가 없어요.', el('a', { class: 'btn btn-primary', href: PM.url('exam/') }, '← 설정으로'))); return; }
+    const P = cfg.paper, limit = Number(cfg.limit || 0), totalPts = items.reduce((a, it) => a + it.pts, 0);
     PM.event(mode === 'print' ? 'exam-print' : 'exam-start');
-    const limit = Number(Q.get('limit') || 0);
-    // ----- 휴대폰 OMR: 시험지 QR → 답안 전송 → 이 화면에서 원격 채점 -----
-    const code = Q.get('code') || PAL.omr.makeCode();
-    if (!Q.get('code')) { const u = new URL(location.href); u.searchParams.set('code', code); history.replaceState(null, '', u.pathname + u.search); }
-    const omrUrl = PAL.omr.link(PM.BASE, code, cfg);
-    const qrHtml = PAL.omr.qrSvg(omrUrl);
-    PAL.omr.publish(code, PAL.examgen.meta(items, title), cfg);
+    const omrUrl = PAL.omr.link(PM.BASE, code), qrHtml = PAL.omr.qrSvg(omrUrl);
+    if (!fromCode) PAL.omr.publish(code, EG.meta(items, title), src === 'wrong' ? null : cfg);
+    const CIRC = PM.CIRC;
+    const ansLabel = (q) => (q.kind === 'choice' ? CIRC[q.correct] + ' ' + q.choices[q.correct] : q.kind === 'multi' ? q.correctSet.map((i) => CIRC[i]).join(' ') : q.answerText);
     let polling = null, remoteDone = false;
+
     function omrCard() {
-      return el('div', { class: 'card omr-card no-print' }, el('div', { class: 'omr-qr', 'data-url': omrUrl, html: qrHtml || '<span class="muted">QR 생성 실패</span>' }),
-        el('div', { class: 'grow' }, el('h3', {}, '📱 휴대폰으로 OMR 답안 제출'), el('p', { class: 'muted', style: 'font-size:.9rem' }, '시험지의 QR을 휴대폰 카메라로 찍으면 답안지가 열려요. 제출하면 이 화면에서 바로 채점돼요.'),
-          el('div', { class: 'row', style: 'margin-top:8px' }, el('span', { class: 'pill', id: 'omrStatus' }, '📡 답안 기다리는 중…'), el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(omrUrl); PM.toast('링크를 복사했어요', 'ok'); } catch (e) { prompt('링크를 복사하세요', omrUrl); } } }, '링크 복사'), el('code', { class: 'omr-code' }, '코드 ' + code))),
-        el('div', { id: 'omrResult', style: 'flex-basis:100%' }));
+      return el('div', { class: 'card omr-card slim no-print' }, el('div', { class: 'omr-qr', 'data-url': omrUrl, html: qrHtml }), el('div', { class: 'grow' }, el('b', {}, 'OMR 원격 채점'), el('div', { class: 'row', style: 'margin-top:4px;gap:8px' }, el('span', { class: 'pill', id: 'omrStatus' }, '답안 대기 중'), el('code', { class: 'omr-code' }, '코드 ' + code), el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(omrUrl); PM.toast('링크를 복사했어요', 'ok'); } catch (e) { prompt('링크를 복사하세요', omrUrl); } } }, icon('copy', 16), '링크'), el('a', { class: 'btn btn-ghost btn-sm', href: PM.url('about/') + '#omr' }, '사용 방법'))), el('div', { id: 'omrResult', style: 'flex-basis:100%' }));
     }
     function showRemote(r) {
       remoteDone = true; clearInterval(polling);
-      const g = PAL.omr.grade(items, r.answers); PAL.omr.publishResult(code, g); PM.event('omr-graded');
-      $('#omrStatus').textContent = '✅ 답안이 도착해 채점했어요'; $('#omrStatus').className = 'pill ok';
-      const box = $('#omrResult');
-      const marks = el('div', { class: 'marks' }, g.marks.map((m, i) => el('span', { class: m ? 'm ok' : 'm bad', title: `${i + 1}번 ${m ? '정답' : '오답'}` }, i + 1)));
-      const keep = el('button', { class: 'btn btn-primary btn-sm', onclick: () => { items.forEach((it, i) => { const ok = !!g.marks[i]; st.recordAnswer(it.info, it.q, ok, { mine: JSON.stringify(r.answers[i]), fromReview: false }); }); st.saveExam({ id: code + '-omr', title: title + ' (OMR)', subtitle, score: g.score, correct: g.correct, total: g.total, at: Date.now(), seed: code }); keep.disabled = true; keep.textContent = '기록에 반영했어요'; PM.toast('학습 기록에 반영했어요', 'ok'); } }, '내 학습 기록에 반영');
-      PM.mount(box, el('div', { class: 'omr-res' }, el('div', { class: 'row between' }, el('div', {}, el('b', {}, `${r.name || '이름 없음'}`), el('span', { class: 'muted' }, ` · ${new Date(r.at).toLocaleTimeString('ko-KR')} 제출`)), el('div', { class: 'score', style: 'font-size:2rem' }, g.score + '점')), el('p', { class: 'muted' }, `${g.total}문항 중 ${g.correct}문항 정답 — 틀린 문항: ${g.marks.map((m, i) => (m ? '' : i + 1)).filter(Boolean).join(', ') || '없음'}`), marks, el('div', { class: 'row', style: 'margin-top:8px' }, keep)));
+      const gr = PAL.omr.grade(items, r.answers); PAL.omr.publishResult(code, gr); PM.event('omr-graded');
+      $('#omrStatus').textContent = '답안이 도착해 채점했어요'; $('#omrStatus').className = 'pill ok';
+      const marks = el('div', { class: 'marks' }, gr.marks.map((m, i) => el('span', { class: m === 1 ? 'm ok' : m === -1 ? 'm' : 'm bad', title: `${i + 1}번 ${m === 1 ? '정답' : m === -1 ? '서술형(교사 채점)' : '오답'}` }, i + 1)));
+      const keep = el('button', { class: 'btn btn-primary btn-sm', onclick: () => { items.forEach((it, i) => { if (gr.marks[i] === -1) return; st.recordAnswer(it.info, it.q, gr.marks[i] === 1, { mine: JSON.stringify(r.answers[i]) }); }); st.saveExam({ id: code + '-omr', title: title + ' (OMR)', subtitle, score: gr.score, correct: gr.correct, total: gr.total - gr.essays, at: Date.now(), seed: code }); keep.disabled = true; PM.toast('학습 기록에 반영했어요', 'ok'); } }, '내 학습 기록에 반영');
+      PM.mount($('#omrResult'), el('div', { class: 'omr-res' }, el('div', { class: 'row between' }, el('div', {}, el('b', {}, r.name || '이름 없음'), el('span', { class: 'muted' }, ` · ${new Date(r.at).toLocaleTimeString('ko-KR')} 제출`)), el('div', { class: 'score', style: 'font-size:2rem' }, `${gr.earned}점`, el('small', { class: 'muted', style: 'font-size:.9rem' }, ` / ${gr.gradable}점`))), el('p', { class: 'muted' }, `자동 채점 ${gr.total - gr.essays}문항 중 ${gr.correct}문항 정답${gr.essays ? ` · 서술형 ${gr.essays}문항은 교사가 채점` : ''}`), marks, el('div', { class: 'row', style: 'margin-top:8px' }, keep)));
     }
-    function startPoll() {
-      const tick = async () => { if (remoteDone) return; const r = await PAL.omr.fetchAnswers(code); if (r && !remoteDone) showRemote(r); };
-      polling = setInterval(tick, 3000); setTimeout(tick, 800);
-    }
-    const out = mode === 'print' ? printView() : online();
-    startPoll();
-    return out;
+    function startPoll() { const tick = async () => { if (remoteDone) return; const r = await PAL.omr.fetchAnswers(code); if (r && !remoteDone) showRemote(r); }; polling = setInterval(tick, 3000); setTimeout(tick, 800); }
 
-    function paperQ(it, withAnswer) {
-      const q = it.q, mark = '①②③④⑤⑥⑦';
-      const box = el('div', { class: 'pq' }, el('div', { html: `<span class="pqh">${q.id}.</span>${q.stem}${q.kind === 'multi' ? ' <b>(정답 모두 고르기)</b>' : ''}` }));
+    const SP = { none: 0, s: 56, m: 130, l: 230 };
+    function paperQ(it) {
+      const q = it.q;
+      const box = el('div', { class: 'pq' }, el('div', { html: `<span class="pqh">${q.id}.</span>${q.stem}${q.kind === 'multi' ? ' <b>(정답을 모두 고르시오.)</b>' : ''} <b class="muted">[${it.pts}점]</b>` }));
       if (q.figure) box.append(el('div', { class: 'qfig', html: q.figure }));
-      if (q.choices) box.append(el('div', { class: 'opts' }, q.choices.map((c, i) => el('div', { html: `${mark[i]} ${c}` }))));
+      if (q.choices) box.append(el('div', { class: 'opts' }, q.choices.map((c, i) => el('div', { html: `${CIRC[i]} ${c}` }))));
+      else if (q.kind === 'essay') box.append(el('div', { class: 'essay-lines', style: `height:${Math.max(SP[P.space], 140) + (P.space === 'l' ? 100 : 0)}px` }));
       else box.append(el('div', { style: 'margin:8px 0 0 20px' }, '답: ____________ ', q.unit ? el('span', { html: q.unit }) : null));
+      if (q.kind !== 'essay' && SP[P.space]) box.append(el('div', { class: 'space', style: `height:${SP[P.space]}px` }, '풀이'));
       return box;
     }
-    function keyList() {
-      return el('div', { class: 'answer-key' }, items.map((it) => { const q = it.q; return el('div', {}, el('b', {}, q.id + '. '), el('span', { html: q.kind === 'choice' ? '①②③④⑤⑥'[q.correct] + ' ' + q.choices[q.correct] : q.kind === 'multi' ? q.correctSet.map((i) => '①②③④⑤⑥⑦'[i]).join(' ') : q.answerText }), el('div', { class: 'muted', style: 'font-size:.84rem', html: q.solution.join(' → ') })); }));
+    const wmSvg = () => { const t = (P.wm || '').replace(/[<&]/g, ''); if (!t) return null; const w = el('div', { class: 'wm', 'aria-hidden': 'true' }); w.innerHTML = `<svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="wmp" width="260" height="190" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><text x="10" y="100" font-family="Pretendard,sans-serif" font-size="30" font-weight="800" fill="#7C5CFC" fill-opacity=".07">${t}</text></pattern></defs><rect width="100%" height="100%" fill="url(#wmp)"/></svg>`; return w; };
+    function header(label) {
+      const F = (k, lb) => (P.fields.includes(k) ? el('div', {}, lb, el('span', { class: 'ln' })) : null);
+      return el('div', { class: 'ph' }, el('div', { class: 'grow' }, P.school ? el('div', { class: 'info', style: 'font-weight:700' }, P.school) : null, el('h1', {}, title + (label ? ' — ' + label : '')), el('div', { class: 'info' }, [P.subtitle, subtitle, `${items.length}문항`, `총 ${totalPts}점`, limit ? `${limit}분` : ''].filter(Boolean).join(' · ')),
+        el('div', { class: 'meta' }, F('grade', '학년'), F('class', '반'), F('no', '번호'), F('name', '이름'), P.fields.includes('score') ? el('div', {}, '점수', el('span', { class: 'ln' }), ` / ${totalPts}`) : null)),
+        P.qr && !label ? el('div', { class: 'ph-qr' }, el('div', { html: qrHtml }), el('small', {}, 'OMR · ' + code)) : null);
+    }
+    function keyPart() {
+      const list = el('div', { class: 'answer-key' }, items.map((it) => el('div', {}, el('b', {}, it.q.id + '. '), el('span', { html: ansLabel(it.q) }), el('span', { class: 'muted' }, ` (${it.pts}점 · ${EG.TIERS[it.q.tier]})`))));
+      const part = el('div', { class: 'key-part' }, el('div', { class: 'pagebreak' }), header('정답과 해설'), el('h3', { style: 'margin:6px 0' }, '정답표'), list);
+      if (P.key === 'full') part.append(el('h3', { style: 'margin:16px 0 6px' }, '해설'), el('div', { class: 'keybook' }, items.map((it) => el('div', { class: 'pq' }, el('b', {}, `${it.q.id}번 `), el('span', { class: 'muted' }, `[${EG.TIERS[it.q.tier]} · ${it.pts}점] `), el('span', { html: ' 정답: ' + ansLabel(it.q) }), el('div', { html: PAL.engine.solutionHtml(it.q) })))));
+      return part;
     }
     function printView() {
-      const header = () => el('div', { class: 'ph' }, el('div', {}, el('h1', {}, title), el('div', { class: 'info' }, subtitle + ` · ${items.length}문항 · 시험 코드 ${seed}`)), el('div', { class: 'nameline' }, el('div', {}, '이름 ', el('span')), el('div', {}, '점수 ', el('span'))), el('div', { class: 'ph-qr' }, el('div', { html: qrHtml }), el('small', {}, '📱 QR 찍고 OMR 제출 · 코드 ' + code)));
-      const view = el('div', { class: 'paper-view paper' }, header(), items.map((it) => paperQ(it)), el('div', { class: 'pagebreak' }), el('div', { class: 'ph' }, el('h1', {}, '정답 및 해설'), el('div', { class: 'info' }, title)), keyList());
-      PM.mount(root, el('div', { class: 'row between no-print' }, el('div', {}, el('h1', {}, '🖨 인쇄용 시험지'), el('p', { class: 'lead' }, `시험 코드 ${seed} — 같은 코드로 언제든 같은 시험지를 다시 만들 수 있어요.`)), el('div', { class: 'row' }, el('a', { class: 'btn btn-ghost', href: PM.url('exam/') }, '← 설정'), el('a', { class: 'btn btn-ghost', href: location.href.replace('mode=print', 'mode=online') }, '화면에서 풀기'), el('button', { class: 'btn btn-primary', onclick: () => window.print() }, '인쇄 / PDF 저장'))), el('div', { style: 'margin-top:16px' }), omrCard(), view);
-      // 인쇄 시 .paper 만 보이도록 화면용 .paper-view 는 그대로 사용
-      view.style.display = 'block';
+      const examPart = el('div', { class: 'exam-part' }, header(''), el('div', { class: P.cols === 2 ? 'paper-cols' : '' }, items.map(paperQ)));
+      const view = el('div', { class: `paper-view paper fs-${P.fs}` }, wmSvg(), examPart, P.key !== 'none' ? keyPart() : null);
+      const pr = (cls) => () => { document.body.classList.remove('print-exam', 'print-key'); if (cls) document.body.classList.add(cls); window.print(); };
+      PM.mount(root, el('div', { class: 'row between no-print' }, el('div', {}, el('div', { class: 'kicker' }, 'PRINT'), el('h1', {}, '인쇄용 시험지'), el('p', { class: 'lead' }, `시험 코드 ${code} — 같은 코드로 언제든 같은 시험지가 만들어져요.`)), el('div', { class: 'row' }, el('a', { class: 'btn btn-ghost', href: PM.url('exam/') }, icon('back', 16), '설정'), el('a', { class: 'btn btn-ghost', href: location.href.replace('mode=print', 'mode=online') }, '화면에서 풀기'), el('button', { class: 'btn btn-ghost', onclick: pr('print-exam') }, icon('print', 16), '시험지만 인쇄'), P.key !== 'none' ? el('button', { class: 'btn btn-ghost', onclick: pr('print-key') }, icon('print', 16), '정답과 해설만 인쇄') : null, el('button', { class: 'btn btn-primary', onclick: pr('') }, icon('print', 16), '전체 인쇄 / PDF'))), el('div', { style: 'height:12px' }), omrCard(), view);
       PM.typeset(root);
     }
 
     function online() {
-      const cards = items.map((it, i) => PM.questionCard(it.q, { number: it.q.id }));
-      let deadline = limit ? Date.now() + limit * 60000 : 0, timerEl = null, tick = null, submitted = false;
-      const answered = () => cards.filter((c) => { const r = c.read(); return r !== null && r !== '' && !(Array.isArray(r) && !r.length); }).length;
-      const prog = el('span', { class: 'muted' }, `0 / ${items.length} 답변`);
-      cards.forEach((c) => { c.addEventListener('input', () => (prog.textContent = `${answered()} / ${items.length} 답변`)); c.addEventListener('change', () => (prog.textContent = `${answered()} / ${items.length} 답변`)); });
-      timerEl = limit ? el('div', { class: 'timer' }, '⏱ ', el('span', { id: 'tm' }, '')) : null;
+      const cards = items.map((it) => PM.questionCard(it.q, { number: it.q.id, points: it.pts }));
+      let deadline = limit ? Date.now() + limit * 60000 : 0, tick = null, submitted = false;
+      const isSet = (r) => r !== null && r !== undefined && r !== '' && !(Array.isArray(r) && !r.length);
+      const answered = () => cards.filter((c) => isSet(c.read())).length;
+      const prog = el('span', { class: 'muted' }, `0 / ${items.length} 답변`); const upd = () => (prog.textContent = `${answered()} / ${items.length} 답변`);
+      cards.forEach((c) => { c.addEventListener('input', upd); c.addEventListener('change', upd); });
+      const timerEl = limit ? el('div', { class: 'timer' }, el('span', { html: icon('clock', 18) }), el('span', { id: 'tm' }, '')) : null;
       const sub = el('button', { class: 'btn btn-primary btn-lg', onclick: () => { const left = items.length - answered(); if (left && !confirm(`아직 답하지 않은 문제가 ${left}개 있어요. 제출할까요?`)) return; submit(); } }, '제출하고 채점하기');
-      PM.mount(root, el('div', { class: 'row between' }, el('div', {}, el('h1', {}, title), el('p', { class: 'lead' }, subtitle + ` · ${items.length}문항 · 코드 ${seed}`)), el('a', { class: 'btn btn-ghost btn-sm', href: location.href.replace('mode=online', 'mode=print') }, '🖨 인쇄용으로')), el('div', { style: 'height:12px' }), omrCard(), timerEl, cards, el('div', { class: 'row', style: 'justify-content:center;margin-top:10px;flex-direction:column;gap:8px' }, prog, sub));
+      PM.mount(root, el('div', { class: 'row between' }, el('div', {}, el('div', { class: 'kicker' }, 'EXAM'), el('h1', {}, title), el('p', { class: 'lead' }, `${subtitle} · ${items.length}문항 · ${totalPts}점 · 코드 ${code}`)), el('a', { class: 'btn btn-ghost btn-sm', href: location.href.replace('mode=online', 'mode=print') }, icon('print', 16), '인쇄용으로')), el('div', { style: 'height:8px' }), omrCard(), timerEl, cards, el('div', { class: 'row', style: 'justify-content:center;margin-top:10px;flex-direction:column;gap:8px' }, prog, sub));
       PM.typeset(root);
-      if (limit) { const upd = () => { const s = Math.max(0, Math.round((deadline - Date.now()) / 1000)); $('#tm').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; timerEl.classList.toggle('low', s <= 60); if (s <= 0 && !submitted) { PM.toast('시간이 끝나 자동으로 제출했어요', 'err'); submit(); } }; upd(); tick = setInterval(upd, 500); }
-
+      if (limit) { const t2 = () => { const s = Math.max(0, Math.round((deadline - Date.now()) / 1000)); $('#tm').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; timerEl.classList.toggle('low', s <= 60); if (s <= 0 && !submitted) { PM.toast('시간이 끝나 자동으로 제출했어요', 'err'); submit(); } }; t2(); tick = setInterval(t2, 500); }
       function submit() {
         if (submitted) return; submitted = true; clearInterval(tick);
-        let correct = 0; const byCh = {};
+        let earned = 0, gradable = 0, correct = 0, nAuto = 0; const byCh = {};
         items.forEach((it, i) => {
-          const c = cards[i], r = c.read(), has = r !== null && r !== '' && !(Array.isArray(r) && !r.length), ok = has && PAL.check(it.q, r);
-          if (ok) correct++;
+          const c = cards[i], r = c.read(), has = isSet(r);
+          if (it.q.kind === 'essay') { c.reveal(has ? r : null, null); return; }
+          const ok = has && PAL.check(it.q, r); gradable += it.pts; nAuto++; if (ok) { correct++; earned += it.pts; }
           c.reveal(has ? r : null, ok);
-          if (it.info.chapter) { const k = st.keyOf(it.info); (byCh[k] = byCh[k] || { info: it.info, c: 0, t: 0 }); byCh[k].t++; if (ok) byCh[k].c++; }
+          const k = st.keyOf(it.info); (byCh[k] = byCh[k] || { info: it.info, c: 0, t: 0 }); byCh[k].t++; if (ok) byCh[k].c++;
           st.recordAnswer(it.info, it.q, ok, { mine: has ? r : '', fromReview: src === 'wrong' });
         });
         Object.values(byCh).forEach((g) => { if (g.t >= 3) st.finishSession(g.info, { correct: g.c, total: g.t }); });
-        const pct = Math.round((correct / items.length) * 100);
-        st.saveExam({ id: seed + '-' + Date.now().toString(36), title, subtitle, score: pct, correct, total: items.length, at: Date.now(), seed });
+        const pct = gradable ? Math.round((earned / gradable) * 100) : 0;
+        st.saveExam({ id: code + '-' + Date.now().toString(36), title, subtitle, score: pct, correct, total: nAuto, at: Date.now(), seed: code });
         PM.event('exam-submit');
-        const m = pct >= 90 ? 'thumbsup' : pct >= 70 ? 'happy' : pct >= 50 ? 'studying' : 'crying';
-        const res = el('div', { class: 'card result-hero' }, el('img', { src: PM.RAGO(m), alt: '' }), el('div', { class: 'score' }, pct + '점'), el('p', { class: 'muted' }, `${items.length}문항 중 ${correct}문항 정답`), el('p', { style: 'margin-top:8px;font-weight:700' }, pct >= 90 ? '완벽에 가까워요! 🎉' : pct >= 70 ? '잘했어요! 틀린 문제만 다시 확인해 봐요.' : '괜찮아요. 해설을 보며 약한 부분을 채워 봐요.'), el('div', { class: 'row', style: 'justify-content:center;margin-top:12px' }, el('a', { class: 'btn btn-ghost', href: PM.url('review/') }, '오답노트 보기'), el('a', { class: 'btn btn-primary', href: PM.url('exam/') }, '새 시험 만들기')));
+        const res = el('div', { class: 'card result-hero' }, el('div', { class: 'score' }, `${earned}점`, el('small', { class: 'muted', style: 'font-size:1rem' }, ` / ${gradable}점`)), el('p', { class: 'muted' }, `자동 채점 ${nAuto}문항 중 ${correct}문항 정답 (${pct}%)${items.length > nAuto ? ` · 서술형 ${items.length - nAuto}문항은 모범 답안을 보고 스스로 확인하세요` : ''}`), el('div', { class: 'row', style: 'justify-content:center;margin-top:12px' }, el('a', { class: 'btn btn-ghost', href: PM.url('review/') }, '오답노트'), el('a', { class: 'btn btn-primary', href: PM.url('exam/') }, '새 시험 만들기')));
         PM.$$('.q-actions', root).forEach((x) => x.remove()); sub.parentElement.remove(); if (timerEl) timerEl.remove();
         root.prepend(res); window.scrollTo({ top: 0, behavior: 'smooth' }); PM.typeset(root);
       }
     }
+    if (mode === 'print') printView(); else online();
+    startPoll();
   }
 })();
 </script>

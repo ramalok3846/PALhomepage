@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학생 로그인 — PaLMath</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
+<script src="../js/store.js"></script><script src="../js/org.js"></script><script src="../js/omr.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261120b" defer></script>
+<script src="../js/app.js"></script>
+</head>
+<body>
+<main class="wrap narrow page" id="root"></main>
+<script>
+(async () => {
+  const { $, el, icon } = PM;
+  await PM.boot({ require: false, active: 'student/', tour: false });
+  const root = $('#root'), Qp = new URLSearchParams(location.search);
+  let stu = PM.student;
+  const pre = Qp.get('k'); if (pre) history.replaceState(null, '', location.pathname);
+
+  function loginView() {
+    const inp = el('input', { type: 'text', value: pre || '', placeholder: '학생 코드 (예: K7M2-9QXA)', maxlength: 12, autocapitalize: 'characters', style: 'text-align:center;font-weight:800;letter-spacing:.14em;font-size:1.2rem;max-width:340px;margin:0 auto', 'aria-label': '학생 코드' });
+    const msg = el('p', { class: 'muted', style: 'min-height:1.4em;margin-top:8px' });
+    const go = async () => { msg.textContent = '확인하는 중…'; const s = await PAL.org.lookupStudent(inp.value); if (!s) { msg.textContent = '코드를 찾을 수 없어요. 교사에게 받은 학생 코드를 다시 확인해 주세요.'; return; } localStorage.setItem('palmath:stu', JSON.stringify({ sh: s.sh, name: s.name, org: s.org, cls: s.cls })); PM.event('student-login'); location.reload(); };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    PM.mount(root, el('div', { class: 'card login-box', style: 'margin-top:30px' }, el('div', { class: 'tour-ic', html: icon('school', 30) }), el('h2', { style: 'margin:8px 0 4px' }, '학생 로그인'), el('p', { class: 'muted', style: 'margin-bottom:14px' }, '학교·학원 선생님께 받은 학생 코드를 입력하면 과제를 확인하고 공부할 수 있어요.'), inp, msg, el('button', { class: 'btn btn-primary btn-lg', style: 'margin-top:10px', onclick: go }, '로그인'),
+      el('p', { class: 'faint', style: 'margin-top:16px;font-size:.84rem' }, '교사·관리자는 ', el('a', { href: '#', style: 'text-decoration:underline', onclick: (e) => { e.preventDefault(); PM.login(PM.BASE + 'org/'); } }, 'PAL 계정으로 로그인'), '하세요.')));
+    if (pre) go();
+  }
+
+  async function dash() {
+    const all = await PAL.org.listAssign(stu.org).catch(() => []);
+    const mine = all.filter((a) => !a.cls || a.cls === stu.cls);
+    const subs = await Promise.all(mine.map((a) => PAL.org.getSub(a.code, stu.sh).catch(() => null)));
+    const d = PAL.store.get();
+    PM.mount(root, el('div', { class: 'row between' }, el('div', {}, el('div', { class: 'kicker' }, 'STUDENT'), el('h1', {}, `${stu.name} 학생`), el('p', { class: 'lead' }, stu.cls ? `${stu.cls} · 과제와 학습 기록` : '과제와 학습 기록')), el('div', { class: 'row' }, el('a', { class: 'btn btn-primary', href: PM.url('home/') }, icon('book', 18), '단원 학습')),),
+      el('section', { class: 'sec' }, el('h2', {}, icon('list', 20), '내 과제'),
+        mine.length ? el('div', { class: 'card' }, mine.map((a, i) => { const s = subs[i], late = a.due && Date.now() > a.due; const rev = (() => { try { return JSON.parse(a.rev || '{}'); } catch (e) { return {}; } })();
+          return el('div', { class: 'list-row' }, el('div', { class: 'grow' }, el('b', {}, a.title), el('div', { class: 'muted', style: 'font-size:.82rem' }, `${a.n ? a.n + '문항 · ' : ''}${a.due ? '마감 ' + new Date(a.due).toLocaleString('ko-KR') : '마감 없음'}`)),
+            s ? el('span', { class: 'pill ok' }, '제출 완료') : late ? el('span', { class: 'pill due' }, '마감됨') : el('span', { class: 'pill d2' }, '미제출'),
+            el('a', { class: 'btn ' + (s ? 'btn-ghost' : 'btn-primary') + ' btn-sm', href: PM.url('omr/', { c: a.code, o: stu.org, a: a.id }) }, s ? '결과 보기' : '풀기')); })) : el('div', { class: 'card empty' }, '배정된 과제가 없어요.')),
+      el('section', { class: 'sec grid g3' }, el('div', { class: 'card stat' }, el('b', {}, 'Lv.' + PAL.store.levelOf(d.xp)), el('span', {}, d.xp + ' XP')), el('div', { class: 'card stat' }, el('b', {}, Object.values(d.streak.days).reduce((a, x) => a + x.n, 0) + '문제'), el('span', {}, '누적 푼 문제')), el('div', { class: 'card stat' }, el('b', {}, d.streak.cur + '일'), el('span', {}, '연속 학습'))));
+  }
+  if (!stu) loginView(); else dash();
+})();
+</script>
+</body>
+</html>
