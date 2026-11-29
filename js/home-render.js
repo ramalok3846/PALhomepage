@@ -677,6 +677,14 @@
     codeDoc: codeDoc,
     official: function () { return JSON.parse(JSON.stringify(OFFICIAL)); },
     PROMO_STYLES: PROMO_STYLES,
+    // 모바일 홈처럼 다른 화면에서 큰 배너·상담 버튼만 따로 쓸 때
+    promo: function (raw, box) {
+      var el = buildPromo(normalize(raw), {});
+      box.textContent = '';
+      if (el) { box.appendChild(el); initPromo(box, false); }
+      return !!el;
+    },
+    consultButton: function (raw) { return buildConsult(normalize(raw)); },
     THEMES: THEMES, resolveTheme: resolveTheme, applyTheme: applyTheme, setTheme: setTheme, setFavicon: setFavicon
   };
 })(window);

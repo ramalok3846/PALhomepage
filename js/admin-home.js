@@ -413,9 +413,10 @@ async function fetchAsset(url, kind) {
 }
 function loadFrameDoc() {
   if (!frameDocPromise) {
-    frameDocPromise = Promise.all([fetchAsset('/css/home.css'), fetchAsset('/js/home-render.js'), fetchAsset('/css/auth.css').catch(() => '')]).then(([css, js, authCss]) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    frameDocPromise = Promise.all([fetchAsset('/css/home.css'), fetchAsset('/js/home-render.js'), fetchAsset('/css/auth.css').catch(() => ''), fetchAsset('/css/widgets.css').catch(() => '')]).then(([css, js, authCss, wCss]) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>${css}
+${wCss}
 ${authCss}</style></head><body class="is-preview"><div id="app"></div>
 <script>${js.replace(/<\/script/gi, '<\\/script')}<\/script>
 <script>

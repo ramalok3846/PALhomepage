@@ -5,14 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PAL — 모바일</title>
 <meta name="description" content="PAL 통합 서비스를 휴대폰에서 편하게 이용하세요.">
-<meta name="theme-color" content="#7a5cf0">
+<meta name="theme-color" content="#F6F7FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1219" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/favicon2.png">
 <!-- 검색 중복 방지: 모바일 주소의 대표 주소는 PC 주소예요 -->
 <link rel="canonical" href="https://www.ramalok.kr/">
 <style>
-  :root { --bg:#f7f5ff; --card:#fff; --ink:#241c4a; --muted:#6e6794; --line:#e6e0fb; --acc:#7a5cf0; --acc2:#9b82f7; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0f0c1c; --card:#1a1530; --ink:#efeaff; --muted:#a79fcf; --line:#2c2550; } }
+  /* 색은 PC 홈(css/home.css)과 같은 값을 써요. 큰 배너·상담 창(css/widgets.css)도 이 변수를 따라가요. */
+  :root { color-scheme: light dark; --bg:#F6F7FA; --card:#FFFFFF; --card-soft:#FFFFFF; --ink:#1B2030; --text:#1B2030; --muted:#5B6376; --faint:#8A92A6; --line:#E1E5EE;
+    --primary:#4B44B8; --primary-deep:#3A3494; --acc:#4B44B8; --tint:#EEF0F7;
+    --grad: linear-gradient(120deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%);
+    --shadow: 0 1px 2px rgba(27,32,48,.06), 0 4px 14px rgba(27,32,48,.05); --shadow-hover: 0 2px 4px rgba(27,32,48,.08), 0 8px 22px rgba(27,32,48,.09);
+    --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0F1219; --card:#171B25; --card-soft:#171B25; --ink:#E9ECF4; --text:#E9ECF4; --muted:#A6AEC2; --faint:#7B849A; --line:#262C3A;
+    --primary:#9A93F0; --primary-deep:#B5B0F6; --acc:#9A93F0; --tint:#1E2330; --grad: linear-gradient(120deg, #4E47C8 0%, #4867E6 55%, #3590F2 100%);
+    --shadow: 0 1px 2px rgba(0,0,0,.4); --shadow-hover: 0 4px 16px rgba(0,0,0,.45); color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg:#0F1219; --card:#171B25; --card-soft:#171B25; --ink:#E9ECF4; --text:#E9ECF4; --muted:#A6AEC2; --faint:#7B849A; --line:#262C3A;
+    --primary:#9A93F0; --primary-deep:#B5B0F6; --acc:#9A93F0; --tint:#1E2330; --grad: linear-gradient(120deg, #4E47C8 0%, #4867E6 55%, #3590F2 100%);
+    --shadow: 0 1px 2px rgba(0,0,0,.4); --shadow-hover: 0 4px 16px rgba(0,0,0,.45); color-scheme: dark; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); }
   body { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
@@ -22,12 +33,12 @@
   header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top));
     background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; }
-  .mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 800; background: linear-gradient(135deg, var(--acc2), var(--acc)); }
+  .mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 800; background: var(--grad); }
   .sp { flex: 1; }
   .btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-  .btn.pri { background: linear-gradient(135deg, var(--acc2), var(--acc)); border-color: transparent; color: #fff; }
+  .btn.pri { background: var(--grad); border-color: transparent; color: #fff; }
   main { padding: 16px; max-width: 640px; margin: 0 auto; }
-  .hero { border-radius: 22px; padding: 22px 20px; color: #fff; background: linear-gradient(135deg, #9b82f7, #6a4be0); box-shadow: 0 12px 30px rgba(122,92,240,.35); }
+  .hero { border-radius: 22px; padding: 22px 20px; color: #fff; background: var(--grad); box-shadow: 0 8px 22px rgba(27,32,48,.16); }
   .hero small { opacity: .85; } .hero h1 { margin: 6px 0 4px; font-size: 22px; line-height: 1.3; } .hero p { margin: 0; font-size: 13px; opacity: .9; line-height: 1.5; }
   h2 { font-size: 15px; margin: 22px 4px 10px; color: var(--muted); font-weight: 700; }
   .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -46,7 +57,17 @@
     background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
   nav.tab a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; font-size: 11px; color: var(--muted); }
   nav.tab a svg { width: 22px; height: 22px; } nav.tab a.on { color: var(--acc); font-weight: 700; }
+  /* 큰 배너: 메인 안내 카드 아래 */
+  #promo:empty { display: none; } #promo { margin-top: 14px; } #promo .promo { margin: 0; } #promo .promo-vp { border-radius: 20px; box-shadow: var(--shadow); }
+  #promo .promo.pos-top .promo-in { padding: 28px 22px 40px; }
+  /* 상담 버튼: 아래 탭바 위로 */
+  body .consult { left: 14px; bottom: calc(78px + env(safe-area-inset-bottom)); }
+  body .consult-fab { width: 52px; height: 52px; padding: 0; justify-content: center; } body .consult-fab span { display: none; }
+  /* 상담 창 버튼 기본 모양 지우기 (PC 홈의 button 초기화와 같아요, 우선순위 0) */
+  :where(.cs-panel, .consult) button { font: inherit; border: 0; background: none; color: inherit; cursor: pointer; padding: 0; margin: 0; }
+  :where(.cs-panel) input, :where(.cs-panel) textarea { font: inherit; color: inherit; }
 </style>
+<link rel="stylesheet" href="/css/widgets.css?v=20261129c">
 <script src="/js/pal-analytics.js" defer></script>
 </head>
 <body>
@@ -64,6 +85,7 @@
     <h1 id="hTitle">필요한 서비스를<br>한 곳에서 바로 열어요</h1>
     <p id="hDesc">아래 바로가기에서 원하는 서비스를 선택하세요.</p>
   </section>
+  <div id="promo"></div>
   <h2 id="svc">서비스 바로가기</h2>
   <div class="grid" id="grid"></div>
   <h2 id="help">안내</h2>
@@ -82,7 +104,7 @@
 <nav class="tab" aria-label="하단 메뉴">
   <a href="/" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
   <a href="#svc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>서비스</a>
-  <a href="/support"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>문의</a>
+  <a href="/support" id="tabAsk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>문의</a>
   <a href="#help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>안내</a>
 </nav>
 <script src="/js/legal-render.js?v=20261119a" defer></script>
@@ -90,6 +112,8 @@
 <script src="/js/view-guard.js?v=20261120b" defer></script>
 <script type="module" src="/js/firebase-init.js?v=20261104d"></script>
 <script src="/js/pal-sso.js?v=20261105a"></script>
+<script src="/js/home-render.js?v=20261129a"></script>
+<script src="/js/home-extras.js?v=20261129a"></script>
 <script>
 (function () {
   var DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/';
@@ -112,9 +136,26 @@
   }
   function j(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
   // 서비스 목록: 관리자가 게시한 홈페이지(settings/home)를 그대로 따라가요. 없으면 기본 목록.
-  j('/js/home-default.json').then(function (d) { if (d && d.services) paint(d.services.items || []); });
+  // 큰 배너 · 상담 버튼: PC 홈과 같은 설정(관리자 '큰 배너' · '상담 창')을 따라가요
+  var gotLive = false;
+  function widgets(d) {
+    if (!window.PalHome) return;
+    try { window.PalHome.sync(d); } catch (e) {}
+    try { window.PalHome.promo(d, $('promo')); } catch (e) {}
+    var old = document.querySelector('.consult'); if (old) old.remove();
+    var cb = null; try { cb = window.PalHome.consultButton(d); } catch (e) {}
+    if (cb) document.body.appendChild(cb);
+    try { document.dispatchEvent(new Event('pal-home-mounted')); } catch (e) {}
+  }
+  // 아래 탭의 '문의'는 상담 창이 켜져 있으면 상담 창을 열어요 (꺼져 있으면 고객지원 페이지로)
+  $('tabAsk').addEventListener('click', function (e) {
+    if (document.querySelector('.consult-fab') && window.PalHomeExtras) { e.preventDefault(); window.PalHomeExtras.openConsult(); }
+  });
+  j('/js/home-default.json').then(function (d) { if (gotLive) return; if (d && d.services) paint(d.services.items || []); if (d) widgets(d); });
   j(DB + 'home.json').then(function (d) {
     if (!d || typeof d !== 'object') return;
+    gotLive = true;
+    widgets(d);
     var items = d.services && d.services.items;
     if (Array.isArray(items) && items.length) paint(items);
     if (d.hero && d.hero.title) { $('hTitle').textContent = String(d.hero.title).replace(/\*\*/g, '').slice(0, 80); }

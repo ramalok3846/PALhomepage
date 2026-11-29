@@ -1,0 +1,123 @@
+/* ============================================================
+   PC 홈(site/index.html)과 모바일 홈(mobile/index.html)이 같이 쓰는 부품: 큰 배너(슬라이드) · 상담 창
+   색은 각 페이지의 변수(--card --text --muted --faint --line --tint --primary --primary-deep --grad --shadow --font)를 따라요.
+   ============================================================ */
+/* ============================================================
+   큰 배너(슬라이드) — 관리자 '큰 배너'에서 내용·색·위치를 고쳐요
+   위치: pos-top(헤더 바로 아래 꽉 찬 띠) · pos-middle(메인 안내 아래 카드) · pos-bottom(바로가기 아래 카드)
+   ============================================================ */
+.promo { position: relative; --ph: 280px; }
+.promo.h-s { --ph: 200px; } .promo.h-l { --ph: 360px; }
+.promo.pos-middle { margin: -12px 0 56px; }
+.promo.pos-bottom { margin: -32px 0 64px; }
+.promo-vp { overflow: hidden; isolation: isolate; transform: translateZ(0); border-radius: 24px; box-shadow: var(--shadow); }
+.promo.pos-top .promo-vp { border-radius: 0; box-shadow: none; }
+.promo-track { display: flex; transition: transform 0.5s cubic-bezier(.3, .8, .2, 1); will-change: transform; }
+.promo-slide { position: relative; flex: 0 0 100%; min-width: 0; min-height: var(--ph); display: flex; align-items: center; color: #fff;
+  background: linear-gradient(var(--pa, 120deg), var(--pc1, #3A34A8), var(--pc2, #2D86F0)); }
+.promo-slide.has-bg { background: linear-gradient(90deg, rgba(10, 14, 30, 0.62), rgba(10, 14, 30, 0.15)), var(--pimg) center / cover no-repeat, linear-gradient(var(--pa, 120deg), var(--pc1), var(--pc2)); }
+.promo-slide.ink-dark { color: #151A2D; }
+.promo-slide.ink-dark.has-bg { background: linear-gradient(90deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.2)), var(--pimg) center / cover no-repeat; }
+.promo-in { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 36px 56px; }
+.promo.pos-top .promo-in { max-width: 1080px; margin: 0 auto; padding: 40px 64px; }
+.promo-body { min-width: 0; max-width: 560px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.al-center .promo-in { justify-content: center; text-align: center; }
+.al-center .promo-body { align-items: center; }
+.al-center .promo-art { display: none; }
+.promo-tag { padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; background: rgba(255, 255, 255, 0.2); }
+.ink-dark .promo-tag { background: rgba(21, 26, 45, 0.08); }
+.promo-title { margin: 0; color: inherit; font-size: clamp(1.45rem, 1rem + 2vw, 2.15rem); font-weight: 800; line-height: 1.25; letter-spacing: -0.02em; word-break: keep-all; text-wrap: balance; }
+.promo-text { margin: 0; font-size: 1rem; line-height: 1.6; opacity: 0.88; word-break: keep-all; }
+.promo-btn { margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 999px; background: #fff; color: #1B2030; font-weight: 800; font-size: 0.92rem; transition: transform 0.2s; }
+.promo-btn::after { content: '›'; font-size: 1.15rem; line-height: 1; }
+.ink-dark .promo-btn { background: #1B2030; color: #fff; }
+a.promo-slide:hover .promo-btn { transform: translateX(3px); }
+.promo-art { flex: none; width: min(30%, calc(var(--ph) - 72px), 200px); aspect-ratio: 1; }
+.promo-art img { width: 100%; height: 100%; object-fit: contain; border-radius: 28px; box-shadow: 0 16px 40px rgba(10, 14, 30, 0.25); }
+.promo-nav { border: 0; padding: 0; cursor: pointer; position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; line-height: 1; color: #fff; background: rgba(10, 14, 30, 0.28); opacity: 0; transition: opacity 0.2s, background 0.2s; }
+.promo-nav.prev { left: 12px; } .promo-nav.next { right: 12px; }
+.promo:hover .promo-nav, .promo-nav:focus-visible { opacity: 1; }
+.promo-nav:hover { background: rgba(10, 14, 30, 0.45); }
+.promo-dots { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.promo-dots button { border: 0; padding: 0; cursor: pointer; pointer-events: auto; width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.5); transition: width 0.25s, background 0.25s; }
+.promo-dots button[aria-current="true"] { width: 22px; background: #fff; }
+@media (hover: none) { .promo-nav { display: none; } }
+@media (max-width: 560px) {
+  .promo { --ph: 220px; } .promo.h-l { --ph: 280px; } .promo.h-s { --ph: 180px; }
+  .promo.pos-middle { margin: -8px 0 40px; }
+  .promo-vp { border-radius: 20px; }
+  .promo-in, .promo.pos-top .promo-in { padding: 28px 22px 40px; gap: 16px; }
+  .promo-art { width: 84px; align-self: flex-start; }
+  .promo-art img { border-radius: 18px; }
+  .promo-text { margin: 0; font-size: 0.92rem; }
+}
+.is-preview .promo [data-edit] { outline: none; }
+
+/* 통이미지 배너 */
+.promo-slide.is-full { padding: 0; background: var(--tint); }
+.promo-slide.is-full picture { display: block; width: 100%; height: var(--ph); }
+.promo-slide.is-full img { width: 100%; height: 100%; object-fit: cover; }
+
+
+/* 상담 창 (왼쪽 아래: 오른쪽 아래는 관리자 진입 영역) */
+.consult { position: fixed; left: 18px; bottom: 18px; z-index: 45; }
+.consult-fab { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px 0 16px; border-radius: 999px; background: var(--grad); color: #fff; font-weight: 800; font-size: 0.95rem; box-shadow: 0 12px 28px rgba(27, 32, 48, 0.23); transition: transform 0.2s, box-shadow 0.2s; }
+.consult-fab:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(27, 32, 48, 0.28); }
+.consult-fab svg, .cs-ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+body.cs-open .consult { visibility: hidden; }
+
+.cs-panel { position: fixed; left: 18px; bottom: 18px; z-index: 46; width: min(392px, calc(100vw - 36px)); height: min(620px, calc(100dvh - 36px)); display: flex; flex-direction: column; border-radius: 24px; background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: 0 24px 64px rgba(30, 20, 80, 0.32); overflow: hidden; animation: csIn 0.22s cubic-bezier(.2, .8, .2, 1) both; }
+.cs-panel[hidden] { display: none; }
+@keyframes csIn { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+.cs-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 18px; background: var(--grad); color: #fff; }
+.cs-av { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.22); font-weight: 800; font-size: 1.05rem; }
+.cs-ht { flex: 1; min-width: 0; line-height: 1.25; }
+.cs-ht b { display: block; font-size: 1.02rem; }
+.cs-ht small { display: block; font-size: 0.76rem; opacity: 0.88; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-x { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.cs-x:hover { background: rgba(255, 255, 255, 0.22); }
+.cs-x svg { width: 18px; height: 18px; }
+.cs-x svg, .cs-send svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.cs-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 16px 8px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
+.cs-msg { max-width: 86%; padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: var(--tint); line-height: 1.55; font-size: 0.92rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-msg.me { align-self: flex-end; border-radius: 18px 18px 6px 18px; background: var(--grad); color: #fff; }
+.cs-msg small { display: block; opacity: 0.7; font-size: 0.72rem; margin-top: 4px; }
+.cs-sub { margin-top: 4px; color: var(--faint); font-size: 0.76rem; font-weight: 700; }
+.cs-faq { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-faq button { padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-soft); font-size: 0.82rem; font-weight: 700; color: var(--primary-deep); text-align: left; }
+.cs-faq button:hover { background: var(--tint); }
+
+.cs-form { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid var(--line); background: var(--card); }
+.cs-compose { display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--tint); transition: border-color 0.15s, background 0.15s; }
+.cs-compose:focus-within { border-color: var(--primary); background: var(--card); }
+.cs-compose textarea { flex: 1; min-width: 0; max-height: 120px; min-height: 24px; padding: 8px 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.95rem; line-height: 1.45; resize: none; outline: none; }
+.cs-send { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--grad); color: #fff; box-shadow: 0 6px 16px rgba(27, 32, 48, 0.17); transition: transform 0.15s, opacity 0.15s; }
+.cs-send:hover:not(:disabled):not([aria-disabled="true"]) { transform: scale(1.06); }
+.cs-send:disabled, .cs-send[aria-disabled="true"] { opacity: 0.4; box-shadow: none; cursor: not-allowed; }
+.cs-send svg { width: 18px; height: 18px; }
+.cs-contact { color: var(--primary-deep); font-size: 0.8rem; font-weight: 700; align-self: flex-start; padding: 2px 4px; }
+.cs-contact-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cs-contact-fields[hidden] { display: none; }
+.cs-contact-fields input { width: 100%; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--tint); color: inherit; font: inherit; font-size: 0.88rem; }
+.cs-contact-fields input:focus { outline: none; border-color: var(--primary); background: var(--card); }
+.cs-agree { display: flex; align-items: center; gap: 9px; font-size: 0.8rem; color: var(--muted); cursor: pointer; line-height: 1.4; }
+.cs-agree input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.cs-box { width: 20px; height: 20px; flex: none; border-radius: 7px; border: 1.5px solid var(--faint); background: var(--card); display: grid; place-items: center; transition: background 0.15s, border-color 0.15s; }
+.cs-box svg { width: 13px; height: 13px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(0.6); transition: opacity 0.12s, transform 0.12s; }
+.cs-agree input:checked + .cs-box { background: var(--primary); border-color: var(--primary); }
+.cs-agree input:checked + .cs-box svg { opacity: 1; transform: none; }
+.cs-agree input:focus-visible + .cs-box { outline: 2px solid var(--primary); outline-offset: 2px; }
+.cs-agree a { color: var(--primary-deep); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.cs-agree em { font-style: normal; color: #E5485D; font-weight: 800; }
+.cs-note { font-size: 0.74rem; color: var(--faint); }
+.cs-err { font-size: 0.8rem; color: #E5485D; font-weight: 600; min-height: 1.1em; }
+.cs-err:empty { display: none; }
+.cs-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+@media (max-width: 520px) {
+  .consult { left: 12px; bottom: 12px; }
+  .consult-fab { width: 52px; height: 52px; padding: 0; justify-content: center; }
+  .consult-fab span { display: none; }
+  .cs-panel { left: 0; right: 0; bottom: 0; width: 100%; height: min(86dvh, 640px); border-radius: 24px 24px 0 0; border-bottom: 0; }
+  .cs-contact-fields { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .cs-panel { animation: none; } }
