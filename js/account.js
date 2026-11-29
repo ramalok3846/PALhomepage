@@ -2,6 +2,7 @@
 // 저장 위치: Firebase Auth(이름·이메일·비밀번호) / profiles/{uid}(사진·생일: 본인만 읽고 씀) / users/{uid}/consent(동의 기록)
 import { app } from '/js/firebase-init.js?v=20261104d';
 import { getDatabase, ref, get, set, update, remove } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+import * as Photo from '/js/profile-photo.js?v=20261129d';
 
 const Mb = window.Mb, { h, ic } = Mb;
 const db = getDatabase(app);
@@ -19,26 +20,6 @@ const providers = (u) => (u.providerData || []).map((p) => p.providerId);
 const row = (k, v, action) => h('div', { class: 'mb-row' }, h('div', { class: 'k', text: k }), h('div', { class: 'v' }, v), h('div', null, action || null));
 const card = (id, icon, title, sub, ...kids) => h('section', { class: 'mb-card', id }, h('h2', null, ic(icon), title), sub ? h('p', { class: 'sub', text: sub }) : null, ...kids);
 
-// ---------- 사진: 192px 정사각으로 줄여 profiles/{uid}/photo 에 저장 ----------
-function resizePhoto(file) {
-  return new Promise((resolve, reject) => {
-    if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) return reject(new Error('PNG · JPG · WEBP 이미지만 올릴 수 있어요.'));
-    if (file.size > 8 * 1024 * 1024) return reject(new Error('8MB 이하 이미지만 올릴 수 있어요.'));
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const S = 192, c = document.createElement('canvas'); c.width = c.height = S;
-      const k = Math.max(S / img.width, S / img.height), w = img.width * k, hh = img.height * k;
-      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); x.drawImage(img, (S - w) / 2, (S - hh) / 2, w, hh);
-      let q = 0.86, out = c.toDataURL('image/jpeg', q);
-      while (out.length > 38000 && q > 0.4) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
-      out.length > 38000 ? reject(new Error('사진을 더 줄이지 못했어요. 다른 사진을 써 주세요.')) : resolve(out);
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('이미지를 읽지 못했어요.')); };
-    img.src = url;
-  });
-}
-
 // ---------- 화면 ----------
 async function load(u) {
   const rd = async (p) => { try { return (await get(ref(db, p))).val(); } catch (e) { return null; } };
@@ -50,14 +31,20 @@ function profileCard(u, d, rerender) {
   const ids = providers(u), hasPw = !ids.length || ids.includes('password');
   const L = { password: '이메일 · 비밀번호', 'google.com': 'Google' };
   const photoMsg = msgBox();
+  const dep = { P: P(), db, ref, set };
   const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, 'aria-label': '프로필 사진 고르기' });
-  const up = h('button', { type: 'button', class: 'mb-btn', onclick: () => file.click() }, ic('camera'), '사진 바꾸기');
-  const rm = h('button', { type: 'button', class: 'mb-btn', disabled: !d.profile.photo, onclick: () => guard(rm, async () => { await remove(ref(db, `profiles/${u.uid}/photo`)); Mb.setPhotoCache(u.uid, ''); Mb.toast('사진을 지웠어요.'); rerender(); }) }, '사진 지우기');
+  const up = h('button', { type: 'button', class: 'mb-btn', onclick: () => file.click() }, ic('camera'), '사진 올리기');
+  const viaUrl = h('button', { type: 'button', class: 'mb-btn', onclick: async () => {
+    const inp = h('input', { type: 'url', placeholder: 'https://example.com/photo.jpg', 'aria-label': '이미지 주소' });
+    if (!(await Mb.dialog({ title: '이미지 주소로 정하기', text: '인터넷에 올려 둔 이미지의 주소(https://…)를 붙여 넣어 주세요.', body: h('label', { class: 'mb-f' }, h('span', { text: '이미지 주소' }), inp), ok: '사진으로 쓰기', validate: () => (/^https:\/\/\S+$/i.test(inp.value.trim()) ? '' : 'https:// 로 시작하는 주소를 넣어 주세요.') }))) return;
+    await guard(viaUrl, async () => { await Photo.useImageUrl(dep, inp.value); Mb.repaint(); Mb.toast('프로필 사진을 바꿨어요.'); rerender(); });
+  } }, ic('link'), '이미지 주소');
+  const gp = Photo.googlePhoto(u), custom = !!u.photoURL && u.photoURL !== gp;
+  const rm = h('button', { type: 'button', class: 'mb-btn', disabled: !custom && !d.profile.photo, onclick: () => guard(rm, async () => { await Photo.resetPhoto(dep); Mb.repaint(); Mb.toast(gp ? 'Google 프로필 사진으로 되돌렸어요.' : '사진을 지웠어요.'); rerender(); }) }, gp ? 'Google 사진으로' : '사진 지우기');
   file.addEventListener('change', () => guard(up, async () => {
-    const f = file.files && file.files[0]; if (!f) return;
-    const data = await resizePhoto(f);
-    await set(ref(db, `profiles/${u.uid}/photo`), data); Mb.setPhotoCache(u.uid, data); Mb.toast('프로필 사진을 바꿨어요.'); rerender();
-  }).catch(() => {}));
+    const f = file.files && file.files[0]; file.value = ''; if (!f) return;
+    await Photo.uploadPhoto(dep, f); Mb.repaint(); Mb.toast('프로필 사진을 바꿨어요.'); rerender();
+  }));
   const name = h('input', { type: 'text', maxlength: 40, value: u.displayName || '', 'aria-label': '이름', placeholder: '표시할 이름' });
   const nameMsg = msgBox();
   const saveName = h('button', { type: 'button', class: 'mb-btn pri sm', text: '저장' });
@@ -75,9 +62,9 @@ function profileCard(u, d, rerender) {
   });
 
   return card('profile', 'user', '프로필', '다른 사람에게 보이는 이름과 사진이에요.',
-    h('div', { style: 'display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:6px' }, Mb.avatar(u, true), h('div', null, h('b', { text: u.displayName || '(이름 없음)' }), h('div', { class: 'sub', style: 'margin:2px 0 10px;color:var(--muted);font-size:.86rem', text: u.email || '' }), h('div', { class: 'mb-acts', style: 'margin:0' }, up, rm)), file),
+    h('div', { style: 'display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:6px' }, Mb.avatar(u, true), h('div', null, h('b', { text: u.displayName || '(이름 없음)' }), h('div', { class: 'sub', style: 'margin:2px 0 10px;color:var(--muted);font-size:.86rem', text: u.email || '' }), h('div', { class: 'mb-acts', style: 'margin:0' }, up, viaUrl, rm), h('div', { class: 'sub', style: 'margin:8px 0 0;font-size:.78rem;color:var(--faint)', text: '이 사진과 이름은 홈·관리자 등 PAL 모든 서비스에 같이 보여요.' })), file),
     photoMsg,
-    row('이름', h('div', null, name, nameMsg), saveName),
+    row('이름', h('div', null, name, nameMsg, h('small', { text: 'PAL 모든 서비스에 이 이름으로 보여요.' })), saveName),
     row('이메일', h('div', null, u.email || '-', h('small', null, !hasPw && ids.length ? 'Google 계정 이메일은 Google에서 바꿀 수 있어요.' : (u.emailVerified ? '인증된 이메일이에요.' : '아직 인증 전이에요. 아래 보안에서 인증 메일을 다시 받을 수 있어요.'))), changeEmail),
     row('로그인 방식', (ids.length ? ids.map((i) => L[i] || i) : ['이메일 · 비밀번호']).join(' · ')),
     row('가입일', Mb.fmtDate(u.metadata && u.metadata.creationTime ? Date.parse(u.metadata.creationTime) : 0)));
@@ -104,6 +91,7 @@ function securityCard(u) {
       kids.push(row('이메일 인증', h('span', { class: 'mb-pill warn', text: '인증 전' }), ver));
     } else kids.push(row('이메일 인증', h('span', { class: 'mb-pill ok' }, ic('check'), '인증됨')));
   } else kids.push(row('비밀번호', h('div', null, 'Google 계정으로 로그인 중이에요.', h('small', null, '비밀번호와 보안 설정은 Google 계정에서 관리해요.'))));
+  if (ids.includes('google.com')) kids.push(row('계정 변경', h('div', null, 'Google 계정의 이메일은 Google에서 관리해서 PAL에서 바꿀 수 없어요.', h('small', null, '다른 Google 계정을 쓰려면 그 계정으로 새로 가입한 뒤, 필요하면 이전 계정을 탈퇴하세요. 이전 계정의 데이터는 자동으로 옮겨지지 않아요. 옮겨야 할 데이터가 있다면 고객지원으로 문의해 주세요.')), h('a', { class: 'mb-btn sm', href: '/support#consult', text: '문의하기' })));
   const out = h('button', { type: 'button', class: 'mb-btn sm', onclick: async () => { await P().signOut(); Mb.toast('로그아웃했어요.'); } }, ic('logout'), '로그아웃');
   kids.push(row('이 기기', h('div', null, '지금 이 브라우저에서 로그인돼 있어요.', h('small', null, '활동이 없으면 정해진 시간 뒤 자동으로 로그아웃돼요.')), out));
   return card('security', 'shield', '보안', '로그인 정보를 안전하게 관리해요.', ...kids, msg);
@@ -176,25 +164,34 @@ function consentCard(u, d) {
 }
 
 function dangerCard(u) {
-  const ids = providers(u), hasPw = !ids.length || ids.includes('password');
-  const go = h('button', { type: 'button', class: 'mb-btn danger', text: '회원 탈퇴' }, );
+  // 재인증 방식: Google 이 연결된 계정은 Google 로그인 창(가입한 같은 계정만 통과), 비밀번호만 있는 계정은 비밀번호. 최종 확인은 서버(/api/account)가 한 번 더 해요.
+  const ids = providers(u), useGoogle = ids.includes('google.com'), usePw = !useGoogle && (ids.includes('password') || !ids.length);
+  const go = h('button', { type: 'button', class: 'mb-btn danger', text: '회원 탈퇴' });
   go.prepend(ic('trash'));
   go.addEventListener('click', async () => {
     const word = h('input', { type: 'text', placeholder: '탈퇴', autocomplete: 'off', 'aria-label': '확인 문구' });
-    const pw = hasPw ? h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': '현재 비밀번호', placeholder: '현재 비밀번호' }) : null;
-    const body = h('div', null, h('label', { class: 'mb-f' }, h('span', { text: '확인을 위해 "탈퇴"를 입력해 주세요' }), word), pw ? h('label', { class: 'mb-f' }, h('span', { text: '현재 비밀번호' }), pw) : h('p', { class: 'mb-msg info', text: '탈퇴하기를 누르면 Google 계정으로 한 번 더 확인해요.' }));
-    if (!(await Mb.dialog({ title: '정말 탈퇴할까요?', text: '계정과 저장된 정보가 삭제되고 되돌릴 수 없어요. 같은 이메일로 다시 가입은 할 수 있어요.', body, ok: '탈퇴하기', danger: true, validate: () => (word.value.trim() !== '탈퇴' ? '"탈퇴"라고 입력해 주세요.' : pw && !pw.value ? '현재 비밀번호를 입력해 주세요.' : '') }))) return;
+    const pw = usePw ? h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': '현재 비밀번호', placeholder: '현재 비밀번호' }) : null;
+    const body = h('div', null, h('label', { class: 'mb-f' }, h('span', { text: '확인을 위해 "탈퇴"를 입력해 주세요' }), word), pw ? h('label', { class: 'mb-f' }, h('span', { text: '현재 비밀번호' }), pw) : h('p', { class: 'mb-msg info', text: `탈퇴하기를 누르면 Google 로그인 창이 열려요. 가입한 Google 계정(${u.email || ''})으로 한 번 더 인증해야 탈퇴가 진행돼요. 다른 Google 계정으로는 탈퇴할 수 없어요.` }));
+    if (!(await Mb.dialog({ title: '정말 탈퇴할까요?', text: '계정과 프로필·동의 기록이 바로 삭제되고 되돌릴 수 없어요. 같은 이메일로 다시 가입은 할 수 있지만 이전 데이터는 돌아오지 않아요.', body, ok: useGoogle ? 'Google로 인증하고 탈퇴' : '탈퇴하기', danger: true, validate: () => (word.value.trim() !== '탈퇴' ? '"탈퇴"라고 입력해 주세요.' : pw && !pw.value ? '현재 비밀번호를 입력해 주세요.' : '') }))) return;
     await guard(go, async () => {
-      const uid = u.uid;
-      // 1) 다시 인증 → 2) 내 DB 기록 정리 → 3) 계정 삭제 (인증이 실패하면 아무것도 지우지 않아요)
-      await (pw ? P().reauthenticateWithPassword(pw.value) : P().reauthenticateWithGoogle());
-      await Promise.all(['users/' + uid, 'profiles/' + uid, 'pal_canva/meta/' + uid, 'pal_canva/data/' + uid, 'pal_canva/billing/' + uid].map((p) => set(ref(db, p), null).catch(() => {})));
-      await P().deleteCurrentUser();
-      Mb.setPhotoCache(uid, ''); try { localStorage.removeItem('pal_auth_hint'); } catch (e) {}
+      try { await (useGoogle ? P().reauthenticateWithGoogle(u.email || '') : P().reauthenticateWithPassword(pw.value)); }
+      catch (e) {
+        if (e && (e.code === 'auth/user-mismatch' || e.code === 'auth/wrong-credential')) throw new Error(`가입한 Google 계정(${u.email || ''})으로 인증해 주세요. 다른 계정으로는 탈퇴할 수 없어요.`);
+        throw e;
+      }
+      const token = await P().getIdToken(true); // 방금 인증한 토큰 — 서버가 "최근 5분 안 · 같은 방식으로 인증했는지" 확인해요
+      const r = await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ action: 'delete', confirm: '탈퇴' }) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.ok) {
+        const m = { reauth_required: '인증 시간이 지났어요. 다시 시도해 주세요.', google_reauth_required: 'Google 계정으로 다시 인증해 주세요.', password_reauth_required: '비밀번호로 다시 인증해 주세요.', admin_account: (j && j.message) || '관리자 계정은 권한을 먼저 풀어야 해요.', server_misconfigured: '지금은 탈퇴를 처리할 수 없어요. 고객지원으로 문의해 주세요.' };
+        throw new Error(m[j && j.error] || '탈퇴를 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
+      try { await P().signOut(); } catch (e) {}
+      try { localStorage.removeItem('pal_auth_hint'); } catch (e) {}
       location.replace('/?bye=1');
     });
   });
-  return h('section', { class: 'mb-card danger', id: 'danger' }, h('h2', null, ic('trash'), '회원 탈퇴'), h('p', { class: 'sub', text: '탈퇴하면 계정과 프로필·동의 기록이 지워져요. 결제·환불 기록처럼 법령에 따라 보관해야 하는 정보는 정해진 기간 동안만 따로 보관해요.' }), h('div', { class: 'mb-acts' }, go));
+  return h('section', { class: 'mb-card danger', id: 'danger' }, h('h2', null, ic('trash'), '회원 탈퇴'), h('p', { class: 'sub', text: useGoogle ? 'Google 계정은 비밀번호가 아니라 Google 로그인 창으로 한 번 더 인증해요. 탈퇴하면 계정과 프로필·동의 기록이 바로 삭제돼요. 결제·환불 기록처럼 법령에 따라 보관해야 하는 정보만 정해진 기간 동안 따로 보관해요.' : '탈퇴하면 계정과 프로필·동의 기록이 바로 삭제돼요. 결제·환불 기록처럼 법령에 따라 보관해야 하는 정보만 정해진 기간 동안 따로 보관해요.' }), h('div', { class: 'mb-acts' }, go));
 }
 
 let seq = 0;

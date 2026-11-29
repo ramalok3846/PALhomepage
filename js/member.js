@@ -58,22 +58,14 @@
   Mb.user = function () { return user; };
   Mb.onUser = function (cb) { listeners.push(cb); if (known) cb(user); };
   Mb.token = function (force) { return ready().then(function (p) { return p.getIdToken(!!force); }); };
-  function cachedPhoto(uid) { try { var c = JSON.parse(localStorage.getItem('pal_photo') || 'null'); return c && c.uid === uid ? c.src : ''; } catch (e) { return ''; } }
-  Mb.setPhotoCache = function (uid, src) { try { if (src) localStorage.setItem('pal_photo', JSON.stringify({ uid: uid, src: src })); else localStorage.removeItem('pal_photo'); } catch (e) {} };
-  Mb.photoOf = function (u) { return u ? (cachedPhoto(u.uid) || u.photoURL || '') : ''; };
+  // 프로필 사진은 로그인 계정(Firebase Auth)의 photoURL 이에요. 직접 올린 사진은 /api/avatar 주소가, Google 로그인은 Google 사진이 기본이에요.
+  Mb.photoOf = function (u) { return (u && u.photoURL) || ''; };
   Mb.initial = function (u) { return ((u && (u.displayName || u.email)) || 'U').trim().charAt(0).toUpperCase(); };
   Mb.avatar = function (u, big) {
     var av = h('span', { class: 'mb-av' + (big ? ' lg' : '') }), src = Mb.photoOf(u);
     if (src) { var img = h('img', { src: src, alt: '', referrerpolicy: 'no-referrer' }); img.addEventListener('error', function () { av.textContent = Mb.initial(u); }); av.appendChild(img); } else av.textContent = Mb.initial(u);
     return av;
   };
-  // 직접 올린 사진은 profiles/{uid}/photo 에 있어요 (본인만 읽을 수 있어서 로그인 후 이 브라우저에 한 번 받아 둬요)
-  function fetchPhoto(u) {
-    if (cachedPhoto(u.uid)) return Promise.resolve();
-    return Mb.token().then(function (t) { return fetch(DBU + '/profiles/' + encodeURIComponent(u.uid) + '/photo.json?auth=' + encodeURIComponent(t), { cache: 'no-store' }); })
-      .then(function (r) { return r.ok ? r.json() : null; }).then(function (s) { if (typeof s === 'string' && s) { Mb.setPhotoCache(u.uid, s); paintTop(); } }).catch(function () {});
-  }
-
   // ---------- 위쪽 바 ----------
   var NAV = [['/', 'home', '홈', 'home'], ['/account', 'user', '계정', 'account'], ['/billing', 'coin', '요금제 · 크레딧', 'billing'], ['/support', 'chat', '고객지원', 'support']];
   function paintTop() {
@@ -105,9 +97,10 @@
   Mb.gate = function (title, text) {
     return h('div', { class: 'mb-card mb-gate' }, h('div', { class: 'gi' }, Mb.ic('lock')), h('h2', { text: title }), h('p', { text: text }), h('button', { type: 'button', class: 'mb-btn pri', onclick: Mb.login }, '로그인 / 회원가입'));
   };
+  g.addEventListener('pal-profile-updated', function () { if (g.palAuth) { user = g.palAuth.currentUser(); paintTop(); } });
   ready().then(function (p) {
     P = p;
-    p.onAuthStateChanged(function (u) { user = u; known = true; paintTop(); if (u) fetchPhoto(u); listeners.slice().forEach(function (cb) { try { cb(u); } catch (e) { console.error(e); } }); });
+    p.onAuthStateChanged(function (u) { user = u; known = true; paintTop(); listeners.slice().forEach(function (cb) { try { cb(u); } catch (e) { console.error(e); } }); });
   });
 
   // ---------- 요금 API ----------
