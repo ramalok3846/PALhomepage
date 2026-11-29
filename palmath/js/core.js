@@ -225,7 +225,19 @@
       extras.forEach((w) => { if (!seen.has(w)) { seen.add(w); wrong.push(w); } });
     }
     if (wrong.length < 3) { const er = new Error('not enough distractors for: ' + spec.stem); er.skip = true; throw er; }
-    wrong = rng.sample(wrong, Math.min(n - 1, wrong.length)); // 4 choices are acceptable when a 5th would be artificial
+    const numOf = (t) => { const m = String(t).match(/^\$(-?[\d{},]+(?:\.\d+)?)(?:\^\\circ(?:\\text\{C\})?|\\%)?\$/); return m ? parseFloat(m[1].replace(/[{},]/g, '')) : null; };
+    const want = Math.min(n - 1, wrong.length);
+    let picked = null;
+    if (numeric && ans.k !== 'list') {
+      // 숫자 보기는 오름차순으로 늘어놓아요. 정답이 가운데에만 몰리지 않도록, 정답보다 작은 보기 수를 0..n-1 중에서 고르게 뽑아요.
+      const cv = numOf(correctText), wv = wrong.map(numOf);
+      if (cv !== null && wv.every((x) => x !== null)) {
+        const lo = wrong.filter((w, i) => wv[i] < cv), hi = wrong.filter((w, i) => wv[i] > cv);
+        const tgt = rng.int(0, want), a = Math.min(tgt, lo.length), b = Math.min(want - a, hi.length), a2 = Math.min(want - b, lo.length);
+        if (a2 + b === want) picked = rng.sample(lo, a2).concat(rng.sample(hi, b));
+      }
+    }
+    wrong = picked || rng.sample(wrong, want); // 4 choices are acceptable when a 5th would be artificial
     let choices = rng.shuffle([correctText].concat(wrong));
     if (numeric && ans.k !== 'list') {
       // plain numbers are listed in ascending order, like real exam papers

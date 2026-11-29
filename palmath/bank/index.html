@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문제은행 — PaLMath</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
+<script src="../js/topics-elem1.js"></script><script src="../js/topics-elem2.js"></script><script src="../js/topics-mid.js"></script><script src="../js/topics-high1.js"></script><script src="../js/topics-high2.js"></script>
+<script src="../js/store.js"></script>
+<script src="../js/bank.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261120b" defer></script>
+<script src="../js/app.js"></script>
+</head>
+<body>
+<main class="wrap page" id="root"></main>
+<script>
+(async () => {
+  const { $, el, icon } = PM;
+  const u = await PM.boot({ active: 'bank/', require: false });
+  const L = PAL.curriculum.LEVELS, st = PAL.store, B = PAL.bank, root = $('#root');
+  const TN = ['', '기본', '표준', '심화', '최상', '킬러'], KN = { choice: '객관식', short: '단답형', multi: '정답 多', essay: '서술형' };
+  const kindOf = (it) => (it.style === 'multi' ? 'multi' : it.kind);
+  let data; try { data = await B.load('../data/bank.json'); } catch (e) { PM.mount(root, el('div', { class: 'card empty' }, '문제은행을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')); return; }
+  const list = data.list, stat = await B.stats(list.map((x) => x.id));
+  const F = { level: '', grade: '', ch: '', tier: '', kind: '', rate: '', ver: '', sort: 'order' }; let page = 0; const PER = 12;
+  const basket = new Set(); let mode = 'browse';
+  const rate = (x) => B.pct(stat[x.id]);
+
+  function filtered() {
+    let r = list.filter((x) => (!F.level || x.info.level === F.level) && (!F.grade || String(x.info.grade) === F.grade) && (!F.ch || x.info.chapter === F.ch) && (!F.tier || String(x.tier) === F.tier) && (!F.kind || kindOf(x) === F.kind) && (!F.ver || String(x.lvl) === F.ver));
+    if (F.rate) r = r.filter((x) => { const p = rate(x); return p !== null && (F.rate === 'low' ? p < 40 : F.rate === 'mid' ? p >= 40 && p < 75 : p >= 75); });
+    if (F.sort === 'low') r = r.slice().sort((a, b) => (rate(a) ?? 101) - (rate(b) ?? 101));
+    else if (F.sort === 'tier') r = r.slice().sort((a, b) => a.tier - b.tier);
+    return r;
+  }
+  const chapters = () => Array.from(new Set(list.filter((x) => (!F.level || x.info.level === F.level) && (!F.grade || String(x.info.grade) === F.grade)).map((x) => x.info.chapter)));
+  const sel = (key, label, opts) => el('label', { class: 'fld' }, el('span', { class: 'faint', style: 'font-size:.78rem' }, label), el('select', { onchange: (e) => { F[key] = e.target.value; if (key === 'level') { F.grade = ''; F.ch = ''; } if (key === 'grade') F.ch = ''; page = 0; draw(); } }, opts.map(([v, t]) => el('option', { value: v, selected: F[key] === v }, t))));
+
+  function badge(x) {
+    const s = stat[x.id], p = rate(x);
+    return el('span', { class: 'pill', title: s ? `${s.n}명 중 ${s.c}명 정답` : '아직 통계가 없어요' }, p === null ? (s ? `정답률 집계 중 (${s.n}명)` : '정답률 -') : `정답률 ${p}% · ${s.n}명`);
+  }
+  function qcard(x, no, twinOf) {
+    const q = B.regen(x); if (!q) return null;
+    const card = PM.questionCard(q, { number: no });
+    const meta = el('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;margin-bottom:6px' }, el('span', { class: 'pill' }, `${L[x.info.level].full} ${x.info.grade}학년 ${x.info.semester}학기`), el('span', { class: 'pill' }, PAL.engine.clean(x.info.chapter)), el('span', { class: 'pill' }, KN[kindOf(x)]), badge(x), el('span', { class: 'pill ok', title: B.LVL[x.lvl] }, x.lvl === 2 ? '검증 완료' : '구조 검증'), twinOf ? el('span', { class: 'pill' }, '쌍둥이') : null);
+    card.prepend(meta);
+    const acts = el('div', { class: 'q-actions' });
+    const check = el('button', { class: 'btn btn-primary btn-sm', onclick: () => {
+      if (card.locked) return; const r = card.read(); if (r === null || r === '' || (Array.isArray(r) && !r.length)) return PM.toast('답을 먼저 입력해 주세요');
+      const ok = q.kind === 'essay' ? null : PAL.check(q, r);
+      if (ok !== null) { st.recordAnswer(Object.assign({}, x.info), q, ok, { mine: r }); }
+      card.reveal(r, ok, ok ? '+XP' : ''); check.hidden = true; if (ok === false) PM.toast('오답노트에 담았어요');
+    } }, '채점');
+    const tw = el('button', { class: 'btn btn-ghost btn-sm', onclick: () => {
+      const t = B.twins(list, x, 1)[0]; if (!t) return PM.toast('같은 조건의 다른 검증 문제가 없어요');
+      const n = qcard(t, null, true); if (!n) return PM.toast('쌍둥이 문제를 만들지 못했어요');
+      card.after(n); PM.typeset(n); tw.hidden = true; }}, icon('repeat', 16), '쌍둥이 문제');
+    const bk = el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { if (basket.has(x.id)) basket.delete(x.id); else basket.add(x.id); bk.textContent = basket.has(x.id) ? '담김 ✓' : '담기'; bar(); } }, basket.has(x.id) ? '담김 ✓' : '담기');
+    acts.append(check, tw, bk); card.append(acts);
+    return card;
+  }
+
+  const barBox = el('div', { class: 'card', style: 'position:sticky;bottom:8px;z-index:5' });
+  function bar() {
+    barBox.hidden = !basket.size;
+    barBox.replaceChildren(el('div', { class: 'row' }, el('b', {}, `담은 문제 ${basket.size}개`), el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary btn-sm', onclick: () => { mode = 'set'; draw(); } }, '담은 문제 풀기'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { basket.clear(); draw(); } }, '비우기')));
+  }
+  function solveSet() {
+    const items = list.filter((x) => basket.has(x.id)); const res = {}; let done = false;
+    const cards = items.map((x, i) => { const c = qcard(x, i + 1); return c ? { x, c } : null; }).filter(Boolean);
+    const out = el('div', { class: 'card', hidden: true });
+    const fin = el('button', { class: 'btn btn-primary', onclick: () => {
+      let right = 0, tot = 0; const miss = [];
+      cards.forEach(({ x, c }) => { if (c.locked) return; const q = B.regen(x), r = c.read(); const empty = r === null || r === '' || (Array.isArray(r) && !r.length); const ok = empty ? false : (q.kind === 'essay' ? null : PAL.check(q, r)); if (ok !== null) { st.recordAnswer(Object.assign({}, x.info), q, ok, { mine: empty ? '' : r }); tot++; if (ok) right++; else miss.push(x); } c.reveal(empty ? null : r, ok, ''); });
+      out.hidden = false; out.replaceChildren(el('h3', {}, `결과: ${tot}문제 중 ${right}문제 정답 (${tot ? Math.round((right / tot) * 100) : 0}%)`), el('p', { class: 'muted' }, miss.length ? '틀린 문제는 오답노트에 담았어요. 아래 버튼으로 같은 유형의 쌍둥이 문제를 다시 풀어 보세요.' : '모두 맞혔어요!'), miss.length ? el('button', { class: 'btn btn-primary', onclick: () => { basket.clear(); miss.forEach((m) => { const t = B.twins(list, m, 1)[0]; if (t) basket.add(t.id); }); if (!basket.size) { mode = 'browse'; PM.toast('쌍둥이 문제가 없어요'); } draw(); } }, '오답 쌍둥이 재시험') : null, el('button', { class: 'btn btn-ghost', onclick: () => { mode = 'browse'; draw(); } }, '문제은행으로'));
+      fin.hidden = true; out.scrollIntoView({ behavior: 'smooth' });
+    } }, '제출하고 채점하기');
+    cards.forEach(({ c }) => $$('.q-actions', c).forEach((a) => (a.hidden = true)));
+    PM.mount(root, el('h1', {}, '담은 문제 풀기'), el('p', { class: 'lead' }, '모두 풀고 제출하면 한꺼번에 채점해요.'), cards.map(({ c }) => c), out, el('div', { class: 'row', style: 'margin:12px 0' }, fin, el('button', { class: 'btn btn-ghost', onclick: () => { mode = 'browse'; draw(); } }, '돌아가기')));
+    PM.typeset(root);
+  }
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+  function mine() {
+    const prog = Object.values(st.get().progress).filter((p) => p.info && p.total >= 3).sort((a, b) => a.correct / a.total - b.correct / b.total).slice(0, 4);
+    if (!prog.length) return null;
+    return el('section', { class: 'sec' }, el('h2', {}, '내 약점 단원'), el('div', { class: 'grid g2' }, prog.map((p) => el('div', { class: 'card' }, el('b', {}, PAL.engine.clean(p.info.chapter)), el('div', { class: 'muted', style: 'font-size:.84rem' }, `${L[p.info.level].full} ${p.info.grade}학년 · ${p.correct}/${p.total} 정답 (${Math.round((p.correct / p.total) * 100)}%)`), el('button', { class: 'btn btn-ghost btn-sm', style: 'margin-top:6px', onclick: () => { F.level = p.info.level; F.grade = String(p.info.grade); F.ch = p.info.chapter; page = 0; draw(); } }, '이 단원 문제 보기')))));
+  }
+
+  function draw() {
+    if (mode === 'set') return solveSet();
+    const r = filtered(), pages = Math.max(1, Math.ceil(r.length / PER)); page = Math.min(page, pages - 1);
+    const levels = [['', '전체']].concat(Object.keys(L).map((k) => [k, L[k].full]));
+    const grades = [['', '전체']].concat(F.level ? Array.from({ length: L[F.level].grades }, (_, i) => [String(i + 1), `${i + 1}학년`]) : [1, 2, 3, 4, 5, 6].map((n) => [String(n), `${n}학년`]));
+    const cards = r.slice(page * PER, page * PER + PER).map((x, i) => qcard(x, page * PER + i + 1)).filter(Boolean);
+    PM.mount(root,
+      el('div', { class: 'kicker' }, 'QUESTION BANK'), el('h1', {}, '문제은행'),
+      el('p', { class: 'lead' }, `Python(sympy)로 따로 다시 풀어 정답이 일치한 문제 ${list.filter((x) => x.lvl === 2).length}개와 서술형 ${list.filter((x) => x.lvl === 1).length}개가 들어 있어요. 문제마다 풀어 본 사람들의 정답률이 쌓여요.`),
+      el('div', { class: 'card' }, el('div', { class: 'setgrid' }, sel('level', '학교급', levels), sel('grade', '학년', grades), sel('ch', '단원', [['', '전체']].concat(chapters().map((c) => [c, PAL.engine.clean(c)]))), sel('tier', '난이도', [['', '전체']].concat([1, 2, 3, 4, 5].map((n) => [String(n), TN[n]]))), sel('kind', '유형', [['', '전체'], ['choice', '객관식'], ['short', '단답형'], ['multi', '정답 多'], ['essay', '서술형']]), sel('rate', '정답률', [['', '전체'], ['low', '40% 미만'], ['mid', '40~75%'], ['high', '75% 이상']]), sel('ver', '검증', [['', '전체'], ['2', '독립 풀이 일치'], ['1', '서술형 구조']]), sel('sort', '정렬', [['order', '기본'], ['low', '정답률 낮은 순'], ['tier', '난이도 순']]))),
+      el('p', { class: 'muted', style: 'margin:8px 2px' }, `${r.length}문제`), mine(),
+      cards.length ? cards : el('div', { class: 'card empty' }, '조건에 맞는 문제가 없어요.'),
+      el('div', { class: 'row', style: 'justify-content:center;margin:14px 0' }, el('button', { class: 'btn btn-ghost btn-sm', disabled: page === 0, onclick: () => { page--; draw(); window.scrollTo(0, 0); } }, '이전'), el('span', { class: 'muted' }, `${page + 1} / ${pages}`), el('button', { class: 'btn btn-ghost btn-sm', disabled: page >= pages - 1, onclick: () => { page++; draw(); window.scrollTo(0, 0); } }, '다음')),
+      barBox);
+    bar(); PM.typeset(root);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
