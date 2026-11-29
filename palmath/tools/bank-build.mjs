@@ -27,4 +27,4 @@ for (const line of fs.readFileSync(cand, 'utf8').split('\n')) {
 const data = { v: 1, built: new Date().toISOString().slice(0, 10), note: 'entries=[infoIdx, seed, tier, kind, style, fp, conceptIdx, level(2=Python 독립 풀이 일치, 1=서술형 구조 검증)]', total, infos, entries };
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, JSON.stringify(data));
-console.log(`은행 ${entries.length}문항 / 후보 ${total} (비결정 제외 ${dropped}) → ${out} (${(fs.statSync(out).size / 1024).toFixed(0)}KB)`);
+console.log(`은행 ${entries.length}문항 / 후보 ${total} (중복·비결정 제외 ${dropped}) → ${out} (${(fs.statSync(out).size / 1024).toFixed(0)}KB)`);
