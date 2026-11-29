@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>학습 — PaLMath</title>
-<link rel="icon" href="../images/rago_happy.png">
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/app.css">
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <script defer src="../vendor/katex/katex.min.js"></script>
 <script defer src="../vendor/katex/auto-render.min.js"></script>
-<script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
+<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
 <script src="../js/topics-elem1.js"></script><script src="../js/topics-elem2.js"></script><script src="../js/topics-mid.js"></script><script src="../js/topics-high1.js"></script><script src="../js/topics-high2.js"></script>
 <script src="../js/store.js"></script>
 <script type="module" src="/js/firebase-init.js?v=20261104d"></script>
@@ -23,23 +23,23 @@
 <main class="wrap page">
   <div class="row between" style="align-items:flex-start">
     <div><h1 id="hello">안녕하세요!</h1><p class="lead" id="sub">오늘은 어떤 단원을 공부해 볼까요?</p></div>
-    <button class="btn btn-ghost btn-sm" id="btnSugg">💌 건의함</button>
+    <button class="btn btn-ghost btn-sm" id="btnSugg"> 건의함</button>
   </div>
 
   <section class="grid g4 sec" id="stats"></section>
 
   <section class="sec" id="dueSec" hidden>
-    <h2>🔔 오늘 복습할 단원 <span class="pill due" id="dueCount"></span></h2>
+    <h2> 오늘 복습할 단원 <span class="pill due" id="dueCount"></span></h2>
     <div class="chapters" id="dueList"></div>
   </section>
 
   <section class="sec" id="recSec" hidden>
-    <h2>✨ 라고의 추천</h2>
+    <h2> 라고의 추천</h2>
     <div class="chapters" id="recList"></div>
   </section>
 
   <section class="sec">
-    <h2>📚 단원 고르기</h2>
+    <h2> 단원 고르기</h2>
     <div class="card">
       <div class="row between">
         <div class="seg" id="segLevel" role="tablist"></div>
@@ -63,10 +63,10 @@
   function head() {
     const d = st.get(), lv = st.levelOf(d.xp), cur = st.xpForLevel(lv), nxt = st.xpForLevel(lv + 1);
     const name = (PM.user && (PM.user.displayName || prof.name)) || '학생';
-    $('#hello').textContent = `${name}님, 안녕하세요! 👋`;
+    $('#hello').textContent = `${name}님, 안녕하세요! `;
     const today = d.streak.days[st.dayKey()] || { n: 0, c: 0 };
     $('#stats').innerHTML = `
-      <div class="card stat"><b>🔥 ${d.streak.last === st.dayKey() || d.streak.last === st.dayKey(st.addDays(new Date(), -1)) ? d.streak.cur : 0}일</b><span>연속 학습</span></div>
+      <div class="card stat"><b> ${d.streak.last === st.dayKey() || d.streak.last === st.dayKey(st.addDays(new Date(), -1)) ? d.streak.cur : 0}일</b><span>연속 학습</span></div>
       <div class="card stat"><b>Lv.${lv}</b><span>${d.xp} XP · 다음까지 ${nxt - d.xp}</span><div class="bar" style="margin-top:6px"><i style="width:${Math.round(((d.xp - cur) / (nxt - cur)) * 100)}%"></i></div></div>
       <div class="card stat"><b>${today.n}문제</b><span>오늘 푼 문제 (정답 ${today.c})</span></div>
       <div class="card stat"><b>${st.due().length}개</b><span>오늘 복습할 단원</span></div>`;
@@ -120,12 +120,12 @@
 
   $('#btnSugg').onclick = () => {
     const ta = el('textarea', { rows: 5, placeholder: '불편한 점이나 바라는 점을 적어 주세요 (개인정보는 적지 말아 주세요)', maxlength: 800 });
-    PM.modal('💌 건의함', ta, [{ label: '취소' }, { label: '보내기', primary: true, onclick: async () => {
+    PM.modal(' 건의함', ta, [{ label: '취소' }, { label: '보내기', primary: true, onclick: async () => {
       const text = ta.value.trim(); if (text.length < 3) { PM.toast('조금 더 자세히 적어 주세요'); return false; }
       try {
         if (PM.user && window.palDb) await window.palDb.push('palmath/suggestions', { uid: PM.user.uid, name: (PM.user.displayName || '').slice(0, 40), content: text.slice(0, 800), createdAt: Date.now() });
         else { const k = 'palmath:v1:suggest'; const a = JSON.parse(localStorage.getItem(k) || '[]'); a.push({ content: text, at: Date.now() }); localStorage.setItem(k, JSON.stringify(a.slice(-20))); }
-        PM.event('suggestion'); PM.toast('소중한 의견 고마워요! 💜', 'ok');
+        PM.event('suggestion'); PM.toast('소중한 의견 고마워요! ', 'ok');
       } catch (e) { PM.toast('지금은 보낼 수 없어요. 잠시 후 다시 시도해 주세요.', 'err'); return false; }
     } }]);
   };

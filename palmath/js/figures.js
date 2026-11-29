@@ -475,6 +475,15 @@
     (o.curves || []).forEach((cv) => s.path('M' + cv.pts.map((p) => r1(X(p[0])) + ',' + r1(Y(p[1]))).join(' L'), { w: 2.4, c: cv.color || COLORS[0], dash: cv.dash }));
     (o.segs || []).forEach((sg) => s.line(X(sg.x1), Y(sg.y1), X(sg.x2), Y(sg.y2), { c: sg.color || C.stroke, dash: sg.dash, w: sg.w || 2 }));
     (o.pts || []).forEach((p) => { s.dot(X(p.x), Y(p.y), { r: 4, fill: p.color || C.red }); if (p.label) s.text(X(p.x) + (p.dx === undefined ? 10 : p.dx), Y(p.y) + (p.dy === undefined ? -7 : p.dy), p.label, { bold: 1, size: 12, c: p.color || C.text }); });
+
+    // 범례: 곡선에 eq(식 이름)가 있으면 왼쪽 위에 "● y = ..." 로 보여 줘요
+    const legend = (o.fns || []).map((fn, k) => ({ eq: fn.eq, c: fn.color || COLORS[k % 3 === 0 ? 0 : k % 3 === 1 ? 1 : 2] })).filter((x) => x.eq).concat((o.curves || []).filter((cv) => cv.eq).map((cv) => ({ eq: cv.eq, c: cv.color || COLORS[0] })));
+    if (legend.length) {
+      const w = Math.max(...legend.map((l) => l.eq.length)) * 7.4 + 34, h = legend.length * 18 + 8;
+      let lg = `<rect x="${m + 4}" y="${m - 2}" width="${r1(w)}" height="${h}" rx="6" fill="#fff" fill-opacity=".92" stroke="${C.grid}"/>`;
+      legend.forEach((l, i) => { lg += `<line x1="${m + 10}" y1="${m + 14 + i * 18 - 5}" x2="${m + 26}" y2="${m + 14 + i * 18 - 5}" stroke="${l.c}" stroke-width="3" stroke-linecap="round"/><text x="${m + 31}" y="${m + 14 + i * 18 - 1}" font-size="12" font-weight="600" fill="${C.text}" font-family="Pretendard,system-ui,sans-serif">${esc(l.eq)}</text>`; });
+      s.add(lg);
+    }
     // clip path so curves stay in the frame
     const out = s.toString().replace('</defs>', `<clipPath id="pc"><rect x="${m - 4}" y="${m - 4}" width="${W - 2 * m + 8}" height="${H - 2 * m + 8}"/></clipPath></defs>`);
     return out;
@@ -575,5 +584,13 @@
   };
   Fig.matrixNote = null;
 
+
+  /* 식 이름(유니코드): Fig.eq([a,b,c]) → "y = ax² + bx + c" */
+  const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+  Fig.eq = (cs, v) => {
+    v = v || 'x'; const n = cs.length - 1; let t = '';
+    cs.forEach((c, i) => { if (c === 0) return; const p = n - i, a = Math.abs(c); let term = p === 0 ? String(a) : (a === 1 ? '' : String(a)) + v + (p > 1 ? String(p).split('').map((d) => SUP[d]).join('') : ''); t += t === '' ? (c < 0 ? '−' : '') + term : (c < 0 ? ' − ' : ' + ') + term; });
+    return 'y = ' + (t || '0');
+  };
   PAL.Fig = Fig;
 })(typeof window !== 'undefined' ? window : globalThis);

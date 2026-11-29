@@ -1,9 +1,76 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>관리 — PaLMath</title>
-<meta http-equiv="refresh" content="3;url=https://www.ramalok.kr/console">
-<link rel="stylesheet" href="../css/app.css"></head>
-<body><main class="wrap narrow page"><div class="card empty"><img src="../images/rago_reading.png" alt="">
-<h2>PaLMath 관리는 PAL 콘솔에서 해요</h2>
-<p class="muted" style="margin:8px 0 16px">접속 통계·회원·건의함(palmath/suggestions) 등은 PAL 콘솔에서 확인할 수 있어요. 잠시 후 자동으로 이동해요.</p>
-<a class="btn btn-primary" href="https://www.ramalok.kr/console">PAL 콘솔로 이동</a></div></main></body></html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaLMath 관리 — 관리자</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
+<script src="../js/topics-elem1.js"></script><script src="../js/topics-elem2.js"></script><script src="../js/topics-mid.js"></script><script src="../js/topics-high1.js"></script><script src="../js/topics-high2.js"></script>
+<script src="../js/store.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="../js/app.js"></script>
+</head>
+<body>
+<main class="wrap page" id="root"></main>
+<script>
+(async () => {
+  const { $, el, icon } = PM;
+  window.PAL_ADMIN = true;
+  await PM.boot({ require: false, active: 'admin/', tour: false, nav: false });
+  const root = $('#root'), db = () => window.palDb;
+  const head = (sub) => el('div', { class: 'row between' }, el('div', {}, el('div', { class: 'kicker' }, 'PALMATH ADMIN'), el('h1', {}, 'PaLMath 관리'), sub ? el('p', { class: 'lead' }, sub) : null), el('div', { class: 'row' }, el('a', { class: 'btn btn-ghost btn-sm', href: PM.url('home/') }, '서비스로'), el('a', { class: 'btn btn-ghost btn-sm', href: 'https://www.ramalok.kr/console', target: '_blank', rel: 'noopener' }, icon('chart', 16), 'PAL 콘솔(접속 통계)')));
+  if (!PM.user) return PM.mount(root, head(), el('div', { class: 'card login-box', style: 'margin-top:20px' }, el('p', { class: 'muted', style: 'margin-bottom:12px' }, '관리자 계정으로 로그인해 주세요.'), el('button', { class: 'btn btn-primary', onclick: () => PM.login(PM.BASE + 'admin/') }, 'PAL 로그인')));
+  let isAdmin = false; try { isAdmin = (await db().get('admins/' + PM.user.uid)) === true; } catch (e) {}
+  if (!isAdmin) return PM.mount(root, head(), el('div', { class: 'card empty', style: 'margin-top:20px' }, el('p', {}, '관리자 권한이 없는 계정이에요.'), el('p', { class: 'faint', style: 'font-size:.84rem' }, '관리자 등록은 PAL 관리자 화면에서 해요.')));
+  let tab = 'overview';
+  const KINDS = { pdf: '교재·학습지 PDF', image: '이미지·그림', problem: '문제·아이디어', error: '오류·개선', etc: '기타' };
+  const arr = (o) => (o ? Object.keys(o).map((id) => Object.assign({ id }, o[id])) : []);
+  const safe = async (p, d) => { try { return await p; } catch (e) { return d; } };
+
+  async function draw() {
+    const tabs = [['overview', '개요', 'grid'], ['donations', '기부 검토', 'gift'], ['library', '공개 자료실', 'file'], ['suggest', '건의함', 'mail'], ['content', '콘텐츠 현황', 'layers'], ['tools', '도구', 'settings']];
+    PM.mount(root, head(), el('div', { class: 'tabs2', style: 'margin-top:12px' }, tabs.map(([k, t]) => el('button', { class: tab === k ? 'on' : '', onclick: () => { tab = k; draw(); } }, t))), el('div', { id: 'pane', class: 'muted' }, '불러오는 중…'));
+    ({ overview, donations, library, suggest, content, tools }[tab])();
+  }
+  const pane = (...k) => PM.mount($('#pane'), ...k);
+
+  async function overview() {
+    const [d, s, l] = await Promise.all([safe(db().get('palmath/donations'), null), safe(db().get('palmath/suggestions'), null), safe(db().get('palmath/library'), null)]);
+    const dd = arr(d), pend = dd.filter((x) => (x.status || 'pending') === 'pending').length;
+    pane(el('div', { class: 'grid g4' }, [['검토 대기 기부', pend], ['전체 기부', dd.length], ['건의', arr(s).length], ['공개 자료', arr(l).length]].map(([k, v]) => el('div', { class: 'card stat' }, el('b', {}, v), el('span', {}, k)))),
+      el('div', { class: 'card sec' }, el('h3', {}, '운영 안내'), el('ul', { style: 'margin:6px 0 0 20px;line-height:1.9' }, el('li', {}, '접속 통계와 행동 이벤트(학습·시험·OMR·단체)는 PAL 콘솔 > Analytics 에서 앱 "PaLMath"로 확인해요.'), el('li', {}, '회원·권한 관리는 PAL 관리자/콘솔의 Authentication 에서 해요.'), el('li', {}, '이 화면은 PaLMath 자체 운영(기부 검토, 공개 자료실, 건의, 콘텐츠 점검)을 다뤄요.'))));
+  }
+  async function donations() {
+    const list = arr(await safe(db().get('palmath/donations'), null)).sort((a, b) => b.createdAt - a.createdAt);
+    pane(list.length ? list.map((x) => el('div', { class: 'card', style: 'margin-bottom:10px' }, el('div', { class: 'row between' }, el('div', {}, el('span', { class: 'pill' }, KINDS[x.kind] || '자료'), ' ', el('span', { class: 'pill ' + (x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'due' : 'd2') }, { approved: '승인', rejected: '반려' }[x.status] || '대기'), el('h3', { style: 'margin-top:6px' }, x.title), el('div', { class: 'muted', style: 'font-size:.82rem' }, `${x.grade || ''} · ${new Date(x.createdAt).toLocaleString('ko-KR')} · ${x.credit || '익명'} · uid ${String(x.uid).slice(0, 6)}…`)), x.thumb ? el('img', { src: x.thumb, alt: '', style: 'width:110px;border-radius:8px' }) : null),
+      x.desc ? el('p', { style: 'margin-top:6px' }, x.desc) : null, x.link ? el('p', { style: 'margin-top:4px;font-size:.88rem' }, '링크: ', el('a', { href: /^https:\/\//.test(x.link) ? x.link : '#', target: '_blank', rel: 'noopener noreferrer', style: 'text-decoration:underline' }, x.link)) : null,
+      el('div', { class: 'row', style: 'margin-top:10px' }, el('button', { class: 'btn btn-primary btn-sm', onclick: async () => { await db().update('palmath/donations/' + x.id, { status: 'approved' }); await db().set('palmath/library/' + x.id, { title: x.title, kind: x.kind, grade: x.grade || '', desc: x.desc || '', link: x.link || '', credit: x.credit || '', thumb: x.thumb || '', at: Date.now() }); PM.toast('승인하고 자료실에 올렸어요', 'ok'); donations(); } }, '승인·공개'), el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { await db().update('palmath/donations/' + x.id, { status: 'rejected' }); await safe(db().set('palmath/library/' + x.id, null)); donations(); } }, '반려'), el('button', { class: 'btn btn-danger btn-sm', onclick: async () => { if (confirm('삭제할까요?')) { await db().set('palmath/donations/' + x.id, null); await safe(db().set('palmath/library/' + x.id, null)); donations(); } } }, '삭제')))) : el('div', { class: 'card empty' }, '기부된 자료가 없어요.'));
+  }
+  async function library() {
+    const list = arr(await safe(db().get('palmath/library'), null));
+    pane(list.length ? el('div', { class: 'card' }, list.map((x) => el('div', { class: 'list-row' }, el('div', { class: 'grow' }, el('b', {}, x.title), el('div', { class: 'muted', style: 'font-size:.82rem' }, `${KINDS[x.kind] || ''} · ${x.grade || ''}`)), el('button', { class: 'btn btn-danger btn-sm', onclick: async () => { await db().set('palmath/library/' + x.id, null); library(); } }, '내리기')))) : el('div', { class: 'card empty' }, '공개된 자료가 없어요.'));
+  }
+  async function suggest() {
+    const list = arr(await safe(db().get('palmath/suggestions'), null)).sort((a, b) => b.createdAt - a.createdAt);
+    pane(list.length ? el('div', { class: 'card' }, list.map((x) => el('div', { class: 'list-row', style: 'align-items:flex-start' }, el('div', { class: 'grow' }, el('div', { style: 'white-space:pre-wrap' }, x.content), el('div', { class: 'muted', style: 'font-size:.78rem;margin-top:4px' }, `${x.name || '이름 없음'} · ${new Date(x.createdAt).toLocaleString('ko-KR')}`)), el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { await db().set('palmath/suggestions/' + x.id, null); suggest(); } }, '처리 완료')))) : el('div', { class: 'card empty' }, '건의가 없어요.'));
+  }
+  function content() {
+    const L = PAL.curriculum.LEVELS, rows = [];
+    ['elementary', 'middle', 'high'].forEach((lv) => { const set = new Set(); for (let g = 1; g <= L[lv].grades; g++) [1, 2].forEach((s) => ['2022', '2015'].forEach((r) => PAL.curriculum.chapters(lv, g, s, r).forEach((c) => set.add(c)))); let n = 0, concepts = 0, gens = 0; const topics = new Set(); set.forEach((c) => { const t = PAL.engine.resolve(lv, c); if (t) { n++; if (!topics.has(t.key)) { topics.add(t.key); concepts += t.concept.length; gens += t.gens.length; } } }); rows.push([L[lv].full, set.size, n, topics.size, concepts, gens]); });
+    pane(el('div', { class: 'card', style: 'overflow-x:auto' }, el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ['학교급', '단원 수', '문제 연결된 단원', '토픽', '개념 카드', '문제 생성기'].map((h) => el('th', {}, h)))), el('tbody', {}, rows.map((r) => el('tr', {}, r.map((c) => el('td', {}, c))))))), el('p', { class: 'faint', style: 'font-size:.82rem;margin-top:8px' }, '개념 카드마다 예제가 자동 생성되고, 문제 생성기는 난이도 5단계·유형(객관식·단답·서술·보기 多·정답 多)으로 변환돼요.'));
+  }
+  function tools() {
+    const code = el('input', { type: 'text', placeholder: '시험 코드', maxlength: 16, style: 'max-width:200px' }), out = el('pre', { style: 'white-space:pre-wrap;font-size:.82rem;background:var(--surface-soft);padding:10px;border-radius:10px;margin-top:8px;max-height:260px;overflow:auto' });
+    pane(el('div', { class: 'card' }, el('h3', {}, '시험 코드 점검'), el('p', { class: 'muted', style: 'font-size:.86rem' }, '코드의 공개 정보(문항 수·유형·설정)를 조회해요. 정답은 저장되지 않아요.'), el('div', { class: 'row', style: 'margin-top:8px' }, code, el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { const m = await safe(db().get('palmath/omr/' + code.value.toUpperCase().replace(/[^A-Z0-9]/g, '') + '/meta'), null); out.textContent = m ? JSON.stringify(Object.assign({}, m, { cfg: m.cfg ? '(설정 ' + m.cfg.length + '자)' : undefined }), null, 2) : '없음'; } }, '조회')), out));
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단체 관리 — PaLMath</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
+<script src="../js/store.js"></script><script src="../vendor/qrcode.js"></script><script src="../js/org.js"></script><script src="../js/omr.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261120b" defer></script>
+<script src="../js/app.js"></script>
+</head>
+<body>
+<main class="wrap page" id="root"></main>
+<script>
+(async () => {
+  const { $, el, icon } = PM;
+  const u = await PM.boot({ active: 'org/', require: false, tour: false });
+  const root = $('#root'), O = PAL.org, L = PAL.curriculum.LEVELS;
+  if (!PM.user) {
+    PM.mount(root, el('div', { class: 'card login-box', style: 'margin-top:30px' }, el('div', { class: 'tour-ic', html: icon('users', 30) }), el('h2', { style: 'margin:8px 0' }, '단체 관리'), el('p', { class: 'muted', style: 'margin-bottom:14px' }, '학교·학원·교육 기관은 PAL 계정으로 로그인해 단체를 만들고, 학급과 학생 계정, 과제, 성적과 진도를 관리할 수 있어요.'), el('div', { class: 'row', style: 'justify-content:center' }, el('button', { class: 'btn btn-primary', onclick: () => PM.login(PM.BASE + 'org/') }, 'PAL 로그인'), el('button', { class: 'btn btn-ghost', onclick: () => PM.signup() }, '회원가입')), el('p', { class: 'faint', style: 'margin-top:14px;font-size:.84rem' }, '학생은 ', el('a', { href: PM.url('student/'), style: 'text-decoration:underline' }, '학생 코드로 로그인'), '하세요.')));
+    return;
+  }
+  let orgs = [], cur = null, tab = new URLSearchParams(location.search).get('tab') || 'students';
+  const safe = async (p, d) => { try { return await p; } catch (e) { return d; } };
+  async function load() { orgs = await safe(O.listMine(PM.user.uid), []); if (!cur || !orgs.find((o) => o.id === cur.id)) cur = orgs[0] || null; draw(); }
+
+  function createView() {
+    const name = el('input', { type: 'text', placeholder: '예: ○○중학교 2학년 수학부', maxlength: 60, 'aria-label': '단체 이름' });
+    const kind = el('select', { 'aria-label': '단체 종류' }, Object.entries(O.KINDS).map(([k, v]) => el('option', { value: k }, v)));
+    PM.mount(root, el('div', { class: 'kicker' }, 'ORGANIZATION'), el('h1', {}, '단체 만들기'), el('p', { class: 'lead' }, '학교·학원·기관 단위로 학급과 학생 계정을 관리하고 과제를 낼 수 있어요.'),
+      el('div', { class: 'card sec' }, el('div', { class: 'setgrid' }, el('div', { class: 'fld' }, el('label', {}, '단체 이름'), name), el('div', { class: 'fld' }, el('label', {}, '종류'), kind)),
+        el('div', { class: 'row', style: 'margin-top:14px' }, el('button', { class: 'btn btn-primary', onclick: async () => { if (name.value.trim().length < 2) return PM.toast('단체 이름을 입력해 주세요'); try { await O.create(PM.user.uid, name.value.trim(), kind.value); PM.event('org-create'); PM.toast('단체를 만들었어요', 'ok'); load(); } catch (e) { PM.toast('만들지 못했어요. 잠시 후 다시 시도해 주세요.', 'err'); } } }, '단체 만들기'))),
+      el('p', { class: 'faint', style: 'font-size:.82rem;margin-top:10px' }, '학생은 PAL 계정 없이 교사가 발급한 학생 코드로 로그인해요. 학생 정보는 이름·반·번호만 저장해요.'));
+  }
+
+  function draw() {
+    if (!cur) return createView();
+    const tabs = [['students', '학생·학급', 'users'], ['assign', '과제', 'edit'], ['results', '성적', 'chart'], ['progress', '진도', 'target'], ['settings', '설정', 'settings']];
+    PM.mount(root, el('div', { class: 'row between' }, el('div', {}, el('div', { class: 'kicker' }, O.KINDS[cur.kind] || '단체'), el('h1', {}, cur.name)), orgs.length > 1 ? el('select', { style: 'max-width:240px', onchange: (e) => { cur = orgs.find((o) => o.id === e.target.value); draw(); } }, orgs.map((o) => el('option', { value: o.id, selected: o.id === cur.id }, o.name))) : null),
+      el('div', { class: 'tabs2', style: 'margin-top:12px' }, tabs.map(([k, t, ic]) => el('button', { class: tab === k ? 'on' : '', onclick: () => { tab = k; draw(); } }, t))), el('div', { id: 'pane' }, el('div', { class: 'muted' }, '불러오는 중…')));
+    ({ students: studentsPane, assign: assignPane, results: resultsPane, progress: progressPane, settings: settingsPane }[tab])();
+  }
+  const pane = (...k) => PM.mount($('#pane'), ...k);
+  const ssoLink = (code) => PM.url('student/', { k: code.replace('-', '') });
+
+  /* ---------- 학생·학급 ---------- */
+  async function studentsPane() {
+    const [cls, ro] = await Promise.all([safe(O.classes(cur.id), []), safe(O.roster(cur.id), [])]);
+    const clsIn = el('input', { type: 'text', placeholder: '새 학급 이름 (예: 2학년 3반)', maxlength: 30, style: 'max-width:240px' });
+    const ta = el('textarea', { rows: 6, placeholder: '한 줄에 한 명씩 입력해요.\n이름\n또는  반, 번호, 이름  (예: 2학년 3반, 7, 김하늘)' });
+    const out = el('div');
+    pane(el('div', { class: 'grid g2' },
+      el('div', { class: 'card' }, el('h3', {}, '학급'), el('div', { class: 'row', style: 'margin:8px 0' }, clsIn, el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { if (!clsIn.value.trim()) return; await O.addClass(cur.id, clsIn.value.trim()); studentsPane(); } }, icon('plus', 16), '추가')), el('div', {}, cls.length ? cls.map((c) => el('span', { class: 'pill', style: 'margin:2px;padding:4px 10px' }, c.name, ' ', el('a', { href: '#', 'aria-label': c.name + ' 삭제', onclick: async (e) => { e.preventDefault(); await O.removeClass(cur.id, c.id); studentsPane(); } }, '×'))) : el('span', { class: 'faint' }, '학급이 없어요. 학급 없이 학생만 만들어도 돼요.'))),
+      el('div', { class: 'card' }, el('h3', {}, '학생 계정 만들기'), el('p', { class: 'muted', style: 'font-size:.86rem;margin:4px 0 8px' }, '학생마다 8자리 학생 코드가 발급돼요. 코드는 만든 직후 한 번만 보여 주니 반드시 카드로 인쇄하거나 저장하세요.'), ta, el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'btn btn-primary', onclick: async () => {
+        const lines = ta.value.split('\n').map((x) => x.trim()).filter(Boolean); if (!lines.length) return PM.toast('학생 이름을 입력해 주세요');
+        const list = lines.map((l, i) => { const p = l.split(/[,\t]/).map((x) => x.trim()); return p.length >= 3 ? { cls: p[0], no: Number(p[1]) || i + 1, name: p[2] } : { cls: '', no: i + 1, name: p[0] }; });
+        try { const made = await O.addStudents(cur.id, list); PM.event('student-create'); ta.value = ''; showCodes(made); studentsPane(); } catch (e) { PM.toast('만들지 못했어요. 규칙이 게시되지 않았거나 권한이 없어요.', 'err'); } } }, '계정 만들기')))),
+      el('div', { class: 'card sec' }, el('div', { class: 'row between' }, el('h3', {}, `학생 ${ro.length}명`)), ro.length ? el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ['번호', '이름', '학급', '코드', ''].map((h) => el('th', {}, h)))), el('tbody', {}, ro.sort((a, b) => String(a.cls).localeCompare(String(b.cls)) || a.no - b.no).map((s) => el('tr', {}, el('td', {}, s.no || ''), el('td', {}, s.name), el('td', {}, s.cls || '-'), el('td', { class: 'faint' }, '비공개'), el('td', {}, el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { if (!confirm(`${s.name} 학생의 코드를 다시 발급할까요? 기존 코드는 쓸 수 없게 돼요.`)) return; const c = await O.reissue(cur.id, s.sid); showCodes([Object.assign({}, s, { code: c })]); } }, '코드 재발급'), ' ', el('button', { class: 'btn btn-danger btn-sm', onclick: async () => { if (confirm(`${s.name} 학생을 삭제할까요?`)) { await O.removeStudent(cur.id, s.sid); studentsPane(); } } }, '삭제'))))) ) : el('div', { class: 'empty' }, '아직 학생이 없어요.'), el('div', { style: 'overflow-x:auto' })));
+  }
+  function showCodes(list) {
+    const card = (s) => `<div class="scard"><div class="sc-org">${PM.esc(cur.name)}</div><div class="sc-name">${PM.esc(s.name)}</div><div class="sc-cls">${PM.esc(s.cls || '')}${s.no ? ' · ' + s.no + '번' : ''}</div><div class="sc-code">${s.code}</div><div class="sc-how">PaLMath 학생 로그인 ▸ 코드 입력</div></div>`;
+    const body = el('div', {}, el('p', { class: 'muted', style: 'margin-bottom:8px' }, '이 코드는 지금만 볼 수 있어요. 인쇄하거나 복사해 두세요.'), el('table', { class: 'tbl' }, el('tbody', {}, list.map((s) => el('tr', {}, el('td', {}, s.name), el('td', { style: 'font-weight:800;letter-spacing:.1em;font-family:monospace' }, s.code))))));
+    PM.modal('학생 코드 발급', body, [{ label: '닫기' }, { label: '복사', onclick: async () => { try { await navigator.clipboard.writeText(list.map((s) => `${s.name}\t${s.code}`).join('\n')); PM.toast('복사했어요', 'ok'); } catch (e) { PM.toast('복사하지 못했어요'); } return false; } }, { label: '카드 인쇄', primary: true, onclick: () => { const w = window.open('', '_blank'); if (!w) return PM.toast('팝업을 허용해 주세요'); w.document.write(`<!doctype html><meta charset="utf-8"><title>학생 코드 카드</title><style>body{font-family:Pretendard,system-ui,sans-serif;margin:16px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.scard{border:1.5px dashed #999;border-radius:10px;padding:12px;break-inside:avoid}.sc-org{font-size:11px;color:#666}.sc-name{font-size:18px;font-weight:800;margin-top:2px}.sc-cls{font-size:12px;color:#444}.sc-code{font-family:monospace;font-size:22px;font-weight:800;letter-spacing:.12em;margin:8px 0;padding:6px;background:#f3f0ff;border-radius:6px;text-align:center}.sc-how{font-size:10px;color:#666}</style><div class="g">${list.map(card).join('')}</div><script>onload=()=>print()<\/script>`); w.document.close(); return false; } }], { wide: true });
+  }
+
+  /* ---------- 과제 ---------- */
+  async function assignPane() {
+    const [as, cls] = await Promise.all([safe(O.listAssign(cur.id), []), safe(O.classes(cur.id), [])]);
+    pane(el('div', { class: 'row between' }, el('p', { class: 'muted' }, '시험 만들기에서 문항·난이도·배점을 정한 뒤 이 단체의 과제로 배포해요.'), el('a', { class: 'btn btn-primary', href: PM.url('exam/', { org: cur.id }) }, icon('plus', 18), '새 과제 만들기')),
+      as.length ? el('div', { class: 'card sec' }, as.map((a) => el('div', { class: 'list-row' }, el('div', { class: 'grow' }, el('b', {}, a.title), el('div', { class: 'muted', style: 'font-size:.82rem' }, `코드 ${a.code} · ${a.n || '?'}문항 · ${a.due ? '마감 ' + new Date(a.due).toLocaleString('ko-KR') : '마감 없음'}${a.cls ? ' · ' + a.cls : ' · 전체'}`)), el('a', { class: 'btn btn-ghost btn-sm', href: PM.url('exam/', { go: 1, mode: 'print', code: a.code }) }, '시험지'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { tab = 'results'; sel = a; draw(); } }, '성적'), el('button', { class: 'btn btn-danger btn-sm', onclick: async () => { if (confirm('과제를 삭제할까요? (제출된 답안은 남아요)')) { await O.removeAssign(cur.id, a.id); assignPane(); } } }, '삭제')))) : el('div', { class: 'card empty sec' }, '아직 배포한 과제가 없어요.'));
+  }
+  let sel = null;
+
+  /* ---------- 성적 ---------- */
+  async function resultsPane() {
+    const as = await safe(O.listAssign(cur.id), []);
+    if (!as.length) return pane(el('div', { class: 'card empty' }, '과제를 배포하면 여기에서 성적을 볼 수 있어요.'));
+    if (!sel || !as.find((a) => a.id === sel.id)) sel = as[0];
+    const [subs, ro] = await Promise.all([safe(O.listSubs(sel.code), []), safe(O.roster(cur.id), [])]);
+    const bySh = {}; subs.forEach((s) => (bySh[s.sh] = s));
+    const avg = subs.length ? Math.round(subs.reduce((a, s) => a + (s.score || 0), 0) / subs.length) : 0;
+    const csv = () => { const rows = [['번호', '이름', '학급', '제출', '점수(%)', '획득', '배점', '정답 수', '교사 채점']].concat(ro.map((r) => { const s = bySh[r.shash]; return [r.no, r.name, r.cls, s ? '제출' : '미제출', s ? s.score : '', s ? s.earned : '', s ? s.gradable : '', s ? s.correct : '', s && s.teacher !== undefined ? s.teacher : '']; })); const b = new Blob(['﻿' + rows.map((r) => r.map((x) => `"${String(x === undefined ? '' : x).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `성적_${sel.title}.csv`; a.click(); };
+    // 문항별 정답률
+    const n = subs.reduce((m, s) => Math.max(m, (s.marks || '').length), 0), rate = Array.from({ length: n }, (_, i) => { const t = subs.filter((s) => s.marks && s.marks[i] !== '2'); return t.length ? Math.round((t.filter((s) => s.marks[i] === '1').length / t.length) * 100) : null; });
+    pane(el('div', { class: 'row between' }, el('select', { style: 'max-width:340px', onchange: (e) => { sel = as.find((a) => a.id === e.target.value); resultsPane(); } }, as.map((a) => el('option', { value: a.id, selected: a.id === sel.id }, a.title))), el('button', { class: 'btn btn-ghost btn-sm', onclick: csv }, icon('download', 16), 'CSV 내보내기')),
+      el('div', { class: 'grid g4 sec' }, [['제출', `${subs.length}/${ro.length}`], ['평균', avg + '%'], ['최고', subs.length ? Math.max(...subs.map((s) => s.score || 0)) + '%' : '-'], ['최저', subs.length ? Math.min(...subs.map((s) => s.score || 0)) + '%' : '-']].map(([k, v]) => el('div', { class: 'card stat' }, el('b', {}, v), el('span', {}, k)))),
+      el('div', { class: 'card sec' }, el('h3', {}, '학생별 성적'), el('div', { style: 'overflow-x:auto' }, el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ['번호', '이름', '학급', '제출', '점수', '정답', '서술형 점수'].map((h) => el('th', {}, h)))), el('tbody', {}, ro.sort((a, b) => String(a.cls).localeCompare(String(b.cls)) || a.no - b.no).map((r) => { const s = bySh[r.shash]; const inp = s ? el('input', { type: 'number', value: s.teacher === undefined ? '' : s.teacher, min: 0, style: 'width:70px;padding:4px 6px', 'aria-label': r.name + ' 서술형 점수', onchange: async (e) => { await safe(O.setTeacherPts(sel.code, r.shash, Number(e.target.value) || 0)); PM.toast('저장했어요', 'ok'); } }) : null; return el('tr', {}, el('td', {}, r.no || ''), el('td', {}, r.name), el('td', {}, r.cls || '-'), el('td', {}, s ? new Date(s.at).toLocaleString('ko-KR') : el('span', { class: 'pill due' }, '미제출')), el('td', {}, s ? `${s.earned === undefined ? s.score : s.earned}/${s.gradable || ''} (${s.score}%)` : '-'), el('td', {}, s ? `${s.correct}/${s.total}` : '-'), el('td', {}, inp)); }))))),
+      n ? el('div', { class: 'card sec' }, el('h3', {}, '문항별 정답률'), el('div', { style: 'display:flex;justify-content:center;overflow-x:auto', html: PAL.Fig.bar(rate.map((_, i) => String(i + 1)), rate.map((r) => r || 0), { max: 100, step: 20, unit: '(%)', showValues: true }) })) : null);
+  }
+
+  /* ---------- 진도 ---------- */
+  async function progressPane() {
+    const ro = await safe(O.roster(cur.id), []);
+    if (!ro.length) return pane(el('div', { class: 'card empty' }, '학생을 만들면 학습 진도를 볼 수 있어요.'));
+    pane(el('div', { class: 'muted' }, '학생들의 학습 기록을 불러오는 중…'));
+    const docs = await Promise.all(ro.map((r) => O.studentDoc(r.shash)));
+    const rows = ro.map((r, i) => { const d = docs[i]; if (!d) return { r, none: true }; const days = d.streak && d.streak.days || {}; const tot = Object.values(days).reduce((a, x) => a + x.n, 0), cor = Object.values(days).reduce((a, x) => a + x.c, 0); const prog = Object.values(d.progress || {}).filter((p) => p.info); return { r, d, tot, cor, chapters: prog.length, mastered: prog.filter((p) => p.stage >= 5).length, last: Math.max(0, ...prog.map((p) => p.last || 0)), streak: d.streak ? d.streak.cur : 0, prog }; });
+    pane(el('p', { class: 'muted', style: 'margin-bottom:8px' }, '학생이 단원 학습·연습에서 푼 문제 기록이에요. 학생 이름을 누르면 단원별 숙련도를 볼 수 있어요.'),
+      el('div', { class: 'card', style: 'overflow-x:auto' }, el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ['이름', '학급', '푼 문제', '정답률', '학습 단원', '마스터', '연속', '최근 학습'].map((h) => el('th', {}, h)))), el('tbody', {}, rows.map((x) => el('tr', {}, el('td', {}, x.none ? x.r.name : el('a', { href: '#', style: 'font-weight:700;color:var(--primary-deep)', onclick: (e) => { e.preventDefault(); detail(x); } }, x.r.name)), el('td', {}, x.r.cls || '-'), el('td', {}, x.none ? '-' : x.tot), el('td', {}, x.none || !x.tot ? '-' : Math.round((x.cor / x.tot) * 100) + '%'), el('td', {}, x.none ? '-' : x.chapters), el('td', {}, x.none ? '-' : x.mastered), el('td', {}, x.none ? '-' : x.streak + '일'), el('td', {}, x.none || !x.last ? '기록 없음' : new Date(x.last).toLocaleDateString('ko-KR'))))))));
+  }
+  function detail(x) {
+    const list = x.prog.sort((a, b) => b.last - a.last).slice(0, 20);
+    PM.modal(`${x.r.name} — 단원별 숙련도`, list.length ? el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ['단원', '학년', '정답', '복습 단계'].map((h) => el('th', {}, h)))), el('tbody', {}, list.map((p) => el('tr', {}, el('td', {}, PAL.engine.clean(p.info.chapter)), el('td', {}, `${L[p.info.level].name} ${p.info.grade}-${p.info.semester}`), el('td', {}, `${p.correct}/${p.total}`), el('td', {}, `${p.stage || 0}/5`))))) : '학습 기록이 없어요.', [{ label: '닫기', primary: true }], { wide: true });
+  }
+
+  /* ---------- 설정 ---------- */
+  function settingsPane() {
+    pane(el('div', { class: 'card' }, el('dl', { class: 'kv' }, el('dt', {}, '단체 이름'), el('dd', {}, cur.name), el('dt', {}, '종류'), el('dd', {}, O.KINDS[cur.kind] || ''), el('dt', {}, '단체 ID'), el('dd', {}, cur.id), el('dt', {}, '관리자'), el('dd', {}, PM.user.email || PM.user.displayName)), el('p', { class: 'faint', style: 'margin-top:10px;font-size:.84rem' }, '학생 로그인 주소: ', el('code', {}, new URL(PM.url('student/')).href)), el('div', { class: 'row', style: 'margin-top:12px' }, el('button', { class: 'btn btn-ghost', onclick: () => { cur = null; draw(); } }, icon('plus', 16), '새 단체 만들기'))));
+  }
+  load();
+})();
+</script>
+</body>
+</html>
