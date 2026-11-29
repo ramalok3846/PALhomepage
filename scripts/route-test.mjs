@@ -93,6 +93,8 @@ for (const [name, file] of [['vercel', 'middleware.js'], ['worker', 'worker/inde
   m('www.ramalok.kr', '/login', { ua: IPHONE }, { kind: 'rewrite', path: '/site/login.html' }, '로그인 허브는 폰이어도 www 에 그대로');
   m('www.ramalok.kr', '/signup', { ua: ANDROID }, { kind: 'rewrite', path: '/site/signup.html' }, '가입 화면도 www 에 그대로');
   m('www.ramalok.kr', '/guardian', { ua: IPHONE }, { kind: 'rewrite', path: '/site/guardian.html' }, '법정대리인 동의 페이지는 폰이어도 www 에 그대로');
+m('www.ramalok.kr', '/account', { ua: IPHONE }, { kind: 'rewrite', path: '/site/account.html' }, '내 계정은 폰이어도 www 에 그대로');
+m('www.ramalok.kr', '/billing', { ua: IPHONE }, { kind: 'rewrite', path: '/site/billing.html' }, '요금제·크레딧은 폰이어도 www 에 그대로');
 m('www.ramalok.kr', '/notice', { ua: IPHONE }, { kind: 'redirect', to: 'https://m.ramalok.kr/notice', status: 302, vary: true }, '공지 전용 페이지는 폰이면 m 주소로 (통합 안내와 같음)');
 m('www.ramalok.kr', '/notice', {}, { kind: 'rewrite', path: '/site/notice.html' }, '공지 전용 페이지(빨드 AI 오픈 등)');
   m('www.ramalok.kr', '/sso-bridge', { ua: IPHONE }, { kind: 'rewrite', path: '/site/sso-bridge.html' }, '로그인 연결 숨은 창은 폰이어도 www 에 그대로');

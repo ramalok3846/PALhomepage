@@ -62,6 +62,8 @@ const SITE = {
       "/privacy": "/site/privacy.html",
       "/refund": "/site/refund.html",
       "/support": "/site/support.html",
+      "/account": "/site/account.html",
+      "/billing": "/site/billing.html",
       "/license": "/site/license.html",
       "/404": "/404.html",
       "/pal_monitor": "/pal_monitor/index.html",
@@ -172,7 +174,9 @@ const SITE = {
       "/verify-email",
       "/sso-bridge",
       "/guardian",
-      "/console"
+      "/console",
+      "/account",
+      "/billing"
     ]
   }
 };

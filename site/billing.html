@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>요금제 · 크레딧 — PAL</title>
+<meta name="description" content="내 요금제, 크레딧, 쿠폰, 기념일 혜택을 확인하고 관리합니다.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06112E">
+<link rel="icon" href="/favicon.png">
+<script>
+(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/css/auth.css?v=20261129c">
+<link rel="stylesheet" href="/css/member.css?v=20261129c">
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script src="/js/pal-analytics.js" defer></script>
+</head>
+<body class="mb" data-page="billing">
+<header id="mb-top" class="mb-top" style="height:61px"></header>
+<div id="mb-hero"></div>
+<main class="mb-wrap" id="mb-root"><div class="mb-spin" role="status" aria-label="불러오는 중"></div></main>
+<footer class="mb-foot"><span>© <span id="mb-yr">2026</span> PAL</span><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a></footer>
+<noscript><p style="text-align:center;padding:24px">이 페이지는 JavaScript가 필요합니다.</p></noscript>
+<script src="/js/member.js?v=20261129c"></script>
+<script src="/js/pal-gpay.js?v=20261124b"></script>
+<script type="module" src="/js/billing.js?v=20261129c"></script>
+<script src="/js/view-guard.js?v=20261129c" defer></script>
+</body>
+</html>

@@ -14,6 +14,9 @@
     'jjedu-ms-canva': { name: '쩨듀 MS 캔바', path: '/jjedu-ms-canva/' },
     bbald_ai: { name: '빨드 AI', path: '/bbald_ai/', hosts: ['bbald-origin.ramalok.kr'] },
     putreceipt: { name: '푸트리시트', path: '/putreceipt/' },
+    account: { name: '내 계정', path: '/account' },
+    billing: { name: '요금제 · 크레딧', path: '/billing' },
+    support: { name: '고객지원', path: '/support' },
     console: { name: 'PAL 콘솔', path: '/console' },
     admin: { name: 'PAL 관리자', path: '/admin', hosts: ['admin.ramalok.kr', 'adminpalhomepage.vercel.app'] }
   };
