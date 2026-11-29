@@ -430,6 +430,30 @@
       ".read": false,
       ".write": false
     },
+    "profiles": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".write": "auth != null && auth.uid === $uid",
+        "photo": {
+          ".validate": "newData.isString() && newData.val().length <= 40000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)"
+        },
+        "birthday": {
+          ".validate": "!newData.exists() || (newData.hasChildren(['md','agreed','at']) && newData.child('md').isString() && newData.child('md').val().matches(/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/) && newData.child('agreed').val() === true && newData.child('at').isNumber())",
+          "$other": { ".validate": "$other === 'md' || $other === 'agreed' || $other === 'at' || $other === 'v'" }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "benefitConfig": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('billing').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'billing')))"
+    },
+    "benefits": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".write": false
+      }
+    },
     "analytics": {
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "ev": {

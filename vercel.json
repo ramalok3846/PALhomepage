@@ -38,6 +38,14 @@
       "destination": "/site/support"
     },
     {
+      "source": "/account",
+      "destination": "/site/account"
+    },
+    {
+      "source": "/billing",
+      "destination": "/site/billing"
+    },
+    {
       "source": "/license",
       "destination": "/site/license"
     },
@@ -235,6 +243,16 @@
     {
       "source": "/support.html",
       "destination": "/support",
+      "permanent": true
+    },
+    {
+      "source": "/account.html",
+      "destination": "/account",
+      "permanent": true
+    },
+    {
+      "source": "/billing.html",
+      "destination": "/billing",
       "permanent": true
     },
     {

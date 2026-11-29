@@ -7,7 +7,14 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 let fail = 0;
-const ok = (c, m) => { if (!c) { fail++; console.log('FAIL ' + m); } else console.log('PASS ' + m); };
+const ok = (c, m) => { if (!c) { fail++; 
+// 프로필(사진·생일)·혜택 규칙
+const pf = rules.profiles && rules.profiles.$uid;
+ok(pf && /auth\.uid === \$uid/.test(pf['.read']) && pf['.write'] === "auth != null && auth.uid === $uid", 'profiles: 본인(과 읽기는 관리자)만, 쓰기는 본인만');
+ok(pf && pf.photo['.validate'].includes('data:image') && pf.photo['.validate'].includes('40000'), 'profiles: 사진은 data:image 만, 크기 제한');
+ok(pf && pf.birthday['.validate'].includes("'agreed').val() === true") && pf.birthday['.validate'].includes('(0[1-9]|1[0-2])') && pf.$other['.validate'] === false, 'profiles: 생일은 MM-DD + 동의(agreed) 필수, 다른 칸은 못 만듦');
+ok(rules.benefits && rules.benefits.$uid['.write'] === false && rules.benefitConfig['.read'] === true && /billing/.test(rules.benefitConfig['.write']), 'benefits: 서버만 쓰기, benefitConfig: 요금 담당만 쓰기');
+console.log('FAIL ' + m); } else console.log('PASS ' + m); };
 
 // 1) 나이 계산: 화면(js/age-gate.js)과 서버(lib/minor.js)가 같은 결과를 내야 해요 (한국 시간 기준)
 const win = { document: {} }; win.window = win;

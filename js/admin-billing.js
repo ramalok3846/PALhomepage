@@ -6,7 +6,7 @@ export function init(ctx) {
   const log = (a, t, d) => { if (audit) audit(a, t, d); };
   const { db, ref, get, set } = rtdb;
   const root = $('#bl-root');
-  let plans = {}, coupons = {}, pay = { mode: 'test' };
+  let plans = {}, coupons = {}, pay = { mode: 'test' }, benefit = {};
 
   async function api(action, payload) {
     const token = await P.getIdToken(false);
@@ -33,6 +33,7 @@ export function init(ctx) {
     try { plans = (await get(ref(db, 'plans'))).val() || {}; } catch (e) { plans = {}; if (denied(e)) toast('요금제를 읽을 권한이 없거나 규칙이 아직 배포되지 않았어요.', 'err'); }
     try { coupons = (await get(ref(db, 'coupons'))).val() || {}; } catch (e) { coupons = {}; }
     try { pay = (await get(ref(db, 'paymentConfig'))).val() || { mode: 'test' }; } catch (e) { pay = { mode: 'test' }; }
+    try { benefit = (await get(ref(db, 'benefitConfig'))).val() || {}; } catch (e) { benefit = {}; }
     render();
   }
 
@@ -194,9 +195,31 @@ export function init(ctx) {
       h('div', { class: 'bl-inline' }, ps, tb));
   }
 
+
+  // ---------- 생일 · 가입 기념일 혜택 (회원 화면 "요금제 · 크레딧 > 기념일 혜택") ----------
+  function benefitCard() {
+    const KINDS = [['birthday', '생일 선물', '회원이 내 계정에서 생일 등록·동의를 한 경우에만 받을 수 있어요.'], ['anniversary', '가입 기념일 선물', '가입한 지 1년이 지난 해부터, 가입일(월·일) 기간에 받을 수 있어요.']];
+    const rows = KINDS.map(([k, name, note]) => {
+      const c = benefit[k] || {};
+      const on = h('input', { type: 'checkbox' }); on.checked = c.enabled === true;
+      const cr = h('input', { type: 'number', min: 0, max: 10000000, value: c.credits || 0, 'aria-label': name + ' 크레딧' });
+      const wd = h('input', { type: 'number', min: 1, max: 30, value: c.windowDays || 7, 'aria-label': name + ' 받을 수 있는 일수' });
+      return { k, on, cr, wd, el: h('div', { class: 'bl-form', style: 'margin-bottom:10px' }, h('label', { class: 'sw sc-sw' }, on, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: name + ' 사용' }), h('small', { text: note }))), h('label', null, h('span', { text: '지급 크레딧' }), cr), h('label', null, h('span', { text: '받을 수 있는 기간 (일)' }), wd)) };
+    });
+    const save = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '혜택 설정 저장' });
+    save.addEventListener('click', () => guard(save, async () => {
+      const data = {}; rows.forEach((r) => { data[r.k] = { enabled: r.on.checked, credits: Math.max(0, Math.min(10000000, Math.floor(Number(r.cr.value) || 0))), windowDays: Math.max(1, Math.min(30, Math.floor(Number(r.wd.value) || 7))) }; });
+      if (Object.values(data).some((d) => d.enabled && d.credits < 1)) throw new Error('사용을 켠 혜택은 지급 크레딧을 1 이상으로 정해 주세요.');
+      await set(ref(db, 'benefitConfig'), data); benefit = data; log('billing.benefitConfig', 'benefitConfig', JSON.stringify(data).slice(0, 190)); toast('혜택 설정을 저장했어요.');
+    }));
+    return h('section', { class: 'bl-card' }, h('h3', { text: '생일 · 가입 기념일 혜택' }),
+      h('p', { class: 'ac-note', text: '회원이 직접 "받기"를 눌러 크레딧을 받는 방식이고, 해마다 한 번씩만 받아요. 만 14세 미만 회원은 받을 수 없어요. 사용을 끄면 회원 화면에 "지금은 진행하지 않아요"로 보여요.' }),
+      ...rows.map((r) => r.el), h('div', { class: 'bl-btns' }, save));
+  }
+
   function render() {
     root.textContent = '';
-    root.append(payCard(), plansCard(), couponsCard(), memberCard());
+    root.append(payCard(), plansCard(), couponsCard(), benefitCard(), memberCard());
   }
   return { show: load };
 }

@@ -111,7 +111,7 @@
     slot.appendChild(h('button', { type: 'button', class: 'auth-chip', 'data-auth': 'menu', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, avatar(user), h('span', { class: 'nm', text: name })));
     slot.appendChild(h('div', { class: 'auth-menu', hidden: true },
       h('div', { class: 'who' }, h('b', { text: name }), document.createTextNode(user.email || '')),
-      h('button', { type: 'button', 'data-auth': 'me', text: '내 정보' }),
+      h('button', { type: 'button', 'data-auth': 'me', text: '내 계정' }),
       h('button', { type: 'button', 'data-auth': 'billing', text: '내 요금제 · 크레딧' }),
       h('button', { type: 'button', class: 'out', 'data-auth': 'logout', text: '로그아웃' })));
   }
@@ -124,8 +124,8 @@
     var a = t.getAttribute('data-auth');
     if (a === 'login') { if (window.PalSSO) window.PalSSO.login(); else openLogin(); }
     else if (a === 'menu') { if (menu) { menu.hidden = !menu.hidden; t.setAttribute('aria-expanded', String(!menu.hidden)); } }
-    else if (a === 'me') { if (menu) menu.hidden = true; openProfile(); }
-    else if (a === 'billing') { if (menu) menu.hidden = true; openBilling(); }
+    else if (a === 'me') { if (menu) menu.hidden = true; location.href = '/account'; }
+    else if (a === 'billing') { if (menu) menu.hidden = true; location.href = '/billing'; }
     else if (a === 'logout') { if (menu) menu.hidden = true; doLogout(); }
   });
 

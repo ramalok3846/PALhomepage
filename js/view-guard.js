@@ -29,6 +29,8 @@
     var minSide = Math.min(window.screen.width || 9999, window.screen.height || 9999);
     return touch && minSide <= 600;
   }
+  // 로그인·가입·계정 같은 화면은 PC·폰 구분 없이 한 주소(www)에서 쓰는 화면이라(config/site.json mobile.skipPaths) 확인 창을 띄우지 않아요
+  if (/^\/(login|signup|reset-password|verify-email|sso-bridge|guardian|console|account|billing)(\/|$)/.test(location.pathname)) return;
   var phone = deviceMobile();
   if (phone === onM) return; // 기기와 화면이 맞아요 → 할 일 없음
 

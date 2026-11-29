@@ -191,5 +191,41 @@ r = await api('/api/sso-exchange', U, {});
 ok(r.status === 403 && r.body.error === 'guardian_consent_required', '가입 때 만 14세 미만으로 기록됐는데 동의 요청 기록이 없으면(저장 실패 등) 안전하게 막음');
 setAt('users/M2/consent', null);
 
+
+// ---- 7) 생일·가입 기념일 혜택 ----
+{
+  const kst = (n) => new Date(n + 9 * 3600e3);
+  const md = (n) => { const d = kst(n); return String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
+  addUser('BD', {}); addUser('BD2', {});
+  const tk = mintIdToken('BD');
+  setAt('benefitConfig', { birthday: { enabled: true, credits: 50, windowDays: 7 }, anniversary: { enabled: true, credits: 20, windowDays: 7 } });
+  let r7 = await api('/api/billing', tk, { action: 'benefits' });
+  ok(r7.status === 200 && r7.body.benefits.kinds.birthday.why === 'no_birthday' && !r7.body.benefits.kinds.birthday.available, '혜택: 생일을 등록하지 않으면 받을 수 없음');
+  setAt('profiles/BD/birthday', { md: md(Date.now() - 2 * 864e5), agreed: false });
+  r7 = await api('/api/billing', tk, { action: 'claimBenefit', kind: 'birthday' });
+  ok(r7.status === 409 && r7.body.error === 'birthday_required', '혜택: 동의(agreed)가 없으면 생일 혜택 불가');
+  setAt('profiles/BD/birthday', { md: md(Date.now() - 2 * 864e5), agreed: true });
+  r7 = await api('/api/billing', tk, { action: 'claimBenefit', kind: 'birthday' });
+  ok(r7.status === 200 && r7.body.credits === 50 && tree.billing.BD.credits === 50, '혜택: 생일 이틀 뒤에도 기간 안이면 크레딧 +50');
+  r7 = await api('/api/billing', tk, { action: 'claimBenefit', kind: 'birthday' });
+  ok(r7.status === 409 && r7.body.error === 'already_claimed' && tree.billing.BD.credits === 50, '혜택: 같은 해에는 한 번만');
+  setAt('profiles/BD/birthday', { md: md(Date.now() - 20 * 864e5), agreed: true });
+  r7 = await api('/api/billing', mintIdToken('BD2'), { action: 'claimBenefit', kind: 'birthday' });
+  ok(r7.status === 409, '혜택: 등록 없는 다른 회원은 받을 수 없음');
+  setAt('profiles/BD2/birthday', { md: md(Date.now() - 20 * 864e5), agreed: true });
+  r7 = await api('/api/billing', mintIdToken('BD2'), { action: 'claimBenefit', kind: 'birthday' });
+  ok(r7.status === 409 && r7.body.error === 'not_in_window', '혜택: 생일이 20일 지났으면 기간 밖');
+  r7 = await api('/api/billing', tk, { action: 'claimBenefit', kind: 'anniversary' });
+  ok(r7.status === 409, '혜택: 가입한 지 1년이 안 됐으면 가입 기념일 아님');
+  users.get('BD').createdAt = String(Date.UTC(new Date().getUTCFullYear() - 2, new Date().getUTCMonth(), new Date().getUTCDate()) - 864e5);
+  r7 = await api('/api/billing', tk, { action: 'claimBenefit', kind: 'anniversary' });
+  ok(r7.status === 200 && r7.body.credits === 20, '혜택: 가입 2주년(어제 기준 기간 안) 기념일 크레딧 +20');
+  setAt('benefitConfig/birthday/enabled', false); setAt('benefits/BD', null);
+  r7 = await api('/api/billing', tk, { action: 'claimBenefit', kind: 'birthday' });
+  ok(r7.status === 409 && r7.body.error === 'benefit_closed', '혜택: 관리자가 끄면 받을 수 없음');
+  setAt('benefitConfig/birthday/enabled', true); setAt('minors/BD', { status: 'pending', birth: '2016-01-01', guardian: { email: 'g@x.com' } });
+  r7 = await api('/api/billing', tk, { action: 'claimBenefit', kind: 'birthday' });
+  ok(r7.status === 403 && r7.body.error === 'minor_benefit_blocked', '혜택: 만 14세 미만은 받을 수 없음');
+}
 console.log(fail ? `\n${fail}건 실패` : '\nWorker API 테스트 모두 통과');
 process.exit(fail ? 1 : 0);
