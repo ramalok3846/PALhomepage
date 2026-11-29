@@ -106,6 +106,15 @@
         "desc": "PAL의 프레젠테이션 편집기 바로가기",
         "url": "/pal-canva",
         "visible": true
+      },
+      {
+        "id": "palmath",
+        "icon": "🧮",
+        "image": "",
+        "name": "PaLMath",
+        "desc": "초·중·고 맞춤 수학 학습",
+        "url": "/palmath/",
+        "visible": true
       }
     ]
   },
