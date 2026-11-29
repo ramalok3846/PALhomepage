@@ -114,7 +114,7 @@
     if (!correct) {
       if (idx >= 0) { S.doc.wrong[idx].n++; S.doc.wrong[idx].at = Date.now(); }
       else {
-        const slim = { stem: q.stem, figure: q.figure || null, kind: q.kind, choices: q.choices || null, correct: q.correct, correctSet: q.correctSet || null, answer: q.answer || null, answerText: q.answerText, answerPlain: q.answerPlain, solution: q.solution, diff: q.diff, topic: q.topic, placeholder: q.placeholder || '', unit: q.unit || '' };
+        const slim = { bankId: q.bankId || null, stem: q.stem, figure: q.figure || null, kind: q.kind, choices: q.choices || null, correct: q.correct, correctSet: q.correctSet || null, answer: q.answer || null, answerText: q.answerText, answerPlain: q.answerPlain, solution: q.solution, diff: q.diff, topic: q.topic, placeholder: q.placeholder || '', unit: q.unit || '' };
         S.doc.wrong.unshift({ id: wid, key: k, info: { level: info.level, grade: info.grade, semester: info.semester, chapter: info.chapter, revision: info.revision }, q: slim, mine: opts.mine === undefined ? null : String(opts.mine), n: 1, at: Date.now() });
         if (S.doc.wrong.length > MAX_WRONG) S.doc.wrong.length = MAX_WRONG;
       }
@@ -122,6 +122,7 @@
       S.doc.wrong.splice(idx, 1); // 오답노트에서 다시 풀어 맞히면 정리
     }
     save();
+    if (q.bankId && g.PAL && g.PAL.bank) g.PAL.bank.report(q.bankId, correct);
     return { xp: gain, firstToday: first };
   }
 

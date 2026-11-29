@@ -112,6 +112,7 @@
     sol.push(`$${expr}$ 에 ${vars.slice(0, steps).map((v, i) => `$${v} = ${texOf(subs[i].q.ans)}$`).join(', ')} 를 대입하면 $${texOf(ans)}$ 이다.`);
     const q = C().make(ctx, { stem, answer: ans, solution: sol, diff: steps + 2 });
     q.tier = steps + 2; q.ci = subs[0].q.ci; q.topic = topic.key; q.diff = steps + 2;
+    q.sub = subs.map((x) => ({ stem: x.q.stem, figure: x.q.figure || null, ans: x.q.ans })); q.expr = expr;
     return q;
   }
   const T = () => PAL.core.T;
@@ -139,7 +140,7 @@
       push(wrong, `$${T().frac(f.n + 1, f.d)}$`); push(wrong, `$${T().frac(f.n, f.d + 1)}$`); push(wrong, `$${T().frac(f.d, f.n)}$`); push(wrong, `$${T().frac(f.n * 2, f.d * 3)}$`); push(wrong, `$${T().frac(f.n + 1, f.d + 1)}$`);
     } else if (a.k === 'dec') {
       const sc = Math.pow(10, a.d || 1), n = Math.round(a.v * sc);
-      push(right, `$${T().frac(n, sc)}$`); push(right, `$${C().dec(a.v, 6)}0$`.replace(/(\.\d*?)0$/, '$1')); const f = C().F(n, sc); push(right, `$${T().frac(f.n, f.d)}$`);
+      push(right, `$${T().frac(n, sc)}$`); const ds = C().dec(a.v, 6); push(right, '$' + (ds.indexOf('.') >= 0 ? ds + '0' : ds + '.0') + '$'); const f = C().F(n, sc); push(right, `$${T().frac(f.n, f.d)}$`);
       [0.1, 0.01, 1].forEach((k) => { push(wrong, `$${C().dec(a.v + k, 4)}$`); push(wrong, `$${C().dec(Math.max(0, a.v - k), 4)}$`); });
     } else return null;
     const R = right.slice(0, 3), W = wrong.slice(0, 6 - R.length);

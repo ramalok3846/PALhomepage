@@ -8,6 +8,8 @@
     "dev": "node scripts/dev-server.mjs 8765",
     "sync": "node scripts/sync.mjs",
     "check": "node scripts/sync.mjs --check && node scripts/check.mjs && node scripts/route-test.mjs && node scripts/middleware-test.mjs && node scripts/worker-test.mjs && node scripts/worker-api-test.mjs && node scripts/sso-test.mjs && node scripts/integration-test.mjs && node scripts/minor-test.mjs && node scripts/build-legal-static.mjs --check",
+    "test:palmath-bank": "node palmath/tests/bank.test.js",
+    "palmath:bank": "bash palmath/tools/bank-run.sh",
     "test:routes": "node scripts/route-test.mjs",
     "test:worker": "node scripts/worker-test.mjs",
     "test:worker-api": "node scripts/worker-api-test.mjs",
