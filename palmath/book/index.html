@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교재 만들기 — PaLMath</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
+<script src="../js/topics-elem1.js"></script><script src="../js/topics-elem2.js"></script><script src="../js/topics-mid.js"></script><script src="../js/topics-high1.js"></script><script src="../js/topics-high2.js"></script>
+<script src="../js/store.js"></script><script src="../js/examgen.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261120b" defer></script>
+<script src="../js/app.js"></script>
+<style>
+  .bookdoc { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 32px; box-shadow: var(--shadow-card); position: relative; }
+  .bookdoc .cover { text-align: center; padding: 90px 20px 120px; border-bottom: 3px double var(--text); margin-bottom: 24px; } .bookdoc .cover h1 { font-size: 2.2rem; margin: 10px 0; } .bookdoc .badge2 { display: inline-block; padding: 4px 16px; border-radius: 999px; background: var(--primary); color: #fff; font-weight: 800; }
+  .bookdoc .toc li { margin: 4px 0; } .bookdoc h2.ch { margin: 30px 0 10px; padding: 10px 14px; background: var(--bg-deep); border-left: 6px solid var(--primary); border-radius: 6px; font-size: 1.3rem; }
+  .bookdoc h3.sec { margin: 22px 0 6px; font-size: 1.1rem; color: var(--primary-deep); } .bookdoc .goal-box { margin: 6px 0 10px; }
+  .bookdoc .ex { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; break-inside: avoid; } .bookdoc .ex .tag { font-weight: 800; color: var(--primary-deep); margin-right: 6px; }
+  .bookdoc .blank { height: 90px; border: 1px dashed #D6D0F0; border-radius: 6px; margin-top: 8px; }
+  .bookdoc .teach { margin-top: 8px; padding: 8px 12px; background: #F6FFF9; border-left: 4px solid var(--success); border-radius: 6px; font-size: .92rem; }
+  @media print { .bookdoc { border: none; box-shadow: none; padding: 0; } .bookdoc .cover { break-after: page; } .bookdoc h2.ch { break-before: page; } }
+</style>
+</head>
+<body>
+<main class="wrap page" id="root"></main>
+<script>
+(async () => {
+  const { $, el, icon } = PM;
+  await PM.boot({ active: 'book/', require: false, tour: false });
+  const root = $('#root'), L = PAL.curriculum.LEVELS, EG = PAL.examgen, Q = new URLSearchParams(location.search);
+  if (Q.get('go') === '1') return render(EG.decode(Q.get('cfg')));
+
+  const S = { level: 'middle', rev: '2022', grade: 1, sem: 1, sel: {}, ver: 'student', ex: 2, n: 10, preset: 'standard', essay: 0, key: 'end', title: '', org: '', seed: PAL.omr ? '' : Math.random().toString(36).slice(2, 8).toUpperCase(), wm: 'PaLMath', space: 'm' };
+  const key = (i) => `${i.revision}|${i.level}|${i.grade}|${i.semester}|${i.chapter}`;
+  const numIn = (v, on, max) => { const i = el('input', { type: 'number', value: v, min: 0, max: max || 60, inputmode: 'numeric', style: 'width:90px' }); i.addEventListener('change', () => on(Math.max(0, Number(i.value) || 0))); return i; };
+  const seg = (arr, cur, on) => el('div', { class: 'seg' }, arr.map(([v, t]) => el('button', { type: 'button', class: String(cur) === String(v) ? 'on' : '', onclick: () => on(v) }, t)));
+  const fld = (l, c) => el('div', { class: 'fld' }, el('label', {}, l), c);
+  function draw() {
+    const chs = PAL.curriculum.chapters(S.level, S.grade, S.sem, S.rev);
+    PM.mount(root, el('div', { class: 'kicker' }, 'TEXTBOOK'), el('h1', {}, '교재 만들기'), el('p', { class: 'lead' }, '단원의 개념 · 예제 · 연습문제를 묶어 학생용과 교사용 교재를 PDF로 인쇄해요.'),
+      el('section', { class: 'card sec' }, el('h2', {}, '1. 단원 선택'), el('div', { class: 'row' }, seg(Object.keys(L).map((k) => [k, L[k].name]), S.level, (v) => { S.level = v; S.grade = 1; draw(); }), S.level === 'elementary' ? null : seg([['2022', '2022'], ['2015', '2015']], S.rev, (v) => { S.rev = v; draw(); }), seg(Array.from({ length: L[S.level].grades }, (_, i) => [i + 1, i + 1 + '학년']), S.grade, (v) => { S.grade = v; draw(); }), seg([[1, '1학기'], [2, '2학기']], S.sem, (v) => { S.sem = v; draw(); })),
+        el('div', { class: 'grid', style: 'margin-top:10px;gap:6px' }, chs.map((c) => { const i = { level: S.level, grade: S.grade, semester: S.sem, revision: S.rev, chapter: c }; return el('label', { class: 'choice' }, el('input', { type: 'checkbox', checked: !!S.sel[key(i)], onchange: (e) => { if (e.target.checked) S.sel[key(i)] = i; else delete S.sel[key(i)]; draw(); } }), el('span', { class: 'ctext' }, c)); })),
+        el('p', { class: 'faint', style: 'margin-top:8px;font-size:.84rem' }, `선택한 단원 ${Object.keys(S.sel).length}개 (학기·학년을 바꿔도 선택이 유지돼요)`)),
+      el('section', { class: 'card sec' }, el('h2', {}, '2. 구성'), el('div', { class: 'setgrid' },
+        fld('교재 종류', seg([['student', '학생용'], ['teacher', '교사용 (정답·해설 포함)']], S.ver, (v) => { S.ver = v; draw(); })),
+        fld('중단원당 예제 수', numIn(S.ex, (v) => (S.ex = Math.min(3, v)), 3)), fld('단원당 연습문제 수', numIn(S.n, (v) => (S.n = v), 60)),
+        fld('연습문제 난이도', seg(Object.entries(EG.PRESETS).map(([k, p]) => [k, p.name]), S.preset, (v) => { S.preset = v; draw(); })), fld('서술형(단원당)', numIn(S.essay, (v) => (S.essay = v), 20)),
+        S.ver === 'student' ? fld('정답지', seg([['none', '없음'], ['end', '책 끝에 정답과 해설']], S.key, (v) => { S.key = v; draw(); })) : null,
+        fld('필기 공간', seg([['s', '조금'], ['m', '보통'], ['l', '넉넉']], S.space, (v) => { S.space = v; draw(); })))),
+      el('section', { class: 'card sec' }, el('h2', {}, '3. 표지'), el('div', { class: 'setgrid' }, fld('교재 이름', el('input', { type: 'text', value: S.title, placeholder: '비우면 자동', oninput: (e) => (S.title = e.target.value) })), fld('학교·기관명', el('input', { type: 'text', value: S.org, oninput: (e) => (S.org = e.target.value) })), fld('워터마크', el('input', { type: 'text', value: S.wm, maxlength: 24, oninput: (e) => (S.wm = e.target.value) })))),
+      el('div', { class: 'sumbar' }, el('span', { class: 'tot' }, `${Object.keys(S.sel).length}개 단원 · ${S.ver === 'teacher' ? '교사용' : '학생용'}`), el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary', disabled: !Object.keys(S.sel).length, onclick: () => { const cfg = { sel: Object.values(S.sel), ver: S.ver, ex: S.ex, n: S.n, preset: S.preset, essay: S.essay, key: S.key, title: S.title, org: S.org, wm: S.wm, space: S.space, seed: Math.random().toString(36).slice(2, 8).toUpperCase() }; location.href = PM.url('book/', { go: 1, cfg: EG.encode(cfg) }); } }, icon('file', 18), '교재 만들기')));
+  }
+
+  function render(c) {
+    const teacher = c.ver === 'teacher', SP = { s: 60, m: 110, l: 180 }, CIRC = PM.CIRC;
+    const wm = (c.wm || '').replace(/[<&]/g, '');
+    const doc = el('div', { class: 'bookdoc' });
+    if (wm) { const w = el('div', { class: 'wm', 'aria-hidden': 'true', style: 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0' }); w.innerHTML = `<svg width="100%" height="100%"><defs><pattern id="bwm" width="280" height="200" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><text x="10" y="100" font-family="Pretendard,sans-serif" font-size="30" font-weight="800" fill="#7C5CFC" fill-opacity=".06">${wm}</text></pattern></defs><rect width="100%" height="100%" fill="url(#bwm)"/></svg>`; doc.append(w); }
+    const tierPlan = (n) => EG.split(n, EG.PRESETS[c.preset].t);
+    const names = c.sel.map((i) => PAL.engine.clean(i.chapter));
+    doc.append(el('div', { class: 'cover' }, c.org ? el('div', { class: 'muted' }, c.org) : null, el('span', { class: 'badge2' }, teacher ? '교사용' : '학생용'), el('h1', {}, c.title || (names.length === 1 ? names[0] : `${L[c.sel[0].level].full} ${c.sel[0].grade}학년 수학`) + ' 교재'), el('p', { class: 'muted' }, `PaLMath · ${names.length}개 단원 · 교재 코드 ${c.seed}`)),
+      el('h3', { class: 'sec' }, '차례'), el('ol', { class: 'toc' }, c.sel.map((i) => el('li', {}, i.chapter))));
+    const answers = [];
+    c.sel.forEach((info0, ci) => {
+      const info = Object.assign({ revision: '2022' }, info0), lesson = PAL.engine.lesson(info, { examples: c.ex });
+      doc.append(el('h2', { class: 'ch' }, `${ci + 1}. ${PAL.engine.clean(info.chapter)}`, el('span', { class: 'muted', style: 'font-size:.8rem;margin-left:10px' }, `${L[info.level].full} ${info.grade}학년 ${info.semester}학기`)));
+      if (!lesson) return;
+      lesson.slides.forEach((s) => {
+        if (s.kind === 'concept') doc.append(el('h3', { class: 'sec' }, s.h), el('div', { class: 'goal-box' }, el('b', {}, '알아볼 것'), el('ul', {}, s.goals.map((g) => el('li', {}, g)))), el('div', { html: s.body, style: 'line-height:1.9' }), s.fig ? el('div', { class: 'figs', html: s.fig }) : null);
+        else if (s.kind === 'example') s.examples.forEach((ex, k) => doc.append(el('div', { class: 'ex' }, el('div', {}, el('span', { class: 'tag' }, `예제 ${k + 1}`), el('span', { html: ex.stem })), ex.figure ? el('div', { class: 'qfig', html: ex.figure }) : null, ex.choices ? el('div', { style: 'margin:6px 0 0 14px' }, ex.choices.map((ch, i) => el('div', { html: `${CIRC[i]} ${ch}` }))) : null, teacher ? el('div', { class: 'teach' }, el('b', {}, '정답 '), el('span', { html: ex.kind === 'choice' ? CIRC[ex.correct] + ' ' + ex.choices[ex.correct] : ex.answerText }), el('div', { html: PAL.engine.solutionHtml(ex) })) : el('div', { class: 'blank', style: `height:${SP[c.space]}px` }))));
+      });
+      // 연습문제
+      const total = Math.max(c.n, c.essay), tp = tierPlan(c.n), tiers = []; [1, 2, 3, 4, 5].forEach((t) => { for (let i = 0; i < tp[t - 1]; i++) tiers.push(t); });
+      const qs = []; const seen = new Set();
+      for (let k = 0; k < c.n + c.essay; k++) { const essay = k >= c.n; let q = null; for (let a = 0; a < 8 && !q; a++) { try { q = PAL.engine.make1(info, { seed: `${c.seed}|${info.chapter}|${k}|${a}`, tier: essay ? 3 : tiers[k] || 2, kind: essay ? 'essay' : k % 3 === 2 ? 'short' : 'choice' }); } catch (e) { q = null; } if (q && seen.has(q.stem)) q = null; } if (q) { seen.add(q.stem); qs.push(q); } }
+      doc.append(el('h3', { class: 'sec' }, '연습문제'));
+      qs.forEach((q, k) => {
+        q.id = k + 1; const pre = `${ci + 1}-${k + 1}`;
+        doc.append(el('div', { class: 'ex' }, el('div', {}, el('span', { class: 'tag' }, pre), el('span', { class: 'pill d' + q.tier, style: 'margin-right:6px' }, EG.TIERS[q.tier]), el('span', { html: q.stem })), q.figure ? el('div', { class: 'qfig', html: q.figure }) : null, q.choices ? el('div', { style: 'margin:6px 0 0 14px' }, q.choices.map((ch, i) => el('div', { html: `${CIRC[i]} ${ch}` }))) : null,
+          teacher ? el('div', { class: 'teach' }, el('b', {}, '정답 '), el('span', { html: q.kind === 'choice' ? CIRC[q.correct] + ' ' + q.choices[q.correct] : q.kind === 'multi' ? q.correctSet.map((i) => CIRC[i]).join(' ') : q.answerText }), el('div', { html: PAL.engine.solutionHtml(q) })) : el('div', { class: 'blank', style: `height:${q.kind === 'essay' ? SP[c.space] * 2 : SP[c.space]}px` })));
+        if (!teacher && c.key === 'end') answers.push({ pre, q });
+      });
+    });
+    if (!teacher && c.key === 'end' && answers.length) { doc.append(el('h2', { class: 'ch' }, '정답과 해설')); answers.forEach(({ pre, q }) => doc.append(el('div', { class: 'ex' }, el('b', {}, pre + ' '), el('span', { html: '정답: ' + (q.kind === 'choice' ? CIRC[q.correct] + ' ' + q.choices[q.correct] : q.kind === 'multi' ? q.correctSet.map((i) => CIRC[i]).join(' ') : q.answerText) }), el('div', { html: PAL.engine.solutionHtml(q) })))); }
+    PM.mount(root, el('div', { class: 'row between no-print' }, el('div', {}, el('div', { class: 'kicker' }, 'TEXTBOOK'), el('h1', {}, teacher ? '교사용 교재' : '학생용 교재')), el('div', { class: 'row' }, el('a', { class: 'btn btn-ghost', href: PM.url('book/') }, icon('back', 16), '설정'), el('button', { class: 'btn btn-primary', onclick: () => { PM.event('book-print'); window.print(); } }, icon('print', 16), '인쇄 / PDF 저장'))), el('div', { style: 'height:12px' }), doc);
+    PM.typeset(root);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

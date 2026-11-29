@@ -19,6 +19,7 @@
     return { v: VERSION, updatedAt: 0, profile: {}, progress: {}, wrong: [], streak: { cur: 0, best: 0, last: '', days: {} }, xp: 0, exams: [], flags: {} };
   }
 
+  const remotePath = (uid) => (String(uid).indexOf('stu:') === 0 ? 'palmath/stu/' + String(uid).slice(4) + '/doc' : 'palmath/users/' + uid + '/doc');
   const S = { uid: null, doc: blank(), timer: null, listeners: [], remote: false, status: 'idle' };
 
   function readLocal(uid) { try { const t = localStorage.getItem(LS(uid)); return t ? Object.assign(blank(), JSON.parse(t)) : null; } catch (e) { return null; } }
@@ -45,7 +46,7 @@
       const json = JSON.stringify(S.doc);
       if (json.length > 800000) return; // 규칙의 크기 제한(약 900KB)을 넘지 않게
       S.status = 'saving';
-      await g.palDb.set('palmath/users/' + S.uid + '/doc', { json, updatedAt: S.doc.updatedAt, v: VERSION });
+      await g.palDb.set(remotePath(S.uid), { json, updatedAt: S.doc.updatedAt, v: VERSION });
       S.status = 'saved';
     } catch (e) { S.status = 'offline'; }
     emit();
@@ -68,7 +69,7 @@
     S.doc = local;
     if (S.remote) {
       try {
-        const r = await Promise.race([g.palDb.get('palmath/users/' + uid + '/doc'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
+        const r = await Promise.race([g.palDb.get(remotePath(uid)), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
         if (r && r.json) { S.doc = merge(local, JSON.parse(r.json)); writeLocal(); S.status = 'saved'; }
         else if ((local.updatedAt || 0) > 0) { pushRemote(); }
       } catch (e) { S.status = 'offline'; }
@@ -162,15 +163,15 @@
     const mastered = Object.values(d.progress).filter((p) => p.stage >= 5).length;
     const perfect = Object.values(d.progress).some((p) => p.best === 100);
     return [
-      { id: 'first', icon: '🌱', name: '첫 걸음', desc: '첫 문제를 풀었어요', ok: total >= 1 },
-      { id: 'q50', icon: '✏️', name: '연습 벌레', desc: '문제 50개 풀기', ok: total >= 50 },
-      { id: 'q300', icon: '📚', name: '문제 사냥꾼', desc: '문제 300개 풀기', ok: total >= 300 },
-      { id: 'c100', icon: '🎯', name: '정답 100', desc: '정답 100개 맞히기', ok: cor >= 100 },
-      { id: 's3', icon: '🔥', name: '3일 연속', desc: '3일 연속 학습', ok: (d.streak.best || 0) >= 3 },
-      { id: 's7', icon: '🏅', name: '7일 연속', desc: '일주일 연속 학습', ok: (d.streak.best || 0) >= 7 },
-      { id: 'perfect', icon: '💯', name: '만점', desc: '한 단원에서 100점', ok: perfect },
-      { id: 'master', icon: '👑', name: '단원 마스터', desc: '복습 5단계 달성', ok: mastered >= 1 },
-      { id: 'exam', icon: '📝', name: '시험 도전', desc: '시험 1회 완료', ok: d.exams.length >= 1 }
+      { id: 'first', icon: 'leaf', name: '첫 걸음', desc: '첫 문제를 풀었어요', ok: total >= 1 },
+      { id: 'q50', icon: 'edit', name: '연습 벌레', desc: '문제 50개 풀기', ok: total >= 50 },
+      { id: 'q300', icon: 'book', name: '문제 사냥꾼', desc: '문제 300개 풀기', ok: total >= 300 },
+      { id: 'c100', icon: 'target', name: '정답 100', desc: '정답 100개 맞히기', ok: cor >= 100 },
+      { id: 's3', icon: 'flame', name: '3일 연속', desc: '3일 연속 학습', ok: (d.streak.best || 0) >= 3 },
+      { id: 's7', icon: 'trophy', name: '7일 연속', desc: '일주일 연속 학습', ok: (d.streak.best || 0) >= 7 },
+      { id: 'perfect', icon: 'check', name: '만점', desc: '한 단원에서 100점', ok: perfect },
+      { id: 'master', icon: 'trophy', name: '단원 마스터', desc: '복습 5단계 달성', ok: mastered >= 1 },
+      { id: 'exam', icon: 'file', name: '시험 도전', desc: '시험 1회 완료', ok: d.exams.length >= 1 }
     ];
   }
 

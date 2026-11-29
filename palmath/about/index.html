@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaLMath 소개 — 기능 안내</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/store.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261120b" defer></script>
+<script src="../js/app.js"></script>
+<style>
+  .doc h2 { margin-top: 34px; scroll-margin-top: 80px; display: flex; align-items: center; gap: 10px; } .doc h3 { margin: 16px 0 4px; font-size: 1.02rem; }
+  .doc p, .doc li { color: var(--text-muted); } .doc ul, .doc ol { margin: 6px 0 6px 22px; } .doc li { margin: 3px 0; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; } .toc a { padding: 6px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-weight: 700; font-size: .86rem; color: var(--primary-deep); }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; counter-reset: s; } .flow > div { position: relative; padding: 14px; border-radius: 14px; background: var(--surface-soft); border: 1px solid var(--border); counter-increment: s; font-size: .9rem; } .flow > div::before { content: counter(s); position: absolute; top: -10px; left: 12px; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 800; font-size: .76rem; display: grid; place-items: center; } .flow b { display: block; color: var(--text); margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<main class="wrap narrow page doc">
+  <div class="kicker">GUIDE</div><h1>PaLMath 기능 소개</h1><p class="lead">처음이라면 이 순서로 살펴보세요. 각 기능의 사용 방법을 한곳에 모았어요.</p>
+  <div class="toc"><a href="#learn">학습</a><a href="#exam">시험 만들기</a><a href="#paper">시험지·정답과 해설</a><a href="#omr">QR OMR 채점</a><a href="#org">단체·학생 계정</a><a href="#book">교재</a><a href="#donate">자료 기부</a><a href="#faq">자주 묻는 질문</a></div>
+
+  <h2 id="learn"><span id="i1"></span>학습</h2>
+  <p>초등 1학년부터 고등 3학년까지(2015·2022 개정) 모든 단원을 <b>대단원 → 중단원(차시) → 개념</b> 순서로 공부해요.</p>
+  <div class="flow"><div><b>개념 카드</b>차시마다 알아볼 것과 핵심 개념, 그림</div><div><b>예제</b>문제와 단계별 풀이로 원리 확인</div><div><b>확인 퀴즈</b>3문제로 이해 점검</div><div><b>실전 연습</b>맞히면 난이도가 자동으로 올라가요</div><div><b>복습</b>1·3·7·14·30일 간격 일정</div></div>
+
+  <h2 id="exam"><span id="i2"></span>시험 만들기</h2>
+  <ul><li><b>범위</b>: 여러 학년·학기·단원을 함께 선택하고 단원별 문항 수를 직접 입력해요. 중단원(차시) 단위로 좁힐 수도 있어요.</li>
+  <li><b>난이도</b>: 기본 · 표준 · 심화 · <b>최상</b>(문제 2개를 풀어 결합) · <b>킬러</b>(문제 3개를 풀어 결합). 기본형·표준형·변별형·최상위형 프리셋 또는 직접 입력.</li>
+  <li><b>유형</b>: 객관식 · 단답형 · 서술형, 객관식 안에서 <b>보기 多</b>(7지선다)와 <b>정답 多</b>(같은 값을 모두 고르기).</li>
+  <li><b>배점·시간·순서</b>: 총점, 난이도별 차등 배점, 제한 시간, 난이도순·단원순·섞기.</li>
+  <li><b>시험 코드</b>: 같은 코드는 항상 같은 시험이에요. "시험 코드로 입장"에서 코드를 넣으면 같은 문제로 시험을 볼 수 있어요.</li></ul>
+
+  <h2 id="paper"><span id="i3"></span>시험지와 정답·해설</h2>
+  <ul><li>머리글(학교·기관명, 학년/반/번호/이름/점수 칸), 워터마크, 1단/2단, 글자 크기, <b>필기 공간(여백)</b>, 서술형 풀이 칸을 설정해요.</li>
+  <li>시험지 오른쪽 위의 작은 QR로 휴대폰 OMR 답안을 제출할 수 있어요.</li>
+  <li><b>정답과 해설</b>은 별도 쪽(별책)으로 인쇄해요. 해설은 출제 의도 → 이용 개념 → 단계별 풀이 → 정답 → 검토 순서로 정리돼요.</li></ul>
+
+  <h2 id="omr"><span id="i4"></span>QR OMR 채점</h2>
+  <ol><li>시험지 오른쪽 위 QR을 휴대폰 카메라로 찍어요.</li><li>학생 코드로 로그인하거나(단체 과제), 이름만 입력해요.</li><li>과제 정보를 확인하고 시작해요. 문제 번호를 누르면 문제가 펼쳐지고 다시 누르면 접혀요.</li><li>객관식은 번호를 누르고, 단답형은 화면 키패드·분수 틀로 입력해요. 문자가 필요한 식은 수식 키보드가 열려요.</li><li>제출하면 시험지를 연 화면이나 교사 화면에서 바로 채점돼요. 결과·정답·해설 공개 시점은 과제 설정을 따라요.</li></ol>
+
+  <h2 id="org"><span id="i5"></span>단체·학생 계정</h2>
+  <p>학교·학원·교육 기관은 PAL 계정으로 <a href="../org/" style="color:var(--primary-deep);font-weight:700">단체</a>를 만들어요.</p>
+  <ul><li><b>학급·학생</b>: 이름 목록을 붙여 넣으면 학생 계정과 8자리 학생 코드가 발급돼요. 코드는 카드로 인쇄해 나눠 줘요. 학생은 PAL 계정이 필요 없어요.</li>
+  <li><b>과제</b>: 시험 만들기에서 범위·난이도·배점을 정하고 마감일, 대상 학급, 결과·정답·해설 공개 시점을 정해 배포해요.</li>
+  <li><b>성적·진도</b>: 학생별 점수, 문항별 정답률, 서술형 점수 입력, CSV 내보내기, 학생의 학습 진도(푼 문제, 정답률, 단원 숙련도).</li></ul>
+
+  <h2 id="book"><span id="i6"></span>교재 만들기</h2>
+  <p><a href="../book/" style="color:var(--primary-deep);font-weight:700">교재</a>에서 단원을 골라 개념·예제·연습문제를 묶어 <b>학생용</b>과 <b>교사용</b>(정답·해설 포함) PDF로 인쇄해요.</p>
+
+  <h2 id="donate"><span id="i7"></span>자료 기부</h2>
+  <p>선생님이 만든 교재 PDF나 이미지, 문제 아이디어를 <a href="../donate/" style="color:var(--primary-deep);font-weight:700">기부</a>해 PaLMath 발전에 도움을 주세요. 검토 후 공개 자료실이나 문제 개선에 활용해요.</p>
+
+  <h2 id="faq"><span id="i8"></span>자주 묻는 질문</h2>
+  <h3>로그인과 회원가입은 어떻게 하나요?</h3><p>PAL 통합 계정(SSO)으로 해요. 상단의 "PAL 로그인"이나 "회원가입"을 누르면 PAL 로그인 화면으로 안내돼요. 학생은 교사에게 받은 학생 코드로 들어와요.</p>
+  <h3>학습 기록은 어디에 저장되나요?</h3><p>로그인하면 계정에 저장돼 어디서든 이어 할 수 있고, 게스트는 이 기기에만 저장돼요.</p>
+  <h3>문제는 어떻게 만들어지나요?</h3><p>단원별 문제 생성기가 숫자와 그림을 매번 새로 만들고, 정답과 해설을 함께 계산해요. 같은 시험 코드는 항상 같은 문제를 만들어요.</p>
+  <div class="row" style="margin-top:24px"><a class="btn btn-primary" href="../home/">학습 시작</a><button class="btn btn-ghost" id="btnTour">둘러보기 다시 보기</button></div>
+</main>
+<script>
+(async () => {
+  await PM.boot({ require: false, active: 'about/', tour: false });
+  ['i1:book', 'i2:edit', 'i3:print', 'i4:phone', 'i5:users', 'i6:file', 'i7:gift', 'i8:info'].forEach((x) => { const [id, ic] = x.split(':'); const e = document.getElementById(id); if (e) e.innerHTML = PM.icon(ic, 24); });
+  document.getElementById('btnTour').onclick = () => PM.tour();
+})();
+</script>
+</body>
+</html>

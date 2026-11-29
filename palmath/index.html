@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PaLMath — 나에게 맞춘 수학 학습</title>
-<meta name="description" content="초·중·고 전 단원을 개념 → 퀴즈 → 연습 → 복습으로 이어 주는 PAL 맞춤 수학 학습 서비스">
-<link rel="icon" href="images/rago_happy.png">
+<title>PaLMath — 맞춤 수학 학습</title>
+<meta name="description" content="초·중·고 전 단원의 개념 학습, 난이도별 문제, 시험지 인쇄와 OMR 채점, 학교·학원 단체 관리까지 — PAL 맞춤 수학 학습 서비스">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script defer src="vendor/katex/katex.min.js"></script>
 <script defer src="vendor/katex/auto-render.min.js"></script>
-<script src="js/core.js"></script><script src="js/figures.js"></script><script src="js/engine.js"></script><script src="js/curriculum.js"></script>
+<script src="js/icons.js"></script><script src="js/core.js"></script><script src="js/figures.js"></script><script src="js/engine.js"></script><script src="js/curriculum.js"></script>
 <script src="js/topics-elem1.js"></script><script src="js/topics-elem2.js"></script><script src="js/topics-mid.js"></script><script src="js/topics-high1.js"></script><script src="js/topics-high2.js"></script>
 <script src="js/store.js"></script>
 <script type="module" src="/js/firebase-init.js?v=20261104d"></script>
@@ -24,66 +24,73 @@
 <main class="wrap">
   <section class="hero">
     <div>
-      <span class="hero-badge">🌟 PAL 통합 계정으로 시작해요</span>
-      <h1>수학, <span class="grad">나에게 맞춰</span><br>끝까지 이어 가요</h1>
-      <p>초등 1학년부터 고등 미적분까지 <b>전 단원</b>. 개념 슬라이드, 그림과 수식이 살아 있는 문제, 틀린 문제를 잊지 않게 돌아오는 복습까지 라고와 함께해요.</p>
+      <div class="kicker">PAL MATH</div>
+      <h1 style="margin-top:6px">수학을 <span class="grad">차근차근, 끝까지</span></h1>
+      <p>초등 1학년부터 고등 미적분까지 전 단원. 개념 카드와 예제, 난이도별 문제, 시험지 인쇄와 OMR 채점, 학교·학원 단체 관리까지 한곳에서 해요.</p>
       <div class="row">
-        <button class="btn btn-primary btn-lg" id="btnLogin">PAL 계정으로 시작하기</button>
-        <button class="btn btn-ghost btn-lg" id="btnGuest">게스트로 체험하기</button>
+        <button class="btn btn-primary btn-lg" id="btnLogin">PAL 계정으로 시작</button>
+        <button class="btn btn-ghost btn-lg" id="btnSignup">회원가입</button>
       </div>
-      <p class="faint" style="font-size:.82rem;margin-top:10px" id="ssoHint"></p>
+      <div class="row" style="margin-top:10px;gap:8px">
+        <button class="btn btn-ghost btn-sm" id="btnGuest">게스트로 둘러보기</button>
+        <a class="btn btn-ghost btn-sm" href="student/">학생 코드 로그인</a>
+        <a class="btn btn-ghost btn-sm" href="about/">기능 소개</a>
+      </div>
+      <p class="faint" style="font-size:.8rem;margin-top:10px">로그인·회원가입은 PAL 통합 계정(SSO)으로 진행돼요.</p>
     </div>
-    <div class="hero-art"><img src="images/rago_studying.png" alt="마스코트 라고"></div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 400 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EDE8FF"/><stop offset="1" stop-color="#F9E6F4"/></linearGradient></defs>
+        <rect x="14" y="14" width="372" height="292" rx="28" fill="url(#hg)"/>
+        <g stroke="#D9D0FF" stroke-width="1"><path d="M54 60H350M54 100H350M54 140H350M54 180H350M54 220H350M54 260H350"/><path d="M80 40V280M130 40V280M180 40V280M230 40V280M280 40V280M330 40V280"/></g>
+        <path d="M54 220H356M200 40V270" stroke="#4A4466" stroke-width="2" stroke-linecap="round"/>
+        <path d="M70 70C120 250 180 250 200 200C230 130 290 80 340 60" stroke="#7C5CFC" stroke-width="5" stroke-linecap="round"/>
+        <path d="M70 230C130 150 170 140 240 100C290 75 320 90 346 70" stroke="#F08AB5" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 9"/>
+        <path d="M232 250L286 160L340 250Z" fill="#7C5CFC" fill-opacity=".14" stroke="#5B3FD9" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="110" cy="130" r="38" fill="#58C9A3" fill-opacity=".22" stroke="#2FA67E" stroke-width="3"/><circle cx="110" cy="130" r="3.5" fill="#2FA67E"/><path d="M110 130L140 112" stroke="#2FA67E" stroke-width="2.5"/>
+        <text x="148" y="70" font-family="Pretendard,sans-serif" font-size="22" font-weight="800" fill="#5B3FD9">y = ax² + bx + c</text>
+        <text x="66" y="290" font-family="Pretendard,sans-serif" font-size="17" font-weight="700" fill="#6E6690">△ABC · ∠A + ∠B + ∠C = 180°</text>
+        <circle cx="286" cy="160" r="5" fill="#E0457B"/>
+      </svg>
+    </div>
   </section>
 
   <section class="sec">
     <h2>지금 바로 만나는 문제 <span class="pill">매번 새로 만들어져요</span></h2>
     <div id="sample"></div>
-    <div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="reroll">🎲 다른 문제 보기</button><span class="muted" style="font-size:.85rem">초·중·고 어느 단원이든 숫자와 그림이 매번 달라져요.</span></div>
+    <div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="reroll">다른 문제 보기</button><span class="muted" style="font-size:.85rem">초·중·고 어느 단원이든 숫자와 그림이 매번 달라져요.</span></div>
   </section>
 
-  <section class="sec grid g4">
-    <div class="card feat"><div class="ic">📖</div><h3>개념 슬라이드</h3><p>공식과 그림으로 핵심만 쏙. 라고가 한 장씩 안내해요.</p></div>
-    <div class="card feat"><div class="ic">🧮</div><h3>끝없는 문제</h3><p>단원마다 숫자·그림이 바뀌는 문제를 난이도 맞춤으로.</p></div>
-    <div class="card feat"><div class="ic">🔁</div><h3>잊기 전에 복습</h3><p>1·3·7·14·30일 간격으로 복습 시간을 알려 줘요.</p></div>
-    <div class="card feat"><div class="ic">📝</div><h3>시험지·오답노트</h3><p>여러 단원을 섞은 시험지를 만들고 인쇄하고 채점까지.</p></div>
-  </section>
-  <p class="faint" style="text-align:center;margin-top:30px;font-size:.82rem">PaLMath는 PAL 서비스예요 · 개인정보는 PAL 통합 계정(Firebase Auth)으로만 처리하고 학습 기록은 본인만 볼 수 있어요.</p>
+  <section class="sec grid g4" id="feats"></section>
+  <p class="faint" style="text-align:center;margin-top:30px;font-size:.82rem">PaLMath는 PAL 서비스예요. 개인정보는 PAL 통합 계정(Firebase Auth)으로만 처리하고, 학습 기록은 본인(과 소속 단체 교사)만 볼 수 있어요.</p>
 </main>
 <script>
 (async () => {
-  const { $ } = PM;
+  const { $, el, icon } = PM;
   const params = new URLSearchParams(location.search);
-  $('#ssoHint').textContent = PM.ssoCapable ? '' : '이 주소에서는 통합 로그인이 열려 있지 않아요. PAL 홈페이지의 PaLMath 주소에서 로그인하거나 게스트로 먼저 체험해 보세요.';
   $('#btnLogin').onclick = () => PM.login(params.get('next') ? PM.BASE + params.get('next').replace(/^\//, '') : null);
+  $('#btnSignup').onclick = () => PM.signup();
   $('#btnGuest').onclick = () => PM.startGuest();
-
-  const infos = [
-    { level: 'elementary', grade: 5, semester: 1, chapter: '6. 다각형의 둘레와 넓이' }, { level: 'elementary', grade: 6, semester: 2, chapter: '6. 원기둥, 원뿔, 구' },
-    { level: 'middle', grade: 3, semester: 2, chapter: '1. 삼각비' }, { level: 'middle', grade: 3, semester: 1, chapter: '4. 이차함수와 그 그래프 (최대·최소 포함)' },
-    { level: 'high', grade: 2, semester: 2, chapter: '[미적분Ⅰ] 3. 다항함수의 적분법' }, { level: 'high', grade: 3, semester: 1, chapter: '[기하] 1. 이차곡선' }
-  ];
+  $('#feats').append(...[['book', '개념 카드 + 예제', '차시별 개념, 알아볼 것, 풀이가 보이는 예제를 차례로 학습해요.'], ['layers', '5단계 난이도', '기본·표준·심화에 최상·킬러(결합형)까지, 보기 多·정답 多 유형도 있어요.'], ['print', '시험지와 정답·해설', '여러 단원을 섞어 배점·여백·워터마크까지 정하고 정답과 해설을 따로 인쇄해요.'], ['users', '학교·학원 단체', '학급과 학생 계정, 과제, QR OMR 채점, 성적과 진도를 한 번에 관리해요.']].map(([i, t, d]) => el('div', { class: 'card feat' }, el('div', { class: 'ic', html: icon(i, 26) }), el('h3', {}, t), el('p', {}, d))));
+  const infos = [{ level: 'elementary', grade: 5, semester: 1, chapter: '6. 다각형의 둘레와 넓이' }, { level: 'elementary', grade: 6, semester: 2, chapter: '6. 원기둥, 원뿔, 구' }, { level: 'middle', grade: 3, semester: 2, chapter: '1. 삼각비' }, { level: 'middle', grade: 3, semester: 1, chapter: '4. 이차함수와 그 그래프 (최대·최소 포함)' }, { level: 'high', grade: 2, semester: 2, chapter: '[미적분Ⅰ] 3. 다항함수의 적분법' }, { level: 'high', grade: 3, semester: 1, chapter: '[기하] 1. 이차곡선' }];
   let n = 0;
   function sample() {
     const info = Object.assign({ revision: '2022' }, infos[n++ % infos.length]);
-    let q = null, tries = 0;
-    while (tries++ < 20) { const arr = PAL.engine.generate(info, { seed: Math.random().toString(36), count: 6, fmt: 'choice' }); q = arr.find((x) => x.figure) || arr[0]; if (q && q.figure) break; }
+    let q = null;
+    for (let t = 0; t < 20; t++) { try { const c = PAL.engine.make1(info, { seed: Math.random().toString(36), tier: 2, kind: 'choice' }); if (c && c.figure) { q = c; break; } q = q || c; } catch (e) {} }
     const box = $('#sample'); box.innerHTML = '';
-    const tag = PM.el('div', { class: 'row', style: 'margin-bottom:8px' }, PM.el('span', { class: 'pill' }, PAL.curriculum.LEVELS[info.level].full + ' ' + info.grade + '학년'), PM.el('b', {}, PAL.engine.clean(info.chapter)));
-    const card = PM.questionCard(q, { number: 'Q' });
-    box.append(tag, card);
-    const btn = PM.el('button', { class: 'btn btn-primary btn-sm', style: 'margin-top:12px', onclick: () => { const r = card.read(); if (r === null) return PM.toast('보기를 먼저 골라 주세요'); card.reveal(r, PAL.check(q, r)); btn.remove(); } }, '정답 확인');
+    box.append(el('div', { class: 'row', style: 'margin-bottom:8px' }, el('span', { class: 'pill' }, PAL.curriculum.LEVELS[info.level].full + ' ' + info.grade + '학년'), el('b', {}, PAL.engine.clean(info.chapter))));
+    const card = PM.questionCard(q, { number: 'Q', openSol: true }); box.append(card);
+    const btn = el('button', { class: 'btn btn-primary btn-sm', style: 'margin-top:12px', onclick: () => { const r = card.read(); if (r === null) return PM.toast('보기를 먼저 골라 주세요'); card.reveal(r, PAL.check(q, r)); btn.remove(); } }, '정답 확인');
     card.append(btn); PM.typeset(box);
   }
-  g_ready();
-  function g_ready() { const t = setInterval(() => { if (typeof window.renderMathInElement === 'function') { clearInterval(t); sample(); } }, 40); setTimeout(() => clearInterval(t), 5000); }
+  const t = setInterval(() => { if (typeof window.renderMathInElement === 'function') { clearInterval(t); sample(); } }, 40); setTimeout(() => clearInterval(t), 5000);
   $('#reroll').onclick = sample;
-
   const u = await PM.boot({ require: false, nav: false });
-  if (u && !u.guest) {
-    $('#btnLogin').textContent = '이어서 공부하기 ➜'; $('#btnLogin').onclick = () => { const nx = params.get('next'); PM.go(nx ? nx.replace(/^\//, '') : 'home/'); };
-    $('#btnGuest').hidden = true; if (params.get('next')) PM.go(params.get('next').replace(/^\//, ''));
-  } else if (PM.guest) { $('#btnGuest').textContent = '게스트로 이어 하기 ➜'; }
+  if (u && !u.guest && (PM.user || PM.student)) {
+    $('#btnLogin').textContent = '이어서 공부하기'; $('#btnLogin').onclick = () => { const nx = params.get('next'); PM.go(nx ? nx.replace(/^\//, '') : PM.student ? 'student/' : 'home/'); };
+    $('#btnSignup').hidden = true; $('#btnGuest').hidden = true; if (params.get('next')) PM.go(params.get('next').replace(/^\//, ''));
+  } else if (PM.guest) { $('#btnGuest').textContent = '게스트로 이어 하기'; }
 })();
 </script>
 </body>

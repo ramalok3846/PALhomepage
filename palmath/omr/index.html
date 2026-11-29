@@ -5,34 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>OMR 답안지 — PaLMath</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="../images/rago_happy.png">
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/app.css">
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <script defer src="../vendor/katex/katex.min.js"></script>
 <script defer src="../vendor/katex/auto-render.min.js"></script>
-<script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
+<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
 <script src="../js/topics-elem1.js"></script><script src="../js/topics-elem2.js"></script><script src="../js/topics-mid.js"></script><script src="../js/topics-high1.js"></script><script src="../js/topics-high2.js"></script>
-<script src="../js/examgen.js"></script><script src="../js/omr.js"></script>
+<script src="../js/store.js"></script><script src="../js/examgen.js"></script><script src="../js/omr.js"></script><script src="../js/org.js"></script>
 <script type="module" src="/js/firebase-init.js?v=20261104d"></script>
 <script type="module" src="../js/db.js"></script>
 <script src="/js/pal-analytics.js" defer></script>
 <script src="../js/app.js"></script>
 <style>
   body { padding-bottom: 96px; }
-  .omr-top { position: sticky; top: 0; z-index: 30; background: rgba(246,244,255,.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 10px 16px; }
-  .omr-top h1 { font-size: 1.02rem; line-height: 1.3; } .omr-top .bar { margin-top: 8px; height: 8px; }
-  .orow { display: flex; gap: 12px; align-items: center; padding: 10px 4px; border-bottom: 1px dashed var(--border); }
-  .orow .no { width: 34px; height: 34px; border-radius: 50%; background: var(--bg-deep); color: var(--primary-deep); font-weight: 800; display: grid; place-items: center; flex: none; }
+  .omr-top { position: sticky; top: 0; z-index: 30; background: rgba(246,244,255,.96); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 10px 16px; }
+  .omr-top h1 { font-size: 1rem; line-height: 1.3; } .omr-top .bar { margin-top: 8px; height: 6px; }
+  .orow { padding: 10px 2px; border-bottom: 1px dashed var(--border); }
+  .orow .line { display: flex; gap: 12px; align-items: center; }
+  .orow .no { width: 38px; height: 38px; border-radius: 50%; background: var(--bg-deep); color: var(--primary-deep); font-weight: 800; display: grid; place-items: center; flex: none; border: 0; cursor: pointer; position: relative; }
+  .orow .no.has::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; background: var(--primary-light); border: 2px solid #fff; }
   .orow.done .no { background: var(--primary); color: #fff; }
   .bubbles { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
   .bub { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--accent); background: #fff; font-weight: 800; color: var(--primary-deep); font-size: 1rem; touch-action: manipulation; transition: .12s; }
-  .bub.on { background: var(--primary); border-color: var(--primary); color: #fff; transform: scale(1.06); box-shadow: 0 4px 12px rgba(124,92,252,.35); }
-  .bub.sq { border-radius: 12px; }
-  .oshort { flex: 1; display: flex; gap: 6px; align-items: center; } .oshort input { font-size: 1.05rem; font-weight: 700; }
+  .bub.on { background: var(--primary); border-color: var(--primary); color: #fff; transform: scale(1.06); box-shadow: 0 4px 12px rgba(124,92,252,.35); } .bub.sq { border-radius: 12px; }
+  .oshort { flex: 1; } .qview { margin: 10px 0 4px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; font-size: .98rem; } .qview .qfig { margin: 8px 0 0; }
   .osub { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); border-top: 1px solid var(--border); z-index: 40; }
-  .orow.r-ok { background: var(--success-bg); border-radius: 12px; } .orow.r-bad { background: var(--danger-bg); border-radius: 12px; }
-  .orow .res { font-weight: 800; width: 28px; text-align: center; }
-  .oshort .unit { white-space: nowrap; }
+  .orow.r-ok { background: var(--success-bg); border-radius: 12px; padding: 10px; } .orow.r-bad { background: var(--danger-bg); border-radius: 12px; padding: 10px; } .orow.r-es { background: var(--surface-soft); border-radius: 12px; padding: 10px; }
+  .orow .res { font-weight: 800; width: 56px; text-align: right; font-size: .85rem; }
+  .info-card dt { color: var(--text-muted); font-size: .82rem; } .info-card dd { font-weight: 700; margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -41,74 +42,126 @@
 <div class="osub" id="subbar" hidden><button class="btn btn-primary btn-lg btn-block" id="btnSubmit">답안 제출하기</button></div>
 <script>
 (async () => {
-  const { $, el } = PM;
+  const { $, el, icon } = PM;
   const q = new URLSearchParams(location.search), code = (q.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const main = $('#main');
-  const fail = (m) => { PM.mount(main, el('div', { class: 'card empty' }, el('img', { src: '../images/rago_crying.png', alt: '' }), el('p', {}, m))); };
+  const main = $('#main'), CIRC = PM.CIRC;
+  const fail = (m) => PM.mount(main, el('div', { class: 'card empty' }, el('p', {}, m)));
   if (code.length < 6) return fail('답안지 주소가 올바르지 않아요. 시험지의 QR을 다시 찍어 주세요.');
   PM.event('omr-open');
-  // DB 준비 대기(최대 4초)
   await new Promise((res) => { if (window.palDb) return res(); window.addEventListener('palmath-db-ready', res, { once: true }); setTimeout(res, 4000); });
 
-  // 1) 시험 정보: QR 의 설정(x)으로 같은 시험지를 다시 만들거나, DB 의 meta 를 읽어요
-  let items = null, cfg = null, meta = null;
-  if (q.get('x')) { try { cfg = PAL.examgen.cfgFrom(PAL.omr.unb64(q.get('x'))); const b = PAL.examgen.build(cfg); items = b.items; meta = PAL.examgen.meta(items, b.title); } catch (e) { cfg = null; } }
-  if (!meta) { const m = await PAL.omr.fetchMeta(code); if (m) { meta = m; if (m.cfg) { try { cfg = PAL.examgen.cfgFrom(JSON.parse(m.cfg)); items = PAL.examgen.build(cfg).items; } catch (e) {} } } }
-  if (!meta) return fail('시험 정보를 찾지 못했어요. 시험지를 연 화면이 켜져 있는지, 인터넷이 연결됐는지 확인해 주세요.');
-  const n = meta.n, kinds = String(meta.kinds).split(''), nch = String(meta.nch).split(',').map(Number), units = String(meta.units || '').split('|');
+  /* 1) 시험 정보 */
+  const meta = await PAL.omr.fetchMeta(code);
+  if (!meta) return fail('시험 정보를 찾지 못했어요. 시험지를 만든 사람에게 코드를 확인하거나, 인터넷 연결을 확인해 주세요.');
+  let items = null, cfg = null;
+  if (meta.cfg) { try { cfg = PAL.examgen.defaults(JSON.parse(meta.cfg)); items = PAL.examgen.build(cfg).items; } catch (e) { items = null; } }
+  const rev = (() => { try { return JSON.parse(meta.rev || '{}'); } catch (e) { return {}; } })();
+  const REV = Object.assign({ marks: 'submit', answers: 'submit', solutions: 'submit' }, rev);
+  const n = meta.n, kinds = String(meta.kinds).split(''), nch = String(meta.nch).split(',').map(Number), units = String(meta.units || '').split('|'), pts = String(meta.pts || '').split(',').map(Number);
+  const org = q.get('o') || '', aid = q.get('a') || '';
+  let due = 0; if (org && aid) { try { const all = await PAL.org.listAssign(org); const a = all.find((x) => x.id === aid); if (a) due = a.due || 0; } catch (e) {} }
+  const isDue = () => !due || Date.now() >= due;
+  const allowed = (k) => REV[k] === 'submit' || (REV[k] === 'due' && isDue());
   $('#title').textContent = meta.title;
-  const key = 'palmath:omr:' + code; let saved = null; try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
-  const ans = Array.from({ length: n }, (_, i) => (kinds[i] === 'm' ? [] : null));
-  let name = (saved && saved.name) || (localStorage.getItem('palmath:omr:name') || '');
-  const rows = [], isSet = (v) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length);
-  const refresh = () => { const k = ans.filter(isSet).length; $('#cnt').textContent = `${k} / ${n}`; $('#pg').style.width = Math.round((k / n) * 100) + '%'; rows.forEach((r, i) => r.classList.toggle('done', isSet(ans[i]))); };
 
-  function sheet() {
-    const nameIn = el('input', { type: 'text', value: name, placeholder: '이름 (선택)', maxlength: 20, 'aria-label': '이름', oninput: (e) => { name = e.target.value; } });
-    PM.mount(main, el('div', { class: 'card' }, el('div', { class: 'fld' }, el('label', {}, '이름'), nameIn), el('p', { class: 'muted', style: 'font-size:.84rem;margin-top:8px' }, '시험지를 보고 정답을 눌러 주세요. 제출하면 시험지를 연 화면에서 채점돼요. 제출은 한 번만 할 수 있어요.')),
-      el('div', { class: 'card', style: 'margin-top:12px' }, Array.from({ length: n }, (_, i) => {
-        const kind = kinds[i], row = el('div', { class: 'orow' }, el('div', { class: 'no' }, i + 1));
-        if (kind === 's') row.append(el('div', { class: 'oshort' }, el('input', { type: 'text', autocomplete: 'off', inputmode: 'text', placeholder: '답 입력 (분수는 3/4)', 'aria-label': `${i + 1}번 답`, oninput: (e) => { ans[i] = e.target.value.trim(); refresh(); } }), units[i] ? el('span', { class: 'unit' }, units[i]) : null));
-        else {
-          const cnt = nch[i] || 5, bs = [];
-          const bw = el('div', { class: 'bubbles' }, Array.from({ length: cnt }, (_, j) => { const b = el('button', { type: 'button', class: 'bub' + (kind === 'm' ? ' sq' : ''), 'aria-label': `${i + 1}번 ${j + 1}`, onclick: () => { if (kind === 'm') { const a = ans[i], at = a.indexOf(j); if (at >= 0) a.splice(at, 1); else a.push(j); } else ans[i] = ans[i] === j ? null : j; bs.forEach((x, k) => x.classList.toggle('on', kind === 'm' ? ans[i].includes(k) : ans[i] === k)); refresh(); } }, '①②③④⑤⑥⑦'[j]); bs.push(b); return b; }));
-          row.append(bw); if (kind === 'm') row.append(el('span', { class: 'pill multi' }, '복수'));
-        }
-        rows.push(row); return row;
-      })));
-    $('#subbar').hidden = false; refresh();
+  /* 2) 본인 확인 */
+  let stu = null; try { stu = JSON.parse(localStorage.getItem('palmath:stu') || 'null'); } catch (e) {}
+  const key = 'palmath:omr:' + code + ':' + (stu ? stu.sh : 'anon'); let saved = null; try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  let name = (stu && stu.name) || localStorage.getItem('palmath:omr:name') || '';
+  const needStu = !!meta.stu;
+
+  function login() {
+    $('#subbar').hidden = true;
+    const codeIn = PM.el('input', { type: 'text', placeholder: '학생 코드 (예: K7M2-9QXA)', maxlength: 12, style: 'text-align:center;font-weight:800;letter-spacing:.12em;font-size:1.1rem', 'aria-label': '학생 코드', autocapitalize: 'characters' });
+    const msg = el('p', { class: 'muted', style: 'min-height:1.3em;margin-top:6px;font-size:.88rem' });
+    const nameIn = el('input', { type: 'text', value: name, placeholder: '이름', maxlength: 20, 'aria-label': '이름' });
+    PM.mount(main, el('div', { class: 'card login-box' }, el('h3', {}, '답안지 로그인'), el('p', { class: 'muted', style: 'margin:4px 0 14px' }, meta.title), codeIn, msg,
+      el('button', { class: 'btn btn-primary btn-block', style: 'margin-top:10px', onclick: async () => { msg.textContent = '확인하는 중…'; const s = await PAL.org.lookupStudent(codeIn.value); if (!s) { msg.textContent = '코드를 찾을 수 없어요. 교사에게 받은 학생 코드를 다시 확인해 주세요.'; return; } stu = { sh: s.sh, name: s.name, org: s.org, cls: s.cls }; localStorage.setItem('palmath:stu', JSON.stringify(stu)); location.reload(); } }, '학생 코드로 들어가기'),
+      needStu ? el('p', { class: 'faint', style: 'margin-top:12px;font-size:.82rem' }, '이 시험은 학생 계정으로만 제출할 수 있어요.') : el('div', {}, el('div', { class: 'faint', style: 'margin:14px 0 6px;text-align:center;font-size:.82rem' }, '— 또는 —'), nameIn, el('button', { class: 'btn btn-ghost btn-block', style: 'margin-top:8px', onclick: () => { name = nameIn.value.trim(); if (!name) return PM.toast('이름을 입력해 주세요'); localStorage.setItem('palmath:omr:name', name); intro(); } }, '이름만 입력하고 계속'))));
   }
 
+  /* 3) 과제 확인 */
+  function intro() {
+    $('#subbar').hidden = true;
+    const total = pts.reduce((a, b) => a + (b || 0), 0);
+    PM.mount(main, el('div', { class: 'card info-card' }, el('div', { class: 'kicker' }, '과제 확인'), el('h2', { style: 'margin:2px 0 12px' }, meta.title),
+      el('dl', {}, el('dt', {}, '응시자'), el('dd', {}, name || (stu && stu.name) || '이름 없음'), el('dt', {}, '문항 · 배점'), el('dd', {}, `${n}문항 · 총 ${total || '-'}점`), due ? el('dt', {}, '마감') : null, due ? el('dd', {}, new Date(due).toLocaleString('ko-KR')) : null,
+        el('dt', {}, '제출 후 공개'), el('dd', {}, [`채점 결과 ${allowed('marks') ? '즉시' : REV.marks === 'never' ? '비공개' : '마감 후'}`, `정답 ${allowed('answers') ? '즉시' : REV.answers === 'never' ? '비공개' : '마감 후'}`, `해설 ${allowed('solutions') ? '즉시' : REV.solutions === 'never' ? '비공개' : '마감 후'}`].join(' · '))),
+      el('p', { class: 'faint', style: 'font-size:.84rem' }, '제출은 한 번만 할 수 있어요. 번호를 누르면 문제가 펼쳐져요.'), el('button', { class: 'btn btn-primary btn-lg btn-block', style: 'margin-top:12px', onclick: sheet }, '답안 작성 시작')));
+  }
+
+  /* 4) 답안 작성 */
+  const ans = Array.from({ length: n }, (_, i) => (kinds[i] === 'm' ? [] : null));
+  const isSet = (v) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length);
+  const rows = [], getters = [];
+  const refresh = () => { const k = ans.filter(isSet).length; $('#cnt').textContent = `${k} / ${n}`; $('#pg').style.width = Math.round((k / n) * 100) + '%'; rows.forEach((r, i) => r.classList.toggle('done', isSet(ans[i]))); };
+  const SHAPE = { i: 'int', d: 'dec', f: 'frac', x: 'mixed', l: 'list' };
+  function qview(i) {
+    const it = items && items[i]; if (!it) return null;
+    return el('div', { class: 'qview' }, el('div', { html: it.q.stem }), it.q.figure ? el('div', { class: 'qfig', html: it.q.figure }) : null, it.q.choices ? el('div', { style: 'margin-top:8px' }, it.q.choices.map((c, k) => el('div', { html: `${CIRC[k]} ${c}` }))) : null);
+  }
+  function sheet() {
+    const list = Array.from({ length: n }, (_, i) => {
+      const kind = kinds[i], row = el('div', { class: 'orow' }), line = el('div', { class: 'line' });
+      let open = null;
+      const no = el('button', { type: 'button', class: 'no' + (items ? ' has' : ''), 'aria-label': `${i + 1}번 문제 ${items ? '보기' : ''}`, onclick: () => { if (!items) return; if (open) { open.remove(); open = null; return; } open = qview(i); row.append(open); PM.typeset(open); } }, i + 1);
+      line.append(no);
+      if (kind === 'e') line.append(el('span', { class: 'muted', style: 'font-size:.9rem' }, '서술형 — 시험지에 풀이를 쓰세요 (교사 채점)'));
+      else if (SHAPE[kind]) { const a = PM.answerInput({ ans: { k: SHAPE[kind] }, unit: units[i] || '' }); a.classList.add('oshort'); a.addEventListener('input', () => { ans[i] = a.read(); refresh(); }); line.append(a); }
+      else {
+        const cnt = nch[i] || 5, bs = [];
+        const bw = el('div', { class: 'bubbles' }, Array.from({ length: cnt }, (_, j) => { const b = el('button', { type: 'button', class: 'bub' + (kind === 'm' ? ' sq' : ''), 'aria-label': `${i + 1}번 ${j + 1}`, onclick: () => { if (kind === 'm') { const a = ans[i], at = a.indexOf(j); if (at >= 0) a.splice(at, 1); else a.push(j); } else ans[i] = ans[i] === j ? null : j; bs.forEach((x, k) => x.classList.toggle('on', kind === 'm' ? ans[i].includes(k) : ans[i] === k)); refresh(); } }, CIRC[j]); bs.push(b); return b; }));
+        line.append(bw); if (kind === 'm') line.append(el('span', { class: 'pill multi' }, '복수'));
+      }
+      row.prepend(line); rows.push(row); return row;
+    });
+    PM.mount(main, el('div', { class: 'card' }, list));
+    $('#subbar').hidden = false; refresh(); window.scrollTo(0, 0);
+  }
+
+  /* 5) 제출 */
   $('#btnSubmit').onclick = async () => {
     const left = ans.filter((a) => !isSet(a)).length;
     if (left && !confirm(`아직 답하지 않은 문항이 ${left}개 있어요. 그래도 제출할까요?`)) return;
     $('#btnSubmit').disabled = true; $('#btnSubmit').textContent = '제출 중…';
-    try { await PAL.omr.submit(code, name, ans); } catch (e) { $('#btnSubmit').disabled = false; $('#btnSubmit').textContent = '답안 제출하기'; return PM.toast('제출하지 못했어요. 이미 제출했거나 인터넷 연결에 문제가 있어요.', 'err'); }
-    localStorage.setItem('palmath:omr:name', name); try { localStorage.setItem(key, JSON.stringify({ name, ans, at: Date.now() })); } catch (e) {}
+    try {
+      const gr = items ? PAL.omr.grade(items, ans) : null;
+      if (stu) { await PAL.org.submit(code, stu.sh, Object.assign({ name: stu.name, a: JSON.stringify(ans), at: Date.now() }, gr ? { score: gr.score, earned: gr.earned, gradable: gr.gradable, correct: gr.correct, total: gr.total, marks: gr.marks.map((m) => (m === 1 ? '1' : m === -1 ? '2' : '0')).join('') } : { score: 0, total: n })); }
+      else { await PAL.omr.submit(code, name, ans); if (gr) PAL.omr.publishResult(code, gr); }
+    } catch (e) { $('#btnSubmit').disabled = false; $('#btnSubmit').textContent = '답안 제출하기'; return PM.toast('제출하지 못했어요. 이미 제출했거나 인터넷 연결에 문제가 있어요.', 'err'); }
+    try { localStorage.setItem(key, JSON.stringify({ ans, at: Date.now() })); localStorage.setItem('palmath:omr:name', name); } catch (e) {}
     PM.event('omr-submit'); result(ans);
   };
 
+  /* 6) 결과: 설정에 따라 채점 결과·정답·해설 공개 */
   async function result(a) {
     $('#subbar').hidden = true;
-    PM.mount(main, el('div', { class: 'card result-hero' }, el('img', { src: '../images/rago_reading.png', alt: '' }), el('h2', {}, '제출 완료! 채점 중이에요'), el('p', { class: 'muted', id: 'wait' }, items ? '잠시만 기다려 주세요…' : '시험지를 연 화면에서 채점되면 이 화면에 결과가 나타나요.')));
-    let r = null;
-    if (items) { r = PAL.omr.grade(items, a); PAL.omr.publishResult(code, r); }
-    for (let i = 0; !r && i < 200; i++) { r = await PAL.omr.fetchResult(code); if (!r) await new Promise((res) => setTimeout(res, 3000)); }
-    if (!r) return $('#wait') && ($('#wait').textContent = '아직 채점 결과가 없어요. 잠시 후 이 페이지를 새로고침해 보세요.');
+    PM.mount(main, el('div', { class: 'card result-hero' }, el('h2', {}, '제출했어요'), el('p', { class: 'muted', id: 'wait' }, items ? '결과를 불러오는 중…' : '시험지를 연 화면에서 채점되면 이 화면에 결과가 나타나요.')));
+    let gr = items ? PAL.omr.grade(items, a) : null;
+    for (let i = 0; !gr && !stu && i < 200; i++) { const r = await PAL.omr.fetchResult(code); if (r) gr = r; else await new Promise((res) => setTimeout(res, 3000)); }
+    if (!gr) return $('#wait') && ($('#wait').textContent = '아직 채점 결과가 없어요. 잠시 후 이 페이지를 새로고침해 보세요.');
     PM.event('omr-result');
-    const mood = r.score >= 90 ? 'thumbsup' : r.score >= 70 ? 'happy' : r.score >= 50 ? 'studying' : 'crying';
-    const list = el('div', { class: 'card', style: 'margin-top:12px' }, el('h3', {}, '문항별 결과'), Array.from({ length: n }, (_, i) => {
-      const ok = !!(r.marks[i]), row = el('div', { class: 'orow ' + (ok ? 'r-ok' : 'r-bad') }, el('div', { class: 'no', style: 'background:#fff' }, i + 1), el('div', { class: 'grow' }, ok ? '정답' : '오답', items && !ok ? el('div', { class: 'muted', style: 'font-size:.85rem', html: '정답: ' + (items[i].q.kind === 'choice' ? '①②③④⑤⑥'[items[i].q.correct] : items[i].q.kind === 'multi' ? items[i].q.correctSet.map((k) => '①②③④⑤⑥⑦'[k]).join(' ') : items[i].q.answerText) }) : null), el('div', { class: 'res' }, ok ? '⭕' : '❌'));
+    const showMarks = !stu || allowed('marks'), showAns = !stu || allowed('answers'), showSol = !stu || allowed('solutions');
+    const head = showMarks ? el('div', { class: 'card result-hero' }, el('div', { class: 'score' }, `${gr.earned === undefined ? gr.score : gr.earned}점`, gr.gradable ? el('small', { class: 'muted', style: 'font-size:1rem' }, ` / ${gr.gradable}점`) : null), el('p', { class: 'muted' }, `${gr.total - (gr.essays || 0)}문항 중 ${gr.correct}문항 정답${gr.essays ? ` · 서술형 ${gr.essays}문항은 교사 채점` : ''}`))
+      : el('div', { class: 'card result-hero' }, el('h2', {}, '제출 완료'), el('p', { class: 'muted' }, '채점 결과는 ' + (REV.marks === 'never' ? '공개되지 않아요.' : '마감 후에 확인할 수 있어요.')));
+    const list = showMarks ? el('div', { class: 'card', style: 'margin-top:12px' }, el('h3', { style: 'margin-bottom:6px' }, '문항별 결과'), Array.from({ length: n }, (_, i) => {
+      const m = gr.marks[i], it = items && items[i];
+      const row = el('div', { class: 'orow ' + (m === 1 ? 'r-ok' : m === -1 ? 'r-es' : 'r-bad'), style: 'margin-bottom:6px' }, el('div', { class: 'line' }, el('div', { class: 'no', style: 'background:#fff;cursor:default' }, i + 1), el('div', { class: 'grow' }, m === 1 ? '정답' : m === -1 ? '서술형 (교사 채점)' : '오답', it && showAns && m !== 1 ? el('div', { class: 'muted', style: 'font-size:.86rem', html: '정답: ' + (it.q.kind === 'choice' ? CIRC[it.q.correct] : it.q.kind === 'multi' ? it.q.correctSet.map((k) => CIRC[k]).join(' ') : it.q.answerText) }) : null), el('div', { class: 'res' }, m === 1 ? '○' : m === -1 ? '-' : '×')));
+      if (it && showSol) row.append(el('details', { style: 'margin-top:6px' }, el('summary', { style: 'cursor:pointer;font-weight:700;color:var(--primary-deep)' }, '문제와 해설 보기'), el('div', { class: 'qview', html: it.q.stem + (it.q.figure ? `<div class="qfig">${it.q.figure}</div>` : '') }), el('div', { html: PAL.engine.solutionHtml(it.q) })));
       return row;
-    }));
-    PM.mount(main, el('div', { class: 'card result-hero' }, el('img', { src: '../images/rago_' + mood + '.png', alt: '' }), el('div', { class: 'score' }, r.score + '점'), el('p', { class: 'muted' }, `${r.total}문항 중 ${r.correct}문항 정답`)), list);
+    })) : null;
+    PM.mount(main, head, list);
     PM.typeset(main);
   }
 
-  if (saved && saved.ans) { // 이미 제출한 기기: 결과 화면으로
-    saved.ans.forEach((v, i) => (ans[i] = v)); return result(ans);
+  /* 시작 */
+  if (stu && saved && saved.ans) { saved.ans.forEach((v, i) => (ans[i] = v)); return result(ans); }
+  if (stu) { // 다른 기기에서 이미 제출했는지 확인
+    try { const s = await PAL.org.getSub(code, stu.sh); if (s) { const a = JSON.parse(s.a); a.forEach((v, i) => (ans[i] = v)); return result(ans); } } catch (e) {}
+    return intro();
   }
-  sheet();
+  if (saved && saved.ans) { saved.ans.forEach((v, i) => (ans[i] = v)); return result(ans); }
+  login();
 })();
 </script>
 </body>
