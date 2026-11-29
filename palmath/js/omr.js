@@ -1,0 +1,45 @@
+/* PaLMath OMR: 시험지 QR → 휴대폰 답안 전송 → 원격 채점
+ *   palmath/omr/{코드}/meta     시험지 화면이 올림: 제목·문항 수·문항 유형(정답은 없음)  (+ cfg: 단원 출제 시험이면 휴대폰이 같은 시험지를 다시 만들 수 있는 설정)
+ *   palmath/omr/{코드}/answers  휴대폰이 올림: {name, a: JSON 문자열, at}   (한 번만 쓸 수 있어요)
+ *   palmath/omr/{코드}/result   채점한 쪽이 올림: {score, correct, total, marks: '1011…'}
+ * 로그인 없이 쓸 수 있게 코드가 열쇠예요(6~16자 영숫자). 보안 규칙은 database.rules.palmath.json 참고. */
+(function (g) {
+  'use strict';
+  const PAL = g.PAL = g.PAL || {};
+  const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const makeCode = () => { let s = ''; const a = new Uint32Array(8); (g.crypto || {}).getRandomValues ? g.crypto.getRandomValues(a) : a.forEach((_, i) => (a[i] = Math.random() * 4294967296)); a.forEach((v) => (s += CHARS[v % CHARS.length])); return s; };
+  const b64 = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64 = (s) => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
+  const db = () => g.palDb;
+  const node = (code, k) => `palmath/omr/${code}${k ? '/' + k : ''}`;
+
+  /** 휴대폰이 열 주소. 단원 출제 시험이면 설정을 함께 실어 DB 없이도 같은 시험지를 만들 수 있어요. */
+  function link(base, code, cfg) {
+    const u = new URL('omr/', base); u.searchParams.set('c', code);
+    if (cfg) u.searchParams.set('x', b64({ level: cfg.level, grade: cfg.grade, semester: cfg.semester, revision: cfg.revision, q: cfg.q, type: cfg.type, diff: cfg.diff, seed: cfg.seed, chapter: (cfg.chapters || []).join('||') }));
+    return u.href;
+  }
+  function qrSvg(text) {
+    if (typeof g.qrcode !== 'function') return '';
+    for (let t = 0; t <= 40; t++) { try { const qr = g.qrcode(t, 'M'); qr.addData(text, 'Byte'); qr.make(); return qr.createSvgTag({ scalable: true, margin: 2 }); } catch (e) { if (t === 40) return ''; } }
+    return '';
+  }
+  async function publish(code, meta, cfg) {
+    if (!db()) return false;
+    try { const m = Object.assign({ at: Date.now() }, meta); if (cfg) m.cfg = JSON.stringify({ level: cfg.level, grade: cfg.grade, semester: cfg.semester, revision: cfg.revision, q: cfg.q, type: cfg.type, diff: cfg.diff, seed: cfg.seed, chapter: (cfg.chapters || []).join('||') }).slice(0, 1800); await db().set(node(code, 'meta'), m); return true; } catch (e) { return false; }
+  }
+  const fetchMeta = async (code) => { try { return await db().get(node(code, 'meta')); } catch (e) { return null; } };
+  async function submit(code, name, answers) { await db().set(node(code, 'answers'), { name: String(name || '').slice(0, 20), a: JSON.stringify(answers).slice(0, 4000), at: Date.now() }); }
+  const fetchAnswers = async (code) => { try { const r = await db().get(node(code, 'answers')); if (!r) return null; return { name: r.name || '', at: r.at, answers: JSON.parse(r.a) }; } catch (e) { return null; } };
+  async function publishResult(code, res) { try { await db().set(node(code, 'result'), { score: res.score, correct: res.correct, total: res.total, marks: res.marks.join('') }); } catch (e) { /* 이미 있으면 첫 결과가 유지돼요 */ } }
+  const fetchResult = async (code) => { try { const r = await db().get(node(code, 'result')); return r ? { score: r.score, correct: r.correct, total: r.total, marks: String(r.marks).split('').map((x) => x === '1') } : null; } catch (e) { return null; } };
+
+  /** items: [{q}] , answers: 응답 배열 → {score, correct, total, marks:[0/1]} */
+  function grade(items, answers) {
+    const marks = items.map((it, i) => { const r = answers[i]; if (r === null || r === undefined || r === '' || (Array.isArray(r) && !r.length)) return 0; return PAL.check(it.q, r) ? 1 : 0; });
+    const correct = marks.reduce((a, b) => a + b, 0);
+    return { score: Math.round((correct / items.length) * 100), correct, total: items.length, marks };
+  }
+
+  PAL.omr = { makeCode, link, qrSvg, publish, fetchMeta, submit, fetchAnswers, publishResult, fetchResult, grade, b64, unb64 };
+})(typeof window !== 'undefined' ? window : globalThis);

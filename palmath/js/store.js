@@ -1,0 +1,181 @@
+/* PaLMath store: 학습 기록(진도·오답·스트릭·XP·시험)을 한 덩어리 문서로 관리해요.
+ * 저장 위치: ① 이 기기(localStorage) 항상  ② 로그인했다면 Realtime Database  palmath/{uid}/doc  (본인만 읽기·쓰기 — database.rules 참고)
+ * 게스트는 ①만 사용해요. 로그인하면 기기 기록과 클라우드 기록 중 더 최근 것을 기준으로 합쳐요(오답·시험은 합집합). */
+(function (g) {
+  'use strict';
+  const PAL = g.PAL = g.PAL || {};
+  const VERSION = 1;
+  const LEITNER = [0, 1, 3, 7, 14, 30]; // stage 1..5 → 다음 복습까지 일수
+  const MAX_WRONG = 120, MAX_EXAMS = 60;
+  const LS = (k) => 'palmath:v1:' + k;
+
+  const pad = (n) => (n < 10 ? '0' + n : '' + n);
+  const dayKey = (d) => { d = d || new Date(); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); };
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const keyOf = (info) => `${info.revision || '2022'}|${info.level}|${info.grade}-${info.semester}|${info.chapter}`;
+  const hash = (s) => PAL.hashSeed(s).toString(36);
+
+  function blank() {
+    return { v: VERSION, updatedAt: 0, profile: {}, progress: {}, wrong: [], streak: { cur: 0, best: 0, last: '', days: {} }, xp: 0, exams: [], flags: {} };
+  }
+
+  const S = { uid: null, doc: blank(), timer: null, listeners: [], remote: false, status: 'idle' };
+
+  function readLocal(uid) { try { const t = localStorage.getItem(LS(uid)); return t ? Object.assign(blank(), JSON.parse(t)) : null; } catch (e) { return null; } }
+  function writeLocal() { try { localStorage.setItem(LS(S.uid), JSON.stringify(S.doc)); } catch (e) { /* 저장 공간 부족 등 */ } }
+
+  function merge(a, b) { // a: local, b: remote → 최신 기준 + 오답/시험 합집합
+    const [newer, older] = (a.updatedAt || 0) >= (b.updatedAt || 0) ? [a, b] : [b, a];
+    const out = Object.assign(blank(), older, newer);
+    out.progress = Object.assign({}, older.progress, newer.progress);
+    Object.keys(older.progress || {}).forEach((k) => { const o = older.progress[k], n = (newer.progress || {})[k]; if (n && o && (o.last || 0) > (n.last || 0)) out.progress[k] = o; });
+    const seen = new Set(); out.wrong = (newer.wrong || []).concat(older.wrong || []).filter((w) => (seen.has(w.id) ? false : (seen.add(w.id), true))).slice(0, MAX_WRONG);
+    const es = new Set(); out.exams = (newer.exams || []).concat(older.exams || []).filter((e) => (es.has(e.id) ? false : (es.add(e.id), true))).sort((x, y) => y.at - x.at).slice(0, MAX_EXAMS);
+    out.streak = Object.assign({}, newer.streak); out.streak.days = Object.assign({}, (older.streak || {}).days, (newer.streak || {}).days);
+    Object.keys((older.streak || {}).days || {}).forEach((d) => { const o = older.streak.days[d], n = (newer.streak.days || {})[d]; if (n && o) out.streak.days[d] = { n: Math.max(n.n || 0, o.n || 0), c: Math.max(n.c || 0, o.c || 0) }; });
+    out.xp = Math.max(a.xp || 0, b.xp || 0);
+    return out;
+  }
+
+  function emit() { S.listeners.forEach((f) => { try { f(S.doc); } catch (e) {} }); }
+
+  async function pushRemote() {
+    if (!S.remote || !g.palDb) return;
+    try {
+      const json = JSON.stringify(S.doc);
+      if (json.length > 800000) return; // 규칙의 크기 제한(약 900KB)을 넘지 않게
+      S.status = 'saving';
+      await g.palDb.set('palmath/users/' + S.uid + '/doc', { json, updatedAt: S.doc.updatedAt, v: VERSION });
+      S.status = 'saved';
+    } catch (e) { S.status = 'offline'; }
+    emit();
+  }
+  function save(immediate) {
+    S.doc.updatedAt = Date.now();
+    writeLocal();
+    emit();
+    if (!S.remote) return;
+    clearTimeout(S.timer);
+    if (immediate) pushRemote(); else S.timer = setTimeout(pushRemote, 1500);
+  }
+  g.addEventListener && g.addEventListener('pagehide', () => { if (S.remote && S.timer) { clearTimeout(S.timer); pushRemote(); } });
+
+  /** uid: Firebase uid 또는 'guest' */
+  async function init(uid, opts) {
+    opts = opts || {};
+    S.uid = uid; S.remote = uid !== 'guest' && !!g.palDb;
+    const local = readLocal(uid) || blank();
+    S.doc = local;
+    if (S.remote) {
+      try {
+        const r = await Promise.race([g.palDb.get('palmath/users/' + uid + '/doc'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
+        if (r && r.json) { S.doc = merge(local, JSON.parse(r.json)); writeLocal(); S.status = 'saved'; }
+        else if ((local.updatedAt || 0) > 0) { pushRemote(); }
+      } catch (e) { S.status = 'offline'; }
+    }
+    // 게스트 기록을 계정으로 가져오기(최초 로그인 시 한 번)
+    if (S.remote && !S.doc.flags.guestImported) {
+      const guest = readLocal('guest');
+      if (guest && (guest.updatedAt || 0) > 0) { S.doc = merge(S.doc, guest); }
+      S.doc.flags.guestImported = true; save(true);
+    }
+    if (opts.profile) { S.doc.profile = Object.assign({}, S.doc.profile, opts.profile); save(); }
+    emit();
+    return S.doc;
+  }
+
+  /* ---------- 학습 기록 ---------- */
+  function touchStreak(correct) {
+    const today = dayKey(), st = S.doc.streak;
+    const d = st.days[today] || (st.days[today] = { n: 0, c: 0 });
+    d.n++; if (correct) d.c++;
+    if (st.last !== today) {
+      const y = dayKey(addDays(new Date(), -1));
+      st.cur = st.last === y ? st.cur + 1 : 1;
+      st.last = today; st.best = Math.max(st.best || 0, st.cur);
+      return true; // 오늘 첫 학습
+    }
+    return false;
+  }
+  const levelOf = (xp) => Math.floor(Math.sqrt((xp || 0) / 40)) + 1;
+  const xpForLevel = (lv) => (lv - 1) * (lv - 1) * 40;
+
+  /** 문제 한 개를 풀었을 때 호출. 반환: {xp, firstToday} */
+  function recordAnswer(info, q, correct, opts) {
+    opts = opts || {};
+    const first = touchStreak(correct);
+    const gain = correct ? 10 + (q.diff || 1) * 2 : 3;
+    S.doc.xp += gain;
+    const k = keyOf(info), p = S.doc.progress[k] || (S.doc.progress[k] = { stage: 0, last: 0, next: 0, tries: 0, correct: 0, total: 0, best: 0 });
+    p.total++; if (correct) p.correct++; p.last = Date.now();
+    const wid = hash(k + '|' + q.stem + '|' + (q.answerText || ''));
+    const idx = S.doc.wrong.findIndex((w) => w.id === wid);
+    if (!correct) {
+      if (idx >= 0) { S.doc.wrong[idx].n++; S.doc.wrong[idx].at = Date.now(); }
+      else {
+        const slim = { stem: q.stem, figure: q.figure || null, kind: q.kind, choices: q.choices || null, correct: q.correct, correctSet: q.correctSet || null, answer: q.answer || null, answerText: q.answerText, answerPlain: q.answerPlain, solution: q.solution, diff: q.diff, topic: q.topic, placeholder: q.placeholder || '', unit: q.unit || '' };
+        S.doc.wrong.unshift({ id: wid, key: k, info: { level: info.level, grade: info.grade, semester: info.semester, chapter: info.chapter, revision: info.revision }, q: slim, mine: opts.mine === undefined ? null : String(opts.mine), n: 1, at: Date.now() });
+        if (S.doc.wrong.length > MAX_WRONG) S.doc.wrong.length = MAX_WRONG;
+      }
+    } else if (idx >= 0 && opts.fromReview) {
+      S.doc.wrong.splice(idx, 1); // 오답노트에서 다시 풀어 맞히면 정리
+    }
+    save();
+    return { xp: gain, firstToday: first };
+  }
+
+  /** 한 세션(연습/시험)을 마쳤을 때 호출 → Leitner 복습 단계 갱신 */
+  function finishSession(info, res) {
+    const k = keyOf(info), p = S.doc.progress[k] || (S.doc.progress[k] = { stage: 0, last: 0, next: 0, tries: 0, correct: 0, total: 0, best: 0 });
+    const rate = res.total ? res.correct / res.total : 0;
+    p.tries++; p.best = Math.max(p.best || 0, Math.round(rate * 100)); p.last = Date.now();
+    const before = p.stage || 0;
+    if (rate >= 0.8) p.stage = Math.min(5, before + 1); else if (rate < 0.5) p.stage = 1; else p.stage = Math.max(1, before);
+    p.next = dayKey(addDays(new Date(), LEITNER[p.stage] || 1));
+    p.info = { level: info.level, grade: info.grade, semester: info.semester, chapter: info.chapter, revision: info.revision };
+    if (rate >= 0.8) S.doc.xp += 20;
+    if (rate === 1 && res.total >= 5) S.doc.xp += 30;
+    save(true);
+    return { stage: p.stage, before, next: p.next, rate, mastered: p.stage >= 5, days: LEITNER[p.stage] };
+  }
+
+  function saveExam(e) { S.doc.exams.unshift(e); if (S.doc.exams.length > MAX_EXAMS) S.doc.exams.length = MAX_EXAMS; save(true); }
+  function removeWrong(id) { S.doc.wrong = S.doc.wrong.filter((w) => w.id !== id); save(); }
+  function setProfile(p) { S.doc.profile = Object.assign({}, S.doc.profile, p); save(); }
+
+  function due() {
+    const today = dayKey();
+    return Object.keys(S.doc.progress).map((k) => Object.assign({ key: k }, S.doc.progress[k])).filter((p) => p.info && p.stage && p.stage < 5 && p.next && p.next <= today).sort((a, b) => String(a.next).localeCompare(String(b.next)));
+  }
+  function mastery(info) {
+    const p = S.doc.progress[keyOf(info)];
+    if (!p || !p.total) return { pct: 0, stage: 0, tries: 0, best: 0, due: false };
+    const acc = p.correct / p.total, st = p.stage || 0;
+    return { pct: Math.min(100, Math.round(acc * 55 + (st / 5) * 45)), stage: st, tries: p.tries || 0, best: p.best || 0, due: !!(p.next && p.next <= dayKey() && st < 5), next: p.next };
+  }
+  function weekStats() {
+    const out = []; for (let i = 6; i >= 0; i--) { const d = addDays(new Date(), -i), k = dayKey(d), v = S.doc.streak.days[k] || { n: 0, c: 0 }; out.push({ k, label: ['일', '월', '화', '수', '목', '금', '토'][d.getDay()], n: v.n, c: v.c }); }
+    return out;
+  }
+  function badges() {
+    const d = S.doc, total = Object.values(d.streak.days).reduce((a, x) => a + x.n, 0), cor = Object.values(d.streak.days).reduce((a, x) => a + x.c, 0);
+    const mastered = Object.values(d.progress).filter((p) => p.stage >= 5).length;
+    const perfect = Object.values(d.progress).some((p) => p.best === 100);
+    return [
+      { id: 'first', icon: '🌱', name: '첫 걸음', desc: '첫 문제를 풀었어요', ok: total >= 1 },
+      { id: 'q50', icon: '✏️', name: '연습 벌레', desc: '문제 50개 풀기', ok: total >= 50 },
+      { id: 'q300', icon: '📚', name: '문제 사냥꾼', desc: '문제 300개 풀기', ok: total >= 300 },
+      { id: 'c100', icon: '🎯', name: '정답 100', desc: '정답 100개 맞히기', ok: cor >= 100 },
+      { id: 's3', icon: '🔥', name: '3일 연속', desc: '3일 연속 학습', ok: (d.streak.best || 0) >= 3 },
+      { id: 's7', icon: '🏅', name: '7일 연속', desc: '일주일 연속 학습', ok: (d.streak.best || 0) >= 7 },
+      { id: 'perfect', icon: '💯', name: '만점', desc: '한 단원에서 100점', ok: perfect },
+      { id: 'master', icon: '👑', name: '단원 마스터', desc: '복습 5단계 달성', ok: mastered >= 1 },
+      { id: 'exam', icon: '📝', name: '시험 도전', desc: '시험 1회 완료', ok: d.exams.length >= 1 }
+    ];
+  }
+
+  PAL.store = {
+    init, save, get: () => S.doc, status: () => S.status, uid: () => S.uid, onChange: (f) => S.listeners.push(f),
+    keyOf, dayKey, recordAnswer, finishSession, saveExam, removeWrong, setProfile, due, mastery, weekStats, badges, levelOf, xpForLevel, LEITNER, addDays
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
