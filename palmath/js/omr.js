@@ -2,7 +2,7 @@
  *   palmath/omr/{코드}/meta     시험지 화면이 올림: 제목·문항 수·문항 유형(정답은 없음)  (+ cfg: 단원 출제 시험이면 휴대폰이 같은 시험지를 다시 만들 수 있는 설정)
  *   palmath/omr/{코드}/answers  휴대폰이 올림: {name, a: JSON 문자열, at}   (한 번만 쓸 수 있어요)
  *   palmath/omr/{코드}/result   채점한 쪽이 올림: {score, correct, total, marks: '1011…'}
- * 로그인 없이 쓸 수 있게 코드가 열쇠예요(6~16자 영숫자). 보안 규칙은 database.rules.palmath.json 참고. */
+ * 로그인 없이 쓸 수 있게 코드가 열쇠예요(6~16자 영숫자). 보안 규칙은 루트 database.rules.all.json 의 palmath 노드. */
 (function (g) {
   'use strict';
   const PAL = g.PAL = g.PAL || {};

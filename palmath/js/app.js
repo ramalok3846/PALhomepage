@@ -10,6 +10,9 @@
   // 홈페이지의 /palmath/ 폴더로 서비스되므로 같은 주소의 PAL 통합 로그인(/js/pal-sso.js)을 그대로 써요.
   const ssoCapable = true;
 
+  // 홈페이지가 폰은 m 주소, PC는 www 주소로 자동 연결해 줘요(scripts/router.src.js). 같은 파일을 두 주소에서 쓰고, m 주소에서는 하단 탭 바 화면으로 보여요.
+  const isM = /^m\./.test(host) || host === 'mpalhomepage.vercel.app';
+  if (isM) doc.documentElement.classList.add('is-m');
   const $ = (s, r) => (r || doc).querySelector(s);
   const $$ = (s, r) => Array.from((r || doc).querySelectorAll(s));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -55,10 +58,11 @@
   const ragoSay = (mood) => { const a = RAGO_LINES[mood] || RAGO_LINES.happy; return a[Math.floor(Math.random() * a.length)]; };
 
   /* ---------- 상단 내비 ---------- */
-  const NAV = [['home/', '학습'], ['exam/', '시험'], ['review/', '복습·오답'], ['streak/', '기록'], ['curriculum-info/', '교육과정']];
+  const NAV = [['home/', '학습', '📚'], ['exam/', '시험', '📝'], ['review/', '복습·오답', '🔁'], ['streak/', '기록', '📈'], ['curriculum-info/', '교육과정', '🗺']];
   function renderNav(active) {
     const user = PM.user;
     const links = NAV.map(([p, t]) => `<a href="${BASE + p}" class="${active === p ? 'on' : ''}">${t}</a>`).join('');
+    const tabs = NAV.map(([p, t, e]) => `<a href="${BASE + p}" class="${active === p ? 'on' : ''}"><i>${e}</i><span>${t.replace('복습·오답', '복습')}</span></a>`).join('');
     const who = user
       ? `<span class="chip" title="${esc(user.email || '')}">${user.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : '👤'} ${esc(user.displayName || (user.email || '').split('@')[0] || '학생')}</span><button class="btn btn-ghost btn-sm" id="navLogout">로그아웃</button>`
       : `<span class="chip chip-guest">게스트</span><button class="btn btn-primary btn-sm" id="navLogin">PAL 로그인</button>`;
@@ -67,6 +71,7 @@
       el('nav', { class: 'nav', html: links }),
       el('div', { class: 'nav-actions', html: who })));
     doc.body.prepend(bar);
+    doc.body.append(el('nav', { class: 'tabbar', 'aria-label': '주 메뉴', html: tabs }));
     const lo = $('#navLogout'); if (lo) lo.onclick = async () => { await PM.logout(); };
     const li = $('#navLogin'); if (li) li.onclick = () => PM.login();
     if (!user) {
