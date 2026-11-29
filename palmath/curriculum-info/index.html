@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교육과정 안내 — PaLMath</title>
+<link rel="icon" href="../images/rago_happy.png">
+<link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
+<script src="../js/topics-elem1.js"></script><script src="../js/topics-elem2.js"></script><script src="../js/topics-mid.js"></script><script src="../js/topics-high1.js"></script><script src="../js/topics-high2.js"></script>
+<script src="../js/store.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="../js/app.js"></script>
+</head>
+<body>
+<main class="wrap page">
+  <h1>🗺 교육과정 안내</h1><p class="lead">초등 1학년부터 고등 3학년까지 PaLMath가 다루는 모든 단원이에요. 단원을 누르면 바로 학습을 시작해요.</p>
+  <div class="card sec"><div class="row between"><div class="seg" id="segLevel"></div><div class="seg" id="segRev"></div></div><input type="text" id="search" placeholder="🔍 단원 검색 (예: 이차함수, 분수, 확률)" style="margin-top:12px" aria-label="단원 검색"></div>
+  <div id="list"></div>
+  <p class="faint" style="font-size:.8rem;margin-top:24px">교육과정 구성은 학습 편의를 위한 요약이며, 학교·출판사별 단원 순서는 다를 수 있어요.</p>
+</main>
+<script>
+(async () => {
+  const { $, el } = PM;
+  const u = await PM.boot({ active: 'curriculum-info/', require: false });
+  const L = PAL.curriculum.LEVELS; let level = 'elementary', rev = '2022', q = '';
+  function draw() {
+    $('#segLevel').replaceChildren(...Object.keys(L).map((k) => el('button', { class: level === k ? 'on' : '', onclick: () => { level = k; draw(); } }, `${L[k].emoji} ${L[k].name}`)));
+    $('#segRev').replaceChildren(...(level === 'elementary' ? [] : ['2022', '2015'].map((r) => el('button', { class: rev === r ? 'on' : '', onclick: () => { rev = r; draw(); } }, r + ' 개정'))));
+    const out = []; let count = 0;
+    for (let gr = 1; gr <= L[level].grades; gr++) for (const sem of [1, 2]) {
+      const chs = PAL.curriculum.chapters(level, gr, sem, rev).filter((c) => !q || c.includes(q));
+      if (!chs.length) continue;
+      out.push(el('div', { class: 'sec' }, el('h2', {}, `${gr}학년 ${sem}학기`), el('div', { class: 'chapters' }, chs.map((c) => { const t = PAL.engine.resolve(level, c); count++; return el('a', { class: 'chap', href: PM.url('study/', { level, grade: gr, semester: sem, chapter: c, revision: rev }) }, el('div', { class: 'grow' }, el('div', { class: 't' }, c), el('div', { class: 's' }, t ? t.name + ' · 개념 ' + t.concept.length + '장' : '준비 중'))); }))));
+    }
+    $('#list').replaceChildren(...(out.length ? out : [el('div', { class: 'empty card' }, '검색 결과가 없어요.')]));
+  }
+  $('#search').oninput = (e) => { q = e.target.value.trim(); draw(); };
+  draw();
+})();
+</script>
+</body>
+</html>

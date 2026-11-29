@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단원 학습 — PaLMath</title>
+<link rel="icon" href="../images/rago_happy.png">
+<link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
+<script src="../js/topics-elem1.js"></script><script src="../js/topics-elem2.js"></script><script src="../js/topics-mid.js"></script><script src="../js/topics-high1.js"></script><script src="../js/topics-high2.js"></script>
+<script src="../js/store.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="../js/app.js"></script>
+</head>
+<body>
+<main class="wrap narrow page">
+  <div class="row between"><div><span class="pill" id="levelTag"></span><h1 id="title" style="margin-top:6px"></h1></div><a class="btn btn-ghost btn-sm" id="btnBack" href="../home/">← 단원 목록</a></div>
+  <div class="stepper" id="stepper"><div class="st">① 개념</div><div class="st">② 확인 퀴즈</div><div class="st">③ 실전 연습</div><div class="st">④ 결과</div></div>
+  <div class="rago-guide"><img id="ragoImg" src="../images/rago_reading.png" alt="라고"><div class="bubble" id="ragoSay">개념을 꼼꼼히 읽어 봐요.</div></div>
+  <div id="stage"></div>
+</main>
+<script>
+(async () => {
+  const { $, el } = PM;
+  const u = await PM.boot({ active: 'home/' });
+  if (!u) return;
+  const q = new URLSearchParams(location.search);
+  const info = { level: q.get('level') || 'middle', grade: Number(q.get('grade') || 1), semester: Number(q.get('semester') || 1), chapter: q.get('chapter') || '1. 소인수분해', revision: q.get('revision') || '2022' };
+  const st = PAL.store, L = PAL.curriculum.LEVELS;
+  const lesson = PAL.engine.lesson(info);
+  const stage = $('#stage');
+  $('#levelTag').textContent = `${L[info.level].full} ${info.grade}학년 ${info.semester}학기`;
+  const clean = PAL.engine.clean(info.chapter), subj = PAL.curriculum.parse(info.chapter).subject;
+  $('#title').textContent = (subj ? `[${subj}] ` : '') + clean;
+  document.title = clean + ' — PaLMath';
+  if (!lesson) { stage.append(el('div', { class: 'card empty' }, '이 단원은 아직 준비 중이에요.')); return; }
+  const session = Math.random().toString(36).slice(2, 8);
+  const mood = (m, text) => { $('#ragoImg').src = PM.RAGO(m); $('#ragoSay').textContent = text || PM.ragoSay(m); };
+  const setStep = (n) => { PM.$$('.st', $('#stepper')).forEach((s, i) => { s.className = 'st' + (i === n ? ' on' : i < n ? ' done' : ''); }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  let mine = { correct: 0, total: 0 };
+
+  /* ---------- ① 개념 ---------- */
+  let si = 0;
+  function concept() {
+    setStep(0); mood('reading', '개념을 꼼꼼히 읽어 봐요.'); PM.event('study-start');
+    const s = lesson.slides[si];
+    stage.replaceChildren(el('div', { class: 'card slide' }, el('h2', {}, `${si + 1}. ${s.h}`), el('div', { class: 'body', html: s.body }), s.fig ? el('div', { class: 'figs', html: s.fig }) : null),
+      el('div', { class: 'dots' }, lesson.slides.map((_, i) => el('i', { class: i === si ? 'on' : '' }))),
+      el('div', { class: 'row between' },
+        el('button', { class: 'btn btn-ghost', disabled: si === 0, onclick: () => { si--; concept(); } }, '← 이전'),
+        el('button', { class: 'btn btn-primary', onclick: () => { if (si < lesson.slides.length - 1) { si++; concept(); } else { PM.event('concept-done'); quiz(); } } }, si < lesson.slides.length - 1 ? '다음 개념 →' : '이해했어요! 확인 퀴즈 →')));
+    PM.typeset(stage);
+  }
+
+  /* ---------- 문제 풀이 러너 ---------- */
+  function runner(opts) { // {count, adaptive, diff, label, onDone}
+    let i = 0, d = opts.diff || 2, streak = 0, ok = 0; const seen = new Set(); const wrongList = [];
+    function next() {
+      if (i >= opts.count) return opts.onDone({ correct: ok, total: opts.count, wrong: wrongList });
+      let qs = null, tries = 0;
+      while (tries++ < 6) { const arr = PAL.engine.generate(info, { seed: `${session}-${opts.label}-${i}-${tries}`, count: 1, fmt: 'mixed', diff: opts.adaptive ? d : (opts.diff || 1) }); if (arr[0] && !seen.has(arr[0].stem)) { qs = arr[0]; break; } }
+      if (!qs) { const arr = PAL.engine.generate(info, { seed: `${session}-${opts.label}-${i}-x`, count: 1, fmt: 'mixed' }); qs = arr[0]; }
+      seen.add(qs.stem);
+      const card = PM.questionCard(qs, { number: i + 1 });
+      const pct = Math.round((i / opts.count) * 100);
+      const head = el('div', { class: 'row between', style: 'margin-bottom:10px' }, el('b', {}, `${opts.title} ${i + 1} / ${opts.count}`), el('span', { class: 'muted', style: 'font-size:.85rem' }, `정답 ${ok}개`), el('button', { class: 'btn btn-ghost btn-sm', onclick: showLesson }, '📖 개념 보기'));
+      const bar = el('div', { class: 'bar', style: 'margin-bottom:14px' }, el('i', { style: `width:${pct}%` }));
+      const check = el('button', { class: 'btn btn-primary', onclick: submit }, '정답 확인');
+      const nextBtn = el('button', { class: 'btn btn-primary', hidden: true, onclick: () => { i++; next(); } }, i + 1 >= opts.count ? '결과 보기 →' : '다음 문제 →');
+      card.append(el('div', { class: 'q-actions' }, check, nextBtn));
+      stage.replaceChildren(head, bar, card);
+      PM.typeset(stage);
+      const sh = card.querySelector('.short-in'); if (sh) { sh.focus(); sh.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); }); }
+      function submit() {
+        if (card.locked) return;
+        const r = card.read();
+        if (r === null || r === '' || (Array.isArray(r) && !r.length)) return PM.toast('답을 먼저 입력하거나 골라 주세요');
+        const right = PAL.check(qs, r);
+        const rec = st.recordAnswer(info, qs, right, { mine: r });
+        card.reveal(r, right, `+${rec.xp} XP`);
+        if (right) { ok++; streak++; if (opts.adaptive && streak >= 2 && d < 3) { d++; streak = 0; } mood(streak >= 2 ? 'thumbsup' : 'happy'); } else { streak = 0; if (opts.adaptive && d > 1) d--; wrongList.push(qs); mood(Math.random() < 0.5 ? 'crying' : 'angry'); }
+        check.hidden = true; nextBtn.hidden = false; nextBtn.focus();
+      }
+    }
+    next();
+  }
+  function showLesson() {
+    const body = el('div', {}, lesson.slides.map((s) => el('div', { style: 'margin-bottom:14px' }, el('h3', { style: 'color:var(--primary-deep);margin-bottom:4px' }, s.h), el('div', { html: s.body }), s.fig ? el('div', { class: 'figs', html: s.fig }) : null)));
+    PM.modal('📖 ' + lesson.name, body);
+  }
+
+  /* ---------- ② 퀴즈 ---------- */
+  function quiz() {
+    setStep(1); mood('studying', '배운 내용을 확인해 볼까? 3문제만 풀어 보자!');
+    runner({ count: 3, adaptive: false, diff: 1, label: 'quiz', title: '확인 퀴즈', onDone: (r) => { PM.event('quiz-done'); mine.quiz = r; quizDone(r); } });
+  }
+  function quizDone(r) {
+    mood(r.correct >= 2 ? 'happy' : 'angry', r.correct >= 2 ? '좋아! 이제 본격적으로 연습해 보자.' : '괜찮아, 연습하면서 익혀 보자!');
+    stage.replaceChildren(el('div', { class: 'card result-hero' }, el('div', { class: 'score' }, `${r.correct}/3`), el('p', { class: 'muted' }, r.correct >= 2 ? '기본 개념은 잘 이해했어요!' : '조금 헷갈리죠? 개념을 한 번 더 보고 가도 좋아요.')),
+      el('div', { class: 'row', style: 'margin-top:14px;justify-content:center' }, el('button', { class: 'btn btn-ghost', onclick: () => { si = 0; concept(); } }, '📖 개념 다시 보기'), el('button', { class: 'btn btn-primary', onclick: practice }, '실전 연습 시작 →')));
+  }
+
+  /* ---------- ③ 연습 ---------- */
+  function practice() {
+    setStep(2); mood('studying', '난이도가 실력에 맞게 바뀌어요. 집중!');
+    runner({ count: 10, adaptive: true, diff: 2, label: 'prac', title: '실전 연습', onDone: (r) => { PM.event('practice-done'); finish(r); } });
+  }
+
+  /* ---------- ④ 결과 ---------- */
+  function finish(r) {
+    setStep(3);
+    const pct = Math.round((r.correct / r.total) * 100);
+    const lv0 = st.levelOf(st.get().xp);
+    const res = st.finishSession(info, r);
+    const m = pct === 100 ? 'thumbsup' : pct >= 80 ? 'happy' : pct >= 50 ? 'studying' : 'crying';
+    mood(m, pct >= 80 ? '대단해요! 복습 단계가 올라갔어요.' : pct >= 50 ? '좋아요! 틀린 문제를 한 번 더 보고 가요.' : '괜찮아요, 내일 다시 도전하면 더 잘할 거예요.');
+    const chs = PAL.curriculum.chapters(info.level, info.grade, info.semester, info.revision), idx = chs.indexOf(info.chapter), nextCh = idx >= 0 ? chs[idx + 1] : null;
+    const tl = [1, 2, 3, 4, 5].map((n) => el('div', { class: 'tl' + (n <= res.stage ? ' on' : '') }, `${n}단계`, el('br'), el('span', { style: 'font-weight:500' }, PAL.store.LEITNER[n] + '일')));
+    const lvNow = st.levelOf(st.get().xp);
+    stage.replaceChildren(
+      el('div', { class: 'card result-hero' }, el('img', { src: PM.RAGO(m), alt: '' }), el('div', { class: 'score' }, pct + '점'), el('p', { class: 'muted' }, `${r.total}문제 중 ${r.correct}문제 정답`), lvNow > lv0 ? el('p', { style: 'font-weight:800;color:var(--primary-deep);margin-top:8px' }, `🎉 레벨 업! Lv.${lvNow}`) : null),
+      el('div', { class: 'card', style: 'margin-top:14px' }, el('h3', {}, '🔁 복습 일정'), el('div', { class: 'timeline' }, tl),
+        el('p', { class: 'muted' }, res.mastered ? '👑 이 단원을 마스터했어요!' : pct >= 80 ? `${res.before}단계 → ${res.stage}단계! ${res.days}일 뒤(${res.next.slice(4, 6)}월 ${res.next.slice(6)}일)에 복습해요.` : `${res.days}일 뒤(${res.next.slice(4, 6)}월 ${res.next.slice(6)}일)에 다시 복습해요. 80점 이상이면 단계가 올라가요.`)),
+      r.wrong.length ? el('div', { class: 'sec' }, el('h2', {}, `❗ 틀린 문제 ${r.wrong.length}개 — 오답노트에 저장했어요`), r.wrong.map((w, i) => { const c = PM.questionCard(w, { number: i + 1 }); c.reveal(null, false); c.classList.remove('bad'); return c; })) : el('div', { class: 'card soft', style: 'text-align:center;margin-top:14px' }, '🎯 틀린 문제가 없어요. 완벽해요!'),
+      el('div', { class: 'row', style: 'margin-top:18px;justify-content:center' },
+        el('button', { class: 'btn btn-ghost', onclick: () => location.reload() }, '🔄 새 문제로 다시'),
+        el('a', { class: 'btn btn-ghost', href: PM.url('exam/', { level: info.level, grade: info.grade, semester: info.semester, chapter: info.chapter, revision: info.revision, q: 10 }) }, '📝 시험지 만들기'),
+        nextCh ? el('a', { class: 'btn btn-primary', href: PM.url('study/', { level: info.level, grade: info.grade, semester: info.semester, chapter: nextCh, revision: info.revision }) }, '다음 단원 →') : el('a', { class: 'btn btn-primary', href: '../home/' }, '단원 목록으로')));
+    PM.typeset(stage);
+  }
+
+  const start = q.get('step');
+  if (start === 'practice') practice(); else if (start === 'quiz') quiz(); else concept();
+})();
+</script>
+</body>
+</html>

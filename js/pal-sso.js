@@ -7,6 +7,7 @@
  *   PalSSO.login()                       // 통합 로그인 화면(/login)으로 이동 → 끝나면 지금 페이지로 돌아옴
  *   PalSSO.login({ popup: true })        // 팝업으로 로그인 (구글 로그인처럼). 팝업이 막히면 자동으로 이동 방식
  *   PalSSO.login({ redirect: '/poland-quiz' })
+ *   PalSSO.login({ popup: true, service: 'palmath' })   // 요청한 서비스 id (config/ 서비스 폴더 이름) — 로그인 화면에 이름이 표시돼요
  *   PalSSO.logout()
  *   PalSSO.onChange(function (user) {})  // user = { uid, email, displayName, photoURL } | null
  *   PalSSO.user()                        // 지금 로그인한 사람 (없으면 null)
@@ -57,6 +58,7 @@
     if (o.popup) { q.set('mode', 'popup'); q.set('origin', location.origin); }
     if (!isHub) q.set('handoff', '1');
     if (o.prompt === 'login') q.set('prompt', 'login');
+    if (o.service && /^[a-z0-9_-]{1,30}$/i.test(o.service)) q.set('service', o.service); // 로그인 화면에 "어느 서비스가 요청했는지" 보여 줘요 (주소와 맞을 때만 표시)
     return HUB + '/login?' + q.toString();
   }
 

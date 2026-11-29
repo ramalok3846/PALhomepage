@@ -374,7 +374,8 @@ const SITE = {
     "/birye-sikdang/",
     "/pal_monitor/",
     "/jjedu-ms-canva/",
-    "/pal-console/"
+    "/pal-console/",
+    "/palmath/"
   ],
   "rootFiles": [
     "/favicon.png",
@@ -390,7 +391,8 @@ const SITE = {
     "/pal-canva",
     "/doraksil",
     "/birye-sikdang",
-    "/jjedu-ms-canva"
+    "/jjedu-ms-canva",
+    "/palmath"
   ],
   "proxies": {
     "/putreceipt": {

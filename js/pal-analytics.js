@@ -18,7 +18,7 @@
   var DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app';
 
   // 주소의 첫 마디 → 서비스 이름 (config/site.json 의 서비스 폴더와 같은 이름)
-  var APPS = { pal_monitor: 'pal_monitor', 'poland-quiz': 'poland-quiz', 'pal-canva': 'pal-canva', doraksil: 'doraksil', 'birye-sikdang': 'birye-sikdang', 'jjedu-ms-canva': 'jjedu-ms-canva', bbald_ai: 'bbald_ai', putreceipt: 'putreceipt' };
+  var APPS = { pal_monitor: 'pal_monitor', 'poland-quiz': 'poland-quiz', 'pal-canva': 'pal-canva', doraksil: 'doraksil', 'birye-sikdang': 'birye-sikdang', 'jjedu-ms-canva': 'jjedu-ms-canva', bbald_ai: 'bbald_ai', putreceipt: 'putreceipt', palmath: 'palmath' };
   var first = path.split('/')[1] || '';
   var app = APPS[first] || 'home';
 

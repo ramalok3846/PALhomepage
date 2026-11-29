@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>복습·오답노트 — PaLMath</title>
+<link rel="icon" href="../images/rago_happy.png">
+<link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
+<script src="../js/topics-elem1.js"></script><script src="../js/topics-elem2.js"></script><script src="../js/topics-mid.js"></script><script src="../js/topics-high1.js"></script><script src="../js/topics-high2.js"></script>
+<script src="../js/store.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="../js/app.js"></script>
+</head>
+<body>
+<main class="wrap narrow page">
+  <h1>🔁 복습·오답노트</h1><p class="lead">잊기 전에 다시 만나고, 틀린 문제는 맞힐 때까지 모아 둬요.</p>
+  <section class="sec"><h2>🔔 복습 일정</h2><div id="due"></div></section>
+  <section class="sec"><h2>❗ 오답노트 <span class="pill" id="wc"></span></h2>
+    <div class="row" id="wtools" style="margin-bottom:10px"></div>
+    <div id="wrong"></div></section>
+</main>
+<script>
+(async () => {
+  const { $, el } = PM;
+  const u = await PM.boot({ active: 'review/' });
+  if (!u) return;
+  const st = PAL.store, L = PAL.curriculum.LEVELS;
+  let filter = '';
+  const stop = (p) => `${L[p.info.level].full} ${p.info.grade}학년 ${p.info.semester}학기`;
+  const par = (info, ex) => Object.assign({ level: info.level, grade: info.grade, semester: info.semester, chapter: info.chapter, revision: info.revision || '2022' }, ex || {});
+
+  function due() {
+    const d = st.due(), all = Object.values(st.get().progress).filter((p) => p.info && p.stage && p.stage < 5 && p.next > st.dayKey()).sort((a, b) => a.next.localeCompare(b.next)).slice(0, 5);
+    const row = (p, isDue) => el('div', { class: 'list-row' }, el('div', { class: 'grow' }, el('b', {}, PAL.engine.clean(p.info.chapter)), el('div', { class: 'muted', style: 'font-size:.82rem' }, `${stop(p)} · ${p.stage}단계 · ${isDue ? '오늘 복습' : p.next.slice(4, 6) + '월 ' + p.next.slice(6) + '일 복습'}`)), el('a', { class: 'btn ' + (isDue ? 'btn-primary' : 'btn-ghost') + ' btn-sm', href: PM.url('study/', par(p.info, { step: 'practice' })) }, isDue ? '복습하기' : '미리 풀기'));
+    $('#due').replaceChildren(el('div', { class: 'card' }, d.length || all.length ? [d.map((p) => row(p, true)), all.map((p) => row(p, false))] : el('div', { class: 'empty' }, el('img', { src: PM.RAGO('sleeping'), alt: '' }), '예정된 복습이 없어요. 단원을 학습하면 복습 일정이 생겨요.')));
+  }
+  function wrong() {
+    const w = st.get().wrong, chapters = Array.from(new Set(w.map((x) => x.key)));
+    $('#wc').textContent = w.length + '문제';
+    const list = filter ? w.filter((x) => x.key === filter) : w;
+    $('#wtools').replaceChildren(
+      el('select', { 'aria-label': '단원 필터', onchange: (e) => { filter = e.target.value; wrong(); }, style: 'max-width:340px' }, el('option', { value: '' }, '모든 단원'), chapters.map((k) => { const x = w.find((y) => y.key === k); return el('option', { value: k, selected: k === filter }, `${PAL.engine.clean(x.info.chapter)} (${w.filter((y) => y.key === k).length})`); })),
+      el('a', { class: 'btn btn-primary btn-sm' + (w.length ? '' : ' disabled'), href: PM.url('exam/', { src: 'wrong' }) }, '📝 오답으로 시험 보기'));
+    if (!list.length) { $('#wrong').replaceChildren(el('div', { class: 'card empty' }, el('img', { src: PM.RAGO('happy'), alt: '' }), w.length ? '이 단원의 오답이 없어요.' : '오답이 하나도 없어요! 멋져요 🎉')); return; }
+    $('#wrong').replaceChildren(...list.map((x, i) => {
+      const q = x.q, card = PM.questionCard(q, { number: i + 1 });
+      const meta = el('div', { class: 'muted', style: 'font-size:.8rem;margin-bottom:6px' }, `${L[x.info.level].full} ${x.info.grade}학년 · ${PAL.engine.clean(x.info.chapter)} · ${x.n}번 틀림`);
+      card.prepend(meta);
+      const btn = el('button', { class: 'btn btn-primary btn-sm', onclick: () => {
+        if (card.locked) return; const r = card.read(); if (r === null || r === '' || (Array.isArray(r) && !r.length)) return PM.toast('답을 먼저 골라 주세요');
+        const ok = PAL.check(q, r); st.recordAnswer(x.info, q, ok, { mine: r, fromReview: true }); card.reveal(r, ok, ok ? '+XP · 오답노트에서 정리돼요' : '');
+        if (ok) { PM.toast('맞혔어요! 오답노트에서 정리했어요 ✅', 'ok'); setTimeout(wrong, 1400); } btn.hidden = true;
+      } }, '다시 풀어 보기');
+      const rm = el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { st.removeWrong(x.id); wrong(); } }, '삭제');
+      const go = el('a', { class: 'btn btn-ghost btn-sm', href: PM.url('study/', par(x.info)) }, '단원 학습');
+      card.append(el('div', { class: 'q-actions' }, btn, go, rm));
+      return card;
+    }));
+    PM.typeset($('#wrong'));
+  }
+  due(); wrong();
+})();
+</script>
+</body>
+</html>

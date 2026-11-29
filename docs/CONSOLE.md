@@ -29,6 +29,7 @@ Firebase 콘솔처럼 PAL 서비스의 접속 통계·회원·데이터베이스
 | 서비스 | 저장소 | 연결 | 비고 |
 |---|---|---|---|
 | 빨드 AI (`/bbald_ai`) | `ramalok3846/bbald_ai` | ✅ 연결됨 | `public/index.html` `<head>`에 `<script src="/js/pal-analytics.js" defer></script>` 한 줄. 같은 `www.ramalok.kr` 주소 아래에서 서빙되므로 `/js/…` 경로가 그대로 통해요. 관리자 화면(`/bbald_ai/admin`)에는 넣지 않아요(기록 제외). |
+| PaLMath (`/palmath`) | 이 저장소 `palmath/` 폴더 | ✅ 연결됨 | 공용 `js/pal-analytics.js` 가 첫 마디 `palmath` 로 자동 판별. 행동 이벤트(콘솔 > Analytics > 이벤트): `login-start` `login-done` `guest-start` `study-start` `concept-done` `quiz-done` `practice-done` `exam-start` `exam-print` `exam-submit` `suggestion` `omr-open`(휴대폰 답안지 열림) `omr-submit`(답안 제출) `omr-result`(휴대폰이 결과 확인) `omr-graded`(시험지 화면이 원격 채점). 학습 기록 `palmath/users/{uid}/doc`, 건의함 `palmath/suggestions`, OMR 답안 `palmath/omr/{코드}` (규칙 게시 필요) |
 | 푸트리시트 (`/putreceipt`) | 외부 | ⬜ 미연결 | 해당 서비스 `<head>`에 같은 한 줄을 넣으면 연결돼요. |
 
 - 빨드 AI는 앱 이름 `bbald_ai` 로 기록돼요. 주소의 첫 마디(`/bbald_ai/…`)로 자동 판별(`js/pal-analytics.js`의 `APPS`).

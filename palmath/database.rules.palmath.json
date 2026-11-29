@@ -1,0 +1,93 @@
+{
+  "_설명": "PAL 홈페이지의 database.rules.all.json 의 rules 안에 아래 palmath 노드를 그대로 넣어 게시하세요. (analytics 노드는 이미 있고 palmath 앱의 접속 기록·행동 이벤트도 같은 곳에 쌓여요)",
+  "palmath": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "doc": {
+          ".validate": "newData.hasChildren(['json','updatedAt']) && newData.child('json').isString() && newData.child('json').val().length < 900000"
+        }
+      }
+    },
+    "suggestions": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['uid','content','createdAt']) && newData.child('uid').val() === auth.uid && newData.child('content').isString() && newData.child('content').val().length <= 800"
+      }
+    },
+    "omr": {
+      "$code": {
+        ".read": true,
+        ".validate": "$code.matches(/^[A-Z0-9]{6,16}$/)",
+        "meta": {
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['title','n','kinds']) && newData.child('title').isString() && newData.child('title').val().length <= 120 && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 60 && newData.child('kinds').isString() && newData.child('kinds').val().length <= 60",
+          "title": {
+            ".validate": "newData.isString()"
+          },
+          "n": {
+            ".validate": "newData.isNumber()"
+          },
+          "kinds": {
+            ".validate": "newData.isString()"
+          },
+          "nch": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "units": {
+            ".validate": "newData.isString() && newData.val().length <= 400"
+          },
+          "cfg": {
+            ".validate": "newData.isString() && newData.val().length <= 1800"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "answers": {
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['a','at']) && newData.child('a').isString() && newData.child('a').val().length <= 4000",
+          "a": {
+            ".validate": "newData.isString()"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "result": {
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['score','correct','total','marks']) && newData.child('marks').isString() && newData.child('marks').val().length <= 60",
+          "score": {
+            ".validate": "newData.isNumber()"
+          },
+          "correct": {
+            ".validate": "newData.isNumber()"
+          },
+          "total": {
+            ".validate": "newData.isNumber()"
+          },
+          "marks": {
+            ".validate": "newData.isString()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
