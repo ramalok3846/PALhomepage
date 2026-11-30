@@ -121,3 +121,5 @@ body.cs-open .consult { visibility: hidden; }
   .cs-contact-fields { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .cs-panel { animation: none; } }
+
+.promo-slide { --pimg: none; }

@@ -209,13 +209,16 @@ paintAdminTheme(getStoredAdminTheme() || siteDefaultTheme);
 // 미리보기의 사이트 안 이미지(/css/..)는 짝이 되는 일반 도메인에서 가져와요. (admin.ramalok.kr → ramalok.kr · adminpalhomepage.vercel.app → palhomepage.vercel.app)
 const ASSET_BASE = 'https://' + ((window.PalHosts && window.PalHosts.generalFor(location.hostname)) || 'ramalok.kr');
 const abs = (u) => { const v = window.PalHome.safeUrl(u); return v && v.charAt(0) === '/' ? ASSET_BASE + v : v; };
+// 관리자 화면의 작은 이미지(로고·카드 아이콘)에 주소 또는 올린 이미지(media:)를 채워요
+const setImg = (img, u) => { const id = window.PalHome.mediaId && window.PalHome.mediaId(u); if (id) window.PalHome.mediaUrl(id).then((x) => { if (x) img.src = x; }); else img.src = abs(u); return img; };
+const hasImg = (u) => !!(u && (abs(u) || (window.PalHome.mediaId && window.PalHome.mediaId(u))));
 const SITE_CACHE_KEY = 'pal_admin_site_cache';
 const SITE_URL = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/home.json';
 function setMark(el, brand) {
   el.textContent = '';
-  const logo = abs(brand.logo);
+  const logo = hasImg(brand.logo);
   el.classList.toggle('mark-img', !!logo);
-  if (logo) el.appendChild(h('img', { src: logo, alt: '' }));
+  if (logo) el.appendChild(setImg(h('img', { alt: '' }), brand.logo));
   else el.textContent = brand.mark || 'P';
 }
 // persist=true 는 "실제로 게시된 값"일 때만 — 다음 접속 때 바로 쓰는 캐시가 됩니다.
@@ -516,7 +519,7 @@ function scheduleDraft() {
 // ============================================================
 // 입력 도우미
 // ============================================================
-const urlOk = (u) => !u || !!window.PalHome.safeUrl(u);
+const urlOk = (u) => !u || !!window.PalHome.safeUrl(u) || !!(window.PalHome.mediaId && window.PalHome.mediaId(u));
 const URL_HINT = '/ 로 시작하는 사이트 안 주소이거나 https:// 로 시작하는 주소여야 해요.';
 
 function field(label, get_, set_, o = {}) {
@@ -533,10 +536,88 @@ function field(label, get_, set_, o = {}) {
       input.classList.toggle('is-bad', bad);
     }
   };
-  input.addEventListener('input', () => { set_(input.value); upd(); if (o.onInput) o.onInput(input.value); touch(); });
+  input.addEventListener('input', () => { set_(input.value); upd(); if (o.onInput) o.onInput(input.value); touch(); if (tools) tools.paint(); });
   upd();
-  return h('label', { class: 'fld' + (o.cls ? ' ' + o.cls : '') }, h('span', null, label), input,
-    o.help ? h('small', { class: 'help', text: o.help }) : null, hint);
+  const tools = o.img ? imageTools(input, (v) => { input.value = v; set_(v); upd(); if (o.onInput) o.onInput(v); touch(); }, o.img) : null;
+  const wrap = h(o.img ? 'div' : 'label', { class: 'fld' + (o.cls ? ' ' + o.cls : '') + (o.img ? ' fld-img' : '') }, h('span', null, label), input,
+    tools ? tools.el : null, o.help ? h('small', { class: 'help', text: o.help }) : null, hint);
+  if (tools) tools.bindDrop(wrap);
+  return wrap;
+}
+
+// ---------- 컴퓨터 이미지 올리기 (파일 선택 · 끌어다 놓기 · 붙여넣기) ----------
+// 브라우저에서 크기를 줄이고 WebP 로 압축한 뒤 Firebase DB settings/media/{아이디} 에 저장하고, 칸에는 "media:아이디" 를 넣어요.
+// 아이디는 이미지 내용으로 만든 값이라 같은 이미지를 또 올려도 한 번만 저장돼요.
+const MEDIA_MAX_BYTES = 1.6 * 1024 * 1024;
+function blobFrom(canvas, type, q) { return new Promise((res) => canvas.toBlob(res, type, q)); }
+async function uploadImage(file, maxW) {
+  if (!file || !/^image\//.test(file.type)) throw new Error('이미지 파일(PNG·JPG·WebP·GIF)만 올릴 수 있어요.');
+  if (file.size > 20 * 1024 * 1024) throw new Error('20MB 이하 이미지만 올릴 수 있어요.');
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, maxW / bmp.width);
+  const w = Math.max(1, Math.round(bmp.width * k)), hh = Math.max(1, Math.round(bmp.height * k));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+  cv.getContext('2d').drawImage(bmp, 0, 0, w, hh);
+  let blob = null;
+  for (const q of [0.86, 0.75, 0.62, 0.5]) {
+    blob = await blobFrom(cv, 'image/webp', q);
+    if (!blob || blob.type !== 'image/webp') blob = await blobFrom(cv, 'image/jpeg', q); // WebP 를 못 만드는 브라우저
+    if (blob && blob.size <= MEDIA_MAX_BYTES) break;
+  }
+  if (!blob || blob.size > MEDIA_MAX_BYTES) throw new Error('이미지가 너무 커요. 더 작은 이미지로 올려 주세요.');
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+  const id = Array.from(digest.slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
+  let bin = '';
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  const path = 'settings/media/' + id;
+  const exists = (await get(ref(db, path + '/t'))).val();
+  if (!exists) {
+    await set(ref(db, path), { t: blob.type, d: btoa(bin), w, h: hh, size: blob.size, name: String(file.name || '붙여넣은 이미지').slice(0, 80), ts: Date.now(), by: (currentUser && (currentUser.email || currentUser.uid)) || '' });
+    audit('site.media', id, String(file.name || '').slice(0, 80) + ' · ' + Math.round(blob.size / 1024) + 'KB');
+  }
+  return 'media:' + id;
+}
+function imageTools(input, setVal, maxW) {
+  const thumb = h('img', { class: 'img-thumb', alt: '', hidden: true });
+  const file = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  const btn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '컴퓨터에서 올리기' });
+  const clr = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '지우기', hidden: true });
+  const note = h('small', { class: 'help img-note', text: '또는 이미지를 이 칸에 끌어다 놓거나, 복사한 이미지를 칸에 붙여넣기(Ctrl+V) 하세요.' });
+  let busy = false;
+  const paint = () => {
+    const v = input.value.trim(), id = window.PalHome.mediaId(v);
+    clr.hidden = !v;
+    if (!v) { thumb.hidden = true; return; }
+    if (id) window.PalHome.mediaUrl(id).then((u) => { if (u && input.value.trim() === v) { thumb.src = u; thumb.hidden = false; } });
+    else { const u = abs(v); thumb.hidden = !u; if (u) thumb.src = u; }
+  };
+  const go = async (f) => {
+    if (busy || !f) return;
+    if (!me.perms.edit) return toast('편집 권한이 없어요.', 'err');
+    busy = true; btn.disabled = true; btn.textContent = '올리는 중…';
+    try { setVal(await uploadImage(f, maxW)); paint(); thumb.src = URL.createObjectURL(f); thumb.hidden = false; toast('이미지를 올렸어요. 게시하면 홈페이지에 반영돼요.'); }
+    catch (e) {
+      console.error(e);
+      const denied = /permission|PERMISSION/i.test(String(e && (e.code || e.message)));
+      toast(denied ? '이미지 저장 권한이 없어요. 최고관리자 계정으로 올려 주세요.' : (e.message || '이미지를 올리지 못했어요.'), 'err');
+    }
+    busy = false; btn.disabled = false; btn.textContent = '컴퓨터에서 올리기';
+  };
+  btn.addEventListener('click', () => file.click());
+  file.addEventListener('change', () => { go(file.files && file.files[0]); file.value = ''; });
+  clr.addEventListener('click', () => { setVal(''); paint(); });
+  input.addEventListener('paste', (e) => {
+    const it = Array.from((e.clipboardData && e.clipboardData.items) || []).find((x) => x.kind === 'file' && /^image\//.test(x.type));
+    if (it) { e.preventDefault(); go(it.getAsFile()); }
+  });
+  const bindDrop = (zone) => {
+    ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => { if (Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); zone.classList.add('is-drop'); } }));
+    ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, () => zone.classList.remove('is-drop')));
+    zone.addEventListener('drop', (e) => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { e.preventDefault(); go(f); } });
+  };
+  paint();
+  return { el: h('div', { class: 'img-tools' }, thumb, h('div', { class: 'img-btns' }, btn, clr, file), note), paint, bindDrop };
 }
 
 function toggle(label, get_, set_) {
@@ -723,8 +804,8 @@ function promoCard() {
             field('버튼 글자 (선택)', () => x.btnLabel, (v) => (x.btnLabel = v), { max: 20, ph: '바로가기' }),
             field('누르면 이동할 주소 (선택)', () => x.url, (v) => (x.url = v), { url: true, ph: '/bbald_ai', help: '주소만 넣고 버튼 글자를 비우면 배너 전체가 링크가 돼요.' })),
           h('div', { class: 'sub-h', text: '통이미지 배너 (선택)' }),
-          field('배너 이미지 주소', () => x.full, (v) => (x.full = v), { url: true, ph: 'https://…/banner.png', help: '넣으면 아래 문구·색 대신 이 이미지 한 장이 배너 전체를 채워요(가장자리는 잘릴 수 있어요). 권장: 가운데·아래 위치 2160×560, 맨 위 위치 2560×560. 위의 "누르면 이동할 주소"로 링크돼요. 큰 제목은 화면 낭독용 설명으로 쓰여요.' }),
-          field('휴대폰용 배너 이미지 주소 (선택)', () => x.fullMobile, (v) => (x.fullMobile = v), { url: true, ph: 'https://…/banner-m.png', help: '휴대폰 화면(560px 이하)에서 대신 보여줄 이미지. 권장 1080×660.' }),
+          field('배너 이미지', () => x.full, (v) => (x.full = v), { url: true, img: 2560, ph: 'https://…/banner.png', help: '넣으면 아래 문구·색 대신 이 이미지 한 장이 배너 전체를 채워요(가장자리는 잘릴 수 있어요). 권장: 가운데·아래 위치 2160×560, 맨 위 위치 2560×560. 위의 "누르면 이동할 주소"로 링크돼요. 큰 제목은 화면 낭독용 설명으로 쓰여요.' }),
+          field('휴대폰용 배너 이미지 (선택)', () => x.fullMobile, (v) => (x.fullMobile = v), { url: true, img: 1280, ph: 'https://…/banner-m.png', help: '휴대폰 화면(560px 이하)에서 대신 보여줄 이미지. 권장 1080×660.' }),
           h('div', { class: 'sub-h', text: '디자인' }),
           h('div', { class: 'grid2' },
             choice('배경 색', Object.keys(STY).map((k) => [k, STY[k].label]), () => x.style, (v) => {
@@ -737,8 +818,8 @@ function promoCard() {
           h('div', { class: 'grid2' },
             choice('그라데이션 방향', [['90', '왼쪽 → 오른쪽'], ['120', '대각선 ↘'], ['180', '위 → 아래'], ['45', '대각선 ↗']], () => String(x.angle), (v) => { x.angle = Number(v); paintSw(); }),
             choice('글자 정렬', [['left', '왼쪽 (그림은 오른쪽)'], ['center', '가운데 (그림 숨김)']], () => x.align, (v) => (x.align = v))),
-          field('오른쪽 그림 주소 (선택)', () => x.image, (v) => (x.image = v), { url: true, ph: '/css/bbald-icon.png', help: '서비스 아이콘·일러스트 등. 정사각형 PNG가 잘 어울려요.' }),
-          field('배경 사진 주소 (선택)', () => x.bgImage, (v) => (x.bgImage = v), { url: true, ph: 'https://…/photo.jpg', help: '넣으면 색 대신 사진이 깔리고, 글자가 잘 보이게 살짝 어둡게(또는 밝게) 덮어요.' })));
+          field('오른쪽 그림 (선택)', () => x.image, (v) => (x.image = v), { url: true, img: 800, ph: '/css/bbald-icon.png', help: '서비스 아이콘·일러스트 등. 정사각형 PNG가 잘 어울려요.' }),
+          field('배경 사진 (선택)', () => x.bgImage, (v) => (x.bgImage = v), { url: true, img: 2560, ph: 'https://…/photo.jpg', help: '넣으면 색 대신 사진이 깔리고, 글자가 잘 보이게 살짝 어둡게(또는 밝게) 덮어요.' })));
       d.open = openSlides.has(x.__k);
       d.addEventListener('toggle', () => { d.open ? openSlides.add(x.__k) : openSlides.delete(x.__k); });
       box.appendChild(d);
@@ -794,8 +875,8 @@ function buildForm() {
     h('div', { class: 'grid2' },
       field('로고 이름', () => s.brand.name, (v) => (s.brand.name = v), { max: 30 }),
       field('로고 글자(1~2자)', () => s.brand.mark, (v) => (s.brand.mark = v), { max: 2 })),
-    field('로고 이미지 주소 (선택)', () => s.brand.logo, (v) => (s.brand.logo = v), {
-      url: true, ph: '/css/로고.png', help: '넣으면 로고 글자 대신 이미지가 홈페이지와 이 관리자 화면에 표시돼요.'
+    field('로고 이미지 (선택)', () => s.brand.logo, (v) => (s.brand.logo = v), {
+      url: true, img: 512, ph: '/css/로고.png', help: '넣으면 로고 글자 대신 이미지가 홈페이지와 이 관리자 화면에 표시돼요.'
     })
   ]));
 
@@ -1075,7 +1156,7 @@ function itemCard(it, i, items, rerender) {
   const iconEl = h('span', { class: 'it-ico' });
   const paintIcon = () => {
     iconEl.textContent = '';
-    if (it.image && urlOk(it.image) && it.image.trim()) iconEl.appendChild(h('img', { src: abs(it.image), alt: '' }));
+    if (hasImg((it.image || '').trim())) iconEl.appendChild(setImg(h('img', { alt: '' }), (it.image || '').trim()));
     else iconEl.textContent = it.icon || '✨';
   };
   paintIcon();
@@ -1107,7 +1188,7 @@ function itemCard(it, i, items, rerender) {
         field('배지 (선택)', () => it.badge, (v) => (it.badge = v), { max: 10, ph: '신규 · 준비 중' }),
         field('분류 (선택)', () => it.category, (v) => (it.category = v), { max: 12, ph: '프로그램 · 웹앱 · AI', help: '분류가 2개 이상이면 카드 위에 분류 버튼이 생겨요.' })),
       field('이동할 주소', () => it.url, (v) => (it.url = v), { url: true, ph: '/pal_monitor 또는 https://…' }),
-      field('이미지 아이콘 주소 (선택)', () => it.image, (v) => (it.image = v), { url: true, ph: '/css/아이콘.png', help: '입력하면 이모지 대신 이미지가 표시돼요.', onInput: paintIcon })));
+      field('이미지 아이콘 (선택)', () => it.image, (v) => (it.image = v), { url: true, img: 512, ph: '/css/아이콘.png', help: '입력하면 이모지 대신 이미지가 표시돼요.', onInput: paintIcon })));
   d.open = openItems.has(it.id);
   d.addEventListener('toggle', () => { d.open ? openItems.add(it.id) : openItems.delete(it.id); });
   return d;

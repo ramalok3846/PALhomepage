@@ -67,7 +67,7 @@
   :where(.cs-panel, .consult) button { font: inherit; border: 0; background: none; color: inherit; cursor: pointer; padding: 0; margin: 0; }
   :where(.cs-panel) input, :where(.cs-panel) textarea { font: inherit; color: inherit; }
 </style>
-<link rel="stylesheet" href="/css/widgets.css?v=20261129c">
+<link rel="stylesheet" href="/css/widgets.css?v=20261130a">
 <script src="/js/pal-analytics.js" defer></script>
 </head>
 <body>
@@ -112,7 +112,7 @@
 <script src="/js/view-guard.js?v=20261129c" defer></script>
 <script type="module" src="/js/firebase-init.js?v=20261104d"></script>
 <script src="/js/pal-sso.js?v=20261105a"></script>
-<script src="/js/home-render.js?v=20261129a"></script>
+<script src="/js/home-render.js?v=20261130a"></script>
 <script src="/js/home-extras.js?v=20261129a"></script>
 <script>
 (function () {
@@ -128,7 +128,9 @@
       var a = document.createElement('a'); a.className = 'svc'; a.href = safeUrl(it.url);
       if (/^https:/i.test(a.href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
       var ic = document.createElement('div'); ic.className = 'ic';
-      if (it.image && /^(\/|https:)/.test(it.image)) { var im = document.createElement('img'); im.src = it.image; im.alt = ''; im.loading = 'lazy'; ic.appendChild(im); } else ic.textContent = it.icon || '✨';
+      var mid = window.PalHome && window.PalHome.mediaId(it.image);
+      if (mid) { var mi = document.createElement('img'); mi.alt = ''; mi.setAttribute('data-media', mid); ic.appendChild(mi); window.PalHome.hydrateMedia(ic); }
+      else if (it.image && /^(\/|https:)/.test(it.image)) { var im = document.createElement('img'); im.src = it.image; im.alt = ''; im.loading = 'lazy'; ic.appendChild(im); } else ic.textContent = it.icon || '✨';
       var b = document.createElement('b'); b.textContent = it.name;
       var s = document.createElement('span'); s.textContent = it.desc || '';
       a.appendChild(ic); a.appendChild(b); a.appendChild(s); g.appendChild(a);

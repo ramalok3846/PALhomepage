@@ -611,3 +611,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 /* 새 버전 알림 막대 */
 .newver { position: sticky; top: 0; z-index: 80; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; background: linear-gradient(90deg, #3A34A8, #2D86F0); color: #fff; font-size: 0.88rem; font-weight: 700; text-align: center; }
 .newver button { padding: 6px 14px; border-radius: 999px; background: #fff; color: #1B2030; font-weight: 800; }
+
+/* 이미지 올리기 칸 */
+.fld-img { position: relative; border-radius: 12px; transition: background 0.15s, outline-color 0.15s; outline: 2px dashed transparent; outline-offset: 4px; }
+.fld-img.is-drop { background: var(--tint); outline-color: var(--primary); }
+.img-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.img-thumb { width: 72px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.img-btns { display: flex; gap: 6px; }
+.img-note { flex-basis: 100%; }

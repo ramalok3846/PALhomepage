@@ -342,9 +342,61 @@
     return u && base && u.charAt(0) === '/' ? String(base).replace(/\/$/, '') + u : u;
   }
 
+  // ---- 관리자에서 컴퓨터로 올린 이미지 ("media:아이디") ----
+  // 이미지는 Firebase DB settings/media/{아이디} 에 { t: 형식, d: base64 } 로 저장돼요.
+  // 화면에는 먼저 자리만 그리고(data-media), 불러온 뒤 blob 주소로 채워요. 한 번 받은 이미지는 브라우저 캐시(Cache Storage)에 둬요.
+  var MEDIA_DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/media/';
+  var MEDIA_RE = /^media:([a-z0-9_-]{6,64})$/i;
+  function mediaId(u) { var m = MEDIA_RE.exec(String(u == null ? '' : u).trim()); return m ? m[1] : ''; }
+  var mediaMem = {};
+  function openMediaCache() {
+    try { return g.caches && g.caches.open ? g.caches.open('pal-media-v1').catch(function () { return null; }) : Promise.resolve(null); }
+    catch (e) { return Promise.resolve(null); }
+  }
+  function mediaUrl(id) {
+    if (!id) return Promise.resolve('');
+    if (mediaMem[id]) return mediaMem[id];
+    var key = 'https://media.pal.invalid/' + id;
+    mediaMem[id] = openMediaCache().then(function (c) {
+      var hit = c ? c.match(key).catch(function () { return null; }) : Promise.resolve(null);
+      return hit.then(function (res) {
+        if (res) return res.blob();
+        return fetch(MEDIA_DB + encodeURIComponent(id) + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+          if (!m || !m.d || !/^image\/(webp|png|jpeg|gif)$/.test(m.t || '')) throw new Error('no media');
+          var bin = atob(m.d), arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          var blob = new Blob([arr], { type: m.t });
+          if (c) c.put(key, new Response(blob, { headers: { 'content-type': m.t } })).catch(function () {});
+          return blob;
+        });
+      });
+    }).then(function (blob) { return URL.createObjectURL(blob); }).catch(function () { delete mediaMem[id]; return ''; });
+    return mediaMem[id];
+  }
+  // <img> 의 주소 속성: 일반 주소면 src, 올린 이미지면 data-media (없으면 null)
+  function imgSrc(u, base) {
+    var id = mediaId(u);
+    if (id) return { 'data-media': id };
+    var a = assetUrl(u, base);
+    return a ? { src: a } : null;
+  }
+  // 화면 안의 올린 이미지 자리를 실제 이미지로 채워요
+  function hydrateMedia(root) {
+    root = root || document;
+    Array.prototype.forEach.call(root.querySelectorAll('[data-media],[data-media-bg],[data-media-srcset]'), function (el) {
+      var id = el.getAttribute('data-media') || el.getAttribute('data-media-bg') || el.getAttribute('data-media-srcset');
+      mediaUrl(id).then(function (url) {
+        if (!url) return;
+        if (el.hasAttribute('data-media')) el.setAttribute('src', url);
+        else if (el.hasAttribute('data-media-srcset')) el.setAttribute('srcset', url);
+        else el.style.setProperty('--pimg', 'url("' + url + '")');
+      });
+    });
+  }
+
   function buildMark(brand, opts) {
-    var logo = assetUrl(brand.logo, opts && opts.assetBase);
-    if (logo) return h('span', { class: 'mark mark-img', 'aria-hidden': 'true' }, h('img', { src: logo, alt: '', decoding: 'async' }));
+    var logo = imgSrc(brand.logo, opts && opts.assetBase);
+    if (logo) return h('span', { class: 'mark mark-img', 'aria-hidden': 'true' }, h('img', Object.assign({ alt: '', decoding: 'async' }, logo)));
     return h('span', { class: 'mark', 'aria-hidden': 'true', text: brand.mark });
   }
 
@@ -383,12 +435,12 @@
   function buildPromo(d, opts) {
     var p = d.promo;
     if (!p.enabled) return null;
-    var slides = p.slides.filter(function (x) { return x.visible && (x.title || x.text || x.image || x.bgImage || safeUrl(x.full)); });
+    var slides = p.slides.filter(function (x) { return x.visible && (x.title || x.text || x.image || x.bgImage || imgSrc(x.full)); });
     if (!slides.length) return null;
     var track = h('div', { class: 'promo-track' });
     slides.forEach(function (x, i) {
       var url = safeUrl(x.url);
-      var img = assetUrl(x.image, opts.assetBase);
+      var img = imgSrc(x.image, opts.assetBase);
       var body = h('div', { class: 'promo-body' },
         x.tag ? h('span', { class: 'promo-tag', text: x.tag }) : null,
         x.title ? h('h2', { class: 'promo-title', text: x.title }) : null,
@@ -396,24 +448,26 @@
         url && x.btnLabel ? h('span', { class: 'promo-btn', text: x.btnLabel }) : null
       );
       // 통이미지 배너: 이미지 한 장이 배너 전체를 채워요 (문구·색은 쓰지 않아요)
-      var full = assetUrl(x.full, opts.assetBase);
+      var full = imgSrc(x.full, opts.assetBase);
       if (full) {
-        var fm = assetUrl(x.fullMobile, opts.assetBase);
+        var fmId = mediaId(x.fullMobile), fmUrl = fmId ? '' : assetUrl(x.fullMobile, opts.assetBase);
         var fa = { class: 'promo-slide is-full', role: 'group', 'aria-roledescription': 'slide', 'aria-label': (i + 1) + ' / ' + slides.length };
         var fe = url ? h('a', Object.assign(fa, linkAttrs(url))) : h('div', fa);
         fe.appendChild(h('picture', null,
-          fm ? h('source', { media: '(max-width: 560px)', srcset: fm }) : null,
-          h('img', { src: full, alt: x.title || x.text || '배너', decoding: 'async', loading: i ? 'lazy' : null })));
+          fmId ? h('source', { media: '(max-width: 560px)', 'data-media-srcset': fmId }) : fmUrl ? h('source', { media: '(max-width: 560px)', srcset: fmUrl }) : null,
+          h('img', Object.assign({ alt: x.title || x.text || '배너', decoding: 'async', loading: i ? 'lazy' : null }, full))));
         track.appendChild(fe);
         return;
       }
       var attrs = { class: 'promo-slide ink-' + x.ink + ' al-' + x.align + (img ? ' has-img' : ''), role: 'group', 'aria-roledescription': 'slide', 'aria-label': (i + 1) + ' / ' + slides.length };
       var el = url ? h('a', Object.assign(attrs, linkAttrs(url))) : h('div', attrs);
-      el.appendChild(h('div', { class: 'promo-in' }, body, img ? h('div', { class: 'promo-art', 'aria-hidden': 'true' }, h('img', { src: img, alt: '', decoding: 'async', loading: i ? 'lazy' : null })) : null));
+      el.appendChild(h('div', { class: 'promo-in' }, body, img ? h('div', { class: 'promo-art', 'aria-hidden': 'true' }, h('img', Object.assign({ alt: '', decoding: 'async', loading: i ? 'lazy' : null }, img))) : null));
       el.style.setProperty('--pc1', x.c1);
       el.style.setProperty('--pc2', x.c2);
       el.style.setProperty('--pa', x.angle + 'deg');
-      var bg = assetUrl(x.bgImage, opts.assetBase);
+      var bgId = mediaId(x.bgImage);
+      if (bgId) { el.classList.add('has-bg'); el.setAttribute('data-media-bg', bgId); }
+      var bg = bgId ? '' : assetUrl(x.bgImage, opts.assetBase);
       if (bg && IMG_OK.test(bg)) { el.classList.add('has-bg'); el.style.setProperty('--pimg', 'url("' + bg + '")'); }
       track.appendChild(el);
     });
@@ -533,8 +587,8 @@
   }
 
   function buildIcon(it, opts) {
-    var img = assetUrl(it.image, opts && opts.assetBase);
-    if (img) return h('span', { class: 'ico ico-img', 'aria-hidden': 'true' }, h('img', { src: img, alt: '', decoding: 'async' }));
+    var img = imgSrc(it.image, opts && opts.assetBase);
+    if (img) return h('span', { class: 'ico ico-img', 'aria-hidden': 'true' }, h('img', Object.assign({ alt: '', decoding: 'async' }, img)));
     return h('span', { class: 'ico' + (it.icon ? '' : ' ico-mono'), 'aria-hidden': 'true', text: it.icon || String(it.name || '').trim().charAt(0).toUpperCase() });
   }
 
@@ -627,6 +681,7 @@
     root.setAttribute('data-h', key);
     root.__promoInit = true;
     initPromo(root, !!opts.preview);
+    hydrateMedia(root);
 
     syncPage(d);
     if (!opts.preview) { try { document.dispatchEvent(new Event('pal-home-mounted')); } catch (e) {} }
@@ -677,11 +732,12 @@
     codeDoc: codeDoc,
     official: function () { return JSON.parse(JSON.stringify(OFFICIAL)); },
     PROMO_STYLES: PROMO_STYLES,
+    mediaId: mediaId, mediaUrl: mediaUrl, hydrateMedia: hydrateMedia,
     // 모바일 홈처럼 다른 화면에서 큰 배너·상담 버튼만 따로 쓸 때
     promo: function (raw, box) {
       var el = buildPromo(normalize(raw), {});
       box.textContent = '';
-      if (el) { box.appendChild(el); initPromo(box, false); }
+      if (el) { box.appendChild(el); initPromo(box, false); hydrateMedia(box); }
       return !!el;
     },
     consultButton: function (raw) { return buildConsult(normalize(raw)); },
