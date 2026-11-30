@@ -75,8 +75,16 @@ function benefitsCard(bn, refresh) {
     else desc = `${when} 크레딧 ${Mb.num(s.credits)}을 드려요. 아직 기간이 아니에요.`;
     return h('div', { class: 'mb-gift' }, h('div', { class: 'gi' }, ic(icon)), h('div', null, h('b', { text: title }), h('small', { text: desc })), btn);
   }).filter(Boolean);
+  (bn.events || []).forEach((ev) => {
+    const parts = [ev.credits ? `크레딧 ${Mb.num(ev.credits)}` : '', ev.planId ? `요금제 ${ev.planId}${ev.planDays ? ' ' + ev.planDays + '일' : ''}` : ''].filter(Boolean).join(' + ');
+    let desc = `${parts}${ev.note ? ' · ' + ev.note : ''} (${Mb.fmtDate(ev.until - 1)}까지)`, btn = null;
+    if (ev.blocked === 'minor') desc = '만 14세 미만 회원은 받을 수 없어요.';
+    else if (ev.claimed) desc = '이미 받았어요.';
+    else if (ev.available) { btn = h('button', { type: 'button', class: 'mb-btn pri sm', text: '받기' }); btn.addEventListener('click', () => guard(btn, async () => { await Mb.api('claimBenefit', { kind: 'event', id: ev.id }); Mb.toast(`"${ev.name}" 선물을 받았어요.`); refresh(true); })); }
+    rows.push(h('div', { class: 'mb-gift' }, h('div', { class: 'gi' }, ic('sparkle')), h('div', null, h('b', { text: ev.name }), h('small', { text: desc })), btn));
+  });
   if (!rows.length) return null;
-  return card('benefits', 'gift', '기념일 혜택', '생일과 가입 기념일에 크레딧을 드려요.', ...rows);
+  return card('benefits', 'gift', '기념일 혜택', '생일, 가입 기념일, 진행 중인 이벤트 선물을 받을 수 있어요.', ...rows);
 }
 
 function ledgerCard(ledger) {

@@ -87,20 +87,36 @@ async function complete(user) {
   try { sessionStorage.removeItem(CTX_KEY); } catch (e) {}
   try { localStorage.setItem('pal_auth_hint', '1'); } catch (e) {} // 홈페이지가 돌아왔을 때 바로 로그인 상태를 표시하도록
   show('#lg-done');
-  const idToken = await user.getIdToken();
-  const customToken = await exchange(user);
-  const pub = { uid: user.uid, email: user.email || '', displayName: user.displayName || '', photoURL: user.photoURL || '' };
-  if (popupMode && window.opener && popupOrigin) {
-    window.opener.postMessage({ type: 'pal-sso', ok: true, user: pub, idToken, customToken }, popupOrigin);
-    $('#lg-done-msg').textContent = '로그인됐어요. 이 창은 곧 닫혀요.';
-    setTimeout(() => window.close(), 400);
-    return;
+  // 돌아갈 곳 버튼: 무슨 일이 생겨도 "원래 요청한 주소"로 돌아가는 길을 남겨 둬요 (이동이 안 되거나 창이 안 닫힐 때 누르는 버튼)
+  const addr = window.PalServices ? window.PalServices.shown(target) : target.host;
+  const back = $('#lg-back');
+  const setBack = (url, text) => { back.href = url; back.textContent = text; back.hidden = false; };
+  setBack(target.href, `원래 화면으로 돌아가기 (${addr})`);
+  try {
+    const idToken = await user.getIdToken();
+    const customToken = await exchange(user);
+    const pub = { uid: user.uid, email: user.email || '', displayName: user.displayName || '', photoURL: user.photoURL || '' };
+    let url = target.href;
+    if (customToken && target.origin !== location.origin) url += (url.includes('#') ? '&' : '#') + 'pal_sso=' + encodeURIComponent(customToken);
+    setBack(url, `원래 화면으로 돌아가기 (${addr})`);
+    if (popupMode && window.opener && popupOrigin) {
+      window.opener.postMessage({ type: 'pal-sso', ok: true, user: pub, idToken, customToken }, popupOrigin);
+      $('#lg-done-msg').textContent = '로그인됐어요. 이 창은 곧 닫혀요.';
+      setTimeout(() => {
+        try { window.close(); } catch (e) {}
+        // 브라우저가 창을 못 닫게 하면(스크립트로 연 창이 아닌 경우 등) 버튼으로 원래 화면으로 돌아가요
+        setTimeout(() => { if (!window.closed) $('#lg-done-msg').textContent = '로그인됐어요. 창이 닫히지 않으면 아래 버튼을 눌러 원래 화면으로 돌아가세요.'; }, 900);
+      }, 400);
+      return;
+    }
+    $('#lg-done-msg').textContent = `${label(user)} 로 로그인됐어요. 돌아가는 중…`;
+    location.replace(url);
+    // 이동이 안 되면 안내를 바꿔요 (버튼은 위에서 이미 원래 주소로 맞춰 뒀어요)
+    setTimeout(() => { if (!document.hidden) $('#lg-done-msg').textContent = '로그인됐어요. 자동으로 이동하지 않으면 아래 버튼을 눌러 주세요.'; }, 4000);
+  } catch (e) {
+    console.error(e);
+    $('#lg-done-msg').textContent = '로그인은 됐지만 자동 이동에 실패했어요. 아래 버튼을 눌러 원래 화면으로 돌아가세요.';
   }
-  let url = target.href;
-  if (customToken && target.origin !== location.origin) url += (url.includes('#') ? '&' : '#') + 'pal_sso=' + encodeURIComponent(customToken);
-  $('#lg-back').href = url;
-  $('#lg-done-msg').textContent = `${label(user)} 로 로그인됐어요. 돌아가는 중…`;
-  location.replace(url);
 }
 
 // ---------- 약관 ----------

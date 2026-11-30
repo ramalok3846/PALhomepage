@@ -116,6 +116,7 @@
       h('button', { type: 'button', class: 'out', 'data-auth': 'logout', text: '로그아웃' })));
   }
   document.addEventListener('pal-home-mounted', renderSlot);
+  window.addEventListener('pal-profile-updated', function () { if (window.palAuth) { user = window.palAuth.currentUser(); renderSlot(); } });
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-auth]');
