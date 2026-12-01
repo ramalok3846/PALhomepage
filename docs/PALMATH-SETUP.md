@@ -1,0 +1,63 @@
+# PaLMath — 직접 해 주셔야 하는 설정 (체크리스트)
+
+코드는 모두 저장소에 들어 있어요. 아래는 **콘솔·GitHub 화면에서만 할 수 있는 설정**이에요. 하나라도 빠지면 해당 기능이 멈추거나 조용히 건너뛰어요.
+(이 문서는 작업할 때마다 갱신돼요. 마지막 갱신: 2026-12-01)
+
+## 1. Firebase 콘솔 — 데이터베이스 규칙 다시 게시 (필수)
+
+저장소의 `database.rules.all.json` 전체를 Firebase 콘솔 → Realtime Database → 규칙에 붙여 넣고 **게시**하세요.
+이번에 `palmath` 아래에 추가된 규칙:
+
+| 경로 | 읽기 | 쓰기 | 용도 |
+| --- | --- | --- | --- |
+| `palmath/qstats/{지문해시}` | 누구나 | 로그인한 사용자 (풀 때마다 `n`, `c` 를 1씩만 증가) | 문제별 정답률 |
+| `palmath/bankx` | 누구나 | 아무도 (서버 관리자 권한만) | 서버가 몇 분마다 올리는 새 검증 문제 (실시간 피드) |
+
+게시하지 않으면: 정답률이 쌓이지 않고, 문제은행 화면이 실시간 피드를 읽지 못해요(파일에 합쳐진 문제만 보여요).
+
+## 2. GitHub — 저장소 설정 (필수)
+
+저장소 **Settings** 에서:
+
+1. **Actions → General → Workflow permissions** 를 **Read and write permissions** 로 바꾸고 저장.
+2. **main 브랜치 보호 규칙**이 있다면, 6시간마다 도는 `palmath-bank-grow` 의 푸시(작성자 `ramalok3846`)를 허용하세요. (없으면 할 일 없음)
+
+## 3. GitHub — Secrets (실시간 피드용, 필수)
+
+**Settings → Secrets and variables → Actions → New repository secret** 에서 Vercel 환경변수와 **같은 값**으로 3개를 추가:
+
+| 이름 | 값 |
+| --- | --- |
+| `FIREBASE_PROJECT_ID` | Firebase 프로젝트 ID |
+| `FIREBASE_CLIENT_EMAIL` | 서비스 계정 이메일 |
+| `FIREBASE_PRIVATE_KEY` | 서비스 계정 비공개 키 (`-----BEGIN PRIVATE KEY-----…`, 줄바꿈은 `\n` 이어도 돼요) |
+
+없으면: `palmath-bank-live`(10분마다)가 새 문제를 만들고 검증만 하고 피드에 **올리지 못해요**(로그에 안내가 남아요). 이 경우에도 6시간마다 `palmath-bank-grow` 가 문제은행 파일을 늘려요.
+
+## 4. 처음 한 번 수동 실행해서 확인
+
+GitHub **Actions** 탭에서 아래를 각각 **Run workflow**:
+
+1. `palmath-bank-live` — 초록색으로 끝나고 로그에 "실시간 피드에 N개 올렸어요"가 보이면 정상.
+2. `palmath-bank-grow` — "변경이 있으면 main 에 커밋" 단계에서 커밋이 올라오면 정상.
+
+문제가 있으면 로그의 `::warning::` / `::notice::` 줄을 보세요(규칙 미게시, 비밀값 없음 등을 알려 줘요).
+
+## 5. 자동으로 돌아가는 것 (참고)
+
+| 워크플로 | 주기 | 하는 일 |
+| --- | --- | --- |
+| `palmath-bank-live` | 10분마다 | 모자란 칸에 새 문제 생성 → Python 독립 검증 → 통과분을 실시간 피드에 올림 (커밋·재배포 없음) |
+| `palmath-bank-grow` | 6시간마다 | 피드의 문제를 `palmath/data/bank-*.json` 에 합쳐 main 에 커밋, 전체 재확인·테스트, 피드 정리 |
+
+- GitHub Actions 의 cron 은 최소 5분 간격이고 부하가 많으면 몇 분 늦어질 수 있어요. "초 단위 상시 실행"이 아니라 10분 주기의 연속 작업이에요.
+- 커밋 작성자는 `ramalok3846 <happynuri486@naver.com>` 으로 고정돼 있어요(Vercel Hobby 가 작성자가 다르면 Production 배포를 막기 때문).
+- 하루 4번 정도 main 에 데이터 커밋이 올라가 재배포돼요. 부담되면 `.github/workflows/palmath-bank-grow.yml` 의 `cron` 간격을 늘리세요.
+
+## 6. 직접 돌려 보기 (선택)
+
+```bash
+npm run palmath:grow        # 모자란 칸을 채우고 검증해서 은행에 덧붙이기 (sympy 필요: pip install sympy)
+node palmath/tools/bank-coverage.mjs   # 단원 × 난이도 × 유형 칸별 문제 수 보기
+npm run test:palmath-bank   # 무결성 시험
+```
