@@ -53,7 +53,7 @@ export function createChat(room, ctx) {
   const selBar = h('div', { class: 'selbar', hidden: true });
   const replyBar = h('div', { class: 'replybar', hidden: true });
   const schedChip = h('div', { class: 'chip-sched', hidden: true });
-  const ta = h('textarea', { class: 'composer-ta', rows: 1, maxlength: 2000, placeholder: room.canPost ? '메시지를 입력하세요' : '이 채널에는 관리자만 쓸 수 있어요', 'aria-label': '메시지 입력', disabled: !room.canPost });
+  const ta = h('textarea', { class: 'composer-ta', rows: 1, maxlength: 2000, placeholder: room.canPost ? '메시지를 입력하세요' : (room.muted ? '채팅이 금지된 상태예요' : '이 방에는 권한이 있는 사람만 쓸 수 있어요'), 'aria-label': '메시지 입력', disabled: !room.canPost });
   const sendBtn = h('button', { type: 'button', class: 'send', 'aria-label': '보내기', onclick: () => submit(), disabled: true }, icon('send', 20));
   const file = h('input', { type: 'file', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) attach(f, false); } });
   const photo = h('input', { type: 'file', accept: 'image/*', hidden: true, multiple: true, onchange: () => { Array.from(photo.files).slice(0, 5).forEach((f) => attach(f, true)); photo.value = ''; } });
@@ -99,7 +99,7 @@ export function createChat(room, ctx) {
     const nSched = Array.from(msgs.values()).filter((m) => m.u === S.me && m.sched && m.sched > now()).length;
     menu(a, [
       room.watchPin ? { label: '공지', icon: 'megaphone', onclick: () => noticeSheet(room, curPin, jumpTo) } : null,
-      room.canPost ? { label: '투표 만들기', icon: 'list', onclick: () => createPoll(room) } : null,
+      (room.canPost && room.canPoll !== false) ? { label: '투표 만들기', icon: 'list', onclick: () => createPoll(room) } : null,
       room.boardPath ? { label: '톡게시판', icon: 'book', onclick: () => openBoard(room) } : null,
       { label: '예약 메시지' + (nSched ? ' (' + nSched + ')' : ''), icon: 'clock', onclick: () => scheduledSheet(room, () => Array.from(msgs.values()), askTime) },
       { label: '초대하기', icon: 'userPlus', onclick: () => ctx.invite(room) },
@@ -284,7 +284,7 @@ export function createChat(room, ctx) {
     catch (e) { console.warn(e); ta.value = text; autosize(); paintBars(); toast(e && /PERMISSION/i.test(String(e.code || e.message)) ? '메시지를 보낼 수 없어요. (차단되었거나 권한이 없어요)' : '보내지 못했어요. 연결을 확인해 주세요.', 'err'); }
   }
   async function attach(f, asImage) {
-    if (!room.canPost) return;
+    if (!room.canPost || room.canMedia === false) return;
     try {
       if (asImage || /^image\//.test(f.type)) {
         let img;
@@ -300,9 +300,9 @@ export function createChat(room, ctx) {
   }
   function attachMenu(a) {
     menu(a, [
-      { label: '사진', icon: 'image', onclick: () => photo.click() }, { label: '파일', icon: 'clip', onclick: () => file.click() },
+      room.canMedia !== false ? { label: '사진', icon: 'image', onclick: () => photo.click() } : null, room.canMedia !== false ? { label: '파일', icon: 'clip', onclick: () => file.click() } : null,
       { label: '예약 전송', icon: 'clock', onclick: () => askTime().then((t) => { if (t) { sched = t; paintBars(); } }) },
-      room.canPost ? { label: '투표', icon: 'list', onclick: () => createPoll(room) } : null,
+      (room.canPost && room.canPoll !== false) ? { label: '투표', icon: 'list', onclick: () => createPoll(room) } : null,
       { label: '이모지', icon: 'smile', onclick: () => { emojiBox.hidden = false; } }
     ]);
   }

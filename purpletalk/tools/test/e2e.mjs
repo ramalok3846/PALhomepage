@@ -234,6 +234,38 @@ await inviteB(); await A.waitForSelector('.toast.err', { timeout: 8000 }); check
 await B.goto(BASE + '/purpletalk/app/#/me'); await B.waitForSelector('.srow:has-text("모둠 토론")', { timeout: 8000 }); await B.click('.srow:has-text("모둠 토론") .btn:has-text("해제")'); await sleep(700);
 await sleep(2800); await inviteB(); await sleep(1200);
 await B.goto(BASE + '/purpletalk/app/#/'); await B.waitForSelector('.li:has-text("모둠 토론")', { timeout: 10000 }); check('초대 차단 해제 후 다시 초대하기 성공', true);
+// ---- 방 관리: 등급 · 방 설정 · 채팅 금지 · 내보내기 구분 ----
+{
+  const gid0 = (await A.evaluate(() => location.hash)).split('/')[2];
+  await A.click('.chat[data-type="gr"] .ch-act button[aria-label="정보"]'); await A.click('.sheet .btn:has-text("방 관리")'); await A.waitForSelector('.sheet:has-text("그룹 관리")');
+  await A.click('.sheet .tabs button:has-text("등급·역할")'); await A.click('.sheet .btn:has-text("등급 만들기")'); await A.fill('.sheet input[aria-label="등급 이름"]', '진행자');
+  await A.locator('.sheet label.perm:has-text("공지 등록") input').check(); await A.locator('.sheet label.perm:has-text("채팅 금지") input').check(); await A.click('.sheet .btn.pri:has-text("저장")'); await sleep(900);
+  check('방 관리: 등급이 만들어짐', Object.values((await ownerGet('groups/' + gid0 + '/roles')) || {}).some((r) => r.n === '진행자' && r.p && r.p.notice && r.p.mute));
+  await A.click('.sheet .tabs button:has-text("멤버")'); await A.locator('.sheet:has-text("그룹 관리") .mrow:has-text("이다라") button[aria-label="관리"]').click(); await A.click('.menu-i:has-text("등급 · 진행자")'); await sleep(900);
+  const bUid = await B.evaluate(() => window.palAuth.currentUser().uid); const recB = await ownerGet('gm/' + gid0 + '/' + bUid);
+  check('방 관리: 멤버에게 등급을 지정함', recB && recB.rid === 'r0' && recB.role === 'member', JSON.stringify(recB));
+  await B.goto(BASE + '/purpletalk/app/#/g/' + gid0); await B.reload();  await B.waitForSelector('.chat[data-type="gr"]'); await B.click('.chat[data-type="gr"] .ch-act button[aria-label="정보"]'); await B.waitForSelector('.sheet:has-text("그룹채팅 정보")');
+  check('방 관리: 등급을 받은 사람에게 「방 관리」 버튼이 보임', (await B.locator('.sheet .btn:has-text("방 관리")').count()) === 1);
+  await B.click('.sheet .btn:has-text("방 관리")'); await B.waitForSelector('.sheet:has-text("그룹 관리")');
+  check('방 관리: 등급 담당자에게는 등급·방 설정 탭이 없음', (await B.locator('.sheet .tabs button:has-text("방 설정")').count()) === 0);
+  await B.keyboard.press('Escape'); await B.keyboard.press('Escape');
+  // 방 설정: 투표를 「권한 있는 사람만」 으로
+  await A.click('.sheet .tabs button:has-text("방 설정")'); await A.locator('.sheet .row-fld:has-text("투표 만들기") select').selectOption('mod'); await A.click('.sheet .btn.pri:has-text("저장")'); await sleep(900);
+  check('방 설정: 저장됨', (await ownerGet('groups/' + gid0 + '/cfg/poll')) === 'mod');
+  await A.click('.sheet .tabs button:has-text("멤버")');
+  // 내보내기 구분: 두 가지 선택지
+  await A.locator('.sheet:has-text("그룹 관리") .mrow:has-text("이다라") button[aria-label="관리"]').click(); await A.click('.menu-i:has-text("내보내기…")'); await A.waitForSelector('.sheet:has-text("내보내기")');
+  check('내보내기: 「그냥 내보내기」 와 「재진입 차단 내보내기」 가 구분됨', (await A.locator('.sheet .btn:has-text("그냥 내보내기")').count()) === 1 && (await A.locator('.sheet .btn:has-text("재진입 차단 내보내기")').count()) === 1);
+  await A.keyboard.press('Escape');
+  // 채팅 금지
+  await A.locator('.sheet:has-text("그룹 관리") .mrow:has-text("이다라") button[aria-label="관리"]').click(); await A.click('.menu-i:has-text("채팅 금지…")'); await A.click('.sheet .btn:has-text("10분")'); await sleep(1200);
+  check('채팅 금지: 기록됨', !!(await ownerGet('mute/gr/' + gid0 + '/' + bUid)));
+  await B.reload(); await B.waitForSelector('.chat[data-type="gr"] .composer-ta'); await sleep(900);
+  check('채팅 금지: 입력창이 잠김', await B.locator('.chat[data-type="gr"] .composer-ta').isDisabled());
+  await A.click('.sheet .tabs button:has-text("차단·금지")'); await A.click('.sheet .btn:has-text("금지 해제")'); await sleep(900);
+  check('채팅 금지: 해제됨', (await ownerGet('mute/gr/' + gid0 + '/' + bUid)) == null);
+  await A.keyboard.press('Escape'); await A.keyboard.press('Escape'); await B.goto(BASE + '/purpletalk/app/#/'); await A.goto(BASE + '/purpletalk/app/#/g/' + gid0); await A.waitForSelector('.chat[data-type="gr"]'); await sleep(600);
+}
 // ---- 그룹 삭제: 만든 사람만 · 경고 · 재인증 · 관련 기록 정리 ----
 const gidNow = (await A.evaluate(() => location.hash)).split('/')[2];
 await B.goto(BASE + '/purpletalk/app/#/g/' + gidNow); await B.waitForSelector('.chat[data-type="gr"]'); await B.click('.chat[data-type="gr"] .ch-act button[aria-label="정보"]'); await B.waitForSelector('.sheet:has-text("그룹채팅 정보")');

@@ -38,7 +38,7 @@ async function start(user) {
   St.start(); St.setNotifier(onNotify);
   Calls.hooks.target = St.targetFor; Calls.listenRing(); Calls.onMissed = (r, busy) => addNotif({ title: '부재중 통화', body: (r.n || '누군가') + '님의 ' + (r.kind === 'video' ? '영상' : '음성') + ' 통화' + (busy ? ' (통화 중이라 받지 못했어요)' : ''), nav: r.type === 'dm' ? '#/dm/' + r.from : '#/g/' + r.id });
   Calls.onChange = (active) => { document.body.classList.toggle('in-call', !!active); };
-  on('data', () => { renderLists(); badge(); }); on('users', () => { renderLists(); }); on('prof', () => { P.applyAccent(); renderSelf(); settings && settings.redraw(); }); on('plan', () => { P.applyAccent(); settings && settings.redraw(); });
+  on('data', () => { renderLists(); badge(); if (phShown && ['group', 'space', 'openroom'].includes(route.name)) renderMain(); }); on('users', () => { renderLists(); }); on('prof', () => { P.applyAccent(); renderSelf(); settings && settings.redraw(); }); on('plan', () => { P.applyAccent(); settings && settings.redraw(); });
   on('site', () => paintSiteNotice()); on('installable', () => renderLists()); on('blocks', () => renderLists());
   buildShell(); P.applyAccent(); handleShareTarget();
   window.addEventListener('hashchange', render); window.addEventListener('keydown', onKey);
@@ -224,24 +224,26 @@ function openInfo(room) {
   if (room.type === 'gr') return T.groupInfo(room.id);
   if (room.type === 'open') return T.openInfo(room.id);
 }
+let phShown = false; // 「불러오는 중」 화면이 떠 있으면 데이터가 도착했을 때 다시 그려요
 function mountChat(room, key) {
+  phShown = false;
   if (chat && chatKey === key) { chat.repaint(); return; }
   if (chat) chat.destroy(); settings = null;
   chat = createChat(room, ctx); chatKey = key; mount(ui.main, chat.el); chat.focus();
 }
-function placeholder(text, sub) { if (chat) { chat.destroy(); chat = null; chatKey = ''; } mount(ui.main, h('div', { class: 'ph-main' }, h('img', { src: BASE + 'img/icon.svg', alt: '', width: 88, height: 88 }), h('h2', { text }), sub ? h('p', { class: 'muted', text: sub }) : null)); }
+function placeholder(text, sub) { phShown = /불러오는 중/.test(text); if (chat) { chat.destroy(); chat = null; chatKey = ''; } mount(ui.main, h('div', { class: 'ph-main' }, h('img', { src: BASE + 'img/icon.svg', alt: '', width: 88, height: 88 }), h('h2', { text }), sub ? h('p', { class: 'muted', text: sub }) : null)); }
 async function renderMain() {
   const r = route;
   if (r.name === 'dm') { if (r.id === S.me) { go('#/'); return; } trackUser(r.id); const room = St.dmRoom(r.id); return mountChat(room, 'dm:' + r.id); }
-  if (r.name === 'group') { const room = St.groupRoom(r.id); if (!room) return placeholder('그룹을 불러오는 중이에요…'); return mountChat(room, 'gr:' + r.id + ':' + room.canPost + ':' + room.canModerate); }
-  if (r.name === 'space' && r.cid) { const room = St.channelRoom(r.sid, r.cid); if (!room) return placeholder('채널을 불러오는 중이에요…'); return mountChat(room, 'ch:' + r.sid + '/' + r.cid + ':' + room.canPost + ':' + room.canModerate); }
+  if (r.name === 'group') { const room = St.groupRoom(r.id); if (!room) return placeholder('그룹을 불러오는 중이에요…'); return mountChat(room, 'gr:' + r.id + ':' + room.canPost + ':' + room.canModerate + ':' + room.canPoll + room.canMedia + room.canBoard + room.call + room.canPin); }
+  if (r.name === 'space' && r.cid) { const room = St.channelRoom(r.sid, r.cid); if (!room) return placeholder('채널을 불러오는 중이에요…'); return mountChat(room, 'ch:' + r.sid + '/' + r.cid + ':' + room.canPost + ':' + room.canModerate + ':' + room.canPoll + room.canMedia + room.canBoard + room.call + room.canPin); }
   if (r.name === 'openroom') {
     if (!D.open[r.id]) { // 아직 참여하지 않은 방: 미리보기
       placeholder('오픈채팅방을 불러오는 중이에요…');
       try { const o = await val('open/' + r.id); if (o && route.id === r.id && !D.open[r.id]) { go('#/open'); T.openPreview(r.id, o); } else if (!o) { toast('없어진 방이에요.', 'err'); go('#/open'); } } catch (_) { go('#/open'); }
       return;
     }
-    const room = St.openRoom(r.id); if (countOid !== r.id) { countOff && countOff(); countOid = r.id; countOff = St.countWatch(r.id, () => chat && chat.repaint()); } return mountChat(room, 'o:' + r.id + ':' + room.canModerate);
+    const room = St.openRoom(r.id); if (countOid !== r.id) { countOff && countOff(); countOid = r.id; countOff = St.countWatch(r.id, () => chat && chat.repaint()); } return mountChat(room, 'o:' + r.id + ':' + room.canPost + ':' + room.canModerate + ':' + room.canPoll + room.canMedia + room.canBoard + room.canPin);
   }
   if (r.name === 'me') { if (chat) { chat.destroy(); chat = null; chatKey = ''; } settings = P.settingsView(); return mount(ui.main, h('div', { class: 'page' }, h('div', { class: 'page-h' }, iconBtn('back', '뒤로', back, 'only-m'), h('h1', { text: '내 정보' })), settings.el)); }
   if (r.name === 'space') return placeholder('채널을 골라 주세요');
