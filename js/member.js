@@ -117,6 +117,15 @@
   };
 
   // ---------- 서식 ----------
+  // 아동 기록(minors/{uid})이 있어도 동의가 끝났고 만 14세(한국 시간)가 넘었으면 제한 대상이 아니에요 (서버 lib/minor.js 와 같은 기준)
+  Mb.minorRestricted = function (rec) {
+    if (!rec) return false;
+    if (rec.status !== 'approved') return true;
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(rec.birth || '')); if (!m) return true;
+    var k = new Date(Date.now() + 9 * 3600e3), age = k.getUTCFullYear() - Number(m[1]);
+    if (k.getUTCMonth() + 1 < Number(m[2]) || (k.getUTCMonth() + 1 === Number(m[2]) && k.getUTCDate() < Number(m[3]))) age -= 1;
+    return age < 14;
+  };
   Mb.fmtDate = function (ts) { return ts ? new Date(ts).toLocaleDateString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric' }) : '-'; };
   Mb.fmtTime = function (ts) { return ts ? new Date(ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; };
   Mb.num = function (n) { return Number(n || 0).toLocaleString('ko-KR'); };

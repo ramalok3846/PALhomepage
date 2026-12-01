@@ -99,7 +99,7 @@ function securityCard(u) {
 
 function privacyCard(u, d, rerender) {
   const consent = d.consent || {}, bday = d.profile.birthday;
-  const locked = !!d.minor; // 만 14세 미만은 선택 수집·마케팅을 하지 않아요
+  const locked = Mb.minorRestricted(d.minor); // 만 14세 미만(또는 동의 대기)은 선택 수집·마케팅을 하지 않아요
   const kids = [];
   if (locked) {
     kids.push(h('div', { class: 'mb-msg info', text: '만 14세 미만 회원은 개인정보를 최소한으로만 받아서, 생일 등록과 소식 메일 수신을 쓸 수 없어요. 만 14세가 되면 이용할 수 있어요.' }));

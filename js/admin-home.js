@@ -1691,7 +1691,7 @@ function setSection(sec) {
     b.setAttribute('aria-pressed', String(on));
   });
   if (['overview', 'consult', 'audit'].includes(sec)) {
-    if (!consoleMod) consoleMod = import('./admin-console.js?v=20261104d').then((m) => m.init({ h, $, toast, askConfirm, P, fmtTime, rtdb: { db, ref, get, set, update }, go: setSection, getMe: () => me, audit, Roles: window.PalRoles }));
+    if (!consoleMod) consoleMod = import('./admin-console.js?v=20261201a').then((m) => m.init({ h, $, toast, askConfirm, P, fmtTime, rtdb: { db, ref, get, set, update }, go: setSection, getMe: () => me, audit, Roles: window.PalRoles }));
     consoleMod.then((api) => api[sec].show()).catch((err) => { console.error(err); toast('화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'security') {

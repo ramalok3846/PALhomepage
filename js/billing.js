@@ -104,7 +104,7 @@ async function render(u, soft) {
     const [me, bn, minor] = await Promise.all([Mb.api('me'), Mb.api('benefits').then((x) => x.benefits).catch(() => null), pub(`minors/${u.uid}`)]);
     if (my !== seq) return;
     const refresh = (soft2) => render(window.palAuth.currentUser(), !!soft2);
-    const isMinor = !!minor || !!(bn && bn.blocked);
+    const isMinor = Mb.minorRestricted(minor) || !!(bn && bn.blocked);
     const SIDE = [['summary', 'coin', '요약'], ['plans', 'card', '요금제'], ['coupon', 'tag', '쿠폰 등록'], ['benefits', 'gift', '기념일 혜택'], ['ledger', 'log', '크레딧 내역']];
     const secs = [summary(me.billing, plansCache), plansCard(me.billing, plansCache, cfgCache, isMinor, () => refresh(true)), couponCard(refresh), benefitsCard(bn, refresh), ledgerCard(me.ledger || [], me.billing.lots)].filter(Boolean);
     const have = new Set(secs.map((s) => s.id));
