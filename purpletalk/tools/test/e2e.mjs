@@ -244,7 +244,7 @@ await B.goto(BASE + '/purpletalk/app/#/'); await B.waitForSelector('.li:has-text
   await A.click('.sheet .tabs button:has-text("멤버")'); await A.locator('.sheet:has-text("그룹 관리") .mrow:has-text("이다라") button[aria-label="관리"]').click(); await A.click('.menu-i:has-text("등급 · 진행자")'); await sleep(900);
   const bUid = await B.evaluate(() => window.palAuth.currentUser().uid); const recB = await ownerGet('gm/' + gid0 + '/' + bUid);
   check('방 관리: 멤버에게 등급을 지정함', recB && recB.rid === 'r0' && recB.role === 'member', JSON.stringify(recB));
-  await B.addInitScript(() => window.addEventListener('unhandledrejection', (e) => console.warn('UNH ' + (e.reason && (e.reason.stack || e.reason.message || e.reason))))); B.on('console', (m) => { if (/UNH/.test(m.text())) console.log(m.text().slice(0, 500)); }); B.on('pageerror', (e) => console.log('PAGEERR', e.message, (e.stack || '').split('\n').slice(0, 3).join(' | '))); await B.goto(BASE + '/purpletalk/app/#/g/' + gid0); await B.reload(); await sleep(4000); console.log('DBG', gid0, await B.evaluate(() => location.hash + ' | ' + document.body.innerText.slice(0, 200).replace(/\n/g, ' '))); await B.waitForSelector('.chat[data-type="gr"]'); await B.click('.chat[data-type="gr"] .ch-act button[aria-label="정보"]'); await B.waitForSelector('.sheet:has-text("그룹채팅 정보")');
+  await B.goto(BASE + '/purpletalk/app/#/g/' + gid0); await B.reload();  await B.waitForSelector('.chat[data-type="gr"]'); await B.click('.chat[data-type="gr"] .ch-act button[aria-label="정보"]'); await B.waitForSelector('.sheet:has-text("그룹채팅 정보")');
   check('방 관리: 등급을 받은 사람에게 「방 관리」 버튼이 보임', (await B.locator('.sheet .btn:has-text("방 관리")').count()) === 1);
   await B.click('.sheet .btn:has-text("방 관리")'); await B.waitForSelector('.sheet:has-text("그룹 관리")');
   check('방 관리: 등급 담당자에게는 등급·방 설정 탭이 없음', (await B.locator('.sheet .tabs button:has-text("방 설정")').count()) === 0);
@@ -264,7 +264,7 @@ await B.goto(BASE + '/purpletalk/app/#/'); await B.waitForSelector('.li:has-text
   check('채팅 금지: 입력창이 잠김', await B.locator('.chat[data-type="gr"] .composer-ta').isDisabled());
   await A.click('.sheet .tabs button:has-text("차단·금지")'); await A.click('.sheet .btn:has-text("금지 해제")'); await sleep(900);
   check('채팅 금지: 해제됨', (await ownerGet('mute/gr/' + gid0 + '/' + bUid)) == null);
-  await A.keyboard.press('Escape'); await B.goto(BASE + '/purpletalk/app/#/'); await sleep(600);
+  await A.keyboard.press('Escape'); await A.keyboard.press('Escape'); await B.goto(BASE + '/purpletalk/app/#/'); await A.goto(BASE + '/purpletalk/app/#/g/' + gid0); await A.waitForSelector('.chat[data-type="gr"]'); await sleep(600);
 }
 // ---- 그룹 삭제: 만든 사람만 · 경고 · 재인증 · 관련 기록 정리 ----
 const gidNow = (await A.evaluate(() => location.hash)).split('/')[2];
