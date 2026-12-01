@@ -213,3 +213,25 @@ body.in-call .ov { z-index: 2700; } body.in-call .menu { z-index: 2800; }
 /* ---------- 안 읽음 숫자 · 읽음 확인 ---------- */
 .unread-n { align-self: flex-end; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--primary); color: var(--on-primary); font-size: .7rem; font-weight: 800; line-height: 18px; text-align: center; flex: none; margin-bottom: 1px; } .unread-n:hover { filter: brightness(1.1); }
 .unum { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--primary); color: var(--on-primary); font-size: .72rem; font-weight: 800; line-height: 20px; text-align: center; flex: none; }
+
+/* ---- 프로필 꾸미기 ---- */
+.dc-stage { position: relative; container-type: inline-size; width: min(100%, 360px); aspect-ratio: 4 / 5; margin: 0 auto; border-radius: 22px; overflow: hidden; isolation: isolate; box-shadow: 0 6px 24px rgba(40, 20, 90, .18); }
+.dc-bg, .dc-img, .dc-pat, .dc-layer { position: absolute; inset: 0; } .dc-img { background-repeat: no-repeat; } .dc-layer { z-index: 2; }
+.dc-pat.p-dots { background-image: radial-gradient(rgba(255,255,255,.35) 2px, transparent 2.5px); background-size: 18px 18px; }
+.dc-pat.p-grid { background-image: linear-gradient(rgba(255,255,255,.22) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.22) 1px, transparent 1px); background-size: 22px 22px; }
+.dc-pat.p-stripes { background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 12px, transparent 12px 24px); }
+.dc-pat.p-diag { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 10px, transparent 10px 20px); }
+.dc-st { position: absolute; display: block; line-height: 0; touch-action: none; } .dc-st svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
+.dc-stage.edit .dc-st { cursor: grab; } .dc-st.sel { outline: 2px dashed #fff; outline-offset: 4px; border-radius: 6px; }
+.dc-who { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 0 16px 22px; display: grid; justify-items: center; gap: 6px; text-align: center; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45); pointer-events: none; }
+.dc-who h3 { margin: 4px 0 0; font-size: 1.35rem; } .dc-tag { margin: 0; font-weight: 800; } .dc-mu { margin: 0; display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 99px; background: rgba(0,0,0,.28); font-size: .82rem; } .dc-pres { opacity: .9; }
+.dc-av { display: inline-grid; padding: 4px; border-radius: 50%; } .dc-av .avatar { box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.fr-ring { background: #fff; } .fr-rainbow { background: conic-gradient(#ff5f6d, #ffc371, #7bed9f, #70a1ff, #a55eea, #ff5f6d); padding: 5px; }
+.fr-dashed { border: 3px dashed #fff; } .fr-double { box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(255,255,255,.55); margin: 6px; } .fr-glow { box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 0 22px 6px rgba(255,255,255,.75); }
+.dc-hold { display: grid; } .dc-panel { min-height: 150px; }
+.dc-sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; } .dc-sw.on { outline: 3px solid var(--primary); outline-offset: 2px; }
+.dc-chips { display: flex; flex-wrap: wrap; gap: 8px; } .dc-chips .chip { padding: 6px 12px; border-radius: 99px; background: var(--soft2); font-weight: 700; } .dc-chips .chip.on { background: var(--primary); color: #fff; }
+.dc-pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 8px; } .dc-pick { display: grid; place-items: center; height: 46px; padding: 8px; border-radius: 12px; background: var(--soft2); } .dc-pick:hover { background: var(--accent); } .dc-pick svg { width: 100%; height: 100%; }
+.dc-sel { padding: 10px; border-radius: 14px; background: var(--soft2); } .row-fld { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; }
+
+.pc-top { display: grid; justify-items: center; gap: 8px; width: 100%; }

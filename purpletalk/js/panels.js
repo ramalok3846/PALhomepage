@@ -1,7 +1,7 @@
 // PAL PurpleTalk — 공통 패널: 프로필 · 설정 · 요금제 · 사람/방 고르기 · 공유 · 신고 · 알림 목록
 import { h, icon, avatar, sheet, dialog, confirmBox, alertBox, toast, shrinkImage, fmtAgo, num, norm, debounce } from './ui.js';
 import { BASE, VERSION, LIMITS } from './env.js';
-import { S, emit, userOf, nameOf, trackUser, saveProfile, isOnline, presenceState, presenceText } from './session.js';
+import { S, emit, userOf, nameOf, trackUser, saveProfile, presenceState, presenceText } from './session.js';
 import { R, TS, query, orderByChild, startAt, endAt, limitToFirst, get, set, remove, newKey, plansList, purpleTalkPlans, logout, val } from './db.js';
 import { D, postableRooms, dmRoom } from './store.js';
 
@@ -77,14 +77,17 @@ export function pickRoom(exclude) {
 }
 
 // ---------- 프로필 카드 / 편집 ----------
+import { loadDeco, decoStage, decoEditor } from './deco.js';
 export function profileCard(uid) {
   if (uid === S.me) return editProfile();
   trackUser(uid); const u = userOf(uid) || { name: '…' };
   const fav = !!(D.friends && D.friends[uid]), blocked = !!S.blocks[uid];
   let L; const act = (name, label, fn, cls = '') => h('button', { type: 'button', class: 'pc-act ' + cls, onclick: () => { fn(); } }, icon(name, 20), h('span', { text: label }));
-  const body = h('div', { class: 'pcard' }, avatar(u, 96, { dot: presenceState(u), star: u.plus }), h('h3', { text: u.name }),
+  const top = h('div', { class: 'pc-top' }, avatar(u, 96, { dot: presenceState(u), star: u.plus }), h('h3', { text: u.name }),
     u.status ? h('p', { class: 'pc-status', text: u.status }) : null, u.bio ? h('p', { class: 'muted', text: u.bio }) : null,
-    h('small', { class: 'muted', text: presenceText(u) + (!isOnline(u) && u.last ? ' · 마지막 접속 ' + fmtAgo(u.last) : '') }),
+    h('small', { class: 'muted', text: presenceText(u) }));
+  loadDeco(uid).then((d) => { if (d) top.replaceChildren(decoStage(userOf(uid) || u, d), u.bio ? h('p', { class: 'muted', text: u.bio }) : null); });
+  const body = h('div', { class: 'pcard' }, top,
     h('div', { class: 'pc-acts' },
       act('chat', '메시지', () => { L.close(); go('#/dm/' + uid); }),
       act('phone', '음성 통화', async () => { L.close(); go('#/dm/' + uid); const { Calls } = await import('./calls.js'); Calls.start(dmRoom(uid).callTarget(), 'voice'); }),
@@ -120,7 +123,7 @@ export function editProfile() {
     h('div', { class: 'ep-top' }, prev, h('div', { class: 'ep-btns' }, h('button', { type: 'button', class: 'btn sm', onclick: () => file.click() }, icon('camera', 14), ' 사진 바꾸기'), h('button', { type: 'button', class: 'btn sm', onclick: () => { photo = palPhoto || ''; paintAv(); } }, 'PAL 계정 사진 쓰기'), h('button', { type: 'button', class: 'btn sm', onclick: () => { photo = ''; paintAv(); } }, '사진 지우기'), file)),
     fld('이름', nameIn, '친구들에게 보이는 이름이에요. (PAL 계정 이름은 내 계정에서 바꿔요)'), fld('상태 메시지', status), fld('소개', bio), fld('접속 상태', pres),
     h('label', { class: 'check' }, hidden, h('span', { text: '이름 검색에서 나를 숨기기 (초대 링크·공간·그룹에서는 보여요)' })),
-    h('div', { class: 'row-end' }, h('a', { class: 'btn', href: '/account' }, '내 계정 열기'), save)));
+    h('div', { class: 'row-end' }, h('button', { type: 'button', class: 'btn', onclick: () => decoEditor() }, icon('palette', 14), ' 프로필 꾸미기'), h('a', { class: 'btn', href: '/account' }, '내 계정 열기'), save)));
 }
 
 // ---------- 신고 ----------

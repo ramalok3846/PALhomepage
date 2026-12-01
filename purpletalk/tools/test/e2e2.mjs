@@ -87,6 +87,17 @@ await M1.screenshot({ path: SHOT + '/m-call.png' }); check('모바일 영상 통
 await M1.click('.call-top .cbtn.ghost'); await sleep(700); console.log('PILL DEBUG', await M1.evaluate(() => JSON.stringify({ call: document.querySelectorAll('.call').length, callHidden: document.querySelector('.call') && document.querySelector('.call').hidden, callOn: document.querySelector('.call') && document.querySelector('.call').className, pill: document.querySelector('.call-pill') && document.querySelector('.call-pill').hidden }))); check('통화 화면 작게 보기(알약)', (await M1.locator('.call-pill').isVisible()));
 await M1.screenshot({ path: SHOT + '/m-call-pill.png' }); await M1.click('.call-pill', { force: true }); await M1.click('.cbtn.end'); await sleep(800);
 } catch (e) { fail++; bad.push('ABORT: ' + String(e.message).split('\n').slice(0, 3).join(' | ')); }
+// ---- 프로필 꾸미기 + 접속 표시 ----
+await A.goto(BASE + '/purpletalk/app/#/'); await A.waitForSelector('.seg'); await A.click('.side-pad .seg button:has-text("친구")'); await A.click('.li.me-row'); await A.click('.sheet .btn:has-text("프로필 꾸미기")'); await A.waitForSelector('.dc-stage');
+await A.click('.sheet .tabs button:has-text("스티커")'); await A.click('.dc-pick[aria-label="별 추가"]'); await A.click('.dc-pick[aria-label="하트 추가"]');
+check('꾸미기: 스티커가 붙음', (await A.locator('.dc-stage .dc-st').count()) === 2);
+await A.click('.sheet .tabs button:has-text("문구")'); await A.fill('.sheet input[aria-label="한 줄 문구"]', '오늘도 힘내요'); await A.click('.sheet .btn.pri:has-text("저장")'); await sleep(1200);
+const aUid = await A.evaluate(() => window.palAuth.currentUser().uid);
+const dec = await (await fetch('http://127.0.0.1:9199/pt/deco/' + aUid + '.json?ns=demo-pt-default-rtdb', { headers: { Authorization: 'Bearer owner' } })).json();
+check('꾸미기: 저장됨', dec && dec.tag === '오늘도 힘내요' && dec.st && dec.st['0'].g === 'star', JSON.stringify(dec).slice(0, 80));
+await B.goto(BASE + '/purpletalk/app/#/user/' + aUid); await B.waitForSelector('.dc-stage', { timeout: 10000 });
+check('꾸미기: 다른 사람이 프로필을 열면 꾸민 모습이 보임', (await B.locator('.dc-stage .dc-st').count()) === 2 && /오늘도 힘내요/.test(await B.locator('.dc-tag').innerText()));
+check('접속 표시: 온라인 점이 있음', (await B.locator('.dc-stage .dot.on').count()) === 1, await B.locator('.dc-pres').innerText());
 console.log(`\n통과 ${pass} · 실패 ${fail}`); bad.forEach((b) => console.log(b));
 console.log('--- 브라우저 오류 ' + errors.length + '건'); [...new Set(errors)].filter((e) => !/signInWithPassword|plans\.json/.test(e)).slice(0, 25).forEach((e) => console.log(e));
 await browser.close(); process.exit(fail ? 1 : 0);
