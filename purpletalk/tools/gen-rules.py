@@ -428,6 +428,19 @@ _kc = {'sp': KC('sp', '$id'), 'gr': KC('gr', '$id'), 'op': KC('op', '$id')}
 _ban, _mute, _rlog = room_trees(lambda k: _kc[k])
 pt["ban"] = _ban; pt["mute"] = _mute; pt["rlog"] = _rlog
 
+# ---- 프로필 꾸미기 (배경 · 스티커 · 액자 · 문구) : 열람은 로그인 사용자, 쓰기는 본인만 ----
+_n = lambda lo, hi: "newData.isNumber() && newData.val() >= %s && newData.val() <= %s" % (lo, hi)
+pt["deco"] = {"$uid": {".read": "auth != null", ".write": "auth != null && " + NB + " && (auth.uid === $uid || " + ADM + ")", ".validate": "newData.hasChildren(['ts'])",
+    "bg": {".validate": "newData.isString() && newData.val().length <= 24"}, "pat": {".validate": "newData.isString() && newData.val().length <= 24"},
+    "frame": {".validate": "newData.isString() && newData.val().length <= 24"},
+    "img": {".validate": "newData.isString() && newData.val().length <= 160000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,/)"},
+    "ix": {".validate": _n(-50, 150)}, "iy": {".validate": _n(-50, 150)}, "iz": {".validate": _n(0.5, 4)},
+    "tag": {".validate": S(40)}, "mu": {"t": {".validate": S(40)}, "a": {".validate": S(40)}, "$o": {".validate": False}},
+    "st": {"$i": {".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['g','x','y'])",
+        "g": {".validate": "newData.isString() && newData.val().length <= 20"}, "c": {".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"},
+        "x": {".validate": _n(-10, 110)}, "y": {".validate": _n(-10, 110)}, "s": {".validate": _n(0.3, 4)}, "r": {".validate": _n(-360, 360)}, "$o": {".validate": False}}},
+    "ts": {".validate": "newData.isNumber()"}, "$o": {".validate": False}}}
+
 pt["$other"] = {".read": False, ".write": False}
 
 block = {"pt": pt}
