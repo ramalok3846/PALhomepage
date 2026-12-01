@@ -137,7 +137,6 @@ export function createChat(room, ctx) {
   }
   function armSched(all) {
     clearTimeout(schedTimer);
-    const next = all.filter((m) => m.sched && m.sched > now() && m.u !== S.me).map((m) => m.sched).sort((a, b) => a - b)[0];
     // 남의 예약 메시지는 도착 시각에 나타나요 (내 예약 메시지는 처음부터 보여요)
     const nextAll = Array.from(msgs.values()).filter((m) => m.sched && m.sched > now() && m.u !== S.me).map((m) => m.sched).sort((a, b) => a - b)[0];
     if (nextAll) schedTimer = setTimeout(() => { render(true); }, Math.max(300, nextAll - now() + 300));

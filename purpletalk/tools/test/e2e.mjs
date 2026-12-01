@@ -85,19 +85,50 @@ const bUid = await B.evaluate(() => window.palAuth.currentUser().uid);
 await A.evaluate((u) => { location.hash = '#/dm/' + u; }, bUid); await A.waitForSelector('.chat .composer-ta'); await A.fill('.composer-ta', '1:1 인사'); await A.keyboard.press('Enter');
 await B.goto(BASE + '/purpletalk/app/#/'); await B.waitForSelector('.li:has-text("가나다")', { timeout: 10000 }); check('B: 1:1 대화 목록 생성 + 안 읽음 표시', (await B.locator('.li.unread').count()) >= 1);
 
-// ---- 5. 보이스톡 (A → B) ----
+// ---- 5. 보이스톡 (A → B) : Firebase DB 로 소리 조각 송수신 + 삼성 스타일 기능 ----
+const dbg = (p, fn) => p.evaluate(async (src) => { const m = await import('/purpletalk/js/calls.js'); const s = m.Calls.debug(); return (new Function('s', 'return (' + src + ')(s)'))(s); }, fn.toString());
 await A.click('.ch-act button[aria-label="음성 통화"]');
 await B.waitForSelector('.ring-ov', { timeout: 12000 }); check('B: 전화 벨 화면', true);
 await B.screenshot({ path: SHOT + '/ring.png' });
 await B.click('.ring-ov .cbtn.ok');
 await A.waitForSelector('.call .tile:not(.self)', { timeout: 12000 });
 await A.waitForFunction(() => { const s = document.querySelector('.call-sub'); return s && /\d:\d\d/.test(s.textContent); }, null, { timeout: 25000 }).then(() => check('음성 통화 연결(타이머 동작)', true)).catch(async () => check('음성 통화 연결(타이머 동작)', false, await A.locator('.call-sub').innerText()));
+await sleep(6000);
+const rxA = await dbg(A, (s) => s.media.rx), rxB = await dbg(B, (s) => s.media.rx);
+check('A 가 B 의 목소리 조각을 받음 (rx>0)', rxA > 0, String(rxA)); check('B 가 A 의 목소리 조각을 받음 (rx>0)', rxB > 0, String(rxB));
+const lat = await dbg(A, (s) => s.last && s.last.lat); check('소리 지연 측정(<3초)', lat > 0 && lat < 3000, String(lat));
+check('9개 기능 버튼(스피커·볼륨·내 소리 차단·녹음·자막·어시스트·키패드·더보기·영상)', (await A.locator('.fn-grid .fn').count()) === 9);
 await A.screenshot({ path: SHOT + '/call-voice.png' });
-// 음소거 · 카메라 켜기(통화 중 영상 전환)
-await A.click('.cbtn[aria-label="마이크"]'); await sleep(500); check('음소거 표시', (await A.locator('.cbtn.off[aria-label="마이크"]').count()) === 1);
-await B.click('.cbtn[aria-label="카메라"]'); await sleep(2500);
-const remoteVideo = await A.evaluate(() => { const v = document.querySelector('.tile:not(.self) video'); return !!(v && v.srcObject && v.srcObject.getVideoTracks().length); });
-check('통화 중 카메라 켜기 → 상대에게 영상 도착', remoteVideo);
+// 내 소리 차단 · 스피커 · 볼륨
+await A.click('.fn:has-text("내 소리 차단")'); await sleep(400); check('내 소리 차단 켜짐(상대 화면에 마이크 꺼짐 표시)', (await A.locator('.fn.on:has-text("차단 중")').count()) === 1 && (await B.locator('.tile:not(.self) .tmic:not([hidden])').count()) === 1);
+await A.click('.fn:has-text("내 소리 차단")');
+await A.click('.fn:has-text("스피커")'); check('스피커 켜짐', (await dbg(A, (s) => s.media.speaker)) === true); await A.click('.fn:has-text("스피커")');
+await A.click('.fn:has-text("볼륨")'); await A.waitForSelector('.sheet input[type=range]'); await A.evaluate(() => { const r = document.querySelector('.sheet input[type=range]'); r.value = 150; r.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(200);
+check('볼륨 150%', Math.abs((await dbg(A, (s) => s.media.volume)) - 1.5) < 0.01); await A.keyboard.press('Escape');
+// 키패드
+await A.click('.fn:has-text("키패드")'); await A.click('.kp-k:has-text("5")'); await A.click('.kp-k:has-text("#")');
+await B.waitForSelector('.call-flash:not([hidden])', { timeout: 8000 }); check('키패드: 상대 화면에 눌린 숫자 표시', /키패드/.test(await B.locator('.call-flash').innerText()));
+check('키패드: 내 화면에 입력 표시', /5#/.test(await A.locator('.kp-disp').innerText())); await A.click('.kp-close');
+// 녹음 (모두에게 표시)
+await A.click('.fn:has-text("녹음")'); await A.click('.dlg .btn.pri'); await sleep(1200);
+check('녹음: 상대 화면에도 REC 표시', (await B.locator('.cb.rec').count()) === 1 && (await A.locator('.cb.rec').count()) === 1);
+await sleep(2500); const dl = A.waitForEvent('download', { timeout: 10000 }); await A.click('.fn:has-text("녹음")'); const d = await dl.catch(() => null); console.log('REC DEBUG toast=', await A.locator('.toast').innerText().catch(() => ''), 'state=', await dbg(A, (s) => JSON.stringify({ rec: s.rec, chunks: s.media.recChunks && s.media.recChunks.length })));
+check('녹음 파일 저장(다운로드)', !!d && /purpletalk-call/.test(d ? d.suggestedFilename() : ''), d ? d.suggestedFilename() : 'none');
+// 통화 자막: 요청 → 상대가 허용 → 자막 도착
+await A.click('.fn:has-text("통화 자막")'); await sleep(800);
+const askShown = (await B.locator('.dlg:has-text("통화 자막 요청")').count()) === 1; check('자막: 상대에게 허용 요청이 뜸(음성 인식 지원 시)', askShown || !(await B.evaluate(() => !!(window.SpeechRecognition || window.webkitSpeechRecognition))));
+if (askShown) await B.click('.dlg .btn:has-text("허용 안 함")');
+await dbg(B, (s) => s.media.sendCaption('안녕하세요 자막 테스트', true)); await A.waitForSelector('.cap-l:has-text("자막 테스트")', { timeout: 8000 }); check('자막: 상대 말이 글자로 표시', true);
+await A.click('.fn:has-text("자막 켜짐")');
+// 통화 어시스트
+await A.click('.fn:has-text("통화 어시스트")'); await A.waitForSelector('.sheet:has-text("소음 제거")'); check('어시스트: 소음·에코·자동 볼륨·메모 항목', (await A.locator('.sheet .switch').count()) >= 4 && (await A.locator('.sheet textarea').count()) === 1);
+await A.keyboard.press('Escape');
+// 더보기: 통화 정보 · 보류
+await A.click('.fn:has-text("더보기")'); await A.click('.more-i:has-text("통화 정보")'); await A.waitForSelector('.sheet:has-text("소리 지연")'); await sleep(1200); check('더보기: 통화 정보(KB/s 표시)', /KB\/s/.test(await A.locator('.sheet').innerText())); await A.keyboard.press('Escape');
+await A.click('.fn:has-text("더보기")'); await A.click('.more-i:has-text("보류")'); await sleep(900); check('보류: 상대 화면에 보류 표시', (await B.locator('.tile.held').count()) === 1); await A.click('.fn:has-text("더보기")'); await A.click('.more-i:has-text("보류 풀기")'); await sleep(500);
+// 통화 중 영상 켜기 → 상대에게 프레임 도착
+await B.click('.fn:has-text("영상 통화")'); await A.waitForSelector('.tile:not(.self).has-frame', { timeout: 15000 });
+const src = await A.evaluate(() => document.querySelector('.tile:not(.self) img.vid').src.slice(0, 22)); check('통화 중 카메라 켜기 → 상대에게 영상 프레임 도착(JPEG)', src === 'data:image/jpeg;base64');
 await A.screenshot({ path: SHOT + '/call-upgraded.png' });
 await A.click('.cbtn.end'); await sleep(1500);
 check('통화 종료 → 양쪽 화면 정리', (await A.locator('.call').count()) === 0 && (await B.locator('.call').count()) === 0);
@@ -119,10 +150,11 @@ await B.click('.li:has-text("모둠 토론")'); await C.click('.li:has-text("모
 await A.click('.ch-act button[aria-label="영상 통화"]');
 await B.waitForSelector('.ring-ov', { timeout: 12000 }); await C.waitForSelector('.ring-ov', { timeout: 12000 }); check('그룹 통화: 모든 멤버에게 벨', true);
 await B.click('.ring-ov .cbtn.ok'); await C.click('.ring-ov .cbtn.ok');
-const allConnected = async (p, n) => p.waitForFunction((n) => { const vs = Array.from(document.querySelectorAll('.tile:not(.self) video')); return vs.length >= n && vs.every((v) => v.srcObject && v.srcObject.getTracks().length); }, n, { timeout: 30000 });
+const allConnected = async (p, n) => p.waitForFunction((n) => document.querySelectorAll('.tile:not(.self).has-frame').length >= n, n, { timeout: 40000 });
 await allConnected(A, 2).then(() => check('그룹 영상 통화: A 가 B·C 영상 수신', true)).catch(() => check('그룹 영상 통화: A 가 B·C 영상 수신', false));
-await allConnected(B, 2).then(() => check('그룹 영상 통화: B 가 A·C 수신(메시 연결)', true)).catch(() => check('그룹 영상 통화: B 가 A·C 수신(메시 연결)', false));
-await allConnected(C, 2).then(() => check('그룹 영상 통화: C 가 A·B 수신(메시 연결)', true)).catch(() => check('그룹 영상 통화: C 가 A·B 수신(메시 연결)', false));
+await allConnected(B, 2).then(() => check('그룹 영상 통화: B 가 A·C 영상 수신', true)).catch(() => check('그룹 영상 통화: B 가 A·C 영상 수신', false));
+await allConnected(C, 2).then(() => check('그룹 영상 통화: C 가 A·B 영상 수신', true)).catch(() => check('그룹 영상 통화: C 가 A·B 영상 수신', false));
+const rx3 = await dbg(A, (s) => s.media.rx); check('그룹 통화: 소리·영상 데이터 수신', rx3 > 0, String(rx3));
 await sleep(1500); await A.screenshot({ path: SHOT + '/call-group.png' });
 check('참가자 수 표시', /3명/.test(await text(A, '.call-n')));
 await C.click('.cbtn.end'); await sleep(1200); check('한 명이 나가도 통화 유지', (await A.locator('.call').count()) === 1 && (await A.locator('.tile').count()) === 2);

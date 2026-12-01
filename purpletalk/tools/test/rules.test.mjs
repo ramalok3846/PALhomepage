@@ -2,7 +2,7 @@
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import fs from 'fs';
 const TS = { '.sv': 'timestamp' };
-const env = await initializeTestEnvironment({ projectId: 'demo-pt', database: { host: '127.0.0.1', port: 9199, rules: fs.readFileSync(new URL('../../../database.rules.all.json', import.meta.url), 'utf8') } });
+const env = await initializeTestEnvironment({ projectId: 'demo-pt', database: { host: '127.0.0.1', port: 9199, rules: fs.readFileSync('./rules.json', 'utf8') } });
 const db = (u) => (u ? env.authenticatedContext(u).database() : env.unauthenticatedContext().database());
 let pass = 0, fail = 0; const bad = [];
 async function ok(name, p) { try { await assertSucceeds(p); pass++; } catch (e) { fail++; bad.push('✗ (should succeed) ' + name + ' :: ' + String(e.message || e).slice(0, 160)); } }
@@ -145,13 +145,21 @@ await ok('통화 참여', P('A', 'calls/dm/' + pair + '/peers/A').set({ ts: TS, 
 await ok('통화 참여(B)', P('B', 'calls/dm/' + pair + '/peers/B').set({ ts: TS, n: '다라', mic: true, cam: true }));
 await no('남이 통화 참여', P('C', 'calls/dm/' + pair + '/peers/C').set({ ts: TS }));
 await no('남의 이름으로 참여', P('B', 'calls/dm/' + pair + '/peers/A').set({ ts: TS }));
-await ok('신호 보내기', P('A', 'calls/dm/' + pair + '/sig/B/s1').set({ from: 'A', type: 'desc', data: '{"x":1}' }));
-await ok('신호 받기(수신자)', P('B', 'calls/dm/' + pair + '/sig/B').get());
-await no('신호 엿보기', P('A', 'calls/dm/' + pair + '/sig/B').get());
-await no('신호 위조', P('A', 'calls/dm/' + pair + '/sig/B/s2').set({ from: 'B', type: 'desc', data: '{}' }));
-await ok('수신자가 신호 수신함 비우기', P('B', 'calls/dm/' + pair + '/sig/B').remove());
-await no('남의 신호 수신함 비우기', P('A', 'calls/dm/' + pair + '/sig/B').remove());
-await ok('수신자가 신호 지우기', P('B', 'calls/dm/' + pair + '/sig/B/s1').remove());
+await ok('소리 조각 쓰기', P('A', 'calls/dm/' + pair + '/au/A/0').set({ q: 1, d: 'AAAA', r: 16000, ts: TS }));
+await no('남의 소리 조각 쓰기', P('B', 'calls/dm/' + pair + '/au/A/1').set({ q: 1, d: 'AAAA', r: 16000, ts: TS }));
+await no('소리 조각 슬롯 8 번', P('A', 'calls/dm/' + pair + '/au/A/8').set({ q: 1, d: 'AAAA', r: 16000, ts: TS }));
+await no('너무 큰 소리 조각', P('A', 'calls/dm/' + pair + '/au/A/2').set({ q: 2, d: 'A'.repeat(17000), r: 16000, ts: TS }));
+await ok('상대가 소리 조각 읽기', P('B', 'calls/dm/' + pair + '/au/A').get());
+await no('제3자가 소리 조각 읽기', P('C', 'calls/dm/' + pair + '/au/A').get());
+await no('제3자가 소리 조각 쓰기', P('C', 'calls/dm/' + pair + '/au/C/0').set({ q: 1, d: 'AAAA', ts: TS }));
+await ok('영상 한 장', P('A', 'calls/dm/' + pair + '/vi/A').set({ d: '/9j/4AAQ', w: 240, h: 180, ts: TS }));
+await no('너무 큰 영상', P('A', 'calls/dm/' + pair + '/vi/A').set({ d: 'A'.repeat(90000), w: 240, h: 180, ts: TS }));
+await ok('키패드 이벤트', P('A', 'calls/dm/' + pair + '/ev/A').set({ k: 'dtmf', v: '5', ts: TS }));
+await ok('통화 자막', P('A', 'calls/dm/' + pair + '/cap/A').set({ t: '안녕하세요', f: true, ts: TS }));
+await no('남의 이름으로 자막', P('B', 'calls/dm/' + pair + '/cap/A').set({ t: '위조', ts: TS }));
+await ok('녹음·보류·자막 표시', P('A', 'calls/dm/' + pair + '/peers/A').update({ rec: true, hold: true, cc: true }));
+await ok('내 소리 조각 지우기', P('A', 'calls/dm/' + pair + '/au/A').remove());
+await ok('그룹 통화 소리 조각', P('A', 'calls/gr/g1/au/A/0').set({ q: 1, d: 'AAAA', ts: TS }));
 await ok('채널 통화(허들)', P('B', 'calls/ch/' + sid + '/general/info').set({ by: 'B', n: '다라', kind: 'video', ts: TS }));
 await no('채널 통화(외부)', P('C', 'calls/ch/' + sid + '/general/info').set({ by: 'C', n: 'x', kind: 'video', ts: TS }));
 await ok('그룹 통화 info', P('A', 'calls/gr/g1/info').set({ by: 'A', n: '가나', kind: 'video', ts: TS }));

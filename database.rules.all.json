@@ -1174,7 +1174,7 @@
               "peers": {
                 ".read": "auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid))",
                 "$uid": {
-                  ".write": "auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid)) && auth.uid === $uid",
+                  ".write": "auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid)) && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
                   ".validate": "newData.hasChildren(['ts'])",
                   "ts": {
                     ".validate": "newData.isNumber()"
@@ -1191,30 +1191,101 @@
                   "scr": {
                     ".validate": "newData.isBoolean()"
                   },
+                  "hold": {
+                    ".validate": "newData.isBoolean()"
+                  },
+                  "rec": {
+                    ".validate": "newData.isBoolean()"
+                  },
+                  "cc": {
+                    ".validate": "newData.isBoolean()"
+                  },
                   "$o": {
                     ".validate": false
                   }
                 }
               },
-              "sig": {
-                "$to": {
-                  ".read": "auth != null && auth.uid === $to",
-                  ".write": "auth != null && auth.uid === $to && !newData.exists()",
-                  "$id": {
-                    ".write": "auth != null && ((auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid)) && !data.exists() && newData.child('from').val() === auth.uid) || (auth.uid === $to && !newData.exists()))",
-                    ".validate": "newData.hasChildren(['from','type','data'])",
-                    "from": {
-                      ".validate": "newData.isString() && newData.val().length <= 128"
+              "au": {
+                ".read": "auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid))",
+                "$uid": {
+                  ".write": "auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid)) && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
+                  "$slot": {
+                    ".validate": "$slot.matches(/^[0-7]$/) && newData.hasChildren(['q','d','ts'])",
+                    "q": {
+                      ".validate": "newData.isNumber()"
                     },
-                    "type": {
-                      ".validate": "newData.val() === 'desc' || newData.val() === 'cand' || newData.val() === 'bye'"
+                    "d": {
+                      ".validate": "newData.isString() && newData.val().length <= 16000"
                     },
-                    "data": {
-                      ".validate": "newData.isString() && newData.val().length <= 14000"
+                    "r": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "ts": {
+                      ".validate": "newData.isNumber()"
                     },
                     "$o": {
                       ".validate": false
                     }
+                  }
+                }
+              },
+              "vi": {
+                ".read": "auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid))",
+                "$uid": {
+                  ".write": "auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid)) && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
+                  ".validate": "newData.hasChildren(['d','ts'])",
+                  "d": {
+                    ".validate": "newData.isString() && newData.val().length <= 80000"
+                  },
+                  "w": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "h": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "ts": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$o": {
+                    ".validate": false
+                  }
+                }
+              },
+              "ev": {
+                ".read": "auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid))",
+                "$uid": {
+                  ".write": "auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid)) && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
+                  ".validate": "newData.hasChildren(['k','v','ts'])",
+                  "k": {
+                    ".validate": "newData.isString() && newData.val().length <= 12"
+                  },
+                  "v": {
+                    ".validate": "newData.isString() && newData.val().length <= 40"
+                  },
+                  "ts": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$o": {
+                    ".validate": false
+                  }
+                }
+              },
+              "cap": {
+                ".read": "auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid))",
+                "$uid": {
+                  ".write": "auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid)) && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
+                  ".validate": "newData.hasChildren(['t','ts'])",
+                  "t": {
+                    ".validate": "newData.isString() && newData.val().length <= 200"
+                  },
+                  "f": {
+                    ".validate": "newData.isBoolean()"
+                  },
+                  "ts": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$o": {
+                    ".validate": false
                   }
                 }
               },
@@ -1252,7 +1323,7 @@
                 "peers": {
                   ".read": "auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists()",
                   "$uid": {
-                    ".write": "auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists() && auth.uid === $uid",
+                    ".write": "auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists() && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
                     ".validate": "newData.hasChildren(['ts'])",
                     "ts": {
                       ".validate": "newData.isNumber()"
@@ -1269,30 +1340,101 @@
                     "scr": {
                       ".validate": "newData.isBoolean()"
                     },
+                    "hold": {
+                      ".validate": "newData.isBoolean()"
+                    },
+                    "rec": {
+                      ".validate": "newData.isBoolean()"
+                    },
+                    "cc": {
+                      ".validate": "newData.isBoolean()"
+                    },
                     "$o": {
                       ".validate": false
                     }
                   }
                 },
-                "sig": {
-                  "$to": {
-                    ".read": "auth != null && auth.uid === $to",
-                    ".write": "auth != null && auth.uid === $to && !newData.exists()",
-                    "$id": {
-                      ".write": "auth != null && ((auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists() && !data.exists() && newData.child('from').val() === auth.uid) || (auth.uid === $to && !newData.exists()))",
-                      ".validate": "newData.hasChildren(['from','type','data'])",
-                      "from": {
-                        ".validate": "newData.isString() && newData.val().length <= 128"
+                "au": {
+                  ".read": "auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists()",
+                  "$uid": {
+                    ".write": "auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists() && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
+                    "$slot": {
+                      ".validate": "$slot.matches(/^[0-7]$/) && newData.hasChildren(['q','d','ts'])",
+                      "q": {
+                        ".validate": "newData.isNumber()"
                       },
-                      "type": {
-                        ".validate": "newData.val() === 'desc' || newData.val() === 'cand' || newData.val() === 'bye'"
+                      "d": {
+                        ".validate": "newData.isString() && newData.val().length <= 16000"
                       },
-                      "data": {
-                        ".validate": "newData.isString() && newData.val().length <= 14000"
+                      "r": {
+                        ".validate": "newData.isNumber()"
+                      },
+                      "ts": {
+                        ".validate": "newData.isNumber()"
                       },
                       "$o": {
                         ".validate": false
                       }
+                    }
+                  }
+                },
+                "vi": {
+                  ".read": "auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists()",
+                  "$uid": {
+                    ".write": "auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists() && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
+                    ".validate": "newData.hasChildren(['d','ts'])",
+                    "d": {
+                      ".validate": "newData.isString() && newData.val().length <= 80000"
+                    },
+                    "w": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "h": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "ts": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$o": {
+                      ".validate": false
+                    }
+                  }
+                },
+                "ev": {
+                  ".read": "auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists()",
+                  "$uid": {
+                    ".write": "auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists() && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
+                    ".validate": "newData.hasChildren(['k','v','ts'])",
+                    "k": {
+                      ".validate": "newData.isString() && newData.val().length <= 12"
+                    },
+                    "v": {
+                      ".validate": "newData.isString() && newData.val().length <= 40"
+                    },
+                    "ts": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$o": {
+                      ".validate": false
+                    }
+                  }
+                },
+                "cap": {
+                  ".read": "auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists()",
+                  "$uid": {
+                    ".write": "auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists() && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
+                    ".validate": "newData.hasChildren(['t','ts'])",
+                    "t": {
+                      ".validate": "newData.isString() && newData.val().length <= 200"
+                    },
+                    "f": {
+                      ".validate": "newData.isBoolean()"
+                    },
+                    "ts": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$o": {
+                      ".validate": false
                     }
                   }
                 },
@@ -1330,7 +1472,7 @@
               "peers": {
                 ".read": "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists()",
                 "$uid": {
-                  ".write": "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists() && auth.uid === $uid",
+                  ".write": "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists() && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
                   ".validate": "newData.hasChildren(['ts'])",
                   "ts": {
                     ".validate": "newData.isNumber()"
@@ -1347,30 +1489,101 @@
                   "scr": {
                     ".validate": "newData.isBoolean()"
                   },
+                  "hold": {
+                    ".validate": "newData.isBoolean()"
+                  },
+                  "rec": {
+                    ".validate": "newData.isBoolean()"
+                  },
+                  "cc": {
+                    ".validate": "newData.isBoolean()"
+                  },
                   "$o": {
                     ".validate": false
                   }
                 }
               },
-              "sig": {
-                "$to": {
-                  ".read": "auth != null && auth.uid === $to",
-                  ".write": "auth != null && auth.uid === $to && !newData.exists()",
-                  "$id": {
-                    ".write": "auth != null && ((auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists() && !data.exists() && newData.child('from').val() === auth.uid) || (auth.uid === $to && !newData.exists()))",
-                    ".validate": "newData.hasChildren(['from','type','data'])",
-                    "from": {
-                      ".validate": "newData.isString() && newData.val().length <= 128"
+              "au": {
+                ".read": "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists()",
+                "$uid": {
+                  ".write": "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists() && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
+                  "$slot": {
+                    ".validate": "$slot.matches(/^[0-7]$/) && newData.hasChildren(['q','d','ts'])",
+                    "q": {
+                      ".validate": "newData.isNumber()"
                     },
-                    "type": {
-                      ".validate": "newData.val() === 'desc' || newData.val() === 'cand' || newData.val() === 'bye'"
+                    "d": {
+                      ".validate": "newData.isString() && newData.val().length <= 16000"
                     },
-                    "data": {
-                      ".validate": "newData.isString() && newData.val().length <= 14000"
+                    "r": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "ts": {
+                      ".validate": "newData.isNumber()"
                     },
                     "$o": {
                       ".validate": false
                     }
+                  }
+                }
+              },
+              "vi": {
+                ".read": "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists()",
+                "$uid": {
+                  ".write": "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists() && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
+                  ".validate": "newData.hasChildren(['d','ts'])",
+                  "d": {
+                    ".validate": "newData.isString() && newData.val().length <= 80000"
+                  },
+                  "w": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "h": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "ts": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$o": {
+                    ".validate": false
+                  }
+                }
+              },
+              "ev": {
+                ".read": "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists()",
+                "$uid": {
+                  ".write": "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists() && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
+                  ".validate": "newData.hasChildren(['k','v','ts'])",
+                  "k": {
+                    ".validate": "newData.isString() && newData.val().length <= 12"
+                  },
+                  "v": {
+                    ".validate": "newData.isString() && newData.val().length <= 40"
+                  },
+                  "ts": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$o": {
+                    ".validate": false
+                  }
+                }
+              },
+              "cap": {
+                ".read": "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists()",
+                "$uid": {
+                  ".write": "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists() && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid",
+                  ".validate": "newData.hasChildren(['t','ts'])",
+                  "t": {
+                    ".validate": "newData.isString() && newData.val().length <= 200"
+                  },
+                  "f": {
+                    ".validate": "newData.isBoolean()"
+                  },
+                  "ts": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$o": {
+                    ".validate": false
                   }
                 }
               },

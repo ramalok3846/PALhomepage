@@ -69,7 +69,7 @@ await fetch('http://127.0.0.1:9199/pt/site/pub/maintenance.json?ns=demo-pt-defau
 // 모바일 통화 화면
 const U1 = await user('통화1'); await openApp(U1); const M1 = await user('모바일통화', { mobile: true }); await openApp(M1); await M1.waitForSelector('.tabs-b'); const u1 = await U1.evaluate(() => window.palAuth.currentUser().uid);
 await M1.evaluate((u) => { location.hash = '#/dm/' + u; }, u1); await M1.waitForSelector('.composer-ta'); await M1.click('.ch-act button[aria-label="영상 통화"]'); await U1.waitForSelector('.ring-ov', { timeout: 12000 }); await U1.click('.ring-ov .cbtn.ok');
-await M1.waitForFunction(() => { const v = document.querySelector('.tile:not(.self) video'); return v && v.srcObject && v.srcObject.getVideoTracks().length; }, null, { timeout: 25000 }); await sleep(1500);
+await M1.waitForSelector('.tile:not(.self).has-frame', { timeout: 30000 }); await sleep(1500);
 await M1.screenshot({ path: SHOT + '/m-call.png' }); check('모바일 영상 통화 연결', true);
 await M1.click('.call-top .cbtn.ghost'); await sleep(700); console.log('PILL DEBUG', await M1.evaluate(() => JSON.stringify({ call: document.querySelectorAll('.call').length, callHidden: document.querySelector('.call') && document.querySelector('.call').hidden, callOn: document.querySelector('.call') && document.querySelector('.call').className, pill: document.querySelector('.call-pill') && document.querySelector('.call-pill').hidden }))); check('통화 화면 작게 보기(알약)', (await M1.locator('.call-pill').isVisible()));
 await M1.screenshot({ path: SHOT + '/m-call-pill.png' }); await M1.click('.call-pill', { force: true }); await M1.click('.cbtn.end'); await sleep(800);

@@ -78,7 +78,7 @@ function paintSiteNotice() {
   ui.banner.hidden = !show; ui.banner.className = 'site-notice ' + ((n && n.level) || 'info'); ui.banner.replaceChildren(...(show ? [icon('megaphone', 16), ' ', n.text] : []));
 }
 function badge() {
-  const n = notifs.filter((x) => !x.read).length + (St.unreadChats() || St.unreadTeams() || St.unreadOpens() ? 0 : 0);
+  const n = notifs.filter((x) => !x.read).length;
   const any = St.unreadChats() || St.unreadTeams() || St.unreadOpens();
   document.title = (n || any ? '• ' : '') + 'PAL PurpleTalk'; try { navigator.setAppBadge && (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()); } catch (_) {}
 }

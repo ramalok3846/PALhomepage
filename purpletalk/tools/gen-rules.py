@@ -156,17 +156,28 @@ pt["friends"] = {"$uid": {".read": "auth != null && auth.uid === $uid", ".write"
 pt["blocks"] = {"$uid": {".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid", "$b": {".validate": "newData.val() === true"}}}
 pt["typing"] = {"$room": {".read": "auth != null", "$uid": {".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber()"}}}
 def call_node(member_expr):
+    mem_w = member_expr + " && " + NB
+    def per_user(extra_validate, fields, slot=False):
+        node = {".read": member_expr, "$uid": {".write": mem_w + " && auth.uid === $uid", ".validate": extra_validate}}
+        node["$uid"].update(fields); node["$uid"]["$o"] = {".validate": False}
+        return node
+    NUM = {".validate": "newData.isNumber()"}
     return {
-      "info": {".read": member_expr, ".write": member_expr + " && " + NB, ".validate": "newData.hasChildren(['by','kind','ts'])",
+      "info": {".read": member_expr, ".write": mem_w, ".validate": "newData.hasChildren(['by','kind','ts'])",
                "by": {".validate": S(128)}, "n": {".validate": S(30)}, "kind": {".validate": "newData.val() === 'voice' || newData.val() === 'video'"},
-               "ts": {".validate": "newData.isNumber()"}, "title": {".validate": S(60)}, "$o": {".validate": False}},
-      "peers": {".read": member_expr, "$uid": {".write": member_expr + " && auth.uid === $uid", ".validate": "newData.hasChildren(['ts'])",
-               "ts": {".validate": "newData.isNumber()"}, "n": {".validate": S(30)}, "mic": {".validate": "newData.isBoolean()"}, "cam": {".validate": "newData.isBoolean()"}, "scr": {".validate": "newData.isBoolean()"}, "$o": {".validate": False}}},
-      "sig": {"$to": {".read": "auth != null && auth.uid === $to", ".write": "auth != null && auth.uid === $to && !newData.exists()", "$id": {
-               ".write": "auth != null && ((" + member_expr + " && !data.exists() && newData.child('from').val() === auth.uid) || (auth.uid === $to && !newData.exists()))",
-               ".validate": "newData.hasChildren(['from','type','data'])", "from": {".validate": S(128)},
-               "type": {".validate": "newData.val() === 'desc' || newData.val() === 'cand' || newData.val() === 'bye'"},
-               "data": {".validate": S(14000)}, "$o": {".validate": False}}}},
+               "ts": NUM, "title": {".validate": S(60)}, "$o": {".validate": False}},
+      "peers": {".read": member_expr, "$uid": {".write": mem_w + " && auth.uid === $uid", ".validate": "newData.hasChildren(['ts'])",
+               "ts": NUM, "n": {".validate": S(30)}, "mic": {".validate": "newData.isBoolean()"}, "cam": {".validate": "newData.isBoolean()"}, "scr": {".validate": "newData.isBoolean()"},
+               "hold": {".validate": "newData.isBoolean()"}, "rec": {".validate": "newData.isBoolean()"}, "cc": {".validate": "newData.isBoolean()"}, "$o": {".validate": False}}},
+      # 소리 조각: au/{uid}/{0..7} = { q, d(μ-law base64), r, ts }
+      "au": {".read": member_expr, "$uid": {".write": mem_w + " && auth.uid === $uid", "$slot": {".validate": "$slot.matches(/^[0-7]$/) && newData.hasChildren(['q','d','ts'])",
+               "q": NUM, "d": {".validate": S(16000)}, "r": NUM, "ts": NUM, "$o": {".validate": False}}}},
+      # 영상 한 장: vi/{uid} = { d(JPEG base64), w, h, ts }
+      "vi": per_user("newData.hasChildren(['d','ts'])", {"d": {".validate": S(80000)}, "w": NUM, "h": NUM, "ts": NUM}),
+      # 키패드 · 반응: ev/{uid} = { k, v, ts }
+      "ev": per_user("newData.hasChildren(['k','v','ts'])", {"k": {".validate": S(12)}, "v": {".validate": S(40)}, "ts": NUM}),
+      # 통화 자막: cap/{uid} = { t, f, ts }
+      "cap": per_user("newData.hasChildren(['t','ts'])", {"t": {".validate": S(200)}, "f": {".validate": "newData.isBoolean()"}, "ts": NUM}),
       "$o": {".validate": False}
     }
 GM = "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists()"

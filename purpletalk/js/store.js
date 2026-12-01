@@ -114,7 +114,7 @@ export function dmRoom(other) {
     title: () => nameOf(other), titleText: nameOf(other), sub: () => { const u = userOf(other); return (u && u.status) ? u.status : presenceText(u); },
     headAvatar: () => avatar(userOf(other) || { name: '?' }, 36, { dot: isOnline(userOf(other)) }),
     myName: () => S.prof.name,
-    callTarget: () => ({ type: 'dm', id: pair, title: nameOf(other), ringUids: [other], log: (t) => postMessage(room, { t, k: 'call' }) }),
+    callTarget: () => ({ type: 'dm', id: pair, title: nameOf(other), ringUids: [other], log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) }),
     members: () => [{ uid: other, name: nameOf(other) }]
   };
   return room;
@@ -128,7 +128,7 @@ export function groupRoom(gid) {
     title: () => (D.groups[gid] || g).name, titleText: g.name, sub: () => mem().length + '명 참여 중',
     headAvatar: () => roomIcon(D.groups[gid] || g, 36), myName: () => S.prof.name,
     members: () => mem().map((uid) => ({ uid, name: nameOf(uid) })),
-    callTarget: () => ({ type: 'gr', id: gid, title: (D.groups[gid] || g).name, ringUids: mem().filter((u) => u !== S.me), log: (t) => postMessage(room, { t, k: 'call' }) })
+    callTarget: () => ({ type: 'gr', id: gid, title: (D.groups[gid] || g).name, ringUids: mem().filter((u) => u !== S.me), log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) })
   };
   return room;
 }
@@ -147,7 +147,7 @@ export function channelRoom(sid, cid) {
     watchPin: (cb) => watch('channels/' + sid + '/' + cid + '/pin', (v) => cb(v)),
     pin: (m) => patch('channels/' + sid + '/' + cid, { pin: { id: m.id, t: (m.t || '').slice(0, 300), n: m.n, by: S.me } }),
     unpin: () => del('channels/' + sid + '/' + cid + '/pin'),
-    callTarget: () => ({ type: 'ch', id: sid + '/' + cid, title: '# ' + ch.name + ' · ' + sp.name, log: (t) => postMessage(room, { t, k: 'call' }) })
+    callTarget: () => ({ type: 'ch', id: sid + '/' + cid, title: '# ' + ch.name + ' · ' + sp.name, log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) })
   };
   return room;
 }

@@ -155,16 +155,14 @@ async function site(el) {
   const nText = h('input', { class: 'inp', maxlength: 160, value: n.text || '', placeholder: '앱 맨 위에 보여 줄 공지 (비우면 숨김)' }), nLevel = h('select', { class: 'inp' }, [['info', '안내'], ['warn', '주의'], ['danger', '긴급']].map(([v, t]) => h('option', { value: v, text: t, selected: n.level === v })));
   const mOn = h('input', { type: 'checkbox', class: 'switch', checked: !!mt.on }), mMsg = h('input', { class: 'inp', maxlength: 160, value: mt.msg || '', placeholder: '점검 안내 문구' });
   const bw = h('textarea', { class: 'inp', rows: 4, placeholder: '쉼표나 줄바꿈으로 구분' }); bw.value = (Array.isArray(pub.badwords) ? pub.badwords : DEFAULT_BADWORDS).join(', ');
-  const ice = h('textarea', { class: 'inp json', rows: 6, spellcheck: false, placeholder: '[{"urls":"turn:turn.example.com:3478","username":"user","credential":"pass"}]' }); ice.value = pub.ice ? JSON.stringify(pub.ice, null, 2) : '';
   el.replaceChildren(...head('공지 · 설정', '모든 사용자에게 바로 적용돼요.'),
     h('div', { class: 'card' }, h('h2', { text: '상단 공지' }), nText, nLevel),
     h('div', { class: 'card' }, h('h2', { text: '점검 모드' }), h('label', { class: 'check' }, mOn, h('span', { text: '켜면 관리자를 뺀 모두가 앱에 들어올 수 없어요' })), mMsg),
     h('div', { class: 'card' }, h('h2', { text: '금칙어' }), h('p', { class: 'muted small', text: '채팅에서 ♡ 로 가려지고, 메시지 점검의 감지에도 쓰여요.' }), bw),
-    h('div', { class: 'card' }, h('h2', { text: '통화 중계 서버 (TURN/ICE)' }), h('p', { class: 'muted small', text: '학교·회사처럼 엄격한 네트워크에서도 통화가 연결되게 해요. TURN 서버 주소와 계정을 JSON 배열로 넣어요. 이 값은 로그인한 모든 사용자에게 전달되므로 기간제·제한된 계정을 쓰세요. 비우면 STUN 만 써요.' }), ice),
+    h('div', { class: 'card' }, h('h2', { text: '통화 방식' }), h('p', { class: 'muted small', text: '통화는 WebRTC·중계 서버 없이 Firebase DB 로 소리·영상 조각을 주고받아요. 참가자가 많거나 오래 통화하면 Firebase 다운로드 사용량이 늘어요(콘솔 → 사용량에서 확인). 인원 한도는 요금제별로 앱에 정해져 있어요.' })),
     h('div', { class: 'row-end' }, h('button', { type: 'button', class: 'btn pri', onclick: async () => {
-      let iceV = null; if (ice.value.trim()) { try { iceV = JSON.parse(ice.value); if (!Array.isArray(iceV) || iceV.some((x) => !x || !x.urls)) throw 0; } catch (_) { toast('ICE 서버 JSON 형식이 맞지 않아요.', 'err'); return; } }
       const words = bw.value.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean).slice(0, 200);
-      const v = { notice: nText.value.trim() ? { text: nText.value.trim(), level: nLevel.value } : null, maintenance: mOn.checked ? { on: true, msg: mMsg.value.trim() } : null, badwords: words.length ? words : null, ice: iceV };
+      const v = { notice: nText.value.trim() ? { text: nText.value.trim(), level: nLevel.value } : null, maintenance: mOn.checked ? { on: true, msg: mMsg.value.trim() } : null, badwords: words.length ? words : null };
       try { await set(R('site/pub'), Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null))); await audit('site-settings', 'site/pub', mOn.checked ? '점검 모드 켬' : ''); toast('저장했어요.'); } catch (_) { toast('저장하지 못했어요.', 'err'); }
     } }, '저장')));
 }

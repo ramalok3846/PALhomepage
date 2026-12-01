@@ -17,7 +17,7 @@
 <script>(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/purpletalk/css/site.css?v=20261201b">
+<link rel="stylesheet" href="/purpletalk/css/site.css?v=20261201c">
 <script type="module" src="/js/firebase-init.js?v=20261104d"></script>
 <script src="/js/pal-sso.js?v=20261124b"></script>
 <script src="/js/pal-analytics.js" defer></script>
@@ -97,11 +97,10 @@
       <ul class="ticks">
         <li><b>1:1 · 그룹채팅</b> 전화를 걸면 모든 멤버에게 벨이 울려요</li>
         <li><b>팀 채널 허들</b> 채널에서 누구나 드나드는 열린 통화</li>
-        <li><b>화면 공유</b> 발표·숙제 설명에 (PC)</li>
-        <li><b>자동 연결</b> 같은 와이파이가 아니어도 연결을 시도해요</li>
-        <li><b>통화 기록</b> 끝나면 대화방에 한 줄로 남아요</li>
-      </ul>
-      <p class="note">통화 인원: 무료 음성 6명·영상 4명, 유료 요금제 음성 8명·영상 6명. 엄격한 학교·회사망에서는 연결되지 않을 수 있어요.</p>
+        <li><b>화면 공유 · 보류 · 통화 기록</b> 끝나면 대화방에 한 줄로 남아요</li>
+        <li><b>삼성 통화 화면처럼</b> 스피커·볼륨·내 소리 차단·녹음·통화 자막·어시스트·키패드·더보기</li>
+              </ul>
+      <p class="note">별도 중계 서버 없이 소리·영상 조각을 실시간에 가깝게 주고받아요(지연 약 0.5~1초). 통화 인원: 무료 음성 4명·영상 3명, 유료 요금제 음성 8명·영상 5명.</p>
     </div>
     <div class="callart" aria-hidden="true"><div class="t t1"><b>하</b></div><div class="t t2 sp"><b>예</b></div><div class="t t3"><b>나</b></div><div class="t t4 off"><b>김</b></div><div class="bar"><i>🎙</i><i>🎥</i><i>🖥</i><i class="end">📞</i></div></div>
   </div>
@@ -144,7 +143,7 @@
     <div class="sec-h"><span class="kick">FAQ</span><h2>자주 묻는 질문</h2></div>
     <details><summary>옛날 「6-7반 톡톡」과 무엇이 달라요?</summary><p>이름 고르기·초기 비밀번호 대신 <b>PAL 계정으로 로그인</b>해요(비밀번호가 안전하게 관리돼요). 전체 톡방은 <b>팀 공간</b>이 되었고, 관리자·멤버십·유해 채팅 관리·예약 전송·알림·삭제·프로필·통화 같은 기능은 모두 이어받아 더 좋아졌어요. 옛 대화 기록은 가져오지 않아요.</p></details>
     <details><summary>반 친구들을 어떻게 모으나요?</summary><p>팀 공간을 만들고 <b>초대 코드나 링크</b>를 알려 주세요. 코드를 가진 사람만 들어올 수 있고, 소유자는 코드를 언제든 새로 만들 수 있어요.</p></details>
-    <details><summary>통화가 연결되지 않아요</summary><p>마이크·카메라 권한을 허용했는지, 주소가 https 인지 확인해 주세요. 학교·회사처럼 엄격한 네트워크에서는 중계 서버(TURN)가 없으면 연결이 안 될 수 있어요. 이럴 땐 관리자에게 알려 주세요.</p></details>
+    <details><summary>통화가 끊기거나 느려요</summary><p>마이크·카메라 권한을 허용했는지, 주소가 https 인지 확인해 주세요. 통화는 Firebase DB 로 소리 조각을 주고받아 지연이 0.5~1초쯤 있어요. 느리면 더보기 → 음질·화질을 「절약」으로 바꿔 보세요.</p></details>
     <details><summary>어른이 대화를 볼 수 있나요?</summary><p>1:1·그룹 대화는 참여한 사람만 읽어요. 팀 공간과 오픈채팅은 신고·안전 점검을 위해 PAL 관리자가 볼 수 있어요. 자세한 내용은 <a href="/privacy">개인정보처리방침</a>을 확인해 주세요.</p></details>
     <details><summary>요금제는 꼭 필요한가요?</summary><p>아니요. 무료로도 모든 기능을 쓸 수 있어요. 유료는 팀·그룹·오픈채팅 개수, 파일 크기, 통화 인원, 노랑 테마가 더 넉넉해져요.</p></details>
   </div>
@@ -161,7 +160,7 @@
     <nav aria-label="바닥글"><a href="/">PAL 홈</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a></nav>
   </div>
 </footer>
-<script type="module" src="/purpletalk/js/site.js?v=20261201b"></script>
-<script src="/js/view-guard.js?v=20261201b" defer></script>
+<script type="module" src="/purpletalk/js/site.js?v=20261201c"></script>
+<script src="/js/view-guard.js?v=20261201c" defer></script>
 </body>
 </html>
