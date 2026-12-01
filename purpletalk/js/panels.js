@@ -1,7 +1,7 @@
 // PAL PurpleTalk — 공통 패널: 프로필 · 설정 · 요금제 · 사람/방 고르기 · 공유 · 신고 · 알림 목록
 import { h, icon, avatar, sheet, dialog, confirmBox, alertBox, toast, shrinkImage, fmtAgo, num, norm, debounce } from './ui.js';
 import { BASE, VERSION, LIMITS } from './env.js';
-import { S, emit, userOf, nameOf, trackUser, saveProfile, isOnline, presenceText } from './session.js';
+import { S, emit, userOf, nameOf, trackUser, saveProfile, isOnline, presenceState, presenceText } from './session.js';
 import { R, TS, query, orderByChild, startAt, endAt, limitToFirst, get, set, remove, newKey, plansList, purpleTalkPlans, logout, val } from './db.js';
 import { D, postableRooms, dmRoom } from './store.js';
 
@@ -47,7 +47,7 @@ export function pickPeople(o = {}) {
       return h('button', { type: 'button', class: 'pick-row' + (on ? ' on' : ''), onclick: () => {
         if (!o.multi) { done = true; L.close(); resolve([u.uid]); return; }
         picked.has(u.uid) ? picked.delete(u.uid) : picked.set(u.uid, u); paint();
-      } }, avatar(u, 36, { dot: isOnline(u) }), h('span', { class: 'grow' }, h('b', { text: u.name }), h('small', { class: 'muted', text: u.status || presenceText(u) })), o.multi ? h('span', { class: 'chk' }, on ? icon('check', 16) : null) : null);
+      } }, avatar(u, 36, { dot: presenceState(u) }), h('span', { class: 'grow' }, h('b', { text: u.name }), h('small', { class: 'muted', text: u.status || presenceText(u) })), o.multi ? h('span', { class: 'chk' }, on ? icon('check', 16) : null) : null);
     };
     let found = [];
     const base = () => { const seen = new Set(); const list = [];
@@ -82,7 +82,7 @@ export function profileCard(uid) {
   trackUser(uid); const u = userOf(uid) || { name: '…' };
   const fav = !!(D.friends && D.friends[uid]), blocked = !!S.blocks[uid];
   let L; const act = (name, label, fn, cls = '') => h('button', { type: 'button', class: 'pc-act ' + cls, onclick: () => { fn(); } }, icon(name, 20), h('span', { text: label }));
-  const body = h('div', { class: 'pcard' }, avatar(u, 96, { dot: isOnline(u), star: u.plus }), h('h3', { text: u.name }),
+  const body = h('div', { class: 'pcard' }, avatar(u, 96, { dot: presenceState(u), star: u.plus }), h('h3', { text: u.name }),
     u.status ? h('p', { class: 'pc-status', text: u.status }) : null, u.bio ? h('p', { class: 'muted', text: u.bio }) : null,
     h('small', { class: 'muted', text: presenceText(u) + (!isOnline(u) && u.last ? ' · 마지막 접속 ' + fmtAgo(u.last) : '') }),
     h('div', { class: 'pc-acts' },

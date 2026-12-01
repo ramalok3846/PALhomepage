@@ -55,7 +55,7 @@ hr { border: 0; border-top: 1px solid var(--border); width: 100%; margin: 4px 0;
 /* ---------- 아바타 · 아이콘 ---------- */
 .avatar { position: relative; display: inline-grid; place-items: center; border-radius: 38%; background: var(--primary); color: #fff; font-weight: 800; overflow: visible; flex: none; user-select: none; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
-.avatar .dot { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--surface); } .dot.on { background: var(--ok); } .dot.off { background: var(--faint); }
+.avatar .dot { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--surface); } .dot.on { background: var(--ok); } .dot.off { background: var(--faint); } .dot.away { background: #F5B93B; } .dot.dnd { background: #E5484D; }
 .avatar .starb { position: absolute; right: -6px; top: -6px; width: 16px; height: 16px; display: grid; place-items: center; line-height: 1; } .starb svg, .plus-b svg, .pill.star svg { fill: #F5B800; stroke: #B07A00; }
 .avatar.xl { width: 104px; height: 104px; font-size: 42px; } .ricon { display: inline-grid; place-items: center; border-radius: 32%; color: #fff; font-weight: 800; flex: none; } .ricon svg { stroke-width: 2.2; }
 .ric { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; background: var(--soft2); color: var(--primary-d); flex: none; } .ric.sm { width: 34px; height: 34px; border-radius: 12px; }

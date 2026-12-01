@@ -1,7 +1,7 @@
 // PAL PurpleTalk — 앱 본체: 부팅 · PAL 로그인(SSO) · 라우팅 · PC/모바일 배치 · 목록 · 알림 · 공유 받기 · 서비스 워커
 import { h, $, icon, iconBtn, avatar, roomIcon, mount, toast, menu, fmtAgo, ding, norm, debounce } from './ui.js';
 import { BASE, viewMode } from './env.js';
-import { S, on, emit, userOf, nameOf, trackUser, trackUsers, presenceText, isOnline, ensureProfile, startPresence, loadPlan, loadMinor, siteWatch } from './session.js';
+import { S, on, emit, userOf, nameOf, trackUser, trackUsers, presenceText, isOnline, presenceState, ensureProfile, startPresence, loadPlan, loadMinor, siteWatch } from './session.js';
 import { currentUser, login, val, get, R, remove } from './db.js';
 import * as St from './store.js';
 import { D } from './store.js';
@@ -174,7 +174,7 @@ function chatList() {
   return list.map((x) => {
     const active = (x.type === 'dm' && route.name === 'dm' && route.id === x.id) || (x.type === 'gr' && route.name === 'group' && route.id === x.id);
     return h('a', { class: 'li' + (active ? ' on' : '') + (x.unread ? ' unread' : ''), href: x.nav, role: 'listitem' },
-      x.type === 'dm' ? avatar(x.user || { name: x.title, uid: x.id }, 46, { dot: isOnline(x.user) }) : roomIcon(x.g, 46),
+      x.type === 'dm' ? avatar(x.user || { name: x.title, uid: x.id }, 46, { dot: presenceState(x.user) }) : roomIcon(x.g, 46),
       h('span', { class: 'li-b' }, h('b', { text: x.title + (x.type === 'gr' ? ' · ' + Object.keys(x.g.members || {}).length : '') }), h('small', { class: 'muted', text: x.last ? ((x.last.u === S.me ? '나: ' : (x.type === 'gr' ? x.last.n + ': ' : '')) + (x.last.t || '')) : '새 대화를 시작해 보세요' })),
       h('span', { class: 'li-r' }, x.ts ? h('small', { class: 'muted', text: fmtAgo(x.ts) }) : null, x.unread ? unum(x.num) : null));
   });
@@ -185,7 +185,7 @@ function friendsList() {
   if (!spaceMembersLoaded) { spaceMembersLoaded = true; St.spaceList().slice(0, 12).forEach(async (sp) => { try { const m = (await get(R('members/' + sp.sid))).val() || {}; D.members[sp.sid] = m; trackUsers(Object.keys(m)); emit('users'); } catch (_) {} }); }
   const together = []; Object.entries(D.members).forEach(([sid, m]) => Object.keys(m || {}).forEach((uid) => { if (uid !== S.me && !seen.has(uid)) { seen.add(uid); together.push(uid); } }));
   Object.keys(D.dms).forEach((uid) => { if (!seen.has(uid)) { seen.add(uid); together.push(uid); } });
-  const row = (uid) => { const u = userOf(uid) || { uid, name: '…' }; return h('button', { type: 'button', class: 'li', onclick: () => P.profileCard(uid) }, avatar(u, 44, { dot: isOnline(u), star: u.plus }), h('span', { class: 'li-b' }, h('b', { text: u.name }), h('small', { class: 'muted', text: u.status || presenceText(u) })), h('span', { class: 'li-r' }, iconBtn('chat', '대화', (e) => { e.stopPropagation(); go('#/dm/' + uid); }, 'sm')));
+  const row = (uid) => { const u = userOf(uid) || { uid, name: '…' }; return h('button', { type: 'button', class: 'li', onclick: () => P.profileCard(uid) }, avatar(u, 44, { dot: presenceState(u), star: u.plus }), h('span', { class: 'li-b' }, h('b', { text: u.name }), h('small', { class: 'muted', text: u.status || presenceText(u) })), h('span', { class: 'li-r' }, iconBtn('chat', '대화', (e) => { e.stopPropagation(); go('#/dm/' + uid); }, 'sm')));
   };
   const f = (ids) => ids.filter((uid) => !k || norm(nameOf(uid)).includes(k)).sort((a, b) => (isOnline(userOf(b)) - isOnline(userOf(a))) || nameOf(a).localeCompare(nameOf(b)));
   const me = h('button', { type: 'button', class: 'li me-row', onclick: P.editProfile }, avatar(S.prof, 50, { dot: true, star: S.plus }), h('span', { class: 'li-b' }, h('b', { text: S.prof.name }), h('small', { class: 'muted', text: S.prof.status || '상태 메시지를 남겨 보세요' })), h('span', { class: 'li-r' }, icon('edit', 16)));

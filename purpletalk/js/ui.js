@@ -265,7 +265,7 @@ export function avatar(u, size = 36, o = {}) {
   const d = h('span', { class: 'avatar' + (o.cls ? ' ' + o.cls : ''), style: { width: size + 'px', height: size + 'px', fontSize: Math.round(size / 2.3) + 'px' } });
   if (u && u.photo) { const i = h('img', { src: u.photo, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }); i.addEventListener('error', () => { i.remove(); d.textContent = ini(u); d.style.background = colorOf((u && (u.uid || u.name)) || ''); }); d.appendChild(i); }
   else { d.textContent = ini(u); d.style.background = colorOf((u && (u.uid || u.name)) || ''); }
-  if (o.dot !== undefined) d.appendChild(h('i', { class: 'dot ' + (o.dot ? 'on' : 'off') }));
+  if (o.dot !== undefined) d.appendChild(h('i', { class: 'dot ' + (o.dot === true ? 'on' : (o.dot === 'on' || o.dot === 'away' || o.dot === 'dnd') ? o.dot : 'off'), title: o.dot === 'away' ? '자리 비움' : o.dot === 'dnd' ? '방해 금지' : '' }));
   if (o.star) d.appendChild(h('i', { class: 'starb', title: '멤버십' }, icon('star', 13)));
   return d;
 }
