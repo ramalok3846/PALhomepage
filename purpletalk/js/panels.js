@@ -2,7 +2,7 @@
 import { h, icon, avatar, sheet, dialog, confirmBox, alertBox, toast, shrinkImage, fmtAgo, num, norm, debounce } from './ui.js';
 import { BASE, VERSION, LIMITS } from './env.js';
 import { S, emit, userOf, nameOf, trackUser, saveProfile, isOnline, presenceText } from './session.js';
-import { R, TS, query, orderByChild, startAt, endAt, limitToFirst, get, set, remove, newKey, plansList, logout } from './db.js';
+import { R, TS, query, orderByChild, startAt, endAt, limitToFirst, get, set, remove, newKey, plansList, logout, val } from './db.js';
 import { D, postableRooms, dmRoom } from './store.js';
 
 export const go = (hash) => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
@@ -176,6 +176,7 @@ export function settingsView() {
         row('바탕화면 알림', notifState === 'granted' ? '켜져 있어요 (창이 가려져 있을 때 알려 줘요)' : notifState === 'denied' ? '브라우저에서 막혀 있어요. 주소창 자물쇠에서 허용해 주세요' : notifState === 'unsupported' ? '이 브라우저는 지원하지 않아요' : '창이 가려져 있을 때도 알려 줘요',
           notifState === 'default' ? h('button', { type: 'button', class: 'btn sm', onclick: async () => { await Notification.requestPermission(); draw(); } }, '켜기') : h('span', { class: 'pill', text: notifState === 'granted' ? '켜짐' : '꺼짐' })),
         row('방해 금지', '알림음과 걸려 오는 전화를 끄고 자리를 비워요', sw(p.presence === 'dnd', async (v) => { await saveProfile({ presence: v ? 'dnd' : 'auto' }); draw(); }))),
+      noinviteCard(),
       sec('화면', row('테마', 'PAL 모든 서비스에 같이 적용돼요', themeSel), row('포인트 색', S.plus ? '유료 요금제 회원은 노랑 테마를 쓸 수 있어요' : '유료 요금제 · 멤버십 회원은 노랑을 고를 수 있어요', accSel)),
       planCard(), 
       sec('앱 설치', h('p', { class: 'muted', text: '홈 화면·바탕화면에 앱처럼 설치하면 더 빠르게 열리고, 오프라인에서도 화면이 열려요.' }), isStandalone() ? h('span', { class: 'pill', text: '설치된 앱으로 실행 중' }) : h('button', { type: 'button', class: 'btn pri', onclick: installApp }, icon('install', 16), canInstall() ? ' 앱 설치하기' : ' 설치 방법 보기')),
@@ -183,6 +184,12 @@ export function settingsView() {
         h('p', { class: 'muted small', text: 'PAL PurpleTalk v' + VERSION + ' · 로그인은 PAL 통합 계정(SSO)을 써요.' }),
         h('button', { type: 'button', class: 'btn danger', onclick: async () => { if (await confirmBox('로그아웃할까요?', '이 기기에서 PAL 전체가 로그아웃돼요.', '로그아웃')) { await logout(); location.href = BASE; } } }, icon('logout', 16), ' 로그아웃')));
   };
+  function noinviteCard() {
+    const box = sec('초대 차단', h('p', { class: 'muted small', text: '그룹을 나갈 때 「다시 초대받지 않기」를 고른 그룹이에요. 해제하면 다시 초대받을 수 있어요.' }), h('div', { class: 'stack' }, h('small', { class: 'muted', text: '불러오는 중…' })));
+    const list = box.querySelector('.stack');
+    val('noinvite/' + S.me).then((v) => { const ids = Object.keys(v || {}); list.replaceChildren(...(ids.length ? ids.map((gid) => h('div', { class: 'srow' }, h('b', { text: v[gid].n || '그룹' }), h('button', { type: 'button', class: 'btn sm', onclick: (e) => { remove(R('noinvite/' + S.me + '/' + gid)).then(() => { e.currentTarget.closest('.srow').remove(); toast('초대 차단을 해제했어요.'); }).catch(() => toast('해제하지 못했어요.', 'err')); } }, '해제'))) : [h('small', { class: 'muted', text: '초대를 차단한 그룹이 없어요' })])); }).catch(() => list.replaceChildren(h('small', { class: 'muted', text: '불러오지 못했어요' })));
+    return box;
+  }
   function planCard() {
     const box = sec('요금제 · 크레딧', h('div', { class: 'planbox' }, h('div', { class: 'plan-now' }, h('small', { class: 'muted', text: '내 요금제' }), h('b', { class: 'big', text: S.plus ? (S.planName || S.plan) : '무료' }), S.planUntil ? h('small', { class: 'muted', text: new Date(S.planUntil).toLocaleDateString('ko-KR') + '까지' }) : null), h('div', { class: 'plan-now' }, h('small', { class: 'muted', text: '보유 크레딧' }), h('b', { class: 'big', text: num(S.credits) }))),
       perkTable(), h('div', { class: 'links' }, h('a', { class: 'btn pri', href: '/billing' }, icon('coin', 16), ' 요금제 보기·변경'), h('a', { class: 'btn', href: '/billing#coupon' }, '쿠폰 등록')));

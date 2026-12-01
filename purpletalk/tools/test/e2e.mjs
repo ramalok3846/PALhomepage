@@ -91,6 +91,20 @@ check('예약: 상대에게는 숨김', (await B.locator('.txt:has-text("예약�
 await A.screenshot({ path: SHOT + '/app-pc-chat2.png' });
 
 
+// ---- 투표 · 공지 · 톡게시판 · 예약 메시지 상세 ----
+await A.click('.comp-btn >> nth=0'); await A.click('.menu-i:has-text("투표")'); await A.fill('.sheet input[aria-label="투표 질문"]', '점심 뭐 먹을까요'); await A.fill('.sheet input[aria-label="보기 1"]', '김밥'); await A.fill('.sheet input[aria-label="보기 2"]', '라면'); await A.click('.sheet .btn.pri:has-text("투표 올리기")');
+await B.waitForSelector('.poll .poll-o:has-text("김밥")', { timeout: 8000 }); check('투표: 상대 화면에 표시', true);
+await B.click('.poll .poll-o:has-text("라면")'); await A.waitForSelector('.poll .poll-o:has-text("라면"):has-text("1표")', { timeout: 8000 }); check('투표: 표가 실시간으로 집계됨', true);
+await A.click('.poll .btn:has-text("투표 마감")'); await A.click('.dlg .btn.pri'); await B.waitForSelector('.poll.closed', { timeout: 8000 }); check('투표 마감 → 상대 화면에서 투표 불가', (await B.locator('.poll .poll-o:disabled').count()) === 2);
+await A.hover('.msg.me .bubble >> nth=0'); await A.click('.msg.me .m-more >> nth=0'); await A.click('.menu-i:has-text("공지로 고정")');
+await B.waitForSelector('.pinbar:not([hidden])', { timeout: 8000 }); check('공지: 상대 화면 상단에 표시', true);
+await B.click('.pinbar .pin-t'); await B.waitForSelector('.sheet .notice-box'); check('공지 상세 보기', true); await B.keyboard.press('Escape');
+await A.click('.ch-act button[aria-label="더보기"]'); await A.click('.menu-i:has-text("톡게시판")'); await A.click('.sheet .btn.pri:has-text("글쓰기")'); await A.fill('.sheet input[aria-label="제목"]', '모임 안내'); await A.fill('.sheet textarea[aria-label="내용"]', '이번 주 일정입니다'); await A.click('.sheet .btn.pri:has-text("올리기")'); await A.waitForSelector('.bd-post h3:has-text("모임 안내")'); check('톡게시판: 글 올리기', true);
+await B.click('.ch-act button[aria-label="더보기"]'); await B.click('.menu-i:has-text("톡게시판")'); await B.click('.bd-i:has-text("모임 안내")'); await B.fill('.sheet input[aria-label="댓글"]', '확인했어요'); await B.click('.sheet .btn.pri:has-text("등록")');
+await A.waitForSelector('.bd-c:has-text("확인했어요")', { timeout: 8000 }); check('톡게시판: 댓글 실시간 반영', true); await A.keyboard.press('Escape'); await B.keyboard.press('Escape');
+await A.click('.ch-act button[aria-label="더보기"]'); await A.click('.menu-i:has-text("예약 메시지")'); await A.waitForSelector('.sch-i:has-text("예약된 메시지")'); check('예약 메시지 상세 목록(시각·남은 시간·내용)', /뒤 전송/.test(await A.locator('.sch-i').first().innerText()));
+await A.click('.sch-i .btn:has-text("지금 보내기")'); await B.waitForSelector('.txt:has-text("예약된 메시지")', { timeout: 10000 }); check('예약 메시지 지금 보내기 → 상대에게 도착', true); await A.keyboard.press('Escape');
+
 // ---- 화면 순회: 주요 화면을 모두 열어 봐요 (null/undefined 글자 감시기가 켜져 있어요) ----
 await A.click('.side-act button[aria-label="공간 설정"]'); await A.waitForSelector('.tabs button');
 for (const n of await A.locator('.tabs button').count().then((c) => Array.from({ length: c }, (_, i) => i))) { await A.locator('.tabs button').nth(n).click(); await sleep(350); }
@@ -185,6 +199,15 @@ await sleep(1500); await A.screenshot({ path: SHOT + '/call-group.png' });
 check('참가자 수 표시', /3명/.test(await text(A, '.call-n')));
 await C.click('.cbtn.end'); await sleep(1200); check('한 명이 나가도 통화 유지', (await A.locator('.call').count()) === 1 && (await A.locator('.tile').count()) === 2);
 await B.click('.cbtn.end'); await sleep(800); await A.click('.cbtn.end'); await sleep(1000);
+// ---- 그룹: 나가기 · 다시 초대 안 받기 · 초대하기 ----
+await B.click('.chat[data-type="gr"] .ch-act button[aria-label="더보기"]'); await B.click('.menu-i:has-text("채팅방 나가기")'); await B.click('.dlg label.check input'); await B.click('.dlg .btn.danger');
+await B.waitForSelector('.side-h'); await sleep(900); check('그룹 나가기 → 내 목록에서 사라짐', (await B.locator('.li:has-text("모둠 토론")').count()) === 0);
+const inviteB = async () => { await A.click('.chat[data-type="gr"] .ch-act button[aria-label="더보기"]'); await A.click('.menu-i:has-text("초대하기")'); await A.fill('.sheet input[type=search]', '이다'); await A.waitForSelector('.pick-row:has-text("이다라")', { timeout: 8000 }); await A.click('.pick-row:has-text("이다라")'); await A.click('.sheet .btn.pri:has-text("초대")'); };
+await inviteB(); await A.waitForSelector('.toast.err', { timeout: 8000 }); check('다시 초대 안 받기: 초대가 거부됨', /초대할 수 없어요/.test(await A.locator('.toast').innerText()));
+await B.goto(BASE + '/purpletalk/app/#/me'); await B.waitForSelector('.srow:has-text("모둠 토론")', { timeout: 8000 }); await B.click('.srow:has-text("모둠 토론") .btn:has-text("해제")'); await sleep(700);
+await sleep(2800); await inviteB(); await sleep(1200);
+await B.goto(BASE + '/purpletalk/app/#/'); await B.waitForSelector('.li:has-text("모둠 토론")', { timeout: 10000 }); check('초대 차단 해제 후 다시 초대하기 성공', true);
+
 
 // ---- 7. 오픈채팅 ----
 await A.goto(BASE + '/purpletalk/app/#/open'); await A.waitForSelector('.side-h');
@@ -194,6 +217,12 @@ await B.goto(BASE + '/purpletalk/app/#/open'); await B.waitForSelector('.li:has-
 await B.waitForSelector('.chat[data-type="open"] .msg .txt:has-text("오픈채팅 첫 글")', { timeout: 10000 }); check('오픈채팅: 목록→입장→글 확인', true);
 await B.goto(BASE + '/purpletalk/app/#/open'); await B.waitForSelector('.side-h'); await sleep(800); check('오픈채팅 목록에 null 글자가 없음', !/null/.test(await B.locator('.side').innerText()));
 await A.screenshot({ path: SHOT + '/open.png' });
+
+
+// ---- 1:1 나가기 ----
+await A.goto(BASE + '/purpletalk/app/#/dm/' + bUid); await A.waitForSelector('.chat .composer-ta'); await A.click('.ch-act button[aria-label="더보기"]'); await A.click('.menu-i:has-text("채팅방 나가기")'); await A.click('.dlg .btn.danger'); await A.waitForSelector('.side-h'); await sleep(900);
+check('1:1 나가기 → 목록에서 사라짐', (await A.locator('.li:has-text("이다라")').count()) === 0);
+await A.goto(BASE + '/purpletalk/app/#/dm/' + bUid); await A.waitForSelector('.chat .composer-ta'); await sleep(900); check('1:1 나가기 → 지난 대화가 내 화면에서 사라짐', (await A.locator('.msg').count()) === 0);
 
 // ---- 8. 설정/프로필 편집 ----
 await A.goto(BASE + '/purpletalk/app/#/me'); await A.waitForSelector('.settings'); check('설정: 요금제 표', (await A.locator('.perks tr').count()) >= 8);

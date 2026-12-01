@@ -3,11 +3,11 @@
    · /js/ · /css/ (PAL 공용 파일): 같은 방식
    · 채팅 데이터(Firebase)·API·다른 사이트 요청은 건드리지 않아요 (항상 실시간)
    · 새 빌드를 받으면 앱이 "새 버전이 준비됐어요" 안내를 띄워요 */
-const BUILD = '20261201f';
+const BUILD = '20261201g';
 const V = 'pt-v' + BUILD;
 const SCOPE = new URL('./', self.location).pathname; // /purpletalk/
 const SHELL = ['app/', 'index.html', 'manifest.webmanifest', 'img/icon.svg', 'img/favicon.svg', 'img/icon-192.png', 'css/pt.css', 'css/site.css',
-  'js/env.js', 'js/ui.js', 'js/db.js', 'js/session.js', 'js/rooms.js', 'js/chat.js', 'js/calls.js', 'js/store.js', 'js/panels.js', 'js/teams.js', 'js/mod.js', 'js/app.js'];
+  'js/env.js', 'js/ui.js', 'js/db.js', 'js/session.js', 'js/rooms.js', 'js/chat.js', 'js/calls.js', 'js/store.js', 'js/panels.js', 'js/teams.js', 'js/mod.js', 'js/callmedia.js', 'js/poll.js', 'js/extras.js', 'js/board.js', 'js/app.js'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 self.addEventListener('install', (e) => {

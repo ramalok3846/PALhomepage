@@ -110,7 +110,7 @@ export function spaceInfo(sid, tab0) {
     const my = (D.members[sid] || {})[S.me] || {}, nick = h('input', { class: 'inp', maxlength: 30, value: my.nick || '', placeholder: S.prof.name, 'aria-label': '이 공간에서 쓸 이름' });
     return h('div', { class: 'stack' }, fld('이 공간에서 쓸 이름', nick, '비우면 프로필 이름을 써요 (예: 학급에서는 실명, 다른 곳에서는 별명)'),
       h('button', { type: 'button', class: 'btn pri', onclick: () => patch('members/' + sid + '/' + S.me, { nick: clip(nick.value, 30) || null }).then(() => toast('저장했어요.')).catch(() => toast('저장하지 못했어요.', 'err')) }, '저장'),
-      h('hr'), owner() ? h('p', { class: 'muted', text: '소유자는 공간을 나갈 수 없어요. 공간 설정에서 삭제할 수 있어요.' }) : h('button', { type: 'button', class: 'btn danger', onclick: async () => { if (await confirmBox('이 공간에서 나갈까요?', '다시 들어오려면 초대 코드가 필요해요.', '나가기', true)) { await remove(R('members/' + sid + '/' + S.me)).catch(() => {}); await remove(R('mine/' + S.me + '/' + sid)).catch(() => {}); L.close(); go('#/teams'); } } }, icon('logout', 16), ' 공간 나가기'));
+      h('hr'), owner() ? h('p', { class: 'muted', text: '소유자는 공간을 나갈 수 없어요. 공간 설정에서 삭제할 수 있어요.' }) : h('button', { type: 'button', class: 'btn danger', onclick: () => leaveSpace(sid, () => L.close()) }, icon('logout', 16), ' 공간 나가기'));
   };
   const settings = (sp2) => {
     const form = identityForm({ name: sp2.name, desc: sp2.desc, icon: sp2.icon, color: sp2.color }); const notice = h('textarea', { class: 'inp', rows: 2, maxlength: 500, placeholder: '공간 공지 (선택)' }); notice.value = sp2.notice || '';
@@ -189,17 +189,69 @@ export function groupInfo(gid) {
     const g2 = D.groups[gid]; if (!g2) { L.close(); return; }
     const ids = Object.keys(g2.members || {}).sort((a, b) => ({ owner: 0, admin: 1, member: 2 }[g2.members[a].role] - { owner: 0, admin: 1, member: 2 }[g2.members[b].role]));
     body.replaceChildren(h('div', { class: 'si-head' }, roomIcon(g2, 48), h('div', null, h('b', { text: g2.name }), h('small', { class: 'muted', text: ids.length + '명' }))),
-      mod() ? h('div', { class: 'row-c' }, h('button', { type: 'button', class: 'btn', onclick: () => renameGroup(gid) }, icon('edit', 14), ' 이름·아이콘'), h('button', { type: 'button', class: 'btn', onclick: async () => { const p = await pickPeople({ title: '초대할 사람', multi: true, exclude: ids, ok: '초대' }); if (!p) return;
-        for (const uid of p) { try { await set(R('gm/' + gid + '/' + uid), { role: 'member', by: S.me, ts: TS() }); await set(R('mineG/' + uid + '/' + gid), true); } catch (_) { toast(nameOf(uid) + '님은 초대할 수 없었어요.', 'err'); } } toast('초대했어요.'); } }, icon('userPlus', 14), ' 초대')) : null,
+      h('div', { class: 'row-c' }, mod() ? h('button', { type: 'button', class: 'btn', onclick: () => renameGroup(gid) }, icon('edit', 14), ' 이름·아이콘') : null, h('button', { type: 'button', class: 'btn', onclick: () => inviteToGroup(gid) }, icon('userPlus', 14), ' 초대하기')),
       h('div', { class: 'mlist' }, ids.map((uid) => { const u = userOf(uid) || { uid, name: '…' }, mm = g2.members[uid], me = uid === S.me;
         return h('div', { class: 'mrow' }, h('button', { type: 'button', class: 'mr-main', onclick: () => profileCard(uid) }, avatar(u, 38, { dot: isOnline(u) }), h('span', { class: 'grow' }, h('b', { text: u.name + (me ? ' (나)' : '') }), h('small', { class: 'muted', text: presenceText(u) }))),
           mm.role !== 'member' ? h('span', { class: 'pill ' + mm.role, text: mm.role === 'owner' ? '방장' : '관리자' }) : null,
           mod() && !me && mm.role !== 'owner' ? iconBtn('more', '관리', (e) => menu(e.currentTarget, [role() === 'owner' ? { label: mm.role === 'admin' ? '관리자 해제' : '관리자로 지정', icon: 'shield', onclick: () => patch('gm/' + gid + '/' + uid, { role: mm.role === 'admin' ? 'member' : 'admin' }).catch(() => toast('처리하지 못했어요.', 'err')) } : null,
             { label: '내보내기', icon: 'ban', danger: true, onclick: async () => { if (await confirmBox(nameOf(uid) + '님을 내보낼까요?', '', '내보내기', true)) { await remove(R('mineG/' + uid + '/' + gid)).catch(() => {}); await remove(R('gm/' + gid + '/' + uid)).catch(() => toast('처리하지 못했어요.', 'err')); } } }]), 'sm') : null); })),
-      role() === 'owner' ? h('button', { type: 'button', class: 'btn danger', onclick: () => deleteGroup(gid, () => L.close()) }, icon('trash', 16), ' 그룹 삭제') : h('button', { type: 'button', class: 'btn danger', onclick: async () => { if (await confirmBox('그룹에서 나갈까요?', '', '나가기', true)) { await remove(R('gm/' + gid + '/' + S.me)).catch(() => {}); await remove(R('mineG/' + S.me + '/' + gid)).catch(() => {}); L.close(); go('#/'); } } }, icon('logout', 16), ' 그룹 나가기'));
+      role() === 'owner' ? h('button', { type: 'button', class: 'btn danger', onclick: () => deleteGroup(gid, () => L.close()) }, icon('trash', 16), ' 그룹 삭제') : h('button', { type: 'button', class: 'btn danger', onclick: () => leaveGroup(gid, () => L.close()) }, icon('logout', 16), ' 그룹 나가기'));
   };
   let offData = () => {};
   L = sheet('그룹채팅 정보', body, { wide: true, onClose: () => offData() }); draw(); offData = on('data', draw);
+}
+/** 그룹에 사람 초대 (멤버 누구나). 초대를 받지 않기로 한 사람은 초대되지 않아요 */
+export async function inviteToGroup(gid, preset) {
+  const g = D.groups[gid]; if (!g) return; const ids = Object.keys(g.members || {});
+  const p = preset || await pickPeople({ title: '그룹에 초대할 사람', multi: true, exclude: ids, ok: '초대' }); if (!p || !p.length) return;
+  if (ids.length + p.length > S.limits.members) { toast(`그룹은 ${S.limits.members}명까지예요.`, 'err'); return; }
+  let okN = 0, denied = [];
+  for (const uid of p) { try { await set(R('gm/' + gid + '/' + uid), { role: 'member', by: S.me, ts: TS() }); await set(R('mineG/' + uid + '/' + gid), true); okN++; } catch (_) { denied.push(nameOf(uid)); } }
+  if (okN) toast(okN + '명을 초대했어요.'); if (denied.length) toast(denied.join(', ') + '님은 초대할 수 없어요. (초대를 받지 않거나 차단한 사용자예요)', 'err');
+}
+/** 그룹 나가기 — 「다시 초대받지 않기」 선택 가능 */
+export async function leaveGroup(gid, done) {
+  const g = D.groups[gid]; if (!g) return;
+  if (myGroupRole(gid) === 'owner') { toast('방장은 나갈 수 없어요. 그룹을 삭제하거나, 관리자 지정 후 방장을 넘겨 주세요(삭제만 지원).', 'err'); return; }
+  const no = h('input', { type: 'checkbox' });
+  const ok = await dialog({ title: '그룹에서 나갈까요?', text: '"' + g.name + '" 그룹의 대화 목록에서 사라져요. 다시 들어오려면 초대를 받아야 해요.', body: h('label', { class: 'check' }, no, h('span', { text: '이 그룹에서 다시 초대받지 않기' })), ok: '나가기', danger: true });
+  if (!ok) return;
+  try {
+    if (no.checked) await set(R('noinvite/' + S.me + '/' + gid), { n: String(g.name).slice(0, 40), ts: TS() });
+    await remove(R('gm/' + gid + '/' + S.me)); await remove(R('mineG/' + S.me + '/' + gid)).catch(() => {});
+    toast(no.checked ? '그룹을 나갔어요. 다시 초대받지 않아요.' : '그룹을 나갔어요.'); done && done(); go('#/');
+  } catch (e) { console.warn(e); toast('나가지 못했어요.', 'err'); }
+}
+/** 1:1 대화방 나가기: 내 화면에서 대화 목록과 지난 대화를 지워요 (상대에게는 그대로) */
+export async function leaveDm(other) {
+  const blk = h('input', { type: 'checkbox' });
+  const ok = await dialog({ title: '대화방을 나갈까요?', text: nameOf(other) + '님과의 대화 목록과 지난 대화가 내 화면에서 사라져요. 상대에게는 그대로 남아요.', body: h('label', { class: 'check' }, blk, h('span', { text: '이 사용자를 차단하기 (다시 메시지를 받지 않아요)' })), ok: '나가기', danger: true });
+  if (!ok) return;
+  try {
+    await set(R('hid/' + S.me + '/d~' + other), TS()); await remove(R('dms/' + S.me + '/' + other)).catch(() => {});
+    if (blk.checked) await set(R('blocks/' + S.me + '/' + other), true);
+    toast('대화방을 나갔어요.'); go('#/');
+  } catch (e) { toast('나가지 못했어요.', 'err'); }
+}
+export async function leaveSpace(sid, done) {
+  const sp = D.spaces[sid]; if (!sp) return;
+  if (mySpaceRole(sid) === 'owner') { toast('소유자는 공간을 나갈 수 없어요. 공간 설정에서 삭제할 수 있어요.', 'err'); return; }
+  if (!(await confirmBox('이 공간에서 나갈까요?', '다시 들어오려면 초대 코드가 필요해요.', '나가기', true))) return;
+  await remove(R('members/' + sid + '/' + S.me)).catch(() => {}); await remove(R('mine/' + S.me + '/' + sid)).catch(() => {}); done && done(); go('#/teams');
+}
+/** 대화방 나가기 (종류별) */
+export async function leaveRoom(room) {
+  if (room.type === 'dm') return leaveDm(room.other);
+  if (room.type === 'gr') return leaveGroup(room.id);
+  if (room.type === 'open') { if (room.canModerate) { toast('방장은 나갈 수 없어요. 방 정보에서 방을 삭제할 수 있어요.', 'err'); return; } if (await confirmBox('이 방에서 나갈까요?', '', '나가기', true)) { await leaveOpen(room.id); go('#/open'); } return; }
+  if (room.type === 'ch') return leaveSpace(room.sid);
+}
+/** 대화방 초대하기 (종류별) */
+export async function inviteToRoom(room) {
+  if (room.type === 'gr') return inviteToGroup(room.id);
+  if (room.type === 'ch') return spaceInfo(room.sid, 'invite');
+  if (room.type === 'open') return shareLink({ title: room.titleText, text: '오픈채팅 "' + room.titleText + '" 에 놀러 오세요! PAL PurpleTalk', url: origin() + 'app/#/o/' + room.id });
+  if (room.type === 'dm') { const more = await pickPeople({ title: nameOf(room.other) + '님과 함께 초대할 사람 (그룹채팅 만들기)', multi: true, exclude: [room.other], ok: '그룹 만들기' }); if (more) return createGroup([room.other].concat(more)); }
 }
 async function renameGroup(gid) {
   const g = D.groups[gid], form = identityForm({ name: g.name, desc: g.desc, icon: g.icon, color: g.color }); let L;
