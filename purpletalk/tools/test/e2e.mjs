@@ -10,6 +10,7 @@ const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stre
 async function user(name, opt = {}) {
   const ctx = await browser.newContext({ viewport: opt.mobile ? { width: 390, height: 800 } : { width: 1280, height: 800 }, isMobile: !!opt.mobile, hasTouch: !!opt.mobile, deviceScaleFactor: 1, permissions: ['microphone', 'camera', 'notifications'], serviceWorkers: 'block' });
   await ctx.addInitScript((w) => { try { localStorage.setItem('test_user', JSON.stringify(w)); } catch (_) {} }, { name, email: name.toLowerCase().replace(/\s/g, '') + '@t.test' });
+  await ctx.addInitScript(() => { const re = /(^|[^\w가-힣])(null|undefined|NaN)([^\w가-힣]|$)/; const seen = new Set(); const scan = (n) => { if (!n) return; const w = document.createTreeWalker(n.nodeType === 3 ? n.parentNode || document : n, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) { const v = x.nodeValue || ''; if (re.test(v) && !(x.parentElement && x.parentElement.closest('.bubble,.txt,.m-body'))) { const k = v.trim().slice(0, 60); if (!seen.has(k)) { seen.add(k); console.error('PT-JUNK 화면에 ' + k + ' 글자가 보여요 (' + location.hash + ')'); } } } }; new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach(scan); if (m.type === 'characterData') scan(m.target); })).observe(document, { subtree: true, childList: true, characterData: true }); });
   await ctx.route('**/js/firebase-init.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: initJs }));
   await ctx.route('**/js/pal-sso.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: ssoJs }));
   await ctx.route(/\/js\/(pal-analytics|view-guard)\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
@@ -21,6 +22,16 @@ async function user(name, opt = {}) {
   return page;
 }
 const text = async (p, sel) => (await p.locator(sel).first().innerText().catch(() => ''));
+
+const acceptRing = async (p, who, caller) => {
+  try { await p.click('.ring-ov .cbtn.ok', { timeout: 6000 }); }
+  catch (e) {
+    const ring = await fetch('http://127.0.0.1:9199/pt/ring.json?ns=demo-pt-default-rtdb', { headers: { Authorization: 'Bearer owner' } }).then((r) => r.text()).catch(() => '?');
+    const callState = caller ? await caller.evaluate(async () => { const m = await import('/purpletalk/js/calls.js'); const s = m.Calls.debug(); return s ? JSON.stringify({ connected: s.connectedAt, peers: Object.keys(s.peerData), left: s.left, ringKeys: s.ringKeys }) : 'no-session'; }).catch(() => '?') : '';
+    console.log('RING DEBUG', who, 'ov=', await p.locator('.ring-ov').count(), 'ringDB=', ring.slice(0, 300), 'caller=', callState, 'toast=', (await p.locator('.toast-msg').allInnerTexts().catch(() => [])).join('|'));
+    throw e;
+  }
+};
 async function openApp(p, hash = '') { await p.goto(BASE + '/purpletalk/app/' + hash, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('.app', { timeout: 20000 }); }
 
 try {
@@ -79,6 +90,21 @@ check('예약: 보낸 사람은 대기 표시', (await A.locator('.msg.pending .
 check('예약: 상대에게는 숨김', (await B.locator('.txt:has-text("예약된 메시지")').count()) === 0);
 await A.screenshot({ path: SHOT + '/app-pc-chat2.png' });
 
+
+// ---- 화면 순회: 주요 화면을 모두 열어 봐요 (null/undefined 글자 감시기가 켜져 있어요) ----
+await A.click('.side-act button[aria-label="공간 설정"]'); await A.waitForSelector('.tabs button');
+for (const n of await A.locator('.tabs button').count().then((c) => Array.from({ length: c }, (_, i) => i))) { await A.locator('.tabs button').nth(n).click(); await sleep(350); }
+await A.click('.tabs button:has-text("채널")'); await A.click('.sheet .btn:has-text("채널 추가")'); await sleep(300); await A.keyboard.press('Escape'); await A.keyboard.press('Escape');
+await A.click('.rail-i[aria-label="알림"]'); await sleep(300); await A.keyboard.press('Escape');
+await A.click('.m-av button >> nth=0').catch(() => {}); await sleep(400); await A.keyboard.press('Escape');
+await A.goto(BASE + '/purpletalk/app/#/'); await A.waitForSelector('.seg'); await A.click('.side-pad .seg button:has-text("친구")'); await A.waitForSelector('.li.me-row', { timeout: 5000 }).then(() => check('친구 탭을 누르면 친구 목록이 열림', true)).catch(() => check('친구 탭을 누르면 친구 목록이 열림', false)); await A.click('.side-pad .seg button:has-text("채팅")'); await sleep(300); check('채팅 탭으로 돌아가기', (await A.locator('.li.me-row').count()) === 0); await A.goto(BASE + '/purpletalk/app/#/friends'); await A.waitForSelector('.li.me-row'); await sleep(600);
+await A.click('.side-act button[aria-label="새 채팅"]'); await A.click('.menu-i:has-text("1:1 채팅")'); await A.fill('.sheet input[type=search]', '이'); await sleep(1000); await A.fill('.sheet input[type=search]', ''); await sleep(500); await A.keyboard.press('Escape');
+await A.click('.side-act button[aria-label="새 채팅"]'); await A.click('.menu-i:has-text("그룹채팅 만들기")'); await sleep(600); await A.keyboard.press('Escape');
+await A.goto(BASE + '/purpletalk/app/#/teams'); await A.waitForSelector('.li'); await sleep(400); await A.click('.side-act button[aria-label="초대 코드로 참여"]'); await sleep(300); await A.keyboard.press('Escape');
+await A.goto(BASE + '/purpletalk/app/#/open'); await A.waitForSelector('.side-h'); await sleep(700); await A.click('.side-act button[aria-label="방 열기"]'); await sleep(300); await A.keyboard.press('Escape');
+await A.goto(BASE + '/purpletalk/app/#/me'); await A.waitForSelector('.settings'); await sleep(500); await A.click('.set-head .btn.pri'); await sleep(300); await A.keyboard.press('Escape');
+check('화면 순회 완료(공간 정보·채널·알림·프로필·친구·새 채팅·그룹·팀·오픈·설정)', true);
+
 // ---- 4. 1:1 ----
 await A.goto(BASE + '/purpletalk/app/#/'); await A.waitForSelector('.side-h');
 const bUid = await B.evaluate(() => window.palAuth.currentUser().uid);
@@ -90,7 +116,7 @@ const dbg = (p, fn) => p.evaluate(async (src) => { const m = await import('/purp
 await A.click('.ch-act button[aria-label="음성 통화"]');
 await B.waitForSelector('.ring-ov', { timeout: 12000 }); check('B: 전화 벨 화면', true);
 await B.screenshot({ path: SHOT + '/ring.png' });
-await B.click('.ring-ov .cbtn.ok');
+await acceptRing(B, 'B-voice', A);
 await A.waitForSelector('.call .tile:not(.self)', { timeout: 12000 });
 await A.waitForFunction(() => { const s = document.querySelector('.call-sub'); return s && /\d:\d\d/.test(s.textContent); }, null, { timeout: 25000 }).then(() => check('음성 통화 연결(타이머 동작)', true)).catch(async () => check('음성 통화 연결(타이머 동작)', false, await A.locator('.call-sub').innerText()));
 await sleep(6000);
@@ -149,7 +175,7 @@ check('초대받은 B·C 목록에 그룹 표시', true);
 await B.click('.li:has-text("모둠 토론")'); await C.click('.li:has-text("모둠 토론")'); await B.waitForSelector('.msg .txt:has-text("모둠 톡방")', { timeout: 8000 });
 await A.click('.ch-act button[aria-label="영상 통화"]');
 await B.waitForSelector('.ring-ov', { timeout: 12000 }); await C.waitForSelector('.ring-ov', { timeout: 12000 }); check('그룹 통화: 모든 멤버에게 벨', true);
-await B.click('.ring-ov .cbtn.ok'); await C.click('.ring-ov .cbtn.ok');
+await acceptRing(B, 'B-group', A); await acceptRing(C, 'C-group', A);
 const allConnected = async (p, n) => p.waitForFunction((n) => document.querySelectorAll('.tile:not(.self).has-frame').length >= n, n, { timeout: 40000 });
 await allConnected(A, 2).then(() => check('그룹 영상 통화: A 가 B·C 영상 수신', true)).catch(() => check('그룹 영상 통화: A 가 B·C 영상 수신', false));
 await allConnected(B, 2).then(() => check('그룹 영상 통화: B 가 A·C 영상 수신', true)).catch(() => check('그룹 영상 통화: B 가 A·C 영상 수신', false));
@@ -183,7 +209,7 @@ await M.evaluate((u) => { location.hash = '#/dm/' + u; }, bUid); await M.waitFor
 await M.screenshot({ path: SHOT + '/m-chat.png' }); await M.click('.chat-head button[aria-label="뒤로"]'); await M.waitForSelector('.tabs-b'); check('모바일: 뒤로 → 목록', true);
 await M.goto(BASE + '/purpletalk/app/#/me'); await M.waitForSelector('.settings'); await M.screenshot({ path: SHOT + '/m-settings.png' });
 
-} catch (e) { fail++; bad.push('ABORT: ' + String(e.message).split('\n').slice(0, 3).join(' | ')); }
+} catch (e) { fail++; bad.push('ABORT: ' + String(e.message).split('\n').slice(0, 3).join(' | ') + ' @ ' + (String(e.stack).split('\n').find((l) => /e2e\.mjs:\d+/.test(l)) || '').trim()); }
 console.log(`\n통과 ${pass} · 실패 ${fail}`); bad.forEach((b) => console.log(b));
 console.log('--- 브라우저 오류 ' + errors.length + '건'); [...new Set(errors)].slice(0, 25).forEach((e) => console.log(e));
 await browser.close(); process.exit(fail || errors.length ? 1 : 0);
