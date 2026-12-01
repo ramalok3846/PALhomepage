@@ -4,20 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PALbrowser 다운로드 — PAL</title>
-<meta name="description" content="PALbrowser Windows · Android 다운로드 (PAL 로그인 필요)">
+<meta name="description" content="PALbrowser Windows · Android 다운로드 (PAL SSO 로그인과 약관 동의 필요)">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/favicon2.png">
-<link rel="stylesheet" href="/pal_browser/style.css?v=20261201a">
+<link rel="stylesheet" href="/pal_browser/style.css?v=20261201c">
 <script type="module" src="/js/firebase-init.js?v=20261104d"></script>
 <script src="/js/pal-sso.js?v=20261124b"></script>
-<script src="/pal_browser/account.js?v=20261201a" defer></script>
-<script src="/pal_browser/download-page.js?v=20261201a" defer></script>
+<script src="/pal_browser/icons.js?v=20261201b" defer></script>
+<script src="/pal_browser/account.js?v=20261201b" defer></script>
+<script src="/js/legal-render.js?v=20261201a" defer></script>
+<script src="/pal_browser/download-page.js?v=20261201b" defer></script>
 <script src="/js/pal-analytics.js" defer></script>
 </head>
 <body>
 <header class="nav">
-  <a class="brand" href="/pal_browser"><i>P</i>PALbrowser</a>
-  <nav class="nav-links"><a href="/pal_browser">소개</a><a href="/pal_browser/download" aria-current="page">다운로드</a><a href="/pal_browser/terms">PALbrowser 약관</a><a href="/terms">통합 이용약관</a><a href="/login">PAL SSO 로그인</a></nav>
+  <a class="brand" href="/pal_browser"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>PALbrowser</a>
+  <nav class="nav-links"><a href="/pal_browser">소개</a><a href="/pal_browser/download" aria-current="page">다운로드</a><a href="/pal_browser/terms">PALbrowser 약관</a><a href="/terms">통합 이용약관</a></nav>
   <div class="account" id="account">
     <span data-account-name hidden></span>
     <button type="button" class="btn small primary" data-account-login>PAL SSO 로그인</button>
@@ -25,29 +27,49 @@
   </div>
 </header>
 <main>
-  <h1>PALbrowser 다운로드</h1>
-  <div class="note" id="gate"><span id="gateText">다운로드는 <strong>PAL SSO 로그인</strong> 후에 할 수 있어요.</span>
-    <button type="button" class="btn small primary" id="gateLogin">PAL SSO 로그인</button> <a href="/signup">회원가입</a></div>
-  <label class="agree"><input type="checkbox" id="agree"><span><a href="/pal_browser/terms" target="_blank" rel="noopener">PALbrowser 이용약관</a>과 <a href="/terms" target="_blank" rel="noopener">PAL 통합 이용약관</a>을 확인했고 동의해요.</span></label>
-  <div class="grid">
-    <div class="card">
-      <h3>Windows</h3>
-      <table><tr><td>버전</td><td>0.4.0</td></tr><tr><td>지원</td><td>Windows 10 / 11 (64-bit)</td></tr><tr><td>크기</td><td>약 2.7MB</td></tr><tr><td>SHA-256</td><td class="hash">3e9cc5cc6227d26e89bc40eeecf49fdaa5c9e19ae5648422fcbf35085a6f31f8</td></tr></table>
-      <button type="button" class="btn primary" data-file="PALbrowserSetup.exe" data-label="PALbrowserSetup.exe 다운로드" data-status="status-PALbrowserSetup-exe" disabled>로그인 후 다운로드</button>
-      <div class="status" id="status-PALbrowserSetup-exe" role="status"></div>
-      <p>설치 전에 인터넷 연결을 확인해요. 코드 서명이 아직 없어 SmartScreen 경고가 뜰 수 있어요.</p>
+  <div class="dl-head"><h1>PALbrowser 다운로드</h1><p>로그인하고 약관에 동의하면 내 기기에 맞는 파일을 받을 수 있어요.</p></div>
+  <div class="flow" id="flow">
+    <div class="f" data-step="1"><span class="n">1</span><div><b>PAL SSO 로그인</b><span class="t">로그인 후 진행돼요</span></div></div>
+    <div class="f" data-step="2"><span class="n">2</span><div><b>약관 동의</b><span class="t">끝까지 읽고 동의해요</span></div></div>
+    <div class="f" data-step="3"><span class="n">3</span><div><b>다운로드</b><span class="t">임시 링크로 안전하게</span></div></div>
+  </div>
+
+  <div class="gate" id="gate">
+    <div class="ico"><i data-i="lock"></i></div>
+    <div class="gt"><b id="gateTitle">로그인이 필요해요</b><span id="gateText">다운로드와 약관 동의는 PAL SSO 로그인 후에 할 수 있어요.</span></div>
+    <button type="button" class="btn primary" id="gateLogin">PAL SSO 로그인</button>
+    <a class="btn" href="/signup" id="gateSignup">회원가입</a>
+  </div>
+
+  <label class="agree off" id="agreeBox">
+    <input type="checkbox" id="agree" disabled aria-describedby="agreeDesc">
+    <span class="at"><b>PALbrowser 이용약관 · PAL 통합 이용약관 · 개인정보처리방침에 동의해요</b><span id="agreeDesc">체크하면 약관이 열려요. 끝까지 읽어야 동의할 수 있어요.</span></span>
+  </label>
+
+  <div class="dl-grid" id="cards">
+    <div class="dl" data-card="exe">
+      <span class="badge" hidden><i data-i="star"></i> 내 기기에 추천</span>
+      <div class="top"><div class="ico"><i data-i="monitor"></i></div><div><h3>Windows</h3><div class="ver">버전 0.4.0 · Windows 설치 파일 (exe)</div></div></div>
+      <div class="avail" data-avail></div>
+      <table><tr><td>지원</td><td>Windows 10 / 11 (64-bit)</td></tr><tr><td>크기</td><td>약 2.7MB</td></tr><tr><td>SHA-256</td><td class="hash">3e9cc5cc6227d26e89bc40eeecf49fdaa5c9e19ae5648422fcbf35085a6f31f8</td></tr></table>
+      <button type="button" class="btn primary block" data-file="PALbrowserSetup.exe" disabled><i data-i="download"></i><span>PALbrowserSetup.exe 다운로드</span></button>
+      <div class="dlbox" hidden aria-live="polite"></div>
+      <p class="small">설치 전에 인터넷 연결을 확인해요. 코드 서명이 아직 없어 SmartScreen 경고가 뜰 수 있어요.</p>
     </div>
-    <div class="card">
-      <h3>Android</h3>
-      <table><tr><td>버전</td><td>0.4.0</td></tr><tr><td>지원</td><td>Android 8.0 이상</td></tr><tr><td>크기</td><td>약 53KB</td></tr><tr><td>SHA-256</td><td class="hash">eb0c9b3c93f93aef51969a1ed5cb3a587dc5b964de5df7c3fc12ab7cb718a5b5</td></tr></table>
-      <button type="button" class="btn primary" data-file="PALbrowser.apk" data-label="PALbrowser.apk 다운로드" data-status="status-PALbrowser-apk" disabled>로그인 후 다운로드</button>
-      <div class="status" id="status-PALbrowser-apk" role="status"></div>
-      <p>설치할 때 "출처를 알 수 없는 앱" 허용이 필요할 수 있어요.</p>
+    <div class="dl" data-card="apk">
+      <span class="badge" hidden><i data-i="star"></i> 내 기기에 추천</span>
+      <div class="top"><div class="ico"><i data-i="phone"></i></div><div><h3>Android</h3><div class="ver">버전 0.4.0 · Android 앱 (apk)</div></div></div>
+      <div class="avail" data-avail></div>
+      <table><tr><td>지원</td><td>Android 8.0 이상</td></tr><tr><td>크기</td><td>약 53KB</td></tr><tr><td>SHA-256</td><td class="hash">eb0c9b3c93f93aef51969a1ed5cb3a587dc5b964de5df7c3fc12ab7cb718a5b5</td></tr></table>
+      <button type="button" class="btn primary block" data-file="PALbrowserSetup.apk" disabled><i data-i="download"></i><span>PALbrowserSetup.apk 다운로드</span></button>
+      <div class="dlbox" hidden aria-live="polite"></div>
+      <p class="small">설치할 때 "출처를 알 수 없는 앱" 허용이 필요할 수 있어요.</p>
     </div>
   </div>
-  <div class="note">내려받은 파일이 맞는지 확인하려면 SHA-256 값을 비교해 주세요. Windows PowerShell에서는 <code>Get-FileHash 파일이름</code> 명령을 써요.</div>
+  <div class="note" id="recNote" hidden><i data-i="info"></i><span id="recText"></span></div>
+  <div class="note"><i data-i="shield"></i><span>내려받은 파일이 맞는지 확인하려면 SHA-256 값을 비교해 주세요. Windows PowerShell에서는 <code>Get-FileHash 파일이름</code> 명령을 써요. 다운로드 링크는 발급 후 짧은 시간(기본 1분) 동안만 유효해요.</span></div>
 </main>
-<footer>
+<footer class="site">
   <div><a href="/pal_browser">소개</a> <a href="/pal_browser/download">다운로드</a> <a href="/pal_browser/terms">PALbrowser 이용약관</a> <a href="/terms">PAL 통합 이용약관</a> <a href="/privacy">개인정보처리방침</a> <a href="/integration">PAL·LAGO 통합 안내</a> <a href="/login">PAL SSO 로그인</a> <a href="/signup">회원가입</a> <a href="/account">내 계정</a> <a href="/support">고객지원</a> <a href="/license">저작권 안내</a> <a href="/">PAL 홈</a></div>
   <div>© 2026 PAL. All rights reserved.</div>
 </footer>

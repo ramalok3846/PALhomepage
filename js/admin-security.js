@@ -5,7 +5,7 @@ export function init(ctx) {
   const { db, ref, get, set } = rtdb;
   const root = $('#sc-root');
   const D = { session: { idle: { enabled: true, minutes: 60, warn: true }, admin: { enabled: true, minutes: 60 } }, login: { enabled: true, email: true, google: true }, persist: 'local' };
-  let cur = JSON.parse(JSON.stringify(D)), meta = {};
+  let cur = JSON.parse(JSON.stringify(D)), meta = {}, dlTtl = 60;
   const PRESETS = [10, 15, 30, 60, 120, 240, 480];
   const label = (m) => (m % 60 === 0 ? `${m / 60}시간` : `${m}분`);
   const guard = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { console.error(e); toast(e.message || String(e), 'err'); } finally { btn.disabled = false; } };
@@ -20,6 +20,7 @@ export function init(ctx) {
       if (l) Object.assign(cur.login, { enabled: l.enabled !== false, email: l.email !== false, google: l.google !== false });
       if (v.persist === 'session') cur.persist = 'session';
       meta = { updatedAt: v.updatedAt, by: v.by };
+      try { const t = Number((await get(ref(db, 'downloadConfig/ttlSec'))).val()); dlTtl = t >= 10 && t <= 600 ? Math.floor(t) : 60; } catch (e) { dlTtl = 60; }
     } catch (e) { if (/permission/i.test(String(e && (e.code || e.message)))) toast('보안 설정을 읽을 수 없어요. Firebase 규칙이 아직 배포되지 않았을 수 있어요.', 'err'); }
     render();
   }
@@ -65,6 +66,18 @@ export function init(ctx) {
     const persist = h('select', { 'aria-label': '로그인 유지 방식' }, h('option', { value: 'local', text: '계속 유지 — 한 번 로그인하면 브라우저를 닫아도 유지 (기본)' }), h('option', { value: 'session', text: '브라우저를 닫으면 로그아웃 — 공용 기기에 알맞아요' }));
     persist.value = c.persist; persist.addEventListener('change', () => { c.persist = persist.value; dirty(); });
     const persistCard = h('section', { class: 'bl-card' }, h('h3', { text: '로그인 유지 방식' }), h('p', { class: 'ac-note', text: '다음 로그인부터 적용돼요. 이미 로그인한 기기는 그대로예요.' }), persist);
+    // 다운로드 링크 유효시간 (PALbrowser 등 /api/download 가 발급하는 임시 링크)
+    const ttlNum = h('input', { type: 'number', min: 10, max: 600, 'aria-label': '다운로드 링크 유효시간(초)' }); ttlNum.value = String(dlTtl);
+    const ttlBtn = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '유효시간 저장' });
+    ttlBtn.addEventListener('click', () => guard(ttlBtn, async () => {
+      const n = Math.floor(Number(ttlNum.value));
+      if (!(n >= 10 && n <= 600)) throw new Error('10~600초 사이로 적어 주세요.');
+      await set(ref(db, 'downloadConfig/ttlSec'), n); dlTtl = n; if (audit) audit('security.download-ttl', 'downloadConfig/ttlSec', `${n}초`);
+      toast(`다운로드 링크 유효시간을 ${n}초로 저장했어요. 다음에 발급하는 링크부터 적용돼요.`);
+    }));
+    const dlCard = h('section', { class: 'bl-card' }, h('h3', { text: '다운로드 링크 유효시간' }),
+      h('p', { class: 'ac-note', text: 'PALbrowser 등 파일을 내려받을 때 만들어 주는 임시 링크가 몇 초 동안만 유효할지 정해요. 기본은 60초이고, 시간이 지나면 방문자는 "링크 갱신" 버튼으로 새 링크를 받아요. 부정 사용을 막으려면 짧게 두세요.' }),
+      h('div', { class: 'sc-time' }, h('label', { class: 'sc-num' }, ttlNum, h('span', { text: '초 (10~600)' })), ttlBtn));
     saveBtn = h('button', { type: 'button', class: 'btn btn-primary', text: '저장됨', disabled: true });
     saveBtn.addEventListener('click', () => guard(saveBtn, async () => {
       const safe = (m) => Math.min(1440, Math.max(1, Math.floor(Number(m)) || 60));
@@ -89,7 +102,7 @@ export function init(ctx) {
     }));
     const dangerCard = h('section', { class: 'bl-card' }, h('h3', { text: '긴급 조치' }), h('p', { class: 'ac-note', text: '회원이 로그인한 모든 기기에서 로그인을 한꺼번에 풀어요. 개별 회원은 계정 설정에서 "모든 기기에서 로그아웃시키기"를 쓰세요.' }), h('div', { class: 'bl-btns' }, killBtn));
     const foot = h('div', { class: 'sc-save' }, saveBtn, meta.updatedAt ? h('small', { text: `마지막 저장 ${new Date(meta.updatedAt).toLocaleString('ko-KR')}${meta.by ? ' · ' + meta.by : ''}` }) : h('small', { text: '아직 저장한 적이 없어서 기본값(자동 로그아웃 60분)이 적용돼요.' }));
-    root.append(idleCard, adminCard, loginCard, persistCard, foot, dangerCard);
+    root.append(idleCard, adminCard, loginCard, persistCard, foot, dlCard, dangerCard);
   }
   return { show: load };
 }

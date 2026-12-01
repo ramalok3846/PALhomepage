@@ -30,6 +30,7 @@ const addUser = (uid, o) => users.set(uid, { localId: uid, email: uid.toLowerCas
 ['OWN', 'ED', 'M1', 'M2', 'M3'].forEach((u) => addUser(u, {}));
 let tree = { admins: { OWN: true, ED: true }, adminRoles: { ED: { grade: 'editor' } }, plans: { pro: { name: '프로', price: 9900, credits: 500 } }, coupons: { WELCOME1: { type: 'credits', credits: 100, maxUses: 5, used: 0, active: true } }, users: { M1: { x: 1 } } };
 const calls = [];
+const storageObjs = new Map([['releases/PALbrowserSetup.exe', 2800000]]);
 let forceConflictOnce = false;
 const getAt = (p) => p.split('/').filter(Boolean).reduce((n, k) => (n == null ? n : n[k]), tree);
 const setAt = (p, v) => { const ks = p.split('/').filter(Boolean); if (!ks.length) { tree = v || {}; return; } let n = tree; ks.slice(0, -1).forEach((k) => (n = n[k] = n[k] && typeof n[k] === 'object' ? n[k] : {})); if (v === null || v === undefined) delete n[ks[ks.length - 1]]; else n[ks[ks.length - 1]] = v; };
@@ -40,6 +41,12 @@ async function fakeFetch(input, init) {
   const req = input instanceof Request ? input : new Request(input, init);
   const u = new URL(req.url); const method = req.method; const bodyText = ['GET', 'HEAD'].includes(method) ? '' : await req.text();
   calls.push(method + ' ' + u.host + u.pathname);
+  if (u.host === 'storage.googleapis.com') { // 가짜 Firebase Storage: 파일이 있으면 206(서명이 있어야 함), 없으면 404
+    const obj = decodeURIComponent(u.pathname.split('/').slice(2).join('/'));
+    if (!u.searchParams.get('X-Goog-Signature')) return new Response('', { status: 403 });
+    if (!storageObjs.has(obj)) return new Response('', { status: 404 });
+    return new Response('x', { status: 206, headers: { 'content-range': 'bytes 0-0/' + storageObjs.get(obj) } });
+  }
   if (u.host === 'oauth2.googleapis.com') {
     const assertion = new URLSearchParams(bodyText).get('assertion') || ''; const [h, p, s] = assertion.split('.');
     const verified = crypto.verify('RSA-SHA256', Buffer.from(h + '.' + p), sa.publicKey, Buffer.from(s, 'base64url'));
@@ -380,6 +387,37 @@ setAt('users/M2/consent', null);
   ok(a10.status === 200 && a10.body.credits === 9, '아동 → 만 14세 이상이 되면(동의 완료) 혜택을 받을 수 있음');
   a10 = await api('/api/billing', mintIdToken('AY'), { action: 'claimBenefit', kind: 'event', id: 'ageTest' });
   ok(a10.status === 403 && a10.body.error === 'minor_benefit_blocked', '아직 만 14세 미만이면 동의가 끝났어도 혜택 불가');
+}
+// ---- 11) 다운로드 링크 (/api/download): 로그인·약관 동의·파일 존재·유효시간 ----
+{
+  addUser('DL1', {});
+  const ENVD = { ...ENV, FIREBASE_STORAGE_BUCKET: 'test-proj.appspot.com' };
+  const get = async (q, token, env) => { const r = await worker.fetch(new Request('https://www.ramalok.kr/api/download' + q, { headers: token ? { authorization: 'Bearer ' + token } : {} }), env || ENVD); return { status: r.status, body: await r.json() }; };
+  let d = await get('?file=PALbrowserSetup.exe');
+  ok(d.status === 401, '다운로드: 로그인 없이는 401');
+  d = await get('?file=hack.exe', mintIdToken('DL1'));
+  ok(d.status === 400 && d.body.error === 'invalid_file', '다운로드: 목록에 없는 파일은 400');
+  d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'));
+  ok(d.status === 403 && d.body.error === 'consent_required', '다운로드: 약관 동의 기록이 없으면 403');
+  setAt('users/DL1/downloadConsent/pal_browser', { v: '2000-01-01', at: 1 });
+  d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'));
+  ok(d.status === 403, '다운로드: 옛 버전 동의는 인정되지 않음');
+  setAt('users/DL1/downloadConsent/pal_browser', { v: '2026-12-01', at: Date.now() });
+  d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'));
+  ok(d.status === 200 && d.body.ttl === 60 && /X-Goog-Signature=/.test(d.body.url) && /attachment/.test(decodeURIComponent(d.body.url)) && d.body.expiresAt > Date.now(), '다운로드: 동의 후 기본 60초 서명 링크 발급');
+  ok(/X-Goog-Expires=60&/.test(d.body.url), '다운로드: 링크 유효시간이 서명에 60초로 들어감');
+  setAt('downloadConfig/ttlSec', 120);
+  d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'));
+  ok(d.status === 200 && d.body.ttl === 120 && /X-Goog-Expires=120&/.test(d.body.url), '다운로드: 관리자가 정한 유효시간(120초) 적용');
+  setAt('downloadConfig/ttlSec', 99999);
+  d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'));
+  ok(d.body.ttl === 600, '다운로드: 유효시간은 10~600초로 맞춰짐');
+  d = await get('?file=PALbrowserSetup.apk', mintIdToken('DL1'));
+  ok(d.status === 404 && d.body.error === 'file_not_found', '다운로드: 저장소에 파일이 없으면 링크 대신 404(준비 중)');
+  d = await get('?status=pal_browser');
+  ok(d.status === 200 && d.body.files['PALbrowserSetup.exe'].ready === true && d.body.files['PALbrowserSetup.apk'].ready === false, '다운로드: 상태 조회(로그인 없이) — 있는 파일만 ready');
+  d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'), ENV);
+  ok(d.status === 500 && d.body.error === 'server_misconfigured', '다운로드: 저장소 이름 환경변수가 없으면 500 안내');
 }
 console.log(fail ? `\n${fail}건 실패` : '\nWorker API 테스트 모두 통과');
 process.exit(fail ? 1 : 0);
