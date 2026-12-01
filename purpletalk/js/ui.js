@@ -1,5 +1,7 @@
 // PAL PurpleTalk — UI 도우미 (DOM 빌더 · 아이콘 · 토스트 · 대화상자 · 시트 · 서식 · 이미지 처리 · 소리)
 const SVG = 'http://www.w3.org/2000/svg';
+// replaceChildren/append/prepend 에 null · false 가 섞여 들어오면 브라우저가 "null" 글자로 넣어요 → 빈 값은 걸러 내고 배열은 펼쳐요
+for (const m of ['replaceChildren', 'append', 'prepend']) { const orig = Element.prototype[m]; Element.prototype[m] = function (...a) { return orig.apply(this, a.flat(Infinity).filter((x) => x != null && x !== false)); }; }
 
 export function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
