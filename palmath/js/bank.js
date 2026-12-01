@@ -1,4 +1,4 @@
-/* PaLMath 문제은행: data/bank.json(검증 통과한 생성 조건) → 문제 재생성 · 쌍둥이 · 정답률 통계.
+/* PALMath 문제은행: data/bank.json(검증 통과한 생성 조건) → 문제 재생성 · 쌍둥이 · 정답률 통계.
  * 은행 항목 = [단원idx, 시드, 난이도, 유형, 스타일, fp, 개념idx, 검증수준]
  * 문제는 엔진이 같은 시드로 다시 만들고, 지문 해시(fp)가 다르면(엔진이 바뀌어 문제가 달라졌으면) 숨겨요. */
 (function (g) {
@@ -32,11 +32,22 @@
     for (const x of pool) { const q = regen(x); if (q && (!base || q.stem !== base.stem)) { out.push(x); if (out.length >= n) break; } }
     return out;
   }
-  /** 학교급별 조각(bank-elementary.json 등)을 필요한 것만 받아 합쳐요 */
-  const shards = {};
-  async function loadLevels(base, levels) {
-    await Promise.all(levels.filter((lv) => !shards[lv]).map(async (lv) => { const r = await fetch(`${base}bank-${lv}.ndjson`); if (!r.ok) throw new Error('bank'); const lines = (await r.text()).split('\n'); const head = JSON.parse(lines[0]), entries = []; for (let i = 1; i < lines.length; i++) if (lines[i]) entries.push(JSON.parse(lines[i])); shards[lv] = decode({ infos: head.infos, entries }); }));
-    return levels.reduce((a, lv) => a.concat(shards[lv]), []);
+  /** 학교급·학년별 조각(bank-elementary-3.ndjson 등)을 필요한 것만 받아 합쳐요 */
+  const shards = {}, GR = { elementary: 6, middle: 3, high: 3 };
+  async function loadShard(base, lv, gr) {
+    const key = `${lv}-${gr}`;
+    if (!shards[key]) shards[key] = fetch(`${base}bank-${key}.ndjson`).then(async (r) => {
+      if (!r.ok) return [];
+      const lines = (await r.text()).split('\n'); const head = JSON.parse(lines[0]), entries = []; for (let i = 1; i < lines.length; i++) if (lines[i]) entries.push(JSON.parse(lines[i]));
+      return decode({ infos: head.infos, entries });
+    });
+    return shards[key];
+  }
+  /** level ''=전체 학교급, grade ''=전체 학년 */
+  async function loadSet(base, level, grade) {
+    const lvs = level ? [level] : Object.keys(GR), jobs = [];
+    lvs.forEach((lv) => { const gs = grade ? [Number(grade)] : Array.from({ length: GR[lv] }, (_, i) => i + 1); gs.forEach((g) => { if (g <= GR[lv]) jobs.push(loadShard(base, lv, g)); }); });
+    return (await Promise.all(jobs)).reduce((a, x) => a.concat(x), []);
   }
   /** 서버가 몇 분마다 올리는 새 검증 문제(palmath/bankx) — 파일에 합쳐지기 전에도 바로 보여 줘요 */
   async function loadLive() {
@@ -98,5 +109,5 @@
   }
   const pct = (s) => (s && s.n >= 5 ? Math.round((s.c / s.n) * 100) : null);
 
-  PAL.bank = { LVL, fp, decode, regen, twins, load, loadLevels, loadLive, loadQuarantine, reportProblem, stats, statsAll, report, recommend, seenSet, pct, cache };
+  PAL.bank = { LVL, fp, decode, regen, twins, load, loadSet, loadLive, loadQuarantine, reportProblem, stats, statsAll, report, recommend, seenSet, pct, cache };
 })(typeof window !== 'undefined' ? window : globalThis);

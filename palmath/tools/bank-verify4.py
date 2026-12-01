@@ -127,7 +127,7 @@ def install(G):
         m = re.search(r'환율이\s*1\s*달러\s*=\s*(\d+)\s*원일 때\s*(\d+)\s*달러는 몇 원', t)
         if m: return Int(int(m.group(1)) * int(m.group(2)))
         m = re.search(r'원금\s*(\d+)\s*만 원을 연이율\s*(\d+)%\s*단리로\s*(\d+)\s*년 예금할 때', t)
-        if m: return int(m.group(1)) * (1 + R(int(m.group(2)), 100) * int(m.group(3)))
+        if m and '원리합계' in t: return int(m.group(1)) * (1 + R(int(m.group(2)), 100) * int(m.group(3)))
         m = re.search(r'정가\s*(\d+)\s*원인 물건을\s*(\d+)%\s*할인하고 부가가치세\s*(\d+)%\s*를 더해', t)
         if m: return int(m.group(1)) * (1 - R(int(m.group(2)), 100)) * (1 + R(int(m.group(3)), 100))
         m = re.search(r'대출\s*(\d+)\s*만 원을\s*(\d+)\s*개월 원금균등상환으로.*월 이자율이\s*(\d+)%\s*일 때 첫 달에', t)
@@ -243,8 +243,8 @@ def install(G):
 
     @solver('색칠한 부분 넓이(원 안의 원)')
     def s_ring(q):
-        m = re.search(r'반지름이\s*(\d+)cm\s*인 원 안에 반지름이\s*(\d+)cm\s*인 원을 같은 중심으로.*원주율\s*(\d+)', mt(q))
-        return Int(int(m.group(3)) * (int(m.group(1)) ** 2 - int(m.group(2)) ** 2)) if m else None
+        m = re.search(r'반지름이\s*(\d+)cm\s*인 원 안에 반지름이\s*(\d+)cm\s*인 원을 같은 중심으로.*원주율\s*(\d+(?:\.\d+)?)', mt(q))
+        return num(m.group(3)) * (int(m.group(1)) ** 2 - int(m.group(2)) ** 2) if m else None
 
     @solver('맞꼭지각·원주각')
     def s_angles(q):

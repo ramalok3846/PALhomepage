@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>교재 만들기 — PaLMath</title>
+<title>교재 만들기 — PALMath</title>
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/app.css">
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
@@ -38,7 +38,7 @@
   const root = $('#root'), L = PAL.curriculum.LEVELS, EG = PAL.examgen, Q = new URLSearchParams(location.search);
   if (Q.get('go') === '1') return render(EG.decode(Q.get('cfg')));
 
-  const S = { level: 'middle', rev: '2022', grade: 1, sem: 1, sel: {}, ver: 'student', ex: 2, n: 10, preset: 'standard', essay: 0, key: 'end', title: '', org: '', seed: PAL.omr ? '' : Math.random().toString(36).slice(2, 8).toUpperCase(), wm: 'PaLMath', space: 'm' };
+  const S = { level: 'middle', rev: '2022', grade: 1, sem: 1, sel: {}, ver: 'student', ex: 2, n: 10, preset: 'standard', essay: 0, key: 'end', title: '', org: '', seed: PAL.omr ? '' : Math.random().toString(36).slice(2, 8).toUpperCase(),  space: 'm' };
   const key = (i) => `${i.revision}|${i.level}|${i.grade}|${i.semester}|${i.chapter}`;
   const numIn = (v, on, max) => { const i = el('input', { type: 'number', value: v, min: 0, max: max || 60, inputmode: 'numeric', style: 'width:90px' }); i.addEventListener('change', () => on(Math.max(0, Number(i.value) || 0))); return i; };
   const seg = (arr, cur, on) => el('div', { class: 'seg' }, arr.map(([v, t]) => el('button', { type: 'button', class: String(cur) === String(v) ? 'on' : '', onclick: () => on(v) }, t)));
@@ -55,18 +55,17 @@
         fld('연습문제 난이도', seg(Object.entries(EG.PRESETS).map(([k, p]) => [k, p.name]), S.preset, (v) => { S.preset = v; draw(); })), fld('서술형(단원당)', numIn(S.essay, (v) => (S.essay = v), 20)),
         S.ver === 'student' ? fld('정답지', seg([['none', '없음'], ['end', '책 끝에 정답과 해설']], S.key, (v) => { S.key = v; draw(); })) : null,
         fld('필기 공간', seg([['s', '조금'], ['m', '보통'], ['l', '넉넉']], S.space, (v) => { S.space = v; draw(); })))),
-      el('section', { class: 'card sec' }, el('h2', {}, '3. 표지'), el('div', { class: 'setgrid' }, fld('교재 이름', el('input', { type: 'text', value: S.title, placeholder: '비우면 자동', oninput: (e) => (S.title = e.target.value) })), fld('학교·기관명', el('input', { type: 'text', value: S.org, oninput: (e) => (S.org = e.target.value) })), fld('워터마크', el('input', { type: 'text', value: S.wm, maxlength: 24, oninput: (e) => (S.wm = e.target.value) })))),
-      el('div', { class: 'sumbar' }, el('span', { class: 'tot' }, `${Object.keys(S.sel).length}개 단원 · ${S.ver === 'teacher' ? '교사용' : '학생용'}`), el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary', disabled: !Object.keys(S.sel).length, onclick: () => { const cfg = { sel: Object.values(S.sel), ver: S.ver, ex: S.ex, n: S.n, preset: S.preset, essay: S.essay, key: S.key, title: S.title, org: S.org, wm: S.wm, space: S.space, seed: Math.random().toString(36).slice(2, 8).toUpperCase() }; location.href = PM.url('book/', { go: 1, cfg: EG.encode(cfg) }); } }, icon('file', 18), '교재 만들기')));
+      el('section', { class: 'card sec' }, el('h2', {}, '3. 표지'), el('div', { class: 'setgrid' }, fld('교재 이름', el('input', { type: 'text', value: S.title, placeholder: '비우면 자동', oninput: (e) => (S.title = e.target.value) })), fld('학교·기관명', el('input', { type: 'text', value: S.org, oninput: (e) => (S.org = e.target.value) })))),
+      el('div', { class: 'sumbar' }, el('span', { class: 'tot' }, `${Object.keys(S.sel).length}개 단원 · ${S.ver === 'teacher' ? '교사용' : '학생용'}`), el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary', disabled: !Object.keys(S.sel).length, onclick: () => { const cfg = { sel: Object.values(S.sel), ver: S.ver, ex: S.ex, n: S.n, preset: S.preset, essay: S.essay, key: S.key, title: S.title, org: S.org,  space: S.space, seed: Math.random().toString(36).slice(2, 8).toUpperCase() }; location.href = PM.url('book/', { go: 1, cfg: EG.encode(cfg) }); } }, icon('file', 18), '교재 만들기')));
   }
 
   function render(c) {
     const teacher = c.ver === 'teacher', SP = { s: 60, m: 110, l: 180 }, CIRC = PM.CIRC;
-    const wm = (c.wm || '').replace(/[<&]/g, '');
     const doc = el('div', { class: 'bookdoc' });
-    if (wm) { const w = el('div', { class: 'wm', 'aria-hidden': 'true', style: 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0' }); w.innerHTML = `<svg width="100%" height="100%"><defs><pattern id="bwm" width="280" height="200" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><text x="10" y="100" font-family="Pretendard,sans-serif" font-size="30" font-weight="800" fill="#7C5CFC" fill-opacity=".06">${wm}</text></pattern></defs><rect width="100%" height="100%" fill="url(#bwm)"/></svg>`; doc.append(w); }
+    { const w = PM.watermark(); w.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0'; doc.append(w); }
     const tierPlan = (n) => EG.split(n, EG.PRESETS[c.preset].t);
     const names = c.sel.map((i) => PAL.engine.clean(i.chapter));
-    doc.append(el('div', { class: 'cover' }, c.org ? el('div', { class: 'muted' }, c.org) : null, el('span', { class: 'badge2' }, teacher ? '교사용' : '학생용'), el('h1', {}, c.title || (names.length === 1 ? names[0] : `${L[c.sel[0].level].full} ${c.sel[0].grade}학년 수학`) + ' 교재'), el('p', { class: 'muted' }, `PaLMath · ${names.length}개 단원 · 교재 코드 ${c.seed}`)),
+    doc.append(el('div', { class: 'cover' }, c.org ? el('div', { class: 'muted' }, c.org) : null, el('span', { class: 'badge2' }, teacher ? '교사용' : '학생용'), el('h1', {}, c.title || (names.length === 1 ? names[0] : `${L[c.sel[0].level].full} ${c.sel[0].grade}학년 수학`) + ' 교재'), el('p', { class: 'muted' }, `PALMath · ${names.length}개 단원 · 교재 코드 ${c.seed}`)),
       el('h3', { class: 'sec' }, '차례'), el('ol', { class: 'toc' }, c.sel.map((i) => el('li', {}, i.chapter))));
     const answers = [];
     c.sel.forEach((info0, ci) => {

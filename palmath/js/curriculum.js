@@ -1,4 +1,4 @@
-/* PaLMath curriculum: chapters per level / grade / semester (2015 & 2022 revisions). */
+/* PALMath curriculum: chapters per level / grade / semester (2015 & 2022 revisions). */
 (function (g) {
   'use strict';
   const PAL = g.PAL = g.PAL || {};

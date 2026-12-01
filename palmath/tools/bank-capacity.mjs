@@ -20,7 +20,7 @@ console.log(`난이도 1~3 이 사실상 같은 문제(겹침 80% 이상)인 틀
 console.log(`토픽 ${rows.length}개 중 서로 다른 문제가 ${N}번 시도에 250개 미만인 틀: ${low.length}개`);
 low.slice(0, 40).forEach((r) => console.log(`${r.key.padEnd(16)} ${String(r.all).padStart(5)}개  (틀 ${r.gens}개) ${r.name}`));
 if (opt.md) {
-  const md = ['# PaLMath 생성기 용량 보고서', '', `자동 생성 문서 (\`node palmath/tools/bank-capacity.mjs --md docs/PALMATH-CAPACITY.md\`). 토픽(문제 틀)마다 시드 ${N}개로 만들 수 있는 **서로 다른 문제 수**예요.`,
+  const md = ['# PALMath 생성기 용량 보고서', '', `자동 생성 문서 (\`node palmath/tools/bank-capacity.mjs --md docs/PALMATH-CAPACITY.md\`). 토픽(문제 틀)마다 시드 ${N}개로 만들 수 있는 **서로 다른 문제 수**예요.`,
     '용량이 작은 틀은 단원 × 난이도 × 유형 칸을 50개씩 채울 수 없어요 → **새 변형(템플릿)을 추가해야 하는 곳**이에요. 위쪽일수록 급해요.', '',
     '**난이도 1·3 겹침**: 난이도 1과 3으로 만든 문제 중 같은 문제의 비율이에요. 100%에 가까우면 그 틀은 난이도를 바꿔도 같은 문제가 나와서 "난이도 구분"이 실제로는 없는 거예요(새 변형을 추가해 난이도를 나눠야 해요).', '',
     '| 토픽 키 | 이름 | 틀 수 | 서로 다른 문제(전체) | 난이도1 | 2 | 3 | 4 | 5 | 1·3 겹침 |', '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']

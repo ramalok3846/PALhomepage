@@ -1,4 +1,4 @@
-# PaLMath 생성기 용량 보고서
+# PALMath 생성기 용량 보고서
 
 자동 생성 문서 (`node palmath/tools/bank-capacity.mjs --md docs/PALMATH-CAPACITY.md`). 토픽(문제 틀)마다 시드 1500개로 만들 수 있는 **서로 다른 문제 수**예요.
 용량이 작은 틀은 단원 × 난이도 × 유형 칸을 50개씩 채울 수 없어요 → **새 변형(템플릿)을 추가해야 하는 곳**이에요. 위쪽일수록 급해요.

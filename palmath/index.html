@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PaLMath — 맞춤 수학 학습</title>
+<title>PALMath — 맞춤 수학 학습</title>
 <meta name="description" content="초·중·고 전 단원의 개념 학습, 난이도별 문제, 시험지 인쇄와 OMR 채점, 학교·학원 단체 관리까지 — PAL 맞춤 수학 학습 서비스">
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/app.css">
@@ -21,12 +21,47 @@
 <script src="js/app.js"></script>
 </head>
 <body>
+<style>
+.lp-hero{position:relative;padding:64px 0 36px;display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center}
+.lp-hero:before,.lp-hero:after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.55;animation:lpf 14s ease-in-out infinite}
+.lp-hero:before{width:380px;height:380px;background:#CDBDFF;left:-120px;top:-40px}.lp-hero:after{width:320px;height:320px;background:#F7C9E6;right:-80px;bottom:-60px;animation-delay:-6s}
+@keyframes lpf{50%{transform:translate(30px,24px) scale(1.08)}}
+.lp-tag{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:#fff;border:1px solid var(--border);font-weight:800;font-size:.8rem;color:var(--primary-deep);box-shadow:0 6px 18px rgba(91,63,217,.1)}
+.lp-tag img{width:22px;height:22px}
+.lp-hero h1{font-size:clamp(2.2rem,5.6vw,3.7rem);line-height:1.14;letter-spacing:-.04em;margin:16px 0 0;font-weight:900}
+.lp-hero h1 .grad{background:linear-gradient(120deg,#7C5CFC,#E0457B 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lp-hero p.lead{color:var(--text-muted);margin:18px 0 26px;font-size:1.08rem;max-width:34em}
+.lp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:34px 0 0;max-width:520px}
+.lp-stats div{background:rgba(255,255,255,.8);border:1px solid var(--border);border-radius:16px;padding:12px 8px;text-align:center;backdrop-filter:blur(6px)}
+.lp-stats b{display:block;font-size:1.35rem;font-weight:900;color:var(--primary-deep);letter-spacing:-.03em}.lp-stats span{font-size:.74rem;color:var(--text-muted);font-weight:700}
+.lp-art{position:relative;display:grid;place-items:center}
+.lp-art svg.main{width:min(380px,92%);height:auto;filter:drop-shadow(0 22px 34px rgba(91,63,217,.22))}
+.lp-chip{position:absolute;background:#fff;border:1px solid var(--border);border-radius:14px;padding:8px 12px;font-weight:800;font-size:.82rem;color:var(--primary-deep);box-shadow:0 10px 24px rgba(91,63,217,.16);animation:lpb 5s ease-in-out infinite}
+.lp-chip.c1{left:0;top:14%}.lp-chip.c2{right:-4px;top:40%;animation-delay:-1.6s;color:#2FA67E}.lp-chip.c3{left:-6px;bottom:-16px;animation-delay:-3s;color:#E0457B}
+@keyframes lpb{50%{transform:translateY(-9px)}}
+.lp-bank{display:flex;justify-content:center;margin:6px 0 4px}
+.lp-sec{margin:56px 0 0}.lp-sec h2{font-size:clamp(1.4rem,3vw,1.9rem);letter-spacing:-.03em;text-align:center;font-weight:900}
+.lp-sec .sub{text-align:center;color:var(--text-muted);margin:6px 0 22px}
+.lp-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;counter-reset:st}
+.lp-step{position:relative;background:#fff;border:1px solid var(--border);border-radius:20px;padding:20px 16px 18px;transition:.2s}
+.lp-step:hover{transform:translateY(-4px);box-shadow:0 16px 32px rgba(91,63,217,.14)}
+.lp-step:before{counter-increment:st;content:"0" counter(st);position:absolute;right:14px;top:10px;font-weight:900;font-size:1.5rem;color:#E7E1FF}
+.lp-step .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#EDE8FF,#F9E6F4);color:var(--primary-deep);margin-bottom:10px}
+.lp-step h3{font-size:1.02rem;font-weight:800}.lp-step p{font-size:.88rem;color:var(--text-muted);margin-top:4px}
+.lp-who{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.lp-who .card{padding:22px 18px;border-radius:20px}.lp-who h3{font-weight:800;color:var(--primary-deep)}.lp-who ul{margin:8px 0 0 18px;color:var(--text-muted);font-size:.9rem}
+.lp-cta{margin:64px 0 10px;border-radius:28px;padding:38px 22px;text-align:center;color:#fff;background:linear-gradient(135deg,#7C5CFC,#5B3FD9 55%,#B04FA8);box-shadow:0 22px 44px rgba(91,63,217,.28)}
+.lp-cta h2{font-size:clamp(1.4rem,3.4vw,2rem);font-weight:900;letter-spacing:-.03em}.lp-cta p{opacity:.9;margin:8px 0 20px}
+.lp-cta .btn{background:#fff;color:var(--primary-deep);border-color:#fff}.lp-cta .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+@media(max-width:860px){.lp-hero{grid-template-columns:1fr;text-align:center;padding-top:36px}.lp-art{order:-1}.lp-hero p.lead{margin-left:auto;margin-right:auto}.lp-stats{margin-left:auto;margin-right:auto}.lp-hero .row{justify-content:center}.lp-steps{grid-template-columns:1fr 1fr}.lp-who{grid-template-columns:1fr}.lp-chip{display:none}}
+@media(prefers-reduced-motion:reduce){.lp-hero:before,.lp-hero:after,.lp-chip{animation:none}}
+</style>
 <main class="wrap">
-  <section class="hero">
+  <section class="lp-hero">
     <div>
-      <div class="kicker">PAL MATH</div>
-      <h1 style="margin-top:6px">수학을 <span class="grad">차근차근, 끝까지</span></h1>
-      <p>초등 1학년부터 고등 미적분까지 전 단원. 개념 카드와 예제, 난이도별 문제, 시험지 인쇄와 OMR 채점, 학교·학원 단체 관리까지 한곳에서 해요.</p>
+      <span class="lp-tag"><img src="img/logo.svg" alt="">PALMath · 초·중·고 전 단원</span>
+      <h1>수학을 <span class="grad">차근차근,<br>끝까지</span></h1>
+      <p class="lead">개념 카드와 예제, 5단계 난이도의 문제, 시험지 인쇄와 OMR 채점, 학교·학원 단체 관리까지. 모든 문제는 정답을 따로 한 번 더 풀어 확인한 <b>PALMathBank</b> 에서 나와요.</p>
       <div class="row">
         <button class="btn btn-primary btn-lg" id="btnLogin">PAL 계정으로 시작</button>
         <button class="btn btn-ghost btn-lg" id="btnSignup">회원가입</button>
@@ -36,33 +71,48 @@
         <a class="btn btn-ghost btn-sm" href="student/">학생 코드 로그인</a>
         <a class="btn btn-ghost btn-sm" href="about/">기능 소개</a>
       </div>
-      <p class="faint" style="font-size:.8rem;margin-top:10px">로그인·회원가입은 PAL 통합 계정(SSO)으로 진행돼요.</p>
+      <div class="lp-stats"><div><b>초·중·고</b><span>전 학년</span></div><div><b>5단계</b><span>난이도</span></div><div><b>이중검증</b><span>정답 확인</span></div><div><b>OMR</b><span>QR 채점</span></div></div>
     </div>
-    <div class="hero-art" aria-hidden="true">
-      <svg viewBox="0 0 400 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <div class="lp-art" aria-hidden="true">
+      <svg class="main" viewBox="0 0 400 320" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EDE8FF"/><stop offset="1" stop-color="#F9E6F4"/></linearGradient></defs>
         <rect x="14" y="14" width="372" height="292" rx="28" fill="url(#hg)"/>
         <g stroke="#D9D0FF" stroke-width="1"><path d="M54 60H350M54 100H350M54 140H350M54 180H350M54 220H350M54 260H350"/><path d="M80 40V280M130 40V280M180 40V280M230 40V280M280 40V280M330 40V280"/></g>
         <path d="M54 220H356M200 40V270" stroke="#4A4466" stroke-width="2" stroke-linecap="round"/>
-        <path d="M70 70C120 250 180 250 200 200C230 130 290 80 340 60" stroke="#7C5CFC" stroke-width="5" stroke-linecap="round"/>
+        <path d="M70 70C120 250 180 250 200 200C230 130 290 80 340 60" stroke="#7C5CFC" stroke-width="5" stroke-linecap="round" stroke-dasharray="520" stroke-dashoffset="520"><animate attributeName="stroke-dashoffset" from="520" to="0" dur="2.4s" fill="freeze"/></path>
         <path d="M70 230C130 150 170 140 240 100C290 75 320 90 346 70" stroke="#F08AB5" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 9"/>
         <path d="M232 250L286 160L340 250Z" fill="#7C5CFC" fill-opacity=".14" stroke="#5B3FD9" stroke-width="3" stroke-linejoin="round"/>
-        <circle cx="110" cy="130" r="38" fill="#58C9A3" fill-opacity=".22" stroke="#2FA67E" stroke-width="3"/><circle cx="110" cy="130" r="3.5" fill="#2FA67E"/><path d="M110 130L140 112" stroke="#2FA67E" stroke-width="2.5"/>
+        <circle cx="110" cy="130" r="38" fill="#58C9A3" fill-opacity=".22" stroke="#2FA67E" stroke-width="3"/><circle cx="110" cy="130" r="3.5" fill="#2FA67E"/><path d="M110 130L140 112" stroke="#2FA67E" stroke-width="2.5"><animateTransform attributeName="transform" type="rotate" from="0 110 130" to="360 110 130" dur="9s" repeatCount="indefinite"/></path>
         <text x="148" y="70" font-family="Pretendard,sans-serif" font-size="22" font-weight="800" fill="#5B3FD9">y = ax² + bx + c</text>
         <text x="66" y="290" font-family="Pretendard,sans-serif" font-size="17" font-weight="700" fill="#6E6690">△ABC · ∠A + ∠B + ∠C = 180°</text>
-        <circle cx="286" cy="160" r="5" fill="#E0457B"/>
+        <circle cx="286" cy="160" r="5" fill="#E0457B"><animate attributeName="r" values="5;8;5" dur="2s" repeatCount="indefinite"/></circle>
       </svg>
+      <span class="lp-chip c1">개념 → 문제</span><span class="lp-chip c2">정답 ✓ 이중 검증</span><span class="lp-chip c3">시험지 · OMR</span>
+    </div>
+  </section>
+  <div class="lp-bank" id="bankBadge"></div>
+
+  <section class="lp-sec"><h2>이렇게 공부해요</h2><p class="sub">개념부터 시험까지 한 흐름으로 이어져요.</p><div class="lp-steps" id="steps"></div></section>
+
+  <section class="lp-sec">
+    <h2>지금 바로 만나는 문제 <span class="pill">매번 새로 만들어져요</span></h2>
+    <p class="sub">초·중·고 어느 단원이든 숫자와 그림이 매번 달라져요.</p>
+    <div id="sample"></div>
+    <div class="row" style="margin-top:8px;justify-content:center"><button class="btn btn-ghost btn-sm" id="reroll">다른 문제 보기</button></div>
+  </section>
+
+  <section class="lp-sec"><h2>모두를 위한 수학</h2><p class="sub">학생도, 선생님도, 학원도.</p>
+    <div class="lp-who">
+      <div class="card"><h3>학생</h3><ul><li>개념 카드로 차근차근 학습</li><li>난이도·단원별 문제 풀이와 오답 복습</li><li>스트릭·XP로 꾸준히</li></ul></div>
+      <div class="card"><h3>선생님</h3><ul><li>단원·개념을 골라 시험지 즉시 제작</li><li>정답과 해설 따로 인쇄, QR OMR 채점</li><li>교재 PDF(교사용/학생용)</li></ul></div>
+      <div class="card"><h3>학교·학원</h3><ul><li>학급·학생 하위 계정 관리</li><li>과제 배부와 제출 현황</li><li>성적·진도 한눈에</li></ul></div>
     </div>
   </section>
 
-  <section class="sec">
-    <h2>지금 바로 만나는 문제 <span class="pill">매번 새로 만들어져요</span></h2>
-    <div id="sample"></div>
-    <div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="reroll">다른 문제 보기</button><span class="muted" style="font-size:.85rem">초·중·고 어느 단원이든 숫자와 그림이 매번 달라져요.</span></div>
-  </section>
 
-  <section class="sec grid g4" id="feats"></section>
-  <p class="faint" style="text-align:center;margin-top:30px;font-size:.82rem">PaLMath는 PAL 서비스예요. 개인정보는 PAL 통합 계정(Firebase Auth)으로만 처리하고, 학습 기록은 본인(과 소속 단체 교사)만 볼 수 있어요.</p>
+  <section class="lp-cta"><h2>오늘부터 PALMath로 시작해요</h2><p>PAL 계정 하나로 바로 이용할 수 있어요.</p>
+    <div class="row" style="justify-content:center"><button class="btn btn-lg" id="btnLogin2">PAL 계정으로 시작</button><button class="btn btn-lg ghost" id="btnGuest2">게스트로 둘러보기</button></div></section>
+  <p class="faint" style="text-align:center;margin-top:30px;font-size:.82rem">PALMath는 PAL 서비스예요. 개인정보는 PAL 통합 계정(Firebase Auth)으로만 처리하고, 학습 기록은 본인(과 소속 단체 교사)만 볼 수 있어요.</p>
 </main>
 <script>
 (async () => {
@@ -71,7 +121,9 @@
   $('#btnLogin').onclick = () => PM.login(params.get('next') ? PM.BASE + params.get('next').replace(/^\//, '') : null);
   $('#btnSignup').onclick = () => PM.signup();
   $('#btnGuest').onclick = () => PM.startGuest();
-  $('#feats').append(...[['book', '개념 카드 + 예제', '차시별 개념, 알아볼 것, 풀이가 보이는 예제를 차례로 학습해요.'], ['layers', '5단계 난이도', '기본·표준·심화에 최상·킬러(결합형)까지, 보기 多·정답 多 유형도 있어요.'], ['print', '시험지와 정답·해설', '여러 단원을 섞어 배점·여백·워터마크까지 정하고 정답과 해설을 따로 인쇄해요.'], ['users', '학교·학원 단체', '학급과 학생 계정, 과제, QR OMR 채점, 성적과 진도를 한 번에 관리해요.']].map(([i, t, d]) => el('div', { class: 'card feat' }, el('div', { class: 'ic', html: icon(i, 26) }), el('h3', {}, t), el('p', {}, d))));
+  $('#btnGuest2').onclick = () => PM.startGuest(); $('#btnLogin2').onclick = () => $('#btnLogin').click();
+  $('#bankBadge').append(PM.bankBadge ? PM.bankBadge() : '');
+  $('#steps').append(...[['book', '개념 학습', '차시별 개념 카드와 풀이가 보이는 예제로 시작해요.'], ['layers', '난이도별 문제', '기본부터 킬러까지 5단계, PALMathBank의 검증된 문제예요.'], ['print', '시험지 만들기', '단원·개념을 골라 배점·여백을 정하고 정답·해설을 인쇄해요.'], ['users', 'OMR 채점·관리', 'QR로 답안을 받아 채점하고 성적·진도를 관리해요.']].map(([i, t, d]) => el('div', { class: 'lp-step' }, el('div', { class: 'ic', html: icon(i, 24) }), el('h3', {}, t), el('p', {}, d))));
   const infos = [{ level: 'elementary', grade: 5, semester: 1, chapter: '6. 다각형의 둘레와 넓이' }, { level: 'elementary', grade: 6, semester: 2, chapter: '6. 원기둥, 원뿔, 구' }, { level: 'middle', grade: 3, semester: 2, chapter: '1. 삼각비' }, { level: 'middle', grade: 3, semester: 1, chapter: '4. 이차함수와 그 그래프 (최대·최소 포함)' }, { level: 'high', grade: 2, semester: 2, chapter: '[미적분Ⅰ] 3. 다항함수의 적분법' }, { level: 'high', grade: 3, semester: 1, chapter: '[기하] 1. 이차곡선' }];
   let n = 0;
   function sample() {
@@ -88,7 +140,7 @@
   $('#reroll').onclick = sample;
   const u = await PM.boot({ require: false, nav: false });
   if (u && !u.guest && (PM.user || PM.student)) {
-    $('#btnLogin').textContent = '이어서 공부하기'; $('#btnLogin').onclick = () => { const nx = params.get('next'); PM.go(nx ? nx.replace(/^\//, '') : PM.student ? 'student/' : 'home/'); };
+    $('#btnLogin').textContent = '이어서 공부하기'; $('#btnLogin2').textContent = '이어서 공부하기'; $('#btnGuest2').hidden = true; $('#btnLogin').onclick = () => { const nx = params.get('next'); PM.go(nx ? nx.replace(/^\//, '') : PM.student ? 'student/' : 'home/'); };
     $('#btnSignup').hidden = true; $('#btnGuest').hidden = true; if (params.get('next')) PM.go(params.get('next').replace(/^\//, ''));
   } else if (PM.guest) { $('#btnGuest').textContent = '게스트로 이어 하기'; }
 })();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>자료 기부 — PaLMath</title>
+<title>자료 기부 — PALMath</title>
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/app.css">
 <script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/store.js"></script>
@@ -36,13 +36,13 @@
     return el('div', { class: 'card' }, el('div', { class: 'grid' },
       fld('자료 제목', f.title), el('div', { class: 'setgrid' }, fld('종류', f.kind), fld('대상(학년·단원)', f.grade)), fld('설명', f.desc),
       fld('자료 링크', f.link, 'PDF 파일은 공유 링크로 보내 주세요. 파일 업로드는 이미지(미리보기)만 지원해요.'), fld('대표 이미지 (선택)', f.img, '교재 표지나 대표 쪽 이미지를 올리면 검토에 도움이 돼요. 자동으로 줄여서 저장해요.'), prev, fld('표시 이름', f.credit),
-      el('label', { class: 'choice' }, f.ok, el('span', { class: 'ctext', style: 'font-size:.88rem' }, '이 자료의 저작권은 본인에게 있거나 이용 허락을 받았어요. PaLMath가 교육 목적으로 검토·수정·공개·활용하는 것에 동의해요. (타인의 교재를 무단으로 올리지 말아 주세요.)')),
+      el('label', { class: 'choice' }, f.ok, el('span', { class: 'ctext', style: 'font-size:.88rem' }, '이 자료의 저작권은 본인에게 있거나 이용 허락을 받았어요. PALMath가 교육 목적으로 검토·수정·공개·활용하는 것에 동의해요. (타인의 교재를 무단으로 올리지 말아 주세요.)')),
       el('div', { class: 'row' }, el('button', { class: 'btn btn-primary', onclick: async () => {
         if (f.title.value.trim().length < 3) return PM.toast('제목을 입력해 주세요'); if (!f.link.value.trim() && !dataUrl && f.desc.value.trim().length < 10) return PM.toast('링크, 이미지, 설명 중 하나는 꼭 필요해요'); if (!f.ok.checked) return PM.toast('이용 허락에 동의해 주세요');
         const rec = { uid: PM.user.uid, title: f.title.value.trim(), kind: f.kind.value, grade: f.grade.value.trim(), desc: f.desc.value.trim(), link: f.link.value.trim(), credit: f.credit.value.trim(), createdAt: Date.now(), status: 'pending' }; if (dataUrl) rec.thumb = dataUrl;
         try { const r = await window.palDb.push('palmath/donations', rec); await window.palDb.set(`palmath/mydonations/${PM.user.uid}/${r.key}`, { title: rec.title, createdAt: rec.createdAt }); PM.event('donate'); PM.toast('기부해 주셔서 고마워요! 검토 후 활용할게요.', 'ok'); setTimeout(() => location.reload(), 1200); } catch (e) { PM.toast('보내지 못했어요. 잠시 후 다시 시도해 주세요.', 'err'); } } }, icon('gift', 18), '기부하기'))));
   }
-  PM.mount(root, el('div', { class: 'kicker' }, 'DONATE'), el('h1', {}, '자료 기부'), el('p', { class: 'lead' }, '선생님이 만든 교재 PDF, 이미지, 문제 아이디어와 오류 제보로 PaLMath의 발전을 도와주세요. 검토 후 공개 자료실이나 문제·해설 개선에 활용해요.'),
+  PM.mount(root, el('div', { class: 'kicker' }, 'DONATE'), el('h1', {}, '자료 기부'), el('p', { class: 'lead' }, '선생님이 만든 교재 PDF, 이미지, 문제 아이디어와 오류 제보로 PALMath의 발전을 도와주세요. 검토 후 공개 자료실이나 문제·해설 개선에 활용해요.'),
     el('div', { class: 'rail' }, el('span', { html: icon('info', 18) }), el('span', {}, '기부한 자료는 관리자만 볼 수 있고, 승인된 자료만 공개 자료실에 올라가요. 개인정보(학생 이름 등)가 들어 있지 않은지 꼭 확인해 주세요.')),
     form(),
     el('section', { class: 'sec' }, el('h2', {}, icon('file', 20), '공개 자료실'), lib.length ? el('div', { class: 'grid g2' }, lib.map((x) => el('div', { class: 'card' }, x.thumb ? el('img', { src: x.thumb, alt: '', style: 'width:100%;border-radius:10px;margin-bottom:8px' }) : null, el('span', { class: 'pill' }, KINDS[x.kind] || '자료'), el('h3', { style: 'margin:6px 0 2px' }, x.title), el('p', { class: 'muted', style: 'font-size:.86rem' }, x.grade || ''), x.desc ? el('p', { style: 'font-size:.9rem;margin-top:4px' }, x.desc) : null, el('div', { class: 'row', style: 'margin-top:8px' }, x.link ? el('a', { class: 'btn btn-ghost btn-sm', href: /^https:\/\//.test(x.link) ? x.link : '#', target: '_blank', rel: 'noopener noreferrer' }, icon('download', 16), '자료 열기') : null, x.credit ? el('span', { class: 'faint', style: 'font-size:.8rem' }, `기부: ${x.credit}`) : null)))) : el('div', { class: 'card empty' }, '아직 공개된 자료가 없어요.')));

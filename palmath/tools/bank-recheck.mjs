@@ -7,11 +7,13 @@ const require = createRequire(import.meta.url);
 const jsDir = path.join(path.dirname(new URL(import.meta.url).pathname), '../js');
 ['core', 'figures', 'engine', 'curriculum', 'topics-elem1', 'topics-elem2', 'topics-mid', 'topics-high1', 'topics-high2', 'bank'].forEach((f) => require(path.join(jsDir, f + '.js')));
 const io = require('./bank-io.js'), Qr = require('./bank-quarantine.js'); const PAL = globalThis.PAL;
-const [cmd, file] = process.argv.slice(2); const bank = io.readBank();
+const [cmd, file, partArg] = process.argv.slice(2); const bank = io.readBank();
+const [PI, PN] = (partArg || '0/1').split('/').map(Number); const inPart = (i) => i % PN === PI; // --part: 문제가 아주 많으면 매번 1/N 씩 돌아가며 전체를 다시 확인해요
 if (cmd === 'dump') {
   const fd = fs.openSync(file, 'w'); let buf = [], n = 0, bad = 0;
   const flush = () => { if (buf.length) { fs.writeSync(fd, buf.join('\n') + '\n'); buf = []; } };
   bank.entries.forEach((e, i) => {
+    if (!inPart(i)) return;
     const x = bank.infos[e[0]], info = { level: x[0], grade: x[1], semester: x[2], revision: x[3], chapter: x[4] }, o = { seed: e[1], tier: e[2], kind: e[3], style: e[4] };
     let q = null; try { q = PAL.engine.make1(info, o); } catch (er) { q = null; }
     if (!q || PAL.bank.fp(q) !== e[5]) { bad++; buf.push(JSON.stringify({ id: String(i), drift: true, q: { stem: '', kind: 'short', topic: 'drift' } })); return; } // 다시 만들 수 없거나 달라짐
@@ -22,11 +24,12 @@ if (cmd === 'dump') {
   const V = new Map(JSON.parse(fs.readFileSync(file, 'utf8')).map((r) => [r.id, r]));
   const qs = new Set(Qr.read().ids); const keep = []; let drop = 0, quar = 0; const why = {};
   bank.entries.forEach((e, i) => {
+    if (!inPart(i)) { keep.push(e); return; }
     const r = V.get(String(i)), st = r ? r.status : 'missing';
     if (qs.has(e[5])) { quar++; return; }
     if (st === 'verified' || (st === 'verified_structure' && e[7] === 1)) { if (st === 'verified') e[7] = 2; keep.push(e); } else { drop++; why[st] = (why[st] || 0) + 1; }
   });
   console.log(`재검증 통과 ${keep.length}개 / 빠질 문제 ${drop}개 ${JSON.stringify(why)} / 격리 ${quar}개`);
-  if (drop > bank.entries.length * 0.02) { console.log('::error::한 번에 2% 넘게 빠져요 — 검증기·엔진 회귀가 의심돼 아무것도 바꾸지 않아요'); process.exit(1); }
+  if (!process.env.RECHECK_ALLOW_DROP && drop > bank.entries.length / PN * 0.02) { console.log('::error::한 번에 2% 넘게 빠져요 — 검증기·엔진 회귀가 의심돼 아무것도 바꾸지 않아요'); process.exit(1); }
   bank.entries = keep; io.writeBank(bank);
 }

@@ -119,7 +119,7 @@
               "id": "palmath",
               "icon": "🧮",
               "image": "",
-              "name": "PaLMath",
+              "name": "PALMath",
               "desc": "초·중·고 맞춤 수학 학습",
               "url": "/palmath/",
               "visible": true
@@ -279,7 +279,7 @@
               "id": "palmath",
               "icon": "🧮",
               "image": "",
-              "name": "PaLMath",
+              "name": "PALMath",
               "desc": "초·중·고 맞춤 수학 학습",
               "url": "/palmath/",
               "visible": true

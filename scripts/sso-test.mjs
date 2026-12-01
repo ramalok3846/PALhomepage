@@ -116,7 +116,7 @@ ok(!!api.safeTarget('https://m.ramalok.kr/x') && !!api.safeTarget('https://admin
   const d3 = S.describe(Q({ service: 'bbald_ai' }), new URL('https://evil.ramalok.kr/x?y=1'), false, null, 'https://www.ramalok.kr');
   ok(!d3.known && d3.addr === 'evil.ramalok.kr/x' && !/빨드/.test(d3.name), '13) 주소가 맞지 않으면 서비스 이름을 빌려 쓰지 못함');
   const d4 = S.describe(Q({ service: 'palmath', mode: 'popup' }), new URL('https://math.ramalok.kr/home/?z=1'), true, 'https://math.ramalok.kr', 'https://www.ramalok.kr');
-  ok(d4.known && /PaLMath/.test(d4.name) && d4.addr === 'math.ramalok.kr/home/', '14) 팝업에서도 서비스 이름과 돌아갈 주소 표시');
+  ok(d4.known && /PALMath/.test(d4.name) && d4.addr === 'math.ramalok.kr/home/', '14) 팝업에서도 서비스 이름과 돌아갈 주소 표시');
   const cq = S.ctxQuery(Q({ redirect: 'https://ramalok.kr/bbald_ai/', service: 'bbald_ai', mode: 'popup', origin: 'https://ramalok.kr', handoff: '1', prompt: 'login', junk: 'x' }));
   ok(/redirect=/.test(cq) && /service=bbald_ai/.test(cq) && /mode=popup/.test(cq) && /handoff=1/.test(cq) && !/prompt|junk/.test(cq), '15) 가입 화면으로 넘어갈 때 요청 정보(redirect·service·mode·origin·handoff)만 이어 감');
   ok(S.ctxQuery(Q({})) === '', '16) 요청 정보가 없으면 빈 값');

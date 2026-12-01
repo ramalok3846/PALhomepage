@@ -12,7 +12,7 @@ const argv = process.argv.slice(2), pos = [], opt = {};
 for (let i = 0; i < argv.length; i++) { if (argv[i].startsWith('--')) opt[argv[i].slice(2)] = argv[++i]; else pos.push(argv[i]); }
 const [cand, ver] = pos;
 const io = require('./bank-io.js'); const quarantine = new Set(require('./bank-quarantine.js').read().ids);
-const CAP = Number(opt.cap || 1e9), MAX = Number(opt.max || 1000000), ADD_MAX = Number(opt['add-max'] || 1e9);
+const ALLOC = opt.alloc && fs.existsSync(opt.alloc) ? JSON.parse(fs.readFileSync(opt.alloc, 'utf8')) : {}; const CAP = Number(opt.cap || 1e9), MAX = Number(opt.max || 1000000), ADD_MAX = Number(opt['add-max'] || 1e9);
 const V = new Map(JSON.parse(fs.readFileSync(ver, 'utf8')).map((r) => [r.id, r]));
 const infos = [], idx = new Map(), entries = [], seenFp = new Set(); let total = 0, dropped = 0, kept = 0, added = 0, stale = 0;
 const bucket = (x, e) => `${x[0]}|${x[1]}|${x[2]}|${x[4]}#${e[2] <= 3 ? 'B' : e[2]}#${e[4] === 'multi' ? 'multi' : e[3]}`; const bc = {};
@@ -39,7 +39,8 @@ for (const line of fs.readFileSync(cand, 'utf8').split('\n')) {
   if (!r || (r.status !== 'verified' && r.status !== 'verified_structure')) continue;
   if (entries.length >= MAX || added >= ADD_MAX) { dropped++; continue; }
   const cinfo = [c.info.level, c.info.grade, c.info.semester, c.info.revision, c.info.chapter], bk = bucket(cinfo, [0, 0, c.o.tier, c.o.kind, c.o.style]);
-  if ((bc[bk] || 0) >= CAP * (bk.split('#')[1] === 'B' ? 3 : 1)) { dropped++; continue; } // 칸마다 상한: 단원·난이도·유형이 고르게 늘도록
+  const al = ALLOC[cinfo.slice(0, 3).concat([cinfo[4]]).join('|')] || {}, tfs = al.t || [1, 1, 1, 1, 1], band = bk.split('#')[1] === 'B', mult = (al.m || 1) * (band ? (tfs[0] + tfs[1] + tfs[2]) / 3 : tfs[Number(bk.split('#')[1]) - 1] || 1);
+  if ((bc[bk] || 0) >= Math.ceil(CAP * (band ? 3 : 1) * mult)) { dropped++; continue; } // 칸마다 상한: 단원·난이도·유형이 고르게 늘도록
   // 결정성 확인: 같은 시드로 다시 만들어 후보와 같은 문제가 나오는지(+ 브라우저용 지문 계산)
   const q2 = regen(c.info, c.o);
   if (!q2 || q2.stem !== c.q.stem || q2.answerText !== c.q.answerText) { dropped++; continue; }

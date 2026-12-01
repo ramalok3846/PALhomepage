@@ -1,7 +1,7 @@
-/* PaLMath examgen v2: 시험 설정(cfg) → 문항 목록. 시험지·OMR·과제가 같은 코드로 같은 시험을 다시 만들어요.
+/* PALMath examgen v2: 시험 설정(cfg) → 문항 목록. 시험지·OMR·과제가 같은 코드로 같은 시험을 다시 만들어요.
  * cfg: { v:2, seed, title, org, items:[{level,grade,semester,revision,chapter,concepts:[...]|null,n}],
  *        kinds:{choice,short,essay}, tiers:{1..5}, styles:{many,multi}, points:{total,mode}, order, limit,
- *        paper:{school,subtitle,space,cols,fs,wm,qr,key,fields} } */
+ *        paper:{school,subtitle,space,cols,fs,qr,key,fields} } */
 (function (g) {
   'use strict';
   const PAL = g.PAL = g.PAL || {};
@@ -22,11 +22,11 @@
   function defaults(cfg) {
     cfg = Object.assign({ v: 2, seed: 'PALMATH', title: '', org: '', items: [], order: 'tier', limit: 0, points: { total: 100, mode: 'tier' }, styles: { many: 0, multi: 0 }, paper: {} }, cfg);
     cfg.items = (cfg.items || []).map((it) => Object.assign({ revision: '2022', concepts: null, n: 5 }, it));
-    const total = cfg.items.reduce((a, it) => a + (Number(it.n) || 0), 0);
+    const total = cfg.picks && cfg.picks.length ? cfg.picks.length : cfg.items.reduce((a, it) => a + (Number(it.n) || 0), 0);
     cfg.total = total;
     if (!cfg.tiers) { const t = split(total, PRESETS.standard.t); cfg.tiers = { 1: t[0], 2: t[1], 3: t[2], 4: t[3], 5: t[4] }; }
     if (!cfg.kinds) { const c = Math.round(total * 0.65); cfg.kinds = { choice: c, short: total - c, essay: 0 }; }
-    cfg.paper = Object.assign({ school: '', subtitle: '', space: 'none', cols: 1, fs: 'm', wm: 'PaLMath', qr: true, key: 'full', fields: ['grade', 'class', 'no', 'name'] }, cfg.paper);
+    cfg.paper = Object.assign({ school: '', subtitle: '', space: 'none', cols: 1, fs: 'm', qr: true, key: 'full', fields: ['grade', 'class', 'no', 'name'] }, cfg.paper);
     return cfg;
   }
   /** (호환) 예전 주소 파라미터 → cfg */
@@ -57,6 +57,7 @@
   function build(cfgIn) {
     const cfg = defaults(cfgIn), rng = PAL.Rng(cfg.seed + '|slots');
     const N = cfg.total; if (!N) return { cfg, items: [], title: cfg.title || '시험', subtitle: '' };
+    if (cfg.picks && cfg.picks.length) return buildPicks(cfg); // PALMathBank 에서 고른 문제로 만든 시험
     const tiers = []; [1, 2, 3, 4, 5].forEach((t) => { for (let i = 0; i < (cfg.tiers[t] || 0); i++) tiers.push(t); });
     const kinds = []; ['choice', 'short', 'essay'].forEach((k) => { for (let i = 0; i < (cfg.kinds[k] || 0); i++) kinds.push(k); });
     while (tiers.length < N) tiers.push(2); while (kinds.length < N) kinds.push('choice');
@@ -85,6 +86,23 @@
     const title = cfg.title || (chs.length === 1 ? PAL.engine.clean(chs[0]) + ' 단원 평가' : `${lv.length === 1 ? lv[0] + ' ' : ''}종합 평가`);
     const subtitle = `${lv.slice(0, 2).join(' · ')}${lv.length > 2 ? ' 외' : ''} · ${chs.length}개 단원`;
     return { cfg, items, title, subtitle };
+  }
+
+  /** PALMathBank 에서 고른 문제(cfg.pi=[[학교급,학년,학기,개정,단원]], cfg.picks=[[단원번호,시드,난이도,유형,스타일]])로 시험을 만들어요.
+   *  은행 문제는 "생성 조건"만 들고 있어 같은 시드로 다시 만들면 같은 문제가 나와요 → 시험지·OMR·해설이 모두 같은 문제를 써요. */
+  function buildPicks(cfg) {
+    const items = [];
+    cfg.picks.forEach((p) => {
+      const x = cfg.pi[p[0]], info = { level: x[0], grade: x[1], semester: x[2], revision: x[3], chapter: x[4] };
+      let q = null; try { q = PAL.engine.make1(info, { seed: p[1], tier: p[2], kind: p[3], style: p[4] }); } catch (e) { q = null; }
+      if (q) items.push({ q, info });
+    });
+    if (cfg.order === 'tier') items.sort((a, b) => a.q.tier - b.q.tier);
+    else if (cfg.order === 'shuffle') { const r2 = PAL.Rng(cfg.seed + '|order'); const sh = r2.shuffle(items); items.length = 0; sh.forEach((x) => items.push(x)); }
+    const pts = weights(cfg, items.map((x) => x.q));
+    items.forEach((it, i) => { it.q.id = i + 1; it.pts = pts[i]; });
+    const chs = Array.from(new Set(items.map((it) => it.info.chapter)));
+    return { cfg, items, title: cfg.title || 'PALMathBank 시험', subtitle: `PALMathBank · 검증된 문제 ${items.length}문항 · ${chs.length}개 단원` };
   }
 
   /** OMR 답안지를 그리는 정보 (정답은 들어 있지 않아요). 유형 코드: c 객관식, m 복수정답, e 서술형, i 정수, d 소수, f 분수, x 대분수, l 여러 값 */

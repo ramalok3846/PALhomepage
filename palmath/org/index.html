@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>단체 관리 — PaLMath</title>
+<title>단체 관리 — PALMath</title>
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/app.css">
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
@@ -67,7 +67,7 @@
       el('div', { class: 'card sec' }, el('div', { class: 'row between' }, el('h3', {}, `학생 ${ro.length}명`)), ro.length ? el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ['번호', '이름', '학급', '코드', ''].map((h) => el('th', {}, h)))), el('tbody', {}, ro.sort((a, b) => String(a.cls).localeCompare(String(b.cls)) || a.no - b.no).map((s) => el('tr', {}, el('td', {}, s.no || ''), el('td', {}, s.name), el('td', {}, s.cls || '-'), el('td', { class: 'faint' }, '비공개'), el('td', {}, el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { if (!confirm(`${s.name} 학생의 코드를 다시 발급할까요? 기존 코드는 쓸 수 없게 돼요.`)) return; const c = await O.reissue(cur.id, s.sid); showCodes([Object.assign({}, s, { code: c })]); } }, '코드 재발급'), ' ', el('button', { class: 'btn btn-danger btn-sm', onclick: async () => { if (confirm(`${s.name} 학생을 삭제할까요?`)) { await O.removeStudent(cur.id, s.sid); studentsPane(); } } }, '삭제'))))) ) : el('div', { class: 'empty' }, '아직 학생이 없어요.'), el('div', { style: 'overflow-x:auto' })));
   }
   function showCodes(list) {
-    const card = (s) => `<div class="scard"><div class="sc-org">${PM.esc(cur.name)}</div><div class="sc-name">${PM.esc(s.name)}</div><div class="sc-cls">${PM.esc(s.cls || '')}${s.no ? ' · ' + s.no + '번' : ''}</div><div class="sc-code">${s.code}</div><div class="sc-how">PaLMath 학생 로그인 ▸ 코드 입력</div></div>`;
+    const card = (s) => `<div class="scard"><div class="sc-org">${PM.esc(cur.name)}</div><div class="sc-name">${PM.esc(s.name)}</div><div class="sc-cls">${PM.esc(s.cls || '')}${s.no ? ' · ' + s.no + '번' : ''}</div><div class="sc-code">${s.code}</div><div class="sc-how">PALMath 학생 로그인 ▸ 코드 입력</div></div>`;
     const body = el('div', {}, el('p', { class: 'muted', style: 'margin-bottom:8px' }, '이 코드는 지금만 볼 수 있어요. 인쇄하거나 복사해 두세요.'), el('table', { class: 'tbl' }, el('tbody', {}, list.map((s) => el('tr', {}, el('td', {}, s.name), el('td', { style: 'font-weight:800;letter-spacing:.1em;font-family:monospace' }, s.code))))));
     PM.modal('학생 코드 발급', body, [{ label: '닫기' }, { label: '복사', onclick: async () => { try { await navigator.clipboard.writeText(list.map((s) => `${s.name}\t${s.code}`).join('\n')); PM.toast('복사했어요', 'ok'); } catch (e) { PM.toast('복사하지 못했어요'); } return false; } }, { label: '카드 인쇄', primary: true, onclick: () => { const w = window.open('', '_blank'); if (!w) return PM.toast('팝업을 허용해 주세요'); w.document.write(`<!doctype html><meta charset="utf-8"><title>학생 코드 카드</title><style>body{font-family:Pretendard,system-ui,sans-serif;margin:16px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.scard{border:1.5px dashed #999;border-radius:10px;padding:12px;break-inside:avoid}.sc-org{font-size:11px;color:#666}.sc-name{font-size:18px;font-weight:800;margin-top:2px}.sc-cls{font-size:12px;color:#444}.sc-code{font-family:monospace;font-size:22px;font-weight:800;letter-spacing:.12em;margin:8px 0;padding:6px;background:#f3f0ff;border-radius:6px;text-align:center}.sc-how{font-size:10px;color:#666}</style><div class="g">${list.map(card).join('')}</div><script>onload=()=>print()<\/script>`); w.document.close(); return false; } }], { wide: true });
   }

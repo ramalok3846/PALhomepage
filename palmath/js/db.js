@@ -1,4 +1,4 @@
-// PaLMath × Realtime Database 도우미 — 홈페이지 공용 Firebase 앱(/js/firebase-init.js)을 그대로 이어받아 써요.
+// PALMath × Realtime Database 도우미 — 홈페이지 공용 Firebase 앱(/js/firebase-init.js)을 그대로 이어받아 써요.
 // window.palDb.get/set/update/push 로 학습 기록(palmath/users/{uid})·건의함·OMR 답안(palmath/omr/{코드})을 다뤄요.
 // 보안은 Realtime Database 규칙이 맡아요 (루트 database.rules.all.json 의 palmath 노드).
 import { getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";

@@ -1,4 +1,4 @@
-/* PaLMath app shell: 로그인 확인(PAL SSO) · 학생 계정 · 내비 · 수식 · 입력 컴포넌트(키패드·분수 틀·수식 키보드) · 공통 UI */
+/* PALMath app shell: 로그인 확인(PAL SSO) · 학생 계정 · 내비 · 수식 · 입력 컴포넌트(키패드·분수 틀·수식 키보드) · 공통 UI */
 (function (g) {
   'use strict';
   const PAL = g.PAL = g.PAL || {};
@@ -122,8 +122,8 @@
   }
 
   /* ---------- 라우팅·인증 ---------- */
-  const NAV = [['home/', '학습', 'book'], ['bank/', '문제은행', 'file'], ['exam/', '시험', 'edit'], ['review/', '복습·오답', 'repeat'], ['streak/', '기록', 'chart'], ['book/', '교재', 'file'], ['org/', '단체', 'users'], ['curriculum-info/', '교육과정', 'map'], ['about/', '소개', 'info']];
-  const MORE = [['book/', '교재 만들기', 'file'], ['org/', '단체·학급', 'users'], ['curriculum-info/', '교육과정', 'map'], ['about/', 'PaLMath 소개', 'info'], ['donate/', '자료 기부', 'gift'], ['student/', '학생 코드 로그인', 'key']];
+  const NAV = [['home/', '학습', 'book'], ['bank/', 'PALMathBank', 'file'], ['exam/', '시험', 'edit'], ['review/', '복습·오답', 'repeat'], ['streak/', '기록', 'chart'], ['book/', '교재', 'file'], ['org/', '단체', 'users'], ['curriculum-info/', '교육과정', 'map'], ['about/', '소개', 'info']];
+  const MORE = [['book/', '교재 만들기', 'file'], ['org/', '단체·학급', 'users'], ['curriculum-info/', '교육과정', 'map'], ['about/', 'PALMath 소개', 'info'], ['donate/', '자료 기부', 'gift'], ['student/', '학생 코드 로그인', 'key']];
   const studentSession = () => { try { return JSON.parse(localStorage.getItem('palmath:stu') || 'null'); } catch (e) { return null; } };
 
   function renderNav(active) {
@@ -243,6 +243,27 @@
     return card;
   };
 
+  /** 시험지·교재 워터마크: "PALMath" 고정 + 파비콘 로고 SVG. 진하고 크고 촘촘하게 타일링(인쇄 시 모든 쪽에 반복). */
+  let wmN = 0;
+  PM.watermark = function () {
+    const id = 'wmp' + (++wmN);
+    const w = document.createElement('div');
+    w.className = 'wm';
+    w.setAttribute('aria-hidden', 'true');
+    w.innerHTML = '<svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="' + id + 'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFC"/><stop offset="1" stop-color="#4B2FC9"/></linearGradient>' +
+      '<pattern id="' + id + '" width="250" height="130" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">' +
+      '<g opacity=".24"><rect x="8" y="30" width="44" height="44" rx="11" fill="url(#' + id + 'g)"/><path d="M16 64 L30 38 L44 64 Z" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/><circle cx="42" cy="44" r="5" fill="#F3C6E8"/><path d="M16 67h28" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>' +
+      '<text x="60" y="66" font-family="Pretendard,sans-serif" font-size="42" font-weight="900" fill="#5B3DF5" fill-opacity=".22">PALMath</text></pattern></defs>' +
+      '<rect width="100%" height="100%" fill="url(#' + id + ')"/></svg>';
+    return w;
+  };
+  /** "Tests Engines Powered By Cutting-Edge Smart PALMathBank" ↔ "최첨단 Smart PALMathBank 기반 시험 엔진" 을 번갈아 보여 주는 모션 SVG 배지 */
+  let bbN = 0;
+  PM.bankBadge = function (cls) {
+    const id = 'bbg' + (++bbN);
+    const svg = `<svg class="bb" viewBox="0 0 470 40" role="img" aria-label="Tests Engines Powered By Cutting-Edge Smart PALMathBank. 최첨단 Smart PALMathBank 기반 시험 엔진"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5B3FD9"/><stop offset="1" stop-color="#2FA67E"/></linearGradient></defs><rect class="bb-bg" x="0.5" y="0.5" width="469" height="39" rx="19.5" fill="none" stroke="url(#${id})"/><circle class="bb-dot" cx="21" cy="20" r="4" fill="#2FA67E"/><circle class="bb-ring" cx="21" cy="20" r="4" fill="none" stroke="#2FA67E"/><g class="bb-en"><text x="38" y="25" class="bb-t">Tests Engines Powered By <tspan class="bb-hl" fill="url(#${id})">Cutting-Edge Smart PALMathBank</tspan></text></g><g class="bb-ko"><text x="38" y="25" class="bb-t"><tspan class="bb-hl" fill="url(#${id})">최첨단 Smart PALMathBank</tspan> 기반 시험 엔진</text></g></svg>`;
+    return el('div', { class: 'bank-badge ' + (cls || ''), html: svg });
+  };
   PM.iconNames = g.PM && g.PM.iconNames;
   g.PM = PM;
 })(typeof window !== 'undefined' ? window : globalThis);

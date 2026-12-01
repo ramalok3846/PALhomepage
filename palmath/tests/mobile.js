@@ -1,5 +1,5 @@
 // www/m 자동 연결 테스트(홈페이지 개발 서버 필요: npm run dev → localhost:8765 / m.localhost:8765)
-//  PC → localhost(www 역할)에 머물며 상단 메뉴, 폰 → m.localhost 로 이동해 하단 탭 바 화면. 홈에는 PaLMath 바로가기 카드.
+//  PC → localhost(www 역할)에 머물며 상단 메뉴, 폰 → m.localhost 로 이동해 하단 탭 바 화면. 홈에는 PALMath 바로가기 카드.
 const { chromium, devices } = require('playwright');
 const base = process.argv[2] || 'http://localhost:8765';
 const out = process.argv[3] || '/tmp/shots-m'; require('fs').mkdirSync(out, { recursive: true });
@@ -30,9 +30,9 @@ let failed = 0; const check = (n, c, d) => { if (!c) { failed++; console.log('  
   check('OMR 답안지도 m 주소에서 열림(코드 유지)', new URL(p2.url()).hostname === 'm.localhost' && new URL(p2.url()).searchParams.get('c') === 'ABCDEFGH', p2.url());
   console.log('홈 바로가기');
   const p3 = await pc.newPage(); await p3.goto(base + '/', { waitUntil: 'load' }); await p3.waitForSelector('#services .svc', { timeout: 20000 });
-  check('PC 홈에 PaLMath 카드', (await p3.locator('#services .svc[href="/palmath/"]').count()) === 1);
-  // 모바일 홈의 서비스 목록은 관리자가 게시한 홈페이지(RTDB settings/home)가 있으면 그것을 따라가요 → 관리자 > 홈 화면 편집 > 바로가기에 PaLMath 를 추가해야 운영 화면에 보여요.
+  check('PC 홈에 PALMath 카드', (await p3.locator('#services .svc[href="/palmath/"]').count()) === 1);
+  // 모바일 홈의 서비스 목록은 관리자가 게시한 홈페이지(RTDB settings/home)가 있으면 그것을 따라가요 → 관리자 > 홈 화면 편집 > 바로가기에 PALMath 를 추가해야 운영 화면에 보여요.
   const def = await (await fetch(base + '/js/home-default.json')).json();
-  check('기본 서비스 목록(home-default.json)에 PaLMath', def.services.items.some((i) => i.id === 'palmath' && i.url === '/palmath/'));
+  check('기본 서비스 목록(home-default.json)에 PALMath', def.services.items.some((i) => i.id === 'palmath' && i.url === '/palmath/'));
   await b.close(); process.exit(failed ? 1 : 0);
 })();

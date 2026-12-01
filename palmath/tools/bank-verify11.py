@@ -112,8 +112,8 @@ def install(G):
         if m: return R(int(m.group(1)), 2)
         m = re.search(r'^지름이\s*(\d+)cm\s*인 원의 둘레는 몇 cm 인가요\? \(원주율은\s*3\.14\)', t)
         if m: return int(m.group(1)) * sp.Rational('3.14')
-        m = re.search(r'^반지름이\s*(\d+)cm\s*인 원의 둘레는 몇 cm 인가요\? \(원주율은\s*3\)', t)
-        if m: return 2 * 3 * int(m.group(1))
+        m = re.search(r'^반지름이\s*(\d+)cm\s*인 원의 둘레는 몇 cm 인가요\? \(원주율은\s*(?:3|3\.14)\)', t)
+        if m: return 2 * sp.Rational('3.14') * int(m.group(1))
         return None
 
     @solver('[새 틀] 경우의 수·이차방정식·복소수')

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PaLMath 관리 — 관리자</title>
+<title>PALMath 관리 — 관리자</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/app.css">
@@ -24,7 +24,7 @@
   window.PAL_ADMIN = true;
   await PM.boot({ require: false, active: 'admin/', tour: false, nav: false });
   const root = $('#root'), db = () => window.palDb;
-  const head = (sub) => el('div', { class: 'row between' }, el('div', {}, el('div', { class: 'kicker' }, 'PALMATH ADMIN'), el('h1', {}, 'PaLMath 관리'), sub ? el('p', { class: 'lead' }, sub) : null), el('div', { class: 'row' }, el('a', { class: 'btn btn-ghost btn-sm', href: PM.url('home/') }, '서비스로'), el('a', { class: 'btn btn-ghost btn-sm', href: 'https://www.ramalok.kr/console', target: '_blank', rel: 'noopener' }, icon('chart', 16), 'PAL 콘솔(접속 통계)')));
+  const head = (sub) => el('div', { class: 'row between' }, el('div', {}, el('div', { class: 'kicker' }, 'PALMATH ADMIN'), el('h1', {}, 'PALMath 관리'), sub ? el('p', { class: 'lead' }, sub) : null), el('div', { class: 'row' }, el('a', { class: 'btn btn-ghost btn-sm', href: PM.url('home/') }, '서비스로'), el('a', { class: 'btn btn-ghost btn-sm', href: 'https://www.ramalok.kr/console', target: '_blank', rel: 'noopener' }, icon('chart', 16), 'PAL 콘솔(접속 통계)')));
   if (!PM.user) return PM.mount(root, head(), el('div', { class: 'card login-box', style: 'margin-top:20px' }, el('p', { class: 'muted', style: 'margin-bottom:12px' }, '관리자 계정으로 로그인해 주세요.'), el('button', { class: 'btn btn-primary', onclick: () => PM.login(PM.BASE + 'admin/') }, 'PAL 로그인')));
   let isAdmin = false; try { isAdmin = (await db().get('admins/' + PM.user.uid)) === true; } catch (e) {}
   if (!isAdmin) return PM.mount(root, head(), el('div', { class: 'card empty', style: 'margin-top:20px' }, el('p', {}, '관리자 권한이 없는 계정이에요.'), el('p', { class: 'faint', style: 'font-size:.84rem' }, '관리자 등록은 PAL 관리자 화면에서 해요.')));
@@ -44,7 +44,7 @@
     const [d, s, l] = await Promise.all([safe(db().get('palmath/donations'), null), safe(db().get('palmath/suggestions'), null), safe(db().get('palmath/library'), null)]);
     const dd = arr(d), pend = dd.filter((x) => (x.status || 'pending') === 'pending').length;
     pane(el('div', { class: 'grid g4' }, [['검토 대기 기부', pend], ['전체 기부', dd.length], ['건의', arr(s).length], ['공개 자료', arr(l).length]].map(([k, v]) => el('div', { class: 'card stat' }, el('b', {}, v), el('span', {}, k)))),
-      el('div', { class: 'card sec' }, el('h3', {}, '운영 안내'), el('ul', { style: 'margin:6px 0 0 20px;line-height:1.9' }, el('li', {}, '접속 통계와 행동 이벤트(학습·시험·OMR·단체)는 PAL 콘솔 > Analytics 에서 앱 "PaLMath"로 확인해요.'), el('li', {}, '회원·권한 관리는 PAL 관리자/콘솔의 Authentication 에서 해요.'), el('li', {}, '이 화면은 PaLMath 자체 운영(기부 검토, 공개 자료실, 건의, 콘텐츠 점검)을 다뤄요.'))));
+      el('div', { class: 'card sec' }, el('h3', {}, '운영 안내'), el('ul', { style: 'margin:6px 0 0 20px;line-height:1.9' }, el('li', {}, '접속 통계와 행동 이벤트(학습·시험·OMR·단체)는 PAL 콘솔 > Analytics 에서 앱 "PALMath"로 확인해요.'), el('li', {}, '회원·권한 관리는 PAL 관리자/콘솔의 Authentication 에서 해요.'), el('li', {}, '이 화면은 PALMath 자체 운영(기부 검토, 공개 자료실, 건의, 콘텐츠 점검)을 다뤄요.'))));
   }
   async function donations() {
     const list = arr(await safe(db().get('palmath/donations'), null)).sort((a, b) => b.createdAt - a.createdAt);

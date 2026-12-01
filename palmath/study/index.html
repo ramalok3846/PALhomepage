@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>단원 학습 — PaLMath</title>
+<title>단원 학습 — PALMath</title>
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/app.css">
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
@@ -39,7 +39,7 @@
   $('#levelTag').textContent = `${L[info.level].full} ${info.grade}학년 ${info.semester}학기`;
   const clean = PAL.engine.clean(info.chapter), subj = PAL.curriculum.parse(info.chapter).subject;
   $('#title').textContent = (subj ? `[${subj}] ` : '') + clean;
-  document.title = clean + ' — PaLMath';
+  document.title = clean + ' — PALMath';
   if (!lesson) { stage.append(el('div', { class: 'card empty' }, '이 단원은 아직 준비 중이에요.')); return; }
   const session = Math.random().toString(36).slice(2, 8);
   const rail = (ic, t) => { $('#railIc').innerHTML = icon(ic, 18); $('#railTx').textContent = t; };

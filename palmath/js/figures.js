@@ -1,4 +1,4 @@
-/* PaLMath figure library — generates clean, print-safe inline SVG for problems and lessons. */
+/* PALMath figure library — generates clean, print-safe inline SVG for problems and lessons. */
 (function (g) {
   'use strict';
   const PAL = g.PAL = g.PAL || {};

@@ -305,8 +305,8 @@
     gens: [
       (c) => { const r = c.rng.int(2, 9), h = c.rng.int(3, 12); return make(c, { stem: `밑면의 반지름이 $${r}\\text{cm}$ 인 원기둥의 전개도에서 옆면의 가로 길이는 몇 cm 인가요? (원주율 $3.14$)`, figure: Fig.cylinder(r, h), answer: D(round(2 * r * 3.14, 2), 2, 'cm'), solution: [`옆면의 가로는 밑면의 둘레이므로 $2 \\times ${r} \\times 3.14 = ${round(2 * r * 3.14, 2)}\\text{cm}$`] }); },
       (c) => { const o = ['원기둥', '원뿔', '구']; const w = c.rng.pick([['직사각형을 한 변을 축으로 돌려 만든 입체도형', '원기둥'], ['직각삼각형을 한 직각변을 축으로 돌려 만든 입체도형', '원뿔'], ['반원을 지름을 축으로 돌려 만든 입체도형', '구']]); return make(c, { stem: `${w[0]}은 무엇인가요?`, answer: Tx(w[1]), distract: o.filter((x) => x !== w[1]).concat(['각기둥', '각뿔']), forceChoice: true, solution: [`${w[0]}은 ${w[1]}이에요.`] }); },
-      (c) => { const r = c.rng.int(2, 9); return make(c, { stem: `반지름이 $${r}\\text{cm}$ 인 구를 위에서 본 모양의 넓이를 구하세요. (구의 반지름은 원의 반지름과 같아요, $\\pi = 3$)`, figure: Fig.sphere(r), answer: N(3 * r * r, 'cm²'), solution: [`위에서 본 모양은 반지름 $${r}\\text{cm}$ 인 원이므로 $3 \\times ${r} \\times ${r} = ${3 * r * r}\\ (\\text{cm}^2)$`] }); },
-      (c) => { const r = c.rng.int(2, 8), h = c.rng.int(2, 9); return make(c, { stem: `밑면의 반지름이 $${r}\\text{cm}$, 높이가 $${h}\\text{cm}$ 인 원기둥의 부피를 구하세요. (원주율 $3$)`, figure: Fig.cylinder(r, h), answer: N(3 * r * r * h, 'cm³'), solution: [`$3 \\times ${r}^2 \\times ${h} = ${3 * r * r * h}\\ (\\text{cm}^3)$`] }); }
+      (c) => { const r = c.rng.int(2, 9); return make(c, { stem: `반지름이 $${r}\\text{cm}$ 인 구를 위에서 본 모양의 넓이를 구하세요. (구의 반지름은 원의 반지름과 같아요, $\\pi = 3.14$)`, figure: Fig.sphere(r), answer: D(Math.round(314 * r * r) / 100, 2, 'cm²'), solution: [`위에서 본 모양은 반지름 $${r}\\text{cm}$ 인 원이므로 $3.14 \\times ${r} \\times ${r} = ${Math.round(314 * r * r) / 100}\\ (\\text{cm}^2)$`] }); },
+      (c) => { const r = c.rng.int(2, 8), h = c.rng.int(2, 9); return make(c, { stem: `밑면의 반지름이 $${r}\\text{cm}$, 높이가 $${h}\\text{cm}$ 인 원기둥의 부피를 구하세요. (원주율 $3.14$)`, figure: Fig.cylinder(r, h), answer: D(Math.round(314 * r * r * h) / 100, 2, 'cm³'), solution: [`$3.14 \\times ${r}^2 \\times ${h} = ${Math.round(314 * r * r * h) / 100}\\ (\\text{cm}^3)$`] }); }
     ]
   });
 
@@ -351,9 +351,9 @@
     gens: [
       (c) => { const r = c.rng.int(2, 15); return make(c, { stem: `반지름이 $${r}\\text{cm}$ 인 원의 원주를 구하세요. (원주율 $3.14$)`, figure: Fig.circle({ show: 'radius', label: r + 'cm' }), answer: D(round(2 * r * 3.14, 2), 2, 'cm'), solution: [`$2 \\times ${r} \\times 3.14 = ${round(2 * r * 3.14, 2)}\\text{cm}$`] }); },
       (c) => { const r = c.rng.int(2, 15); return make(c, { stem: `반지름이 $${r}\\text{cm}$ 인 원의 넓이를 구하세요. (원주율 $3.14$)`, figure: Fig.circle({ show: 'radius', label: r + 'cm' }), answer: D(round(r * r * 3.14, 2), 2, 'cm²'), solution: [`$${r} \\times ${r} \\times 3.14 = ${round(r * r * 3.14, 2)}\\ (\\text{cm}^2)$`] }); },
-      (c) => { const d = c.rng.int(2, 10) * 2; return make(c, { stem: `지름이 $${d}\\text{cm}$ 인 원의 넓이를 구하세요. (원주율 $3$)`, figure: Fig.circle({ show: 'diameter', label: d + 'cm' }), answer: N(3 * (d / 2) ** 2, 'cm²'), solution: [`반지름은 $${d / 2}\\text{cm}$, 넓이 $= 3 \\times ${d / 2} \\times ${d / 2} = ${3 * (d / 2) ** 2}\\ (\\text{cm}^2)$`] }); },
+      (c) => { const d = c.rng.int(2, 10) * 2; return make(c, { stem: `지름이 $${d}\\text{cm}$ 인 원의 넓이를 구하세요. (원주율 $3.14$)`, figure: Fig.circle({ show: 'diameter', label: d + 'cm' }), answer: D(Math.round(314 * (d / 2) ** 2) / 100, 2, 'cm²'), solution: [`반지름은 $${d / 2}\\text{cm}$, 넓이 $= 3.14 \\times ${d / 2} \\times ${d / 2} = ${Math.round(314 * (d / 2) ** 2) / 100}\\ (\\text{cm}^2)$`] }); },
       (c) => { const C = c.rng.pick([31.4, 62.8, 18.84, 25.12, 12.56]); const r = round(C / 6.28, 2); return make(c, { stem: `원주가 $${C}\\text{cm}$ 인 원의 반지름은 몇 cm 인가요? (원주율 $3.14$)`, answer: D(r, 2, 'cm'), solution: [`$${C} \\div 3.14 \\div 2 = ${r}\\text{cm}$`] }); },
-      (c) => { const R = c.rng.int(5, 12), r = c.rng.int(2, R - 2); return make(c, { stem: `반지름이 $${R}\\text{cm}$ 인 원 안에 반지름이 $${r}\\text{cm}$ 인 원을 같은 중심으로 그렸어요. 색칠한 부분의 넓이는? (원주율 $3$)`, answer: N(3 * (R * R - r * r), 'cm²'), solution: [`$3 \\times (${R}^2 - ${r}^2) = 3 \\times ${R * R - r * r} = ${3 * (R * R - r * r)}\\ (\\text{cm}^2)$`] }); }
+      (c) => { const R = c.rng.int(5, 12), r = c.rng.int(2, R - 2); return make(c, { stem: `반지름이 $${R}\\text{cm}$ 인 원 안에 반지름이 $${r}\\text{cm}$ 인 원을 같은 중심으로 그렸어요. 색칠한 부분의 넓이는? (원주율 $3.14$)`, answer: D(Math.round(314 * (R * R - r * r)) / 100, 2, 'cm²'), solution: [`$3.14 \\times (${R}^2 - ${r}^2) = 3.14 \\times ${R * R - r * r} = ${Math.round(314 * (R * R - r * r)) / 100}\\ (\\text{cm}^2)$`] }); }
     ]
   });
 
@@ -443,6 +443,29 @@
   engine.addExt('e_circle', [
     (c) => { const r = c.rng.int(2, 20); return make(c, { stem: `지름이 $${2 * r}\\text{cm}$ 인 원의 반지름은 몇 cm 인가요?`, answer: N(r, 'cm'), solution: [`$${2 * r} \\div 2 = ${r}$`] }); },
     (c) => { const d = c.rng.int(2, 20); return make(c, { stem: `지름이 $${d}\\text{cm}$ 인 원의 둘레는 몇 cm 인가요? (원주율은 $3.14$)`, answer: D(Math.round(d * 314) / 100, 2, 'cm'), solution: [`$${d} \\times 3.14 = ${Math.round(d * 314) / 100}$`] }); },
-    (c) => { const r = c.rng.int(2, 15); return make(c, { stem: `반지름이 $${r}\\text{cm}$ 인 원의 둘레는 몇 cm 인가요? (원주율은 $3$)`, answer: N(6 * r, 'cm'), solution: [`$${r} \\times 2 \\times 3 = ${6 * r}$`] }); }
+    (c) => { const r = c.rng.int(2, 15); return make(c, { stem: `반지름이 $${r}\\text{cm}$ 인 원의 둘레는 몇 cm 인가요? (원주율은 $3.14$)`, answer: D(Math.round(628 * r) / 100, 2, 'cm'), solution: [`$${r} \\times 2 \\times 3.14 = ${Math.round(628 * r) / 100}$`] }); }
+  ]);
+  /* ===== 새 문제 틀 2차 (확장 시드 'X…') ===== */
+  engine.addExt('e_circle_area', [
+    (c) => { const r = c.rng.int(2, 15); return make(c, { stem: `반지름이 $${r}\\text{cm}$ 인 원의 넓이는 몇 $\\text{cm}^2$ 인가요? (원주율은 $3.14$)`, answer: D(Math.round(314 * r * r) / 100, 2, 'cm²'), solution: [`$${r} \\times ${r} \\times 3.14 = ${Math.round(314 * r * r) / 100}$`] }); },
+    (c) => { const r = c.rng.int(2, 12); return make(c, { stem: `반지름이 $${r}\\text{cm}$ 인 원의 넓이는 몇 $\\text{cm}^2$ 인가요? (원주율은 $3.14$)`, answer: D(Math.round(314 * r * r) / 100, 2, 'cm²'), solution: [`$${r} \\times ${r} \\times 3.14 = ${Math.round(314 * r * r) / 100}$`] }); },
+    (c) => { const d = 2 * c.rng.int(2, 10); return make(c, { stem: `지름이 $${d}\\text{cm}$ 인 원의 넓이는 몇 $\\text{cm}^2$ 인가요? (원주율은 $3.14$)`, answer: D(Math.round(314 * (d / 2) ** 2) / 100, 2, 'cm²'), solution: [`반지름 $${d / 2}$ → $${d / 2} \\times ${d / 2} \\times 3.14 = ${Math.round(314 * (d / 2) ** 2) / 100}$`] }); }
+  ]);
+  engine.addExt('e_quadrilateral', [
+    (c) => { const a = c.rng.int(2, 15), b = c.rng.int(2, 15); return make(c, { stem: `가로가 $${a}\\text{cm}$, 세로가 $${b}\\text{cm}$ 인 직사각형의 넓이는 몇 $\\text{cm}^2$ 인가요?`, answer: N(a * b, 'cm²'), solution: [`$${a} \\times ${b} = ${a * b}$`] }); },
+    (c) => { const a = c.rng.int(2, 20); return make(c, { stem: `한 변이 $${a}\\text{cm}$ 인 정사각형의 둘레는 몇 cm 인가요?`, answer: N(4 * a, 'cm'), solution: [`$${a} \\times 4 = ${4 * a}$`] }); },
+    (c) => { const a = c.rng.int(3, 16), h = c.rng.int(2, 12); return make(c, { stem: `밑변이 $${a}\\text{cm}$, 높이가 $${h}\\text{cm}$ 인 평행사변형의 넓이는 몇 $\\text{cm}^2$ 인가요?`, answer: N(a * h, 'cm²'), solution: [`$${a} \\times ${h} = ${a * h}$`] }); },
+    (c) => { const a = c.rng.int(2, 10), b = c.rng.int(a + 1, 16), h = c.rng.int(2, 10); const v = ((a + b) * h) / 2; return make(c, { stem: `윗변이 $${a}\\text{cm}$, 아랫변이 $${b}\\text{cm}$, 높이가 $${h}\\text{cm}$ 인 사다리꼴의 넓이는 몇 $\\text{cm}^2$ 인가요?`, answer: Fr(v * 2, 2, 'cm²'), solution: [`$(${a} + ${b}) \\times ${h} \\div 2 = ${v}$`] }); },
+    (c) => { const a = c.rng.int(2, 12) * 2, b = c.rng.int(2, 12); return make(c, { stem: `두 대각선의 길이가 $${a}\\text{cm}$, $${b}\\text{cm}$ 인 마름모의 넓이는 몇 $\\text{cm}^2$ 인가요?`, answer: Fr(a * b, 2, 'cm²'), solution: [`$${a} \\times ${b} \\div 2 = ${(a * b) / 2}$`] }); }
+  ]);
+  engine.addExt('e_transform', [
+    (c) => { const n = c.rng.int(3, 8); return make(c, { stem: `정${n}각형의 대칭축은 모두 몇 개인가요?`, answer: N(n, '개'), solution: [`정${n}각형은 대칭축이 $${n}$ 개예요`] }); },
+    (c) => { const n = c.rng.pick([3, 4, 5, 6, 8, 9, 10, 12]); return make(c, { stem: `정${n}각형의 한 외각의 크기는 몇 도인가요?`, answer: N(360 / n, '°'), solution: [`$360 \\div ${n} = ${360 / n}$`] }); },
+    (c) => { const a = c.rng.int(-6, 9), b = c.rng.int(-6, 9), p = c.rng.int(1, 6); return make(c, { stem: `점 $(${a}, ${b})$ 를 $x$ 축의 방향으로 $${p}$ 만큼 평행이동한 점의 $x$ 좌표는?`, answer: N(a + p), solution: [`$${a} + ${p} = ${a + p}$`] }); }
+  ]);
+  engine.addExt('e_round_solids', [
+    (c) => { const r = c.rng.int(2, 12), h = c.rng.int(2, 12); return make(c, { stem: `밑면의 반지름이 $${r}\\text{cm}$, 높이가 $${h}\\text{cm}$ 인 원기둥의 옆면의 넓이는 몇 $\\text{cm}^2$ 인가요? (원주율은 $3.14$)`, answer: D(Math.round(628 * r * h) / 100, 2, 'cm²'), solution: [`옆면은 가로 $2 \\times 3.14 \\times ${r}$, 세로 $${h}$ 인 직사각형 → $${Math.round(628 * r * h) / 100}$`] }); },
+    (c) => { const r = c.rng.int(2, 15); return make(c, { stem: `밑면의 반지름이 $${r}\\text{cm}$ 인 원기둥의 밑면의 둘레는 몇 cm 인가요? (원주율은 $3.14$)`, answer: D(Math.round(628 * r) / 100, 2, 'cm'), solution: [`$2 \\times 3.14 \\times ${r} = ${Math.round(628 * r) / 100}$`] }); },
+    (c) => { const r = c.rng.int(2, 15); return make(c, { stem: `반지름이 $${r}\\text{cm}$ 인 구의 지름은 몇 cm 인가요?`, answer: N(2 * r, 'cm'), solution: [`$${r} \\times 2 = ${2 * r}$`] }); }
   ]);
 })(typeof window !== 'undefined' ? window : globalThis);

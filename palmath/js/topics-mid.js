@@ -485,4 +485,22 @@
     (c) => { const [a, b, h] = c.rng.pick([[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15]]); return make(c, { stem: `가로가 $${a}\\text{cm}$, 세로가 $${b}\\text{cm}$ 인 직사각형의 대각선의 길이는?`, answer: N(h, 'cm'), solution: [`$\\sqrt{${a}^2 + ${b}^2} = ${h}$`] }); },
     (c) => { const a = c.rng.int(40, 110), b = c.rng.int(30, 70); return make(c, { stem: `삼각형의 두 내각의 크기가 $${a}^\\circ$, $${b}^\\circ$ 일 때, 나머지 한 내각의 크기는?`, answer: N(180 - a - b, '°'), solution: [`$180^\\circ - ${a}^\\circ - ${b}^\\circ = ${180 - a - b}^\\circ$`] }); }
   ]);
+  /* ===== 새 문제 틀 2차 (확장 시드 'X…') ===== */
+  engine.addExt('m_prime', [
+    (c) => { const n = c.rng.pick([12, 18, 20, 24, 28, 30, 36, 40, 42, 45, 48, 50, 60, 72, 84, 90, 96, 100]); let k = 0; for (let i = 1; i <= n; i++) if (n % i === 0) k++; return make(c, { stem: `$${n}$ 의 약수의 개수는?`, answer: N(k, '개'), solution: [`$${n}$ 의 약수를 모두 세면 $${k}$ 개`] }); },
+    (c) => { const n = c.rng.int(10, 50); let k = 0; for (let i = 2; i <= n; i++) { let p = true; for (let j = 2; j * j <= i; j++) if (i % j === 0) { p = false; break; } if (p) k++; } return make(c, { stem: `$${n}$ 이하의 소수의 개수는?`, answer: N(k, '개'), solution: [`$${n}$ 이하의 소수를 모두 세면 $${k}$ 개`] }); },
+    (c) => { const a = c.rng.int(2, 12) * c.rng.int(2, 6), b = c.rng.int(2, 12) * c.rng.int(2, 6); return make(c, { stem: `두 수 $${a}$ 와 $${b}$ 의 최대공약수는?`, answer: N(gcd(a, b)), solution: [`$${a}$ 와 $${b}$ 의 공약수 중 가장 큰 수 $${gcd(a, b)}$`] }); },
+    (c) => { const a = c.rng.int(2, 12), b = c.rng.int(2, 12); return make(c, { stem: `두 수 $${a}$ 와 $${b}$ 의 최소공배수는?`, answer: N(lcm(a, b)), solution: [`$${lcm(a, b)}$`] }); },
+    (c) => { const n = c.rng.pick([12, 18, 20, 24, 28, 30, 36, 40, 42, 45, 48, 60, 72, 84, 90]); let s = 0, x = n; for (let p = 2; p <= n; p++) if (x % p === 0) { s += p; while (x % p === 0) x /= p; } return make(c, { stem: `$${n}$ 의 모든 소인수의 합은?`, answer: N(s), solution: [`$${n}$ 의 소인수를 모두 더하면 $${s}$`] }); }
+  ]);
+  engine.addExt('m_trig', [
+    (c) => { const [a, b, h] = c.rng.pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29]]); const sw = c.rng.chance(0.5); return make(c, { stem: `직각삼각형 ABC 에서 $\\angle C = 90^\\circ$, $\\overline{BC} = ${sw ? a : b}$, $\\overline{AC} = ${sw ? b : a}$, $\\overline{AB} = ${h}$ 일 때 $\\sin A$ 의 값은?`, answer: Fr(sw ? a : b, h), solution: [`$\\sin A = \\frac{\\overline{BC}}{\\overline{AB}} = ${tf(sw ? a : b, h)}$`] }); },
+    (c) => { const k = c.rng.pick([[30, 60], [60, 30], [45, 45]]); const sol = { '30': ['$1$', '$\\frac{1}{2} + \\frac{1}{2} = 1$'], '60': ['$\\sqrt{3}$', '$\\frac{\\sqrt{3}}{2} + \\frac{\\sqrt{3}}{2} = \\sqrt{3}$'], '45': ['$\\sqrt{2}$', '$\\frac{\\sqrt{2}}{2} + \\frac{\\sqrt{2}}{2} = \\sqrt{2}$'] }[String(k[0])]; return make(c, { stem: `$\\sin ${k[0]}^\\circ + \\cos ${k[1]}^\\circ$ 의 값은?`, answer: Tx(sol[0]), distract: ['$1$', '$\\frac{1}{2}$', '$\\frac{\\sqrt{2}}{2}$', '$\\frac{\\sqrt{3}}{2}$', '$\\sqrt{2}$', '$\\sqrt{3}$', '$2$'].filter((s) => s !== sol[0]), forceChoice: true, solution: [sol[1]] }); },
+    (c) => { const a = c.rng.int(2, 9), t = c.rng.pick([45]); return make(c, { stem: `직각이등변삼각형에서 직각을 낀 한 변의 길이가 $${a}\\text{cm}$ 이다. 이 삼각형의 넓이는?`, answer: Fr(a * a, 2, 'cm²'), solution: [`$\\frac{1}{2} \\times ${a} \\times ${a} = ${tf(a * a, 2)}$`] }); }
+  ]);
+  engine.addExt('m_prob', [
+    (c) => { const n = c.rng.int(3, 8); return make(c, { stem: `서로 다른 주사위 두 개를 동시에 던질 때, 두 눈이 같을 확률은?`, answer: Fr(1, 6), solution: [`같은 눈이 나오는 경우 $6$ 가지 / $36$ → $\\frac{1}{6}$`] }); },
+    (c) => { const a = c.rng.int(2, 6), b = c.rng.int(2, 6); return make(c, { stem: `빨간 공 $${a}$ 개, 파란 공 $${b}$ 개가 들어 있는 주머니에서 한 개를 꺼낼 때, 빨간 공이 아닐 확률은?`, answer: Fr(b, a + b), solution: [`$1 - \\frac{${a}}{${a + b}} = ${tf(b, a + b)}$`] }); },
+    (c) => { const n = c.rng.int(3, 6); return make(c, { stem: `동전 $${n}$ 개를 동시에 던질 때, 적어도 한 개는 앞면이 나올 확률은?`, answer: Fr(2 ** n - 1, 2 ** n), solution: [`$1 - \\left(\\frac{1}{2}\\right)^{${n}} = ${tf(2 ** n - 1, 2 ** n)}$`] }); }
+  ]);
 })(typeof window !== 'undefined' ? window : globalThis);
