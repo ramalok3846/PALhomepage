@@ -13,6 +13,7 @@ async function user(name, opt = {}) {
   await ctx.route('**/js/firebase-init.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: initJs }));
   await ctx.route('**/js/pal-sso.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: ssoJs }));
   await ctx.route(/\/js\/(pal-analytics|view-guard)\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await ctx.route('**/plans.json*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ plus: { name: '플러스', visible: true, order: 1, perks: ['PurpleTalk 혜택: 노랑 테마·큰 파일', '광고 없음'] }, other: { name: '다른 상품', visible: true, order: 2, perks: ['그냥 혜택'] } }) }));
   await ctx.route('**/api/billing', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, billing: { plan: opt.plus ? 'plus' : 'free', planUntil: 0, credits: 12 }, ledger: [] }) }));
   const page = await ctx.newPage(); page.name = name;
   page.on('response', (r) => { if (r.status() >= 400 && !/signInWithPassword|plans\.json/.test(r.url())) errors.push(`[${name}] HTTP ${r.status()} ${r.url().slice(0, 140)}`); });
