@@ -106,7 +106,8 @@
     "/pal_monitor/",
     "/jjedu-ms-canva/",
     "/pal-console/",
-    "/palmath/"
+    "/palmath/",
+    "/purpletalk/"
   ],
   "rootFiles": [
     "/favicon.png",
@@ -123,7 +124,8 @@
     "/doraksil",
     "/birye-sikdang",
     "/jjedu-ms-canva",
-    "/palmath"
+    "/palmath",
+    "/purpletalk"
   ],
   "proxies": {
     "/putreceipt": {
@@ -154,9 +156,77 @@
   },
   "nestedSlashDirs": [
     "/pal-canva",
-    "/birye-sikdang"
+    "/birye-sikdang",
+    "/purpletalk"
   ],
   "vercelHeaders": [
+    {
+      "source": "/purpletalk/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/purpletalk/"
+        }
+      ]
+    },
+    {
+      "source": "/purpletalk/version.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/purpletalk/manifest.webmanifest",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/purpletalk/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/purpletalk/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/purpletalk/app/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/purpletalk/admin/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        }
+      ]
+    },
     {
       "source": "/doraksil/sw.js",
       "headers": [

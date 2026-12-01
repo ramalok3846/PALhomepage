@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PAL PurpleTalk — 친구·팀·오픈채팅, 음성·영상 통화까지</title>
+<meta name="description" content="PAL PurpleTalk 은 PAL 계정 하나로 쓰는 메신저예요. 1:1·그룹채팅, 팀 공간과 채널, 오픈채팅, 음성·영상·그룹 통화, 예약 전송, 앱 설치까지.">
+<meta name="theme-color" content="#7C5CFC">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PAL PurpleTalk">
+<meta property="og:description" content="친구·팀·오픈채팅, 음성·영상·그룹 통화까지. PAL 계정 하나로 시작해요.">
+<meta property="og:image" content="/purpletalk/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/purpletalk/manifest.webmanifest">
+<link rel="icon" href="/purpletalk/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/purpletalk/img/apple-touch-icon.png">
+<script>(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/purpletalk/css/site.css?v=20261201c">
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script src="/js/pal-analytics.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="/purpletalk/" aria-label="PAL PurpleTalk 홈"><img src="/purpletalk/img/icon.svg" alt="" width="34" height="34"><span><small>PAL</small> PurpleTalk</span></a>
+    <nav class="links" id="links" aria-label="페이지 메뉴">
+      <a href="#features">기능</a><a href="#calls">통화</a><a href="#safe">안전</a><a href="#pricing">요금제</a><a href="#install">설치</a><a href="#faq">질문</a>
+    </nav>
+    <div class="nav-act">
+      <button type="button" class="icon-b" id="themeBtn" aria-label="화면 테마 바꾸기" title="화면 테마">🌓</button>
+      <a class="btn pri" id="openApp" href="/purpletalk/app/" data-ev="cta-nav">시작하기</a>
+      <button type="button" class="icon-b menu-b" id="menuBtn" aria-label="메뉴 열기" aria-expanded="false">☰</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <span class="kick">PAL SERVICE · MESSENGER</span>
+      <h1>함께하는 모든 대화,<br><em>PurpleTalk</em></h1>
+      <p class="lead">친구와 1:1로, 모둠과 그룹으로, 반·동아리·팀은 채널로, 관심사가 같은 사람들은 오픈채팅으로. 목소리와 얼굴을 나누는 <b>음성·영상·그룹 통화</b>까지 PAL 계정 하나로 이어져요.</p>
+      <div class="cta">
+        <a class="btn pri lg" href="/purpletalk/app/" data-ev="cta-hero">지금 시작하기</a>
+        <button type="button" class="btn lg" id="installBtn">앱으로 설치</button>
+      </div>
+      <ul class="trust"><li>PAL 통합 로그인(SSO)</li><li>PC · 모바일 자동 전환</li><li>설치형 앱(PWA)</li></ul>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="phone">
+        <div class="ph-top"><i></i><b>6학년 7반</b><span>12명</span></div>
+        <div class="ph-body">
+          <div class="b o"><small>하예준</small>내일 모둠 발표 몇 시야?</div>
+          <div class="b o">자료 올려 놨어 📎</div>
+          <div class="b m">1교시 끝나고 바로! 같이 맞춰 보자</div>
+          <div class="b o rx">좋아 <span>👍 3</span></div>
+          <div class="callchip">📞 음성 통화 · 4명 참여 중 <u>참여</u></div>
+          <div class="b m">지금 들어갈게 🙌</div>
+        </div>
+        <div class="ph-in"><span>메시지를 입력하세요</span><i>↑</i></div>
+      </div>
+      <div class="float f1">🎥 영상 통화<br><small>4명 · 화면 공유</small></div>
+      <div class="float f2">⏰ 예약 전송<br><small>내일 오전 9시</small></div>
+      <div class="float f3">🔔 새 공지<br><small># 공지 · 6학년 7반</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="features">
+  <div class="wrap">
+    <div class="sec-h"><span class="kick">FEATURES</span><h2>대화에 필요한 건 다 담았어요</h2><p>예전 「6-7반 톡톡」의 모든 기능을 그대로 두고, 더 크고 안전하게 다시 만들었어요.</p></div>
+    <div class="grid g3">
+      <article class="card"><i class="ic">💬</i><h3>1:1 · 그룹채팅</h3><p>친구와 1:1로, 여럿이 그룹으로. 사진·파일·답장·리액션·수정·삭제·전달까지, 입력 중 표시와 읽지 않은 대화 알림도 있어요.</p></article>
+      <article class="card"><i class="ic">🏫</i><h3>팀 공간 · 채널</h3><p>학급·동아리·팀마다 공간을 만들고 <b># 공지</b>·<b># 일반</b> 같은 채널로 나눠요. 초대 코드와 링크로 쉽게 모아요. 공지 고정, 멤버십 ⭐, 관리자 지정도 돼요.</p></article>
+      <article class="card"><i class="ic">🌐</i><h3>오픈채팅</h3><p>관심사별 공개 대화방을 열고 둘러보고 입장해요. 방장은 강퇴·삭제를 할 수 있고, 신고 기능으로 안전하게 지켜요.</p></article>
+      <article class="card"><i class="ic">📞</i><h3>보이스톡 · 페이스톡</h3><p>1:1 음성·영상 통화는 물론 그룹채팅과 채널에서 여럿이 함께하는 그룹 통화·허들도 돼요. 음소거·카메라·화면 공유·말하는 사람 표시.</p></article>
+      <article class="card"><i class="ic">⏰</i><h3>예약 전송</h3><p>보낼 시각을 정해 두면 그때 상대에게 보여요. 시험 전날 밤에 써 두고 아침에 보내는 응원처럼요.</p></article>
+      <article class="card"><i class="ic">🔗</i><h3>공유 · 초대</h3><p>초대 링크와 코드, 메시지 다른 방으로 전달, 다른 앱에서 PurpleTalk 으로 공유 보내기(설치 시)까지 이어져요.</p></article>
+      <article class="card"><i class="ic">👤</i><h3>프로필 편집</h3><p>사진·이름·상태 메시지·소개, 자리 비움·방해 금지·오프라인 표시, 공간별 별명, 보라/노랑 포인트 색.</p></article>
+      <article class="card"><i class="ic">📲</i><h3>설치형 앱 · 오프라인 화면</h3><p>홈 화면에 설치해 앱처럼 쓰고, 바탕화면 알림을 받아요. 서비스 워커가 화면을 저장해 두어 더 빨리 열려요.</p></article>
+      <article class="card"><i class="ic">🖥️</i><h3>PC · 모바일 자동 전환</h3><p>폰에서는 <b>m.</b> 주소의 모바일 화면, PC에서는 3단 화면으로 자동 연결돼요. 태블릿은 PC 화면으로 보여요.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="sec alt" id="calls">
+  <div class="wrap split">
+    <div>
+      <span class="kick">VOICE · VIDEO · GROUP</span>
+      <h2>목소리도, 얼굴도, 여럿이 함께</h2>
+      <p class="lead2">전화번호도 앱 설치도 필요 없어요. 대화방에서 📞 또는 🎥 만 누르세요.</p>
+      <ul class="ticks">
+        <li><b>1:1 · 그룹채팅</b> 전화를 걸면 모든 멤버에게 벨이 울려요</li>
+        <li><b>팀 채널 허들</b> 채널에서 누구나 드나드는 열린 통화</li>
+        <li><b>화면 공유 · 보류 · 통화 기록</b> 끝나면 대화방에 한 줄로 남아요</li>
+        <li><b>삼성 통화 화면처럼</b> 스피커·볼륨·내 소리 차단·녹음·통화 자막·어시스트·키패드·더보기</li>
+              </ul>
+      <p class="note">별도 중계 서버 없이 소리·영상 조각을 실시간에 가깝게 주고받아요(지연 약 0.5~1초). 통화 인원: 무료 음성 4명·영상 3명, 유료 요금제 음성 8명·영상 5명.</p>
+    </div>
+    <div class="callart" aria-hidden="true"><div class="t t1"><b>하</b></div><div class="t t2 sp"><b>예</b></div><div class="t t3"><b>나</b></div><div class="t t4 off"><b>김</b></div><div class="bar"><i>🎙</i><i>🎥</i><i>🖥</i><i class="end">📞</i></div></div>
+  </div>
+</section>
+
+<section class="sec" id="safe">
+  <div class="wrap">
+    <div class="sec-h"><span class="kick">SAFE &amp; PRIVATE</span><h2>안전하게, 내 대화는 내 것</h2></div>
+    <div class="grid g2">
+      <article class="card"><h3>안전 기능</h3><ul class="ticks"><li>메시지·사용자 <b>신고</b>와 <b>차단</b></li><li>공간 관리자의 <b>유해 단어·도배 점검</b> 도구</li><li>만 14세 미만 회원은 <b>오픈채팅 이용 제한</b></li><li>PAL 관리자의 정지·공지·금칙어 관리</li></ul></article>
+      <article class="card"><h3>개인정보</h3><ul class="ticks"><li>로그인은 <b>PAL 계정(SSO)</b> — 비밀번호를 서비스가 따로 받지 않아요</li><li>이름 검색에서 <b>나를 숨길</b> 수 있어요</li><li>1:1 대화는 당사자만 읽을 수 있어요 (신고한 내용만 관리자에게 전달)</li><li>탈퇴하면 PAL 계정 규칙에 따라 정리돼요</li></ul></article>
+    </div>
+  </div>
+</section>
+
+<section class="sec alt" id="pricing">
+  <div class="wrap">
+    <div class="sec-h"><span class="kick">PLAN</span><h2>요금제</h2><p>PurpleTalk 은 <b>PAL 통합 요금제</b>를 그대로 써요. PAL 유료 요금제 회원이면 PurpleTalk 도 더 넉넉해져요.</p></div>
+    <div class="table-w"><table class="perks" id="perks"><thead><tr><th></th><th>무료</th><th class="plus">PAL 유료 요금제</th></tr></thead><tbody></tbody></table></div>
+    <div class="plans" id="plans" aria-live="polite"></div>
+    <div class="cta c"><a class="btn pri" href="/billing" data-ev="cta-billing">요금제 · 크레딧 보기</a><a class="btn" href="/account">내 PAL 계정</a></div>
+    <p class="note c">금액과 혜택은 PAL 요금제 화면이 기준이에요. 결제·환불은 <a href="/refund">환불 정책</a>을 따라요. 만 14세 미만 회원은 유료 결제를 이용할 수 없어요.</p>
+  </div>
+</section>
+
+<section class="sec" id="install">
+  <div class="wrap">
+    <div class="sec-h"><span class="kick">INSTALL</span><h2>앱처럼 설치해서 쓰세요</h2><p>스토어 없이 브라우저에서 바로 설치해요. 공간을 차지하지 않고 항상 최신이에요.</p></div>
+    <div class="grid g3">
+      <article class="card"><h3>📱 Android · Chrome</h3><p>PurpleTalk 을 연 뒤 메뉴 ⋮ → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>.</p></article>
+      <article class="card"><h3>🍎 iPhone · iPad</h3><p>Safari 에서 열고 공유 □↑ → <b>홈 화면에 추가</b>. (iOS 16.4 이상에서 알림 지원)</p></article>
+      <article class="card"><h3>💻 PC · Chrome/Edge</h3><p>주소창 오른쪽의 <b>설치 ⊕</b> 아이콘을 누르면 바탕화면 앱이 돼요.</p></article>
+    </div>
+    <div class="cta c"><button type="button" class="btn pri lg" id="installBtn2">지금 설치하기</button></div>
+  </div>
+</section>
+
+<section class="sec alt" id="faq">
+  <div class="wrap narrow">
+    <div class="sec-h"><span class="kick">FAQ</span><h2>자주 묻는 질문</h2></div>
+    <details><summary>옛날 「6-7반 톡톡」과 무엇이 달라요?</summary><p>이름 고르기·초기 비밀번호 대신 <b>PAL 계정으로 로그인</b>해요(비밀번호가 안전하게 관리돼요). 전체 톡방은 <b>팀 공간</b>이 되었고, 관리자·멤버십·유해 채팅 관리·예약 전송·알림·삭제·프로필·통화 같은 기능은 모두 이어받아 더 좋아졌어요. 옛 대화 기록은 가져오지 않아요.</p></details>
+    <details><summary>반 친구들을 어떻게 모으나요?</summary><p>팀 공간을 만들고 <b>초대 코드나 링크</b>를 알려 주세요. 코드를 가진 사람만 들어올 수 있고, 소유자는 코드를 언제든 새로 만들 수 있어요.</p></details>
+    <details><summary>통화가 끊기거나 느려요</summary><p>마이크·카메라 권한을 허용했는지, 주소가 https 인지 확인해 주세요. 통화는 Firebase DB 로 소리 조각을 주고받아 지연이 0.5~1초쯤 있어요. 느리면 더보기 → 음질·화질을 「절약」으로 바꿔 보세요.</p></details>
+    <details><summary>어른이 대화를 볼 수 있나요?</summary><p>1:1·그룹 대화는 참여한 사람만 읽어요. 팀 공간과 오픈채팅은 신고·안전 점검을 위해 PAL 관리자가 볼 수 있어요. 자세한 내용은 <a href="/privacy">개인정보처리방침</a>을 확인해 주세요.</p></details>
+    <details><summary>요금제는 꼭 필요한가요?</summary><p>아니요. 무료로도 모든 기능을 쓸 수 있어요. 유료는 팀·그룹·오픈채팅 개수, 파일 크기, 통화 인원, 노랑 테마가 더 넉넉해져요.</p></details>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap"><h2>이제 대화를 시작해 볼까요?</h2><p>PAL 계정이 있으면 바로, 없으면 1분 만에 가입해요.</p><div class="cta c"><a class="btn pri lg" href="/purpletalk/app/" data-ev="cta-final">PurpleTalk 열기</a></div></div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div><b>PAL PurpleTalk</b> <small id="ver"></small><br><small>© <span id="yr">2026</span> PAL</small></div>
+    <nav aria-label="바닥글"><a href="/">PAL 홈</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a></nav>
+  </div>
+</footer>
+<script type="module" src="/purpletalk/js/site.js?v=20261201c"></script>
+<script src="/js/view-guard.js?v=20261201c" defer></script>
+</body>
+</html>

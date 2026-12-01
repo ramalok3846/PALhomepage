@@ -11,6 +11,7 @@
     'pal-canva': { name: 'PAL 캔바', path: '/pal-canva/' },
     doraksil: { name: '도락실', path: '/doraksil/' },
     'birye-sikdang': { name: '비례식당', path: '/birye-sikdang/' },
+    purpletalk: { name: 'PAL PurpleTalk (메신저)', path: '/purpletalk/' },
     'jjedu-ms-canva': { name: '쩨듀 MS 캔바', path: '/jjedu-ms-canva/' },
     bbald_ai: { name: '빨드 AI', path: '/bbald_ai/', hosts: ['bbald-origin.ramalok.kr'] },
     putreceipt: { name: '푸트리시트', path: '/putreceipt/' },
