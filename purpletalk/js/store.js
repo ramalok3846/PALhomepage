@@ -1,0 +1,180 @@
+// PAL PurpleTalk — 앱 데이터 저장소 (내 공간 · 채널 · 그룹채팅 · 오픈채팅 · 1:1 · 읽음) + 방 descriptor
+import { S, emit, trackUser, trackUsers, userOf, nameOf, presenceText, isOnline } from './session.js';
+import { R, watch, patch, del, set, get, remove, now } from './db.js';
+import { h, avatar, roomIcon, icon } from './ui.js';
+import { dmPair, postMessage, isUnread } from './rooms.js';
+
+export const D = { spaces: {}, groups: {}, open: {}, dms: {}, reads: {}, members: {}, openCount: {}, ready: false, friends: {} };
+const subs = { mine: null, g: null, o: null, dms: null, reads: null, friends: null, blocks: null, per: new Map() };
+const seen = {}; let startedAt = 0;
+let notifyFn = null; export const setNotifier = (f) => { notifyFn = f; };
+
+function sub(key, off) { const old = subs.per.get(key); if (old) old(); if (off) subs.per.set(key, off); else subs.per.delete(key); }
+const denied = (e) => !!e && /permission/i.test(String(e.code || e.message || ''));
+const bump = (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => emit('data'), 60); }; })();
+
+function fireLast(key, last, nav, title, kind) {
+  if (!last || !last.ts) return;
+  const prev = seen[key]; seen[key] = last.ts;
+  if (prev === undefined && last.ts < startedAt - 2000) return; // 앱을 열기 전에 온 글은 알림 없이 목록에만
+  if (prev !== undefined && last.ts <= prev) return;
+  if (last.u === S.me) return;
+  notifyFn && notifyFn({ key, last, nav, title, kind });
+}
+
+export function start() {
+  startedAt = Date.now(); const me = S.me;
+  subs.mine = watch('mine/' + me, (v) => {
+    const want = new Set(Object.keys(v || {}));
+    for (const sid of Object.keys(D.spaces)) if (!want.has(sid)) { delete D.spaces[sid]; sub('s:' + sid); sub('c:' + sid); sub('m:' + sid); }
+    for (const sid of want) if (!subs.per.has('s:' + sid)) watchSpace(sid);
+    bump();
+  });
+  subs.g = watch('mineG/' + me, (v) => {
+    const want = new Set(Object.keys(v || {}));
+    for (const gid of Object.keys(D.groups)) if (!want.has(gid)) { delete D.groups[gid]; sub('g:' + gid); sub('gm:' + gid); }
+    for (const gid of want) if (!subs.per.has('g:' + gid)) watchGroup(gid);
+    bump();
+  });
+  subs.o = watch('mineOpen/' + me, (v) => {
+    const want = new Set(Object.keys(v || {}));
+    for (const oid of Object.keys(D.open)) if (!want.has(oid)) { delete D.open[oid]; sub('o:' + oid); }
+    for (const oid of want) if (!subs.per.has('o:' + oid)) watchOpen(oid);
+    bump();
+  });
+  subs.dms = watch('dms/' + me, (v) => {
+    D.dms = v || {}; trackUsers(Object.keys(D.dms));
+    for (const [uid, last] of Object.entries(D.dms)) fireLast('d~' + uid, last, '#/dm/' + uid, nameOf(uid), 'dm');
+    bump(); D.ready = true;
+  });
+  subs.reads = watch('reads/' + me, (v) => { D.reads = v || {}; bump(); });
+  subs.friends = watch('friends/' + me, (v) => { D.friends = v || {}; S.friends = D.friends; trackUsers(Object.keys(D.friends)); bump(); });
+  subs.blocks = watch('blocks/' + me, (v) => { S.blocks = v || {}; emit('blocks'); bump(); });
+}
+export function stop() { Object.values(subs).forEach((o) => { if (typeof o === 'function') o(); }); subs.per.forEach((f) => f()); subs.per.clear(); }
+
+function watchSpace(sid) {
+  const offs = [];
+  offs.push(watch('spaces/' + sid, (v, err) => {
+    if (!v) { if (!err || denied(err)) remove(R('mine/' + S.me + '/' + sid)).catch(() => {}); delete D.spaces[sid]; bump(); return; }
+    D.spaces[sid] = Object.assign(D.spaces[sid] || { channels: {}, me: null }, v, { sid }); bump();
+  }));
+  offs.push(watch('channels/' + sid, (v) => {
+    const sp = D.spaces[sid] || (D.spaces[sid] = { sid, channels: {}, me: null }); sp.channels = v || {};
+    for (const [cid, c] of Object.entries(sp.channels)) fireLast('c~' + sid + '~' + cid, c.last, '#/s/' + sid + '/' + cid, '# ' + c.name + ' · ' + (sp.name || ''), 'ch');
+    bump();
+  }));
+  offs.push(watch('members/' + sid + '/' + S.me, (v) => { const sp = D.spaces[sid] || (D.spaces[sid] = { sid, channels: {}, me: null }); sp.me = v; bump(); }));
+  sub('s:' + sid, () => offs.forEach((f) => f())); subs.per.set('c:' + sid, () => {}); subs.per.set('m:' + sid, () => {});
+}
+function watchGroup(gid) {
+  const offs = [];
+  offs.push(watch('groups/' + gid, (v, err) => {
+    if (!v) { if (!err || denied(err)) remove(R('mineG/' + S.me + '/' + gid)).catch(() => {}); delete D.groups[gid]; bump(); return; }
+    D.groups[gid] = Object.assign(D.groups[gid] || { members: {} }, v, { gid });
+    fireLast('g~' + gid, v.last, '#/g/' + gid, v.name, 'gr'); bump();
+  }));
+  offs.push(watch('gm/' + gid, (v) => { const g = D.groups[gid] || (D.groups[gid] = { gid, members: {} }); g.members = v || {}; trackUsers(Object.keys(v || {})); bump(); }));
+  sub('g:' + gid, () => offs.forEach((f) => f())); subs.per.set('gm:' + gid, () => {});
+}
+function watchOpen(oid) {
+  sub('o:' + oid, watch('open/' + oid, (v, err) => {
+    if (!v) { if (err && !denied(err)) return; remove(R('mineOpen/' + S.me + '/' + oid)).catch(() => {}); delete D.open[oid]; bump(); return; }
+    D.open[oid] = Object.assign({}, v, { oid }); fireLast('o~' + oid, v.last, '#/o/' + oid, v.name, 'open'); bump();
+  }));
+}
+/** 공간 멤버 전체(이름·역할·멤버십) 구독 */
+export function watchMembers(sid, cb) {
+  return watch('members/' + sid, (v) => { D.members[sid] = v || {}; trackUsers(Object.keys(v || {})); cb && cb(D.members[sid]); bump(); });
+}
+
+// ---------- 도우미 ----------
+export const mySpaceRole = (sid) => (D.spaces[sid] && D.spaces[sid].me && D.spaces[sid].me.role) || '';
+export const isSpaceMod = (sid) => ['owner', 'admin'].includes(mySpaceRole(sid));
+export const myGroupRole = (gid) => (D.groups[gid] && D.groups[gid].members && D.groups[gid].members[S.me] && D.groups[gid].members[S.me].role) || '';
+export const spaceList = () => Object.values(D.spaces).filter((s) => s.name).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+export const channelList = (sid) => Object.entries((D.spaces[sid] && D.spaces[sid].channels) || {}).map(([cid, c]) => Object.assign({ cid }, c)).sort((a, b) => (a.ord || 0) - (b.ord || 0) || (a.ts || 0) - (b.ts || 0));
+export const groupList = () => Object.values(D.groups).filter((g) => g.name);
+export const openList = () => Object.values(D.open).filter((o) => o.name);
+export const unreadCh = (sid, cid) => { const c = D.spaces[sid] && D.spaces[sid].channels[cid]; return isUnread(c && c.last, D.reads, 'c~' + sid + '~' + cid); };
+export const unreadSpace = (sid) => channelList(sid).some((c) => unreadCh(sid, c.cid));
+export const unreadDm = (uid) => isUnread(D.dms[uid], D.reads, 'd~' + uid);
+export const unreadGroup = (gid) => isUnread(D.groups[gid] && D.groups[gid].last, D.reads, 'g~' + gid);
+export const unreadOpen = (oid) => isUnread(D.open[oid] && D.open[oid].last, D.reads, 'o~' + oid);
+export const unreadChats = () => Object.keys(D.dms).some(unreadDm) || Object.keys(D.groups).some(unreadGroup);
+export const unreadTeams = () => Object.keys(D.spaces).some(unreadSpace);
+export const unreadOpens = () => Object.keys(D.open).some(unreadOpen);
+
+// ---------- 방 descriptor ----------
+const keyOf = (type, id) => type + '~' + String(id).replace(/\//g, '~');
+export function dmRoom(other) {
+  const pair = dmPair(S.me, other); trackUser(other);
+  const room = {
+    type: 'dm', id: pair, key: keyOf('dm', pair), other, path: 'dm/' + pair, readKey: 'd~' + other, call: true, canPost: true, canModerate: false, startNote: '대화를 시작해 보세요',
+    title: () => nameOf(other), titleText: nameOf(other), sub: () => { const u = userOf(other); return (u && u.status) ? u.status : presenceText(u); },
+    headAvatar: () => avatar(userOf(other) || { name: '?' }, 36, { dot: isOnline(userOf(other)) }),
+    myName: () => S.prof.name,
+    callTarget: () => ({ type: 'dm', id: pair, title: nameOf(other), ringUids: [other], log: (t) => postMessage(room, { t, k: 'call' }) }),
+    members: () => [{ uid: other, name: nameOf(other) }]
+  };
+  return room;
+}
+export function groupRoom(gid) {
+  const g = D.groups[gid]; if (!g) return null;
+  const mem = () => Object.keys(g.members || {});
+  const room = {
+    type: 'gr', id: gid, key: keyOf('gr', gid), path: 'gmsg/' + gid, lastPath: 'groups/' + gid + '/last', readKey: 'g~' + gid, call: true, canPost: !!(g.members && g.members[S.me]),
+    canModerate: ['owner', 'admin'].includes(myGroupRole(gid)), startNote: '그룹 대화의 시작이에요',
+    title: () => (D.groups[gid] || g).name, titleText: g.name, sub: () => mem().length + '명 참여 중',
+    headAvatar: () => roomIcon(D.groups[gid] || g, 36), myName: () => S.prof.name,
+    members: () => mem().map((uid) => ({ uid, name: nameOf(uid) })),
+    callTarget: () => ({ type: 'gr', id: gid, title: (D.groups[gid] || g).name, ringUids: mem().filter((u) => u !== S.me), log: (t) => postMessage(room, { t, k: 'call' }) })
+  };
+  return room;
+}
+export function channelRoom(sid, cid) {
+  const sp = D.spaces[sid], ch = sp && sp.channels && sp.channels[cid]; if (!sp || !ch) return null;
+  const mod = isSpaceMod(sid), announce = ch.kind === 'announce';
+  const room = {
+    type: 'ch', id: sid + '/' + cid, sid, cid, key: keyOf('ch', sid + '/' + cid), path: 'cm/' + sid + '/' + cid, lastPath: 'channels/' + sid + '/' + cid + '/last', readKey: 'c~' + sid + '~' + cid,
+    call: true, canPost: !!sp.me && (!announce || mod), canModerate: mod, canPin: mod, startNote: '# ' + ch.name + ' 채널의 시작이에요',
+    title: () => ((D.spaces[sid] && D.spaces[sid].channels[cid] && D.spaces[sid].channels[cid].name) || ch.name), titleText: '# ' + ch.name + ' · ' + sp.name,
+    sub: () => ((D.spaces[sid] || sp).name + ((ch.desc) ? ' · ' + ch.desc : '')),
+    headAvatar: () => h('span', { class: 'chan-ic ' + (announce ? 'ann' : '') }, icon(announce ? 'megaphone' : 'hash', 20)),
+    myName: () => (sp.me && sp.me.nick) || S.prof.name,
+    nickOf: (uid, fallback) => { const m = (D.members[sid] || {})[uid]; return (m && m.nick) || (userOf(uid) && userOf(uid).name) || fallback; },
+    members: () => Object.keys(D.members[sid] || {}).map((uid) => ({ uid, name: nameOf(uid) })),
+    watchPin: (cb) => watch('channels/' + sid + '/' + cid + '/pin', (v) => cb(v)),
+    pin: (m) => patch('channels/' + sid + '/' + cid, { pin: { id: m.id, t: (m.t || '').slice(0, 300), n: m.n, by: S.me } }),
+    unpin: () => del('channels/' + sid + '/' + cid + '/pin'),
+    callTarget: () => ({ type: 'ch', id: sid + '/' + cid, title: '# ' + ch.name + ' · ' + sp.name, log: (t) => postMessage(room, { t, k: 'call' }) })
+  };
+  return room;
+}
+export function openRoom(oid) {
+  const o = D.open[oid]; if (!o) return null;
+  const room = {
+    type: 'open', id: oid, key: keyOf('open', oid), path: 'om/' + oid, lastPath: 'open/' + oid + '/last', readKey: 'o~' + oid, call: false, canPost: true,
+    canModerate: o.owner === S.me, startNote: '오픈채팅방의 시작이에요. 서로 예의를 지켜 주세요',
+    title: () => (D.open[oid] || o).name, titleText: o.name, sub: () => (D.openCount[oid] != null ? D.openCount[oid] + '명 참여 중' : '오픈채팅'),
+    headAvatar: () => roomIcon(D.open[oid] || o, 36), myName: () => S.prof.name, members: () => []
+  };
+  return room;
+}
+/** 전달(공유) 선택 목록: 내가 쓸 수 있는 방들 */
+export function postableRooms() {
+  const out = [];
+  Object.keys(D.dms).forEach((uid) => { const r = dmRoom(uid); out.push({ label: nameOf(uid), kind: '1:1', room: r }); });
+  groupList().forEach((g) => { const r = groupRoom(g.gid); r && out.push({ label: g.name, kind: '그룹', room: r }); });
+  spaceList().forEach((sp) => channelList(sp.sid).forEach((c) => { const r = channelRoom(sp.sid, c.cid); if (r && r.canPost) out.push({ label: '# ' + c.name + ' · ' + sp.name, kind: '팀', room: r }); }));
+  openList().forEach((o) => { const r = openRoom(o.oid); r && out.push({ label: o.name, kind: '오픈', room: r }); });
+  out.forEach((x) => { x.room.titleText = x.label; });
+  return out;
+}
+export function targetFor(type, id, title) {
+  if (type === 'dm') { const other = String(id).split('~').find((u) => u !== S.me); return other ? dmRoom(other).callTarget() : null; }
+  if (type === 'gr') { const r = groupRoom(id); return r ? r.callTarget() : null; }
+  if (type === 'ch') { const [sid, cid] = String(id).split('/'); const r = channelRoom(sid, cid); return r ? r.callTarget() : null; }
+  return null;
+}
+export const countWatch = (oid, cb) => watch('openMembers/' + oid, (v) => { D.openCount[oid] = v ? Object.keys(v).length : 0; cb && cb(D.openCount[oid], v || {}); });

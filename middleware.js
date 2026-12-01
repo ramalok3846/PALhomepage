@@ -113,7 +113,8 @@ const SITE = {
     "/pal_monitor/",
     "/jjedu-ms-canva/",
     "/pal-console/",
-    "/palmath/"
+    "/palmath/",
+    "/purpletalk/"
   ],
   "rootFiles": [
     "/favicon.png",
@@ -130,7 +131,8 @@ const SITE = {
     "/doraksil",
     "/birye-sikdang",
     "/jjedu-ms-canva",
-    "/palmath"
+    "/palmath",
+    "/purpletalk"
   ],
   "proxies": {
     "/putreceipt": {
@@ -161,7 +163,8 @@ const SITE = {
   },
   "nestedSlashDirs": [
     "/pal-canva",
-    "/birye-sikdang"
+    "/birye-sikdang",
+    "/purpletalk"
   ],
   "mobile": {
     "_설명": "폰으로 들어오면 m 주소(모바일 전용 홈)로, PC로 m 주소에 들어오면 일반 주소로 보내요. 태블릿은 PC 화면. ?view=pc|m 은 이번 한 번만 보는 선택이라 저장하지 않아요(페이지가 주소에서 지워 새로고침하면 원래대로).",
