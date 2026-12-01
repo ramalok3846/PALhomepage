@@ -1,11 +1,11 @@
 // PAL PurpleTalk — 앱 데이터 저장소 (내 공간 · 채널 · 그룹채팅 · 오픈채팅 · 1:1 · 읽음) + 방 descriptor
 import { S, emit, trackUser, trackUsers, userOf, nameOf, presenceText, isOnline } from './session.js';
-import { R, TS, watch, patch, del, set, get, remove, now } from './db.js';
+import { R, TS, watch, patch, del, set, get, remove, now, shallowKeys } from './db.js';
 import { h, avatar, roomIcon, icon } from './ui.js';
 import { dmPair, postMessage, isUnread } from './rooms.js';
 
-export const D = { spaces: {}, groups: {}, open: {}, dms: {}, reads: {}, hid: {}, members: {}, openCount: {}, ready: false, friends: {} };
-const subs = { hid: null, mine: null, g: null, o: null, dms: null, reads: null, friends: null, blocks: null, per: new Map() };
+export const D = { spaces: {}, groups: {}, open: {}, dms: {}, reads: {}, rk: {}, hid: {}, members: {}, openCount: {}, ready: false, friends: {} };
+const subs = { rk: null, hid: null, mine: null, g: null, o: null, dms: null, reads: null, friends: null, blocks: null, per: new Map() };
 const seen = {}; let startedAt = 0;
 let notifyFn = null; export const setNotifier = (f) => { notifyFn = f; };
 
@@ -47,6 +47,7 @@ export function start() {
     for (const [uid, last] of Object.entries(D.dms)) fireLast('d~' + uid, last, '#/dm/' + uid, nameOf(uid), 'dm');
     bump(); D.ready = true;
   });
+  subs.rk = watch('readkeys/' + me, (v) => { D.rk = v || {}; bump(); });
   subs.hid = watch('hid/' + me, (v) => { D.hid = v || {}; emit('hid'); });
   subs.reads = watch('reads/' + me, (v) => { D.reads = v || {}; bump(); });
   subs.friends = watch('friends/' + me, (v) => { D.friends = v || {}; S.friends = D.friends; trackUsers(Object.keys(D.friends)); bump(); });
@@ -106,6 +107,20 @@ export const unreadChats = () => Object.keys(D.dms).some(unreadDm) || Object.key
 export const unreadTeams = () => Object.keys(D.spaces).some(unreadSpace);
 export const unreadOpens = () => Object.keys(D.open).some(unreadOpen);
 
+// ---------- 안 읽은 메시지 개수(목록의 숫자 배지) ----------
+// 마지막으로 읽은 메시지 키(readkeys)보다 뒤에 있는 메시지 키를 세요 (키만 가져오므로 사진이 있어도 가벼워요)
+const ucache = new Map(), upend = new Set();
+const UPATH = { dm: (id) => 'dm/' + dmPair(S.me, id), gr: (id) => 'gmsg/' + id, ch: (id) => 'cm/' + id, open: (id) => 'om/' + id };
+const UKEY = { dm: (id) => 'd~' + id, gr: (id) => 'g~' + id, ch: (id) => 'c~' + String(id).replace('/', '~'), open: (id) => 'o~' + id };
+/** 0 = 모두 읽음, 숫자 = 안 읽은 개수(최대 99), null = 계산 중 */
+export function unreadNum(kind, id, last) {
+  if (!last || last.u === S.me) return 0; const rkey = UKEY[kind](id), rt = D.reads[rkey] || 0; if (!(last.ts > rt)) return 0;
+  const rk = D.rk[rkey] || '', sig = last.ts + ':' + rt + ':' + rk, c = ucache.get(rkey); if (c && c.sig === sig) return c.n;
+  const id2 = rkey + '|' + sig;
+  if (!upend.has(id2)) { upend.add(id2); shallowKeys(UPATH[kind](id)).then((keys) => { const n = keys == null ? 1 : (rk ? keys.filter((k) => k > rk).length : keys.length); ucache.set(rkey, { sig, n: Math.max(1, Math.min(n, 99)) }); upend.delete(id2); bump(); }); }
+  return c ? c.n : null;
+}
+
 // ---------- 방 descriptor ----------
 /** 방 공지(pin) 읽기/쓰기: path 는 pin 이 저장된 곳 */
 function pinApi(path, canPin) {
@@ -122,7 +137,7 @@ export function dmRoom(other) {
     type: 'dm', id: pair, key: keyOf('dm', pair), other, path: 'dm/' + pair, readKey: 'd~' + other, call: true, canPost: true, canModerate: false, startNote: '대화를 시작해 보세요',
     title: () => nameOf(other), titleText: nameOf(other), sub: () => { const u = userOf(other); return (u && u.status) ? u.status : presenceText(u); },
     headAvatar: () => avatar(userOf(other) || { name: '?' }, 36, { dot: isOnline(userOf(other)) }),
-    myName: () => S.prof.name, boardPath: 'bd/dm/' + pair, boardMod: false, hiddenTs: () => D.hid['d~' + other] || 0,
+    myName: () => S.prof.name, boardPath: 'bd/dm/' + pair, boardMod: false, rrPath: 'rr/dm/' + pair, memberUids: () => [S.me, other], hiddenTs: () => D.hid['d~' + other] || 0,
     callTarget: () => ({ type: 'dm', id: pair, title: nameOf(other), ringUids: [other], log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) }),
     members: () => [{ uid: other, name: nameOf(other) }]
   };
@@ -135,7 +150,7 @@ export function groupRoom(gid) {
     type: 'gr', id: gid, key: keyOf('gr', gid), path: 'gmsg/' + gid, lastPath: 'groups/' + gid + '/last', readKey: 'g~' + gid, call: true, canPost: !!(g.members && g.members[S.me]),
     canModerate: ['owner', 'admin'].includes(myGroupRole(gid)), startNote: '그룹 대화의 시작이에요',
     title: () => (D.groups[gid] || g).name, titleText: g.name, sub: () => mem().length + '명 참여 중',
-    headAvatar: () => roomIcon(D.groups[gid] || g, 36), myName: () => S.prof.name, boardPath: 'bd/gr/' + gid, boardMod: ['owner', 'admin'].includes(myGroupRole(gid)), ...pinApi('groups/' + gid + '/pin', ['owner', 'admin'].includes(myGroupRole(gid))),
+    headAvatar: () => roomIcon(D.groups[gid] || g, 36), myName: () => S.prof.name, rrPath: 'rr/gr/' + gid, memberUids: () => mem(), boardPath: 'bd/gr/' + gid, boardMod: ['owner', 'admin'].includes(myGroupRole(gid)), ...pinApi('groups/' + gid + '/pin', ['owner', 'admin'].includes(myGroupRole(gid))),
     members: () => mem().map((uid) => ({ uid, name: nameOf(uid) })),
     callTarget: () => ({ type: 'gr', id: gid, title: (D.groups[gid] || g).name, ringUids: mem().filter((u) => u !== S.me), log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) })
   };
@@ -153,7 +168,7 @@ export function channelRoom(sid, cid) {
     myName: () => (sp.me && sp.me.nick) || S.prof.name,
     nickOf: (uid, fallback) => { const m = (D.members[sid] || {})[uid]; return (m && m.nick) || (userOf(uid) && userOf(uid).name) || fallback; },
     members: () => Object.keys(D.members[sid] || {}).map((uid) => ({ uid, name: nameOf(uid) })),
-    boardPath: 'bd/ch/' + sid + '/' + cid, boardMod: mod, ...pinApi('channels/' + sid + '/' + cid + '/pin', mod),
+    rrPath: 'rr/ch/' + sid + '/' + cid, memberUids: () => Object.keys(D.members[sid] || {}), watchMemberList: (cb) => watchMembers(sid, cb), boardPath: 'bd/ch/' + sid + '/' + cid, boardMod: mod, ...pinApi('channels/' + sid + '/' + cid + '/pin', mod),
     callTarget: () => ({ type: 'ch', id: sid + '/' + cid, title: '# ' + ch.name + ' · ' + sp.name, log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) })
   };
   return room;

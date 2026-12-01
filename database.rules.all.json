@@ -564,6 +564,9 @@
             "plus": {
               ".validate": "newData.isBoolean()"
             },
+            "rcpt": {
+              ".validate": "newData.isBoolean()"
+            },
             "$o": {
               ".validate": false
             }
@@ -1953,6 +1956,46 @@
               "$o": {
                 ".validate": false
               }
+            }
+          }
+        },
+        "rr": {
+          "dm": {
+            "$pair": {
+              ".read": "auth != null && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid))",
+              "$uid": {
+                ".write": "auth != null && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid && ($pair.beginsWith(auth.uid+'~') || $pair.endsWith('~'+auth.uid))",
+                ".validate": "newData.isNumber()"
+              }
+            }
+          },
+          "gr": {
+            "$gid": {
+              ".read": "auth != null && root.child('pt/gm/'+$gid+'/'+auth.uid).exists()",
+              "$uid": {
+                ".write": "auth != null && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid && root.child('pt/gm/'+$gid+'/'+auth.uid).exists()",
+                ".validate": "newData.isNumber()"
+              }
+            }
+          },
+          "ch": {
+            "$sid": {
+              "$cid": {
+                ".read": "auth != null && root.child('pt/members/'+$sid+'/'+auth.uid).exists()",
+                "$uid": {
+                  ".write": "auth != null && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid && root.child('pt/members/'+$sid+'/'+auth.uid).exists()",
+                  ".validate": "newData.isNumber()"
+                }
+              }
+            }
+          }
+        },
+        "readkeys": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid",
+            "$k": {
+              ".validate": "newData.isString() && newData.val().length <= 80"
             }
           }
         },

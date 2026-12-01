@@ -57,7 +57,7 @@ pt["users"] = {
     "accent": {".validate": "newData.isString() && (newData.val() === 'purple' || newData.val() === 'yellow')"},
     "hidden": {".validate": "newData.isBoolean()"}, "online": {".validate": "newData.isBoolean()"},
     "last": {".validate": "newData.isNumber()"}, "ts": {".validate": "newData.isNumber()"},
-    "plus": {".validate": "newData.isBoolean()"}, "$o": {".validate": False}
+    "plus": {".validate": "newData.isBoolean()"}, "rcpt": {".validate": "newData.isBoolean()"}, "$o": {".validate": False}
   }
 }
 pt["mine"] = {"$uid": {".read": "auth != null && auth.uid === $uid", "$sid": {".write": "auth != null && (auth.uid === $uid || (!newData.exists() && "+mod("$sid")+"))", ".validate": "newData.val() === true"}}}
@@ -227,6 +227,12 @@ gmsg_inner.pop(".read")
 gmsg_inner["$mid"][".write"] = mid_write(NB + " && " + GM.replace("auth != null && ","",1), ADM + " || data.child('u').val() === auth.uid || " + GM_MOD)
 gmsg_inner["$mid"]["rx"]["$emoji"]["$uid"][".write"] = "auth != null && auth.uid === $uid && " + GM.replace("auth != null && ","",1)
 pt["gmsg"] = {"$gid": {".read": GM, ".write": "auth != null && !newData.exists() && (" + GM_ROLE + " === 'owner' || " + ADM + ")", **gmsg_inner}}
+# 읽음 표시: rr/{dm|gr|ch}/…/{uid} = 마지막으로 읽은 시각 (방 참여자끼리 볼 수 있어요) · readkeys/{내uid}/{방키} = 마지막으로 읽은 메시지 키 (안 읽은 개수 계산용, 본인만)
+def rr_node(member_expr):
+    mem_in = member_expr.replace("auth != null && ", "", 1)
+    return {".read": member_expr, "$uid": {".write": "auth != null && " + NB + " && auth.uid === $uid && " + mem_in, ".validate": "newData.isNumber()"}}
+pt["rr"] = {"dm": {"$pair": rr_node("auth != null && " + PAIR_IN)}, "gr": {"$gid": rr_node(GM)}, "ch": {"$sid": {"$cid": rr_node("auth != null && " + mem("$sid"))}}}
+pt["readkeys"] = {"$uid": {".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid", "$k": {".validate": "newData.isString() && newData.val().length <= 80"}}}
 pt["noinvite"] = {"$uid": {".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid", "$gid": {".validate": "newData.hasChildren(['ts'])", "n": {".validate": S(40)}, "ts": {".validate": "newData.isNumber()"}, "$o": {".validate": False}}}}
 pt["hid"] = {"$uid": {".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid", "$k": {".validate": "newData.isNumber()"}}}
 def board_node(member_expr, mod_expr):

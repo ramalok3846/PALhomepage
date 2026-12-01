@@ -48,7 +48,7 @@ export async function ensureProfile(user) {
 export async function saveProfile(p) {
   const up = {};
   if (p.name != null) { up.name = p.name.trim().slice(0, 30) || S.prof.name; up.nameKey = norm(up.name); }
-  for (const k of ['bio', 'status', 'photo', 'presence', 'accent', 'hidden']) if (p[k] !== undefined) up[k] = p[k];
+  for (const k of ['bio', 'status', 'photo', 'presence', 'accent', 'hidden', 'rcpt']) if (p[k] !== undefined) up[k] = p[k];
   await update(R('users/' + S.me), up);
   Object.assign(S.prof, up); emit('prof');
 }

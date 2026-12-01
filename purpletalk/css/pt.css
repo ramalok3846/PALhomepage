@@ -209,3 +209,7 @@ body.in-call .ov { z-index: 2700; } body.in-call .menu { z-index: 2800; }
 .danger-box { display: flex; gap: 10px; padding: 14px; border-radius: 16px; background: #FFF1F1; color: #7A1B1B; border: 1px solid #F2B8B8; } .danger-box .ic { flex: none; margin-top: 2px; color: #D1363A; } .danger-box > div { display: grid; gap: 8px; }
 :root[data-theme="dark"] .danger-box { background: #3a1c24; color: #ffd5d8; border-color: #6f2d38; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .danger-box { background: #3a1c24; color: #ffd5d8; border-color: #6f2d38; } }
 .danger-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: .92rem; }
+
+/* ---------- 안 읽음 숫자 · 읽음 확인 ---------- */
+.unread-n { align-self: flex-end; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--primary); color: var(--on-primary); font-size: .7rem; font-weight: 800; line-height: 18px; text-align: center; flex: none; margin-bottom: 1px; } .unread-n:hover { filter: brightness(1.1); }
+.unum { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--primary); color: var(--on-primary); font-size: .72rem; font-weight: 800; line-height: 20px; text-align: center; flex: none; }
