@@ -100,6 +100,7 @@ def tex2py(s):
     # 거듭제곱 위첨자 유니코드 등 정리
     s = s.replace('²', '**2').replace('³', '**3')
     s = re.sub(r'(?<=\d)\s+(?=\d)', '', s)
+    s = re.sub(r'(?<![\w.])0(?=[xyXY])', '0*', s)  # '0x' 를 16진수로 읽지 않도록
     return s
 
 
@@ -588,7 +589,7 @@ def s_equiv(q):
 
 
 import importlib.util as _iu, os as _os
-for _f in ('bank-verify2.py', 'bank-verify3.py', 'bank-verify4.py', 'bank-verify5.py', 'bank-verify6.py', 'bank-verify7.py', 'bank-verify8.py', 'bank-verify9.py', 'bank-verify10.py'):  # 추가 풀이기 모음
+for _f in ('bank-verify2.py', 'bank-verify3.py', 'bank-verify4.py', 'bank-verify5.py', 'bank-verify6.py', 'bank-verify7.py', 'bank-verify8.py', 'bank-verify9.py', 'bank-verify10.py', 'bank-verify11.py', 'bank-verify12.py', 'bank-verify13.py'):  # 추가 풀이기 모음
     _fp = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), _f)
     if _os.path.exists(_fp):
         _sp = _iu.spec_from_file_location(_f[:-3].replace('-', '_'), _fp); _mod = _iu.module_from_spec(_sp); _sp.loader.exec_module(_mod); _mod.install(globals())

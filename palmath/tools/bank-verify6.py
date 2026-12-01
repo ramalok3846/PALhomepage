@@ -109,7 +109,7 @@ def install(G):
         if m: return Int(180 - int(m.group(1)))
         m = re.search(r'AB 가 원의 지름이고 점 P 가 원 위의 점일 때\s*\\angle APB', t)
         if m: return Int(90)
-        m = re.search(r'삼각형의 두 내각의 크기가\s*(\d+)\^\\circ,\s*(\d+)\^\\circ\s*일 때', t)
+        m = re.search(r'삼각형의 두 내각의 크기가\s*(\d+)\^\\circ,\s*(\d+)\^\\circ\s*일 때.*이웃하지 않는 외각', t)
         if m: return Int(int(m.group(1)) + int(m.group(2)))
         m = re.search(r'접점을 T 라 하자\. 반지름\s*\\overline\{OT\}\s*=\s*(\d+),\s*\\overline\{OP\}\s*=\s*(\d+)\s*일 때 접선의 길이', t)
         if m: return sp.sqrt(int(m.group(2)) ** 2 - int(m.group(1)) ** 2)

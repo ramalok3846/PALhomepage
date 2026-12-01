@@ -154,4 +154,22 @@
       (c) => { const a = c.rng.int(1, 3), b = c.rng.int(-6, 6); return make(c, { stem: `무리함수 $y = \\sqrt{${ct(a)}x ${sgn(b)}}$ 의 정의역에 속하는 가장 작은 정수는?`, answer: N(Math.ceil(-b / a)), solution: [`$${ct(a)}x ${sgn(b)} \\ge 0$ → $x \\ge ${fx(F(-b, a))}$ 이므로 가장 작은 정수는 $${Math.ceil(-b / a)}$`] }); }
     ]
   });
+  /* ===== 새 문제 틀 (확장 시드 'X…' 에서만) ===== */
+  engine.addExt('h_count', [
+    (c) => { const n = c.rng.int(5, 10), r = c.rng.int(2, 4); return make(c, { stem: `서로 다른 ${n}명 중에서 ${r}명을 뽑아 일렬로 세우는 방법의 수는?`, answer: N(perm(n, r), '가지'), solution: [`$_{${n}}\\mathrm{P}_{${r}} = ${perm(n, r)}$`] }); },
+    (c) => { const n = c.rng.int(5, 12), r = c.rng.int(2, 4); return make(c, { stem: `서로 다른 책 ${n}권 중에서 ${r}권을 고르는 방법의 수는?`, answer: N(comb(n, r), '가지'), solution: [`$_{${n}}\\mathrm{C}_{${r}} = ${comb(n, r)}$`] }); },
+    (c) => { const n = c.rng.int(4, 8); return make(c, { stem: `${n}명이 원탁에 둘러앉는 방법의 수는? (회전하여 같은 것은 같은 배열로 본다)`, answer: N(fact(n - 1), '가지'), solution: [`$(${n} - 1)! = ${fact(n - 1)}$`] }); },
+    (c) => { const a = c.rng.int(2, 3), b = c.rng.int(1, 3), d = c.rng.int(1, 2), n = a + b + d; return make(c, { stem: `문자 A 가 ${a}개, B 가 ${b}개, C 가 ${d}개 있을 때, 이 문자 ${n}개를 모두 일렬로 나열하는 방법의 수는?`, answer: N(fact(n) / (fact(a) * fact(b) * fact(d)), '가지'), solution: [`$\\frac{${n}!}{${a}!\\,${b}!\\,${d}!} = ${fact(n) / (fact(a) * fact(b) * fact(d))}$`] }); },
+    (c) => { const n = c.rng.int(3, 8); return make(c, { stem: `$(1 + x)^{${n}}$ 의 전개식에서 모든 항의 계수의 합은?`, answer: N(2 ** n), solution: [`$x = 1$ 을 대입하면 $2^{${n}} = ${2 ** n}$`] }); },
+    (c) => { const n = c.rng.int(2, 5), r = c.rng.int(2, 5); return make(c, { stem: `서로 다른 ${n}종류의 과일 중에서 중복을 허락하여 ${r}개를 고르는 방법의 수는?`, answer: N(comb(n + r - 1, r), '가지'), solution: [`$_{${n}}\\mathrm{H}_{${r}} = _{${n + r - 1}}\\mathrm{C}_{${r}} = ${comb(n + r - 1, r)}$`] }); },
+    (c) => { const n = c.rng.int(2, 6), r = c.rng.int(2, 4); return make(c, { stem: `숫자 ${Array.from({ length: n }, (_, i) => i + 1).join(', ')} 중에서 중복을 허락하여 ${r}자리 자연수를 만들 때, 만들 수 있는 수의 개수는?`, answer: N(n ** r, '개'), solution: [`$_{${n}}\\Pi_{${r}} = ${n}^{${r}} = ${n ** r}$`] }); }
+  ]);
+  engine.addExt('h_eqineq', [
+    (c) => { const p = c.rng.nz(-9, 9), q = c.rng.nz(-9, 9); return make(c, { stem: `이차방정식 $x^2 ${sgn(p)}x ${sgn(q)} = 0$ 의 판별식 $D$ 의 값은?`, answer: N(p * p - 4 * q), solution: [`$D = ${P(p)}^2 - 4 \\times ${P(q)} = ${p * p - 4 * q}$`] }); },
+    (c) => { const s = c.rng.int(-6, 8), t = c.rng.int(-8, 9); return make(c, { stem: `이차방정식 $x^2 ${sgn(-s)}x ${sgn(t)} = 0$ 의 두 근을 $\\alpha, \\beta$ 라 할 때, $(\\alpha - 1)(\\beta - 1)$ 의 값은?`, answer: N(t - s + 1), solution: [`$\\alpha + \\beta = ${s}$, $\\alpha\\beta = ${t}$ → $${t} - ${P(s)} + 1 = ${t - s + 1}$`] }); },
+    (c) => { const a = c.rng.int(-5, 5), b = c.rng.nz(-5, 5); return make(c, { stem: `$(${a} ${sgn(b)}i)^2$ 의 실수부분은? (단, $i = \\sqrt{-1}$)`, answer: N(a * a - b * b), solution: [`$(${a} ${sgn(b)}i)^2 = ${a * a - b * b} ${sgn(2 * a * b)}i$`] }); },
+    (c) => { const a = c.rng.int(-5, 5), b = c.rng.nz(-5, 5); return make(c, { stem: `$(${a} ${sgn(b)}i)^2$ 의 허수부분은? (단, $i = \\sqrt{-1}$)`, answer: N(2 * a * b), solution: [`$(${a} ${sgn(b)}i)^2 = ${a * a - b * b} ${sgn(2 * a * b)}i$`] }); },
+    (c) => { const a = c.rng.int(-6, 6), b = c.rng.nz(-6, 6); return make(c, { stem: `복소수 $z = ${a} ${sgn(b)}i$ 에 대하여 $z\\overline{z}$ 의 값은? (단, $\\overline{z}$ 는 $z$ 의 켤레복소수)`, answer: N(a * a + b * b), solution: [`$z\\overline{z} = a^2 + b^2 = ${a * a + b * b}$`] }); },
+    (c) => { const r1 = c.rng.int(-5, 3), r2 = r1 + c.rng.int(2, 7); let s = 0; for (let v = r1; v <= r2; v++) s += v; return make(c, { stem: `이차부등식 $x^2 ${sgn(-(r1 + r2))}x ${sgn(r1 * r2)} \\le 0$ 을 만족하는 정수 $x$ 의 합은?`, answer: N(s), solution: [`$(x - ${P(r1)})(x - ${P(r2)}) \\le 0$ → $${r1} \\le x \\le ${r2}$, 합은 $${s}$`] }); }
+  ]);
 })(typeof window !== 'undefined' ? window : globalThis);

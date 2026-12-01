@@ -457,4 +457,32 @@
       (c) => { const m = c.rng.int(40, 80), s1 = c.rng.int(2, 8), s2 = s1 + c.rng.int(2, 6); return make(c, { stem: `A 반의 수학 점수의 표준편차는 $${s1}$ 점, B 반의 표준편차는 $${s2}$ 점이고 평균은 같아요. 점수가 더 고르게 분포된 반은?`, answer: Tx('A 반'), distract: ['B 반', '두 반이 같다', '알 수 없다', '평균이 다르다'], forceChoice: true, solution: ['표준편차가 작을수록 자료가 평균 주위에 더 모여 있어요(고르다).'] }); }
     ]
   });
+  /* ===== 새 문제 틀 (확장 시드 'X…' 에서만 쓰여요 — 이전에 은행에 들어간 문제는 그대로예요) ===== */
+  engine.addExt('m_linfn', [
+    (c) => { const a = c.rng.nz(-5, 5), b = c.rng.int(-9, 9), x0 = c.rng.int(-4, 5); return make(c, { stem: `일차함수 $y = ${poly([a, b])}$ 에서 $x = ${x0}$ 일 때 $y$ 의 값은?`, answer: N(a * x0 + b), solution: [`$y = ${a} \\times (${x0}) ${sgn(b)} = ${a * x0 + b}$`] }); },
+    (c) => { const a = c.rng.nz(-4, 4), b = c.rng.int(-8, 8), x1 = c.rng.int(-3, 0), x2 = c.rng.int(1, 4); return make(c, { stem: `두 점 $(${x1}, ${a * x1 + b})$, $(${x2}, ${a * x2 + b})$ 를 지나는 직선의 $y$ 절편은?`, answer: N(b), solution: [`기울기 $\\frac{${a * x2 + b} - (${a * x1 + b})}{${x2} - (${x1})} = ${a}$, $y$ 절편은 $${b}$`] }); },
+    (c) => { const a = c.rng.nz(-4, 4), b = c.rng.nz(-9, 9); return make(c, { stem: `기울기가 $${a}$ 이고 $y$ 절편이 $${b}$ 인 직선의 $x$ 절편은?`, answer: Fr(-b, a), solution: [`$y = ${poly([a, b])}$ 에서 $y = 0$ 이면 $x = ${tf(-b, a)}$`] }); },
+    (c) => { const a = c.rng.int(-4, 4), cc = c.rng.int(-4, 4); if (a === cc) return null; const x0 = c.rng.int(-4, 5), b = c.rng.int(-6, 6), d = (a - cc) * x0 + b; return make(c, { stem: `두 직선 $y = ${poly([a, b])}$ 와 $y = ${poly([cc, d])}$ 의 교점의 $x$ 좌표는?`, answer: N(x0), solution: [`$${poly([a, b])} = ${poly([cc, d])}$ 를 풀면 $x = ${x0}$`] }); },
+    (c) => { const a = c.rng.nz(-4, 4), p = c.rng.int(-3, 4), q = c.rng.int(-8, 8); return make(c, { stem: `기울기가 $${a}$ 이고 점 $(${p}, ${q})$ 를 지나는 직선의 $y$ 절편은?`, answer: N(q - a * p), solution: [`$y = ${a}x + b$ 에 대입: $b = ${q} - ${a} \\times (${p}) = ${q - a * p}$`] }); },
+    (c) => { const a = c.rng.pick([1, 2, 3, 4, -1, -2, -3, -4]), k = c.rng.int(1, 5), b = a * k; const area = Math.abs(a) * k * k; return make(c, { stem: `직선 $y = ${poly([a, b])}$ 와 $x$ 축, $y$ 축으로 둘러싸인 삼각형의 넓이는?`, answer: Fr(area, 2), solution: [`$x$ 절편 $${-k}$, $y$ 절편 $${b}$ → 넓이 $\\frac{1}{2} \\times ${k} \\times ${Math.abs(b)} = ${tf(area, 2)}$`] }); }
+  ]);
+  engine.addExt('m_prob', [
+    (c) => { const k = c.rng.int(2, 12); let cnt = 0; for (let i = 1; i <= 6; i++) for (let j = 1; j <= 6; j++) if (i + j === k) cnt++; return make(c, { stem: `서로 다른 두 개의 주사위를 동시에 던질 때, 눈의 합이 $${k}$ 일 확률은?`, answer: Fr(cnt, 36), solution: [`눈의 합이 $${k}$ 인 경우는 $${cnt}$ 가지, 전체 $36$ 가지 → $${tf(cnt, 36)}$`] }); },
+    (c) => { const n = c.rng.int(2, 5); return make(c, { stem: `동전 $${n}$ 개를 동시에 던질 때, 모두 앞면이 나올 확률은?`, answer: Fr(1, 2 ** n), solution: [`$\\left(\\frac{1}{2}\\right)^{${n}} = ${tf(1, 2 ** n)}$`] }); },
+    (c) => { const a = c.rng.int(3, 7), b = c.rng.int(2, 6); return make(c, { stem: `흰 공 $${a}$ 개, 검은 공 $${b}$ 개가 들어 있는 주머니에서 한 개를 꺼낼 때, 흰 공일 확률은?`, answer: Fr(a, a + b), solution: [`$\\frac{${a}}{${a + b}}$`] }); },
+    (c) => { const a = c.rng.int(3, 6), b = c.rng.int(2, 5); return make(c, { stem: `흰 공 $${a}$ 개, 검은 공 $${b}$ 개가 들어 있는 주머니에서 두 개를 동시에 꺼낼 때, 모두 흰 공일 확률은?`, answer: Fr(comb(a, 2), comb(a + b, 2)), solution: [`$\\frac{{}_{${a}}\\mathrm{C}_{2}}{{}_{${a + b}}\\mathrm{C}_{2}} = ${tf(comb(a, 2), comb(a + b, 2))}$`] }); },
+    (c) => { const n = c.rng.int(10, 30), k = c.rng.int(2, 7); return make(c, { stem: `$1$ 부터 $${n}$ 까지의 자연수가 하나씩 적힌 카드 중에서 한 장을 뽑을 때, $${k}$ 의 배수가 나올 확률은?`, answer: Fr(Math.floor(n / k), n), solution: [`$${k}$ 의 배수는 $${Math.floor(n / k)}$ 개 → $${tf(Math.floor(n / k), n)}$`] }); },
+    (c) => { const p = c.rng.pick([2, 3, 4, 5]), q = c.rng.pick([3, 4, 5, 6]); return make(c, { stem: `두 사건 A, B 가 서로 영향을 주지 않고, A 가 일어날 확률이 $\\frac{1}{${p}}$, B 가 일어날 확률이 $\\frac{1}{${q}}$ 일 때, 두 사건이 모두 일어날 확률은?`, answer: Fr(1, p * q), solution: [`$\\frac{1}{${p}} \\times \\frac{1}{${q}} = ${tf(1, p * q)}$`] }); }
+  ]);
+  engine.addExt('m_similar', [
+    (c) => { const m = c.rng.int(1, 3), n = m + c.rng.int(1, 3), p = m * c.rng.int(2, 6); return make(c, { stem: `닮음비가 $${m}:${n}$ 인 두 닮은 도형에서 작은 도형의 둘레가 $${p}\\text{cm}$ 이면 큰 도형의 둘레는?`, answer: Fr(p * n, m, 'cm'), solution: [`둘레의 비도 $${m}:${n}$ 이므로 $${p} \\times \\frac{${n}}{${m}} = ${tf(p * n, m)}$`] }); },
+    (c) => { const m = c.rng.pick([1, 2]), n = m === 1 ? c.rng.int(2, 4) : c.rng.pick([3, 4]), v = (m ** 3) * c.rng.int(1, 4); return make(c, { stem: `닮음비가 $${m}:${n}$ 인 두 닮은 입체도형에서 작은 입체도형의 부피가 $${v}\\text{cm}^3$ 이면 큰 입체도형의 부피는?`, answer: Fr(v * n ** 3, m ** 3, 'cm³'), solution: [`부피의 비는 $${m ** 3}:${n ** 3}$ 이므로 $${v} \\times \\frac{${n ** 3}}{${m ** 3}} = ${tf(v * n ** 3, m ** 3)}$`] }); },
+    (c) => { const m = c.rng.int(2, 5), n = m + c.rng.int(1, 4), x = m * c.rng.int(2, 6); return make(c, { stem: `$\\triangle ABC \\backsim \\triangle DEF$ 이고 $\\overline{AB}:\\overline{DE} = ${m}:${n}$ 이다. $\\overline{BC} = ${x}\\text{cm}$ 일 때 $\\overline{EF}$ 의 길이는?`, answer: Fr(x * n, m, 'cm'), solution: [`$\\overline{BC}:\\overline{EF} = ${m}:${n}$ → $\\overline{EF} = ${x} \\times \\frac{${n}}{${m}} = ${tf(x * n, m)}$`] }); }
+  ]);
+  engine.addExt('m_figprops', [
+    (c) => { const a = c.rng.int(3, 12), b = c.rng.int(3, 12); return make(c, { stem: `평행사변형 ABCD 에서 $\\overline{AB} = ${a}\\text{cm}$, $\\overline{BC} = ${b}\\text{cm}$ 일 때, 평행사변형의 둘레는?`, answer: N(2 * (a + b), 'cm'), solution: [`$2 \\times (${a} + ${b}) = ${2 * (a + b)}$`] }); },
+    (c) => { const d1 = c.rng.int(3, 12) * 2, d2 = c.rng.int(3, 12) * 2; return make(c, { stem: `마름모의 두 대각선의 길이가 $${d1}\\text{cm}$, $${d2}\\text{cm}$ 일 때, 마름모의 넓이는?`, answer: N(d1 * d2 / 2, 'cm²'), solution: [`$\\frac{1}{2} \\times ${d1} \\times ${d2} = ${d1 * d2 / 2}$`] }); },
+    (c) => { const [a, b, h] = c.rng.pick([[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15]]); return make(c, { stem: `가로가 $${a}\\text{cm}$, 세로가 $${b}\\text{cm}$ 인 직사각형의 대각선의 길이는?`, answer: N(h, 'cm'), solution: [`$\\sqrt{${a}^2 + ${b}^2} = ${h}$`] }); },
+    (c) => { const a = c.rng.int(40, 110), b = c.rng.int(30, 70); return make(c, { stem: `삼각형의 두 내각의 크기가 $${a}^\\circ$, $${b}^\\circ$ 일 때, 나머지 한 내각의 크기는?`, answer: N(180 - a - b, '°'), solution: [`$180^\\circ - ${a}^\\circ - ${b}^\\circ = ${180 - a - b}^\\circ$`] }); }
+  ]);
 })(typeof window !== 'undefined' ? window : globalThis);

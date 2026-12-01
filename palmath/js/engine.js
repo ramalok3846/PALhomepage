@@ -59,6 +59,7 @@
   function genOne(info, topic, seed, o) {
     const rng = PAL.Rng(seed);
     const ctx = ctxFor(info, topic, rng, o);
+    ctx.ext = /^X/.test(String(seed)); // 시드가 X 로 시작하면 새로 추가한 문제 틀(addExt)도 쓰고, 그 밖의 시드는 예전과 똑같이 만들어요
     let idx = topic.gens.map((x, i) => i).filter((i) => { const x = topic.gens[i]; return !x.when || x.when(ctx); });
     if (o.concepts && o.concepts.length) { const f = idx.filter((i) => o.concepts.includes(conceptOf(topic, i))); if (f.length) idx = f; }
     const total = idx.reduce((a, i) => a + (topic.gens[i].w || 1), 0);
@@ -226,5 +227,10 @@
     return { key: t.key, name: t.name, slides, formulas: forms, outline: o };
   }
 
-  PAL.engine = { defTopic, resolve, generate, make1, lesson, outline, topics, byKey, clean, solutionHtml, formalize, conceptOf, strip };
+  /** 새 문제 틀을 추가해요. 시드가 'X' 로 시작할 때만 뽑히므로, 이전 시드로 은행에 들어간 문제는 그대로 다시 만들어져요. */
+  function addExt(key, fns, w) {
+    const t = byKey[key]; if (!t) throw new Error('no topic ' + key);
+    fns.forEach((fn) => t.gens.push({ w: w || 3, c: 0, when: (ctx) => ctx.ext, fn }));
+  }
+  PAL.engine = { addExt, defTopic, resolve, generate, make1, lesson, outline, topics, byKey, clean, solutionHtml, formalize, conceptOf, strip };
 })(typeof window !== 'undefined' ? window : globalThis);

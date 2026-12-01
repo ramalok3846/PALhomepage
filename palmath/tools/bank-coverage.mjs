@@ -19,7 +19,11 @@ if (!opt['print-floor']) console.log(`단원 ${chapters.length}개 × 난이도 
 // 생성기 한계로 표시된 칸(state.sat)은 "열린 칸"에서 빼요. 다음 목표 = (열린 칸 중 가장 적은 문제 수) + 10, 최소 50
 const sk = (ch, t, k) => `${ch}#${t <= 3 ? 'B' : t}#${k}`;
 const open = short.filter((x) => !(state[sk(x.ch, x.t, x.k)] || {}).sat), satN = short.length - open.length;
-let minOpen = Infinity; chapters.forEach((ch) => [1, 2, 3, 4, 5].forEach((t) => KINDS.forEach((k) => { if ((state[sk(ch, t, k)] || {}).sat) return; minOpen = Math.min(minOpen, (grid[ch][t] || {})[k] || 0); })));
+// 난이도 1~3 은 한 덩어리(band)로 세요: (1+2+3 합계)/3 이 "한 난이도당 문제 수"예요 (재배정 전에는 한 난이도에 몰려 있어도 같아요)
+let minOpen = Infinity; chapters.forEach((ch) => KINDS.forEach((k) => {
+  if (!(state[sk(ch, 1, k)] || {}).sat) minOpen = Math.min(minOpen, Math.floor([1, 2, 3].reduce((s, t) => s + ((grid[ch][t] || {})[k] || 0), 0) / 3));
+  [4, 5].forEach((t) => { if (!(state[sk(ch, t, k)] || {}).sat) minOpen = Math.min(minOpen, (grid[ch][t] || {})[k] || 0); });
+}));
 const nextFloor = Math.max(50, (minOpen === Infinity ? 50 : minOpen) + 10);
 if (opt['print-floor']) { console.log(nextFloor); process.exit(0); }
 console.log(`생성기 한계로 표시된 칸 ${satN}개 · 가장 적은 열린 칸 ${minOpen === Infinity ? '-' : minOpen}문제 → 다음 목표 ${nextFloor}`);
