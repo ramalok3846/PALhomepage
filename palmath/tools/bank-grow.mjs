@@ -71,3 +71,5 @@ for (const [k, o] of Object.entries(ch)) {
 fs.writeFileSync(outPath, JSON.stringify(alloc));
 const top = Object.entries(alloc).sort((a, b) => b[1].m - a[1].m).slice(0, 5).map(([k, v]) => `${k.split('|')[3]}×${v.m}`).join(', ');
 console.log(`배분 ${Object.keys(alloc).length}개 단원 (통계 ${stats ? used + '회 풀이' : '없음'} · 개인 맞춤 신호 ${users ? nUsers + '명의 기록을 합계로만 반영' : '없음'}) 가장 많이: ${top}`);
+
+process.exit(0); // firebase-admin 연결이 열려 있으면 프로세스가 끝나지 않아 워크플로가 멈춰요(guard 와 같은 문제)
