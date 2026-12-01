@@ -233,15 +233,15 @@ function placeholder(text, sub) { if (chat) { chat.destroy(); chat = null; chatK
 async function renderMain() {
   const r = route;
   if (r.name === 'dm') { if (r.id === S.me) { go('#/'); return; } trackUser(r.id); const room = St.dmRoom(r.id); return mountChat(room, 'dm:' + r.id); }
-  if (r.name === 'group') { const room = St.groupRoom(r.id); if (!room) return placeholder('그룹을 불러오는 중이에요…'); return mountChat(room, 'gr:' + r.id + ':' + room.canPost + ':' + room.canModerate); }
-  if (r.name === 'space' && r.cid) { const room = St.channelRoom(r.sid, r.cid); if (!room) return placeholder('채널을 불러오는 중이에요…'); return mountChat(room, 'ch:' + r.sid + '/' + r.cid + ':' + room.canPost + ':' + room.canModerate); }
+  if (r.name === 'group') { const room = St.groupRoom(r.id); if (!room) return placeholder('그룹을 불러오는 중이에요…'); return mountChat(room, 'gr:' + r.id + ':' + room.canPost + ':' + room.canModerate + ':' + room.canPoll + room.canMedia + room.canBoard + room.call + room.canPin); }
+  if (r.name === 'space' && r.cid) { const room = St.channelRoom(r.sid, r.cid); if (!room) return placeholder('채널을 불러오는 중이에요…'); return mountChat(room, 'ch:' + r.sid + '/' + r.cid + ':' + room.canPost + ':' + room.canModerate + ':' + room.canPoll + room.canMedia + room.canBoard + room.call + room.canPin); }
   if (r.name === 'openroom') {
     if (!D.open[r.id]) { // 아직 참여하지 않은 방: 미리보기
       placeholder('오픈채팅방을 불러오는 중이에요…');
       try { const o = await val('open/' + r.id); if (o && route.id === r.id && !D.open[r.id]) { go('#/open'); T.openPreview(r.id, o); } else if (!o) { toast('없어진 방이에요.', 'err'); go('#/open'); } } catch (_) { go('#/open'); }
       return;
     }
-    const room = St.openRoom(r.id); if (countOid !== r.id) { countOff && countOff(); countOid = r.id; countOff = St.countWatch(r.id, () => chat && chat.repaint()); } return mountChat(room, 'o:' + r.id + ':' + room.canModerate);
+    const room = St.openRoom(r.id); if (countOid !== r.id) { countOff && countOff(); countOid = r.id; countOff = St.countWatch(r.id, () => chat && chat.repaint()); } return mountChat(room, 'o:' + r.id + ':' + room.canPost + ':' + room.canModerate + ':' + room.canPoll + room.canMedia + room.canBoard + room.canPin);
   }
   if (r.name === 'me') { if (chat) { chat.destroy(); chat = null; chatKey = ''; } settings = P.settingsView(); return mount(ui.main, h('div', { class: 'page' }, h('div', { class: 'page-h' }, iconBtn('back', '뒤로', back, 'only-m'), h('h1', { text: '내 정보' })), settings.el)); }
   if (r.name === 'space') return placeholder('채널을 골라 주세요');
