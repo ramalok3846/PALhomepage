@@ -38,7 +38,7 @@ async function start(user) {
   St.start(); St.setNotifier(onNotify);
   Calls.hooks.target = St.targetFor; Calls.listenRing(); Calls.onMissed = (r, busy) => addNotif({ title: '부재중 통화', body: (r.n || '누군가') + '님의 ' + (r.kind === 'video' ? '영상' : '음성') + ' 통화' + (busy ? ' (통화 중이라 받지 못했어요)' : ''), nav: r.type === 'dm' ? '#/dm/' + r.from : '#/g/' + r.id });
   Calls.onChange = (active) => { document.body.classList.toggle('in-call', !!active); };
-  on('data', () => { renderLists(); badge(); }); on('users', () => { renderLists(); }); on('prof', () => { P.applyAccent(); renderSelf(); settings && settings.redraw(); }); on('plan', () => { P.applyAccent(); settings && settings.redraw(); });
+  on('data', () => { renderLists(); badge(); if (phShown && ['group', 'space', 'openroom'].includes(route.name)) renderMain(); }); on('users', () => { renderLists(); }); on('prof', () => { P.applyAccent(); renderSelf(); settings && settings.redraw(); }); on('plan', () => { P.applyAccent(); settings && settings.redraw(); });
   on('site', () => paintSiteNotice()); on('installable', () => renderLists()); on('blocks', () => renderLists());
   buildShell(); P.applyAccent(); handleShareTarget();
   window.addEventListener('hashchange', render); window.addEventListener('keydown', onKey);
@@ -224,12 +224,14 @@ function openInfo(room) {
   if (room.type === 'gr') return T.groupInfo(room.id);
   if (room.type === 'open') return T.openInfo(room.id);
 }
+let phShown = false; // 「불러오는 중」 화면이 떠 있으면 데이터가 도착했을 때 다시 그려요
 function mountChat(room, key) {
+  phShown = false;
   if (chat && chatKey === key) { chat.repaint(); return; }
   if (chat) chat.destroy(); settings = null;
   chat = createChat(room, ctx); chatKey = key; mount(ui.main, chat.el); chat.focus();
 }
-function placeholder(text, sub) { if (chat) { chat.destroy(); chat = null; chatKey = ''; } mount(ui.main, h('div', { class: 'ph-main' }, h('img', { src: BASE + 'img/icon.svg', alt: '', width: 88, height: 88 }), h('h2', { text }), sub ? h('p', { class: 'muted', text: sub }) : null)); }
+function placeholder(text, sub) { phShown = /불러오는 중/.test(text); if (chat) { chat.destroy(); chat = null; chatKey = ''; } mount(ui.main, h('div', { class: 'ph-main' }, h('img', { src: BASE + 'img/icon.svg', alt: '', width: 88, height: 88 }), h('h2', { text }), sub ? h('p', { class: 'muted', text: sub }) : null)); }
 async function renderMain() {
   const r = route;
   if (r.name === 'dm') { if (r.id === S.me) { go('#/'); return; } trackUser(r.id); const room = St.dmRoom(r.id); return mountChat(room, 'dm:' + r.id); }
