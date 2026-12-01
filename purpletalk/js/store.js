@@ -1,11 +1,11 @@
 // PAL PurpleTalk — 앱 데이터 저장소 (내 공간 · 채널 · 그룹채팅 · 오픈채팅 · 1:1 · 읽음) + 방 descriptor
 import { S, emit, trackUser, trackUsers, userOf, nameOf, presenceText, isOnline } from './session.js';
-import { R, watch, patch, del, set, get, remove, now } from './db.js';
+import { R, TS, watch, patch, del, set, get, remove, now } from './db.js';
 import { h, avatar, roomIcon, icon } from './ui.js';
 import { dmPair, postMessage, isUnread } from './rooms.js';
 
-export const D = { spaces: {}, groups: {}, open: {}, dms: {}, reads: {}, members: {}, openCount: {}, ready: false, friends: {} };
-const subs = { mine: null, g: null, o: null, dms: null, reads: null, friends: null, blocks: null, per: new Map() };
+export const D = { spaces: {}, groups: {}, open: {}, dms: {}, reads: {}, hid: {}, members: {}, openCount: {}, ready: false, friends: {} };
+const subs = { hid: null, mine: null, g: null, o: null, dms: null, reads: null, friends: null, blocks: null, per: new Map() };
 const seen = {}; let startedAt = 0;
 let notifyFn = null; export const setNotifier = (f) => { notifyFn = f; };
 
@@ -47,6 +47,7 @@ export function start() {
     for (const [uid, last] of Object.entries(D.dms)) fireLast('d~' + uid, last, '#/dm/' + uid, nameOf(uid), 'dm');
     bump(); D.ready = true;
   });
+  subs.hid = watch('hid/' + me, (v) => { D.hid = v || {}; emit('hid'); });
   subs.reads = watch('reads/' + me, (v) => { D.reads = v || {}; bump(); });
   subs.friends = watch('friends/' + me, (v) => { D.friends = v || {}; S.friends = D.friends; trackUsers(Object.keys(D.friends)); bump(); });
   subs.blocks = watch('blocks/' + me, (v) => { S.blocks = v || {}; emit('blocks'); bump(); });
@@ -106,6 +107,14 @@ export const unreadTeams = () => Object.keys(D.spaces).some(unreadSpace);
 export const unreadOpens = () => Object.keys(D.open).some(unreadOpen);
 
 // ---------- 방 descriptor ----------
+/** 방 공지(pin) 읽기/쓰기: path 는 pin 이 저장된 곳 */
+function pinApi(path, canPin) {
+  const mk = (t, id, n) => set(R(path), { id: id || '-', t: String(t).slice(0, 600), n: String(n || S.prof.name).slice(0, 30), by: S.me, ts: TS() });
+  return {
+    pinPath: path, canPin, watchPin: (cb) => watch(path, (v) => cb(v)),
+    pin: (m) => mk(m.t || '', m.id, m.n), setNotice: (t) => mk(t, '-', S.prof.name), unpin: () => del(path)
+  };
+}
 const keyOf = (type, id) => type + '~' + String(id).replace(/\//g, '~');
 export function dmRoom(other) {
   const pair = dmPair(S.me, other); trackUser(other);
@@ -113,7 +122,7 @@ export function dmRoom(other) {
     type: 'dm', id: pair, key: keyOf('dm', pair), other, path: 'dm/' + pair, readKey: 'd~' + other, call: true, canPost: true, canModerate: false, startNote: '대화를 시작해 보세요',
     title: () => nameOf(other), titleText: nameOf(other), sub: () => { const u = userOf(other); return (u && u.status) ? u.status : presenceText(u); },
     headAvatar: () => avatar(userOf(other) || { name: '?' }, 36, { dot: isOnline(userOf(other)) }),
-    myName: () => S.prof.name,
+    myName: () => S.prof.name, boardPath: 'bd/dm/' + pair, boardMod: false, hiddenTs: () => D.hid['d~' + other] || 0,
     callTarget: () => ({ type: 'dm', id: pair, title: nameOf(other), ringUids: [other], log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) }),
     members: () => [{ uid: other, name: nameOf(other) }]
   };
@@ -126,7 +135,7 @@ export function groupRoom(gid) {
     type: 'gr', id: gid, key: keyOf('gr', gid), path: 'gmsg/' + gid, lastPath: 'groups/' + gid + '/last', readKey: 'g~' + gid, call: true, canPost: !!(g.members && g.members[S.me]),
     canModerate: ['owner', 'admin'].includes(myGroupRole(gid)), startNote: '그룹 대화의 시작이에요',
     title: () => (D.groups[gid] || g).name, titleText: g.name, sub: () => mem().length + '명 참여 중',
-    headAvatar: () => roomIcon(D.groups[gid] || g, 36), myName: () => S.prof.name,
+    headAvatar: () => roomIcon(D.groups[gid] || g, 36), myName: () => S.prof.name, boardPath: 'bd/gr/' + gid, boardMod: ['owner', 'admin'].includes(myGroupRole(gid)), ...pinApi('groups/' + gid + '/pin', ['owner', 'admin'].includes(myGroupRole(gid))),
     members: () => mem().map((uid) => ({ uid, name: nameOf(uid) })),
     callTarget: () => ({ type: 'gr', id: gid, title: (D.groups[gid] || g).name, ringUids: mem().filter((u) => u !== S.me), log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) })
   };
@@ -144,9 +153,7 @@ export function channelRoom(sid, cid) {
     myName: () => (sp.me && sp.me.nick) || S.prof.name,
     nickOf: (uid, fallback) => { const m = (D.members[sid] || {})[uid]; return (m && m.nick) || (userOf(uid) && userOf(uid).name) || fallback; },
     members: () => Object.keys(D.members[sid] || {}).map((uid) => ({ uid, name: nameOf(uid) })),
-    watchPin: (cb) => watch('channels/' + sid + '/' + cid + '/pin', (v) => cb(v)),
-    pin: (m) => patch('channels/' + sid + '/' + cid, { pin: { id: m.id, t: (m.t || '').slice(0, 300), n: m.n, by: S.me } }),
-    unpin: () => del('channels/' + sid + '/' + cid + '/pin'),
+    boardPath: 'bd/ch/' + sid + '/' + cid, boardMod: mod, ...pinApi('channels/' + sid + '/' + cid + '/pin', mod),
     callTarget: () => ({ type: 'ch', id: sid + '/' + cid, title: '# ' + ch.name + ' · ' + sp.name, log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) })
   };
   return room;
@@ -157,7 +164,7 @@ export function openRoom(oid) {
     type: 'open', id: oid, key: keyOf('open', oid), path: 'om/' + oid, lastPath: 'open/' + oid + '/last', readKey: 'o~' + oid, call: false, canPost: true,
     canModerate: o.owner === S.me, startNote: '오픈채팅방의 시작이에요. 서로 예의를 지켜 주세요',
     title: () => (D.open[oid] || o).name, titleText: o.name, sub: () => (D.openCount[oid] != null ? D.openCount[oid] + '명 참여 중' : '오픈채팅'),
-    headAvatar: () => roomIcon(D.open[oid] || o, 36), myName: () => S.prof.name, members: () => []
+    headAvatar: () => roomIcon(D.open[oid] || o, 36), myName: () => S.prof.name, members: () => [], boardPath: 'bd/op/' + oid, boardMod: o.owner === S.me, ...pinApi('open/' + oid + '/pin', o.owner === S.me)
   };
   return room;
 }

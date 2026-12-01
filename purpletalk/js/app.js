@@ -216,7 +216,7 @@ function renderOpenSide() {
 }
 
 // ================= 메인 영역 =================
-const ctx = { back, openInfo: (room) => openInfo(room), toggleBlock: P.toggleBlock, reportMsg: P.reportMsg, reportRoom: P.reportRoom, pickRoom: P.pickRoom, openProfile: P.profileCard };
+const ctx = { leave: (r) => T.leaveRoom(r), invite: (r) => T.inviteToRoom(r), back, openInfo: (room) => openInfo(room), toggleBlock: P.toggleBlock, reportMsg: P.reportMsg, reportRoom: P.reportRoom, pickRoom: P.pickRoom, openProfile: P.profileCard };
 function openInfo(room) {
   if (room.type === 'dm') return P.profileCard(room.other);
   if (room.type === 'ch') return T.spaceInfo(room.sid, 'members');

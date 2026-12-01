@@ -1,0 +1,1 @@
+{ "root": true, "env": { "browser": true, "es2022": true }, "parserOptions": { "ecmaVersion": 2022, "sourceType": "module" }, "globals": { "PalSSO": "readonly", "PalAnalytics": "readonly" }, "rules": { "no-undef": "error" } }

@@ -16,7 +16,7 @@ def msg_node(member_expr, write_new_extra, write_existing_extra, edit_member=Non
       ".indexOn": ["ts"],
       "$mid": {
         ".write": write_new_extra,
-        ".validate": "newData.hasChildren(['u','n','ts']) && newData.child('u').val() === (data.exists() ? data.child('u').val() : auth.uid) && newData.child('ts').val() === (data.exists() ? data.child('ts').val() : now) && (newData.child('t').exists() || newData.child('img').exists() || newData.child('file').exists()) && (data.exists() || !newData.child('rx').exists())",
+        ".validate": "newData.hasChildren(['u','n','ts']) && newData.child('u').val() === (data.exists() ? data.child('u').val() : auth.uid) && newData.child('ts').val() === (data.exists() ? data.child('ts').val() : now) && (newData.child('t').exists() || newData.child('img').exists() || newData.child('file').exists() || newData.child('po').exists()) && (data.exists() || !newData.child('rx').exists())",
         "u": {".validate": S(128)},
         "n": {".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"},
         "ts": {".validate": "newData.isNumber()"},
@@ -28,7 +28,10 @@ def msg_node(member_expr, write_new_extra, write_existing_extra, edit_member=Non
                  "$o": {".validate": False}},
         "re": {".validate": "newData.hasChildren(['id'])", "id": {".validate": S(60)}, "n": {".validate": S(30)}, "t": {".validate": S(200)}, "$o": {".validate": False}},
         "fw": {".validate": S(30)},
-        "sched": {".validate": "newData.isNumber()"},
+        "sched": {".validate": "newData.isNumber()", ".write": "auth != null && " + NB + " && data.exists() && data.parent().child('u').val() === auth.uid && " + (edit_member or member_expr.replace("auth != null && ", "", 1))},
+        "po": {".validate": "newData.hasChildren(['q','o'])", "q": {".validate": S(200)}, "o": {".validate": S(600)}, "m": {".validate": "newData.isBoolean()"}, "a": {".validate": "newData.isBoolean()"},
+               "e": {".validate": "newData.isNumber()", ".write": "auth != null && data.parent().parent().child('u').val() === auth.uid && " + (edit_member or member_expr.replace("auth != null && ", "", 1))}, "$o": {".validate": False}},
+        "pv": {"$uid": {".write": "auth != null && auth.uid === $uid && " + (edit_member or member_expr.replace("auth != null && ", "", 1)), ".validate": "newData.isString() && newData.val().length <= 40"}},
         "k": {".validate": "newData.val() === 'call' || newData.val() === 'sys'"},
         "ed": {".validate": "newData.isNumber()", ".write": "auth != null && " + NB + " && data.parent().child('u').val() === auth.uid && newData.exists() && " + (edit_member or member_expr.replace("auth != null && ", "", 1))},
         "rx": {"$emoji": {".validate": "$emoji.length <= 8", "$uid": {".write": "auth != null && auth.uid === $uid && "+member_expr.replace("auth != null && ","",1), ".validate": "newData.val() === true"}}},
@@ -40,6 +43,7 @@ def msg_node(member_expr, write_new_extra, write_existing_extra, edit_member=Non
 def mid_write(create, delete):
     return "auth != null && ((!data.exists() && newData.exists() && (" + create + ")) || (data.exists() && !newData.exists() && (" + delete + ")))"
 
+PIN = {".validate": "newData.hasChildren(['t','by'])", "id": {".validate": S(60)}, "t": {".validate": S(600)}, "n": {".validate": S(30)}, "by": {".validate": S(128)}, "ts": {".validate": "newData.isNumber()"}, "$o": {".validate": False}}
 pt = {}
 pt["users"] = {
   ".read": "auth != null", ".indexOn": ["nameKey", "online"],
@@ -104,7 +108,7 @@ pt["channels"] = {"$sid": {
     "desc": {".validate": S(120)},
     "kind": {".validate": "newData.val() === 'text' || newData.val() === 'announce'"},
     "ts": {".validate": "newData.isNumber()"}, "ord": {".validate": "newData.isNumber()"},
-    "pin": {".validate": "newData.hasChildren(['id','t'])", "id": {".validate": S(60)}, "t": {".validate": S(300)}, "n": {".validate": S(30)}, "by": {".validate": S(128)}, "$o": {".validate": False}},
+    "pin": PIN,
     "last": {".write": f"auth != null && {NB} && {mem('$sid')}", ".validate": "newData.hasChildren(['u','ts'])",
              "u": {".validate": S(128)}, "n": {".validate": S(30)}, "t": {".validate": S(80)}, "ts": {".validate": "newData.isNumber()"}, "$o": {".validate": False}},
     "$o": {".validate": False}}}}
@@ -125,7 +129,7 @@ pt["open"] = {
     "name": {".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"},
     "desc": {".validate": S(200)}, "tags": {".validate": S(80)}, "icon": {".validate": S(8)},
     "color": {".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"},
-    "owner": {".validate": S(128)}, "ts": {".validate": "newData.isNumber()"}, "locked": {".validate": "newData.isBoolean()"},
+    "owner": {".validate": S(128)}, "ts": {".validate": "newData.isNumber()"}, "locked": {".validate": "newData.isBoolean()"}, "pin": PIN,
     "last": {".write": f"auth != null && {NB} && !root.child('pt/obans/'+$oid+'/'+auth.uid).exists()", ".validate": "newData.hasChildren(['u','ts'])",
              "u": {".validate": S(128)}, "n": {".validate": S(30)}, "t": {".validate": S(80)}, "ts": {".validate": "newData.isNumber()"}, "$o": {".validate": False}},
     "$o": {".validate": False}}}
@@ -202,13 +206,13 @@ pt["groups"] = {
     ".validate": "newData.hasChildren(['name','owner','ts']) && newData.child('owner').val() === (data.exists() ? data.child('owner').val() : auth.uid) && newData.child('ts').val() === (data.exists() ? data.child('ts').val() : now)",
     "name": {".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"},
     "desc": {".validate": S(200)}, "icon": {".validate": S(8)}, "color": {".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"},
-    "owner": {".validate": S(128)}, "ts": {".validate": "newData.isNumber()"},
+    "owner": {".validate": S(128)}, "ts": {".validate": "newData.isNumber()"}, "pin": PIN,
     "last": {".write": "auth != null && " + NB + " && " + GM.replace("auth != null && ","",1), ".validate": "newData.hasChildren(['u','ts'])",
              "u": {".validate": S(128)}, "n": {".validate": S(30)}, "t": {".validate": S(80)}, "ts": {".validate": "newData.isNumber()"}, "$o": {".validate": False}},
     "$o": {".validate": False}}}
 pt["gm"] = {"$gid": {".read": "auth != null && (root.child('pt/gm/'+$gid+'/'+auth.uid).exists() || " + ADM + ")", "$uid": {
     ".write": "auth != null && ((auth.uid === $uid && !data.exists() && newData.child('role').val() === 'owner' && root.child('pt/groups/'+$gid+'/owner').val() === auth.uid)"
-      " || (!data.exists() && " + NB + " && " + GM_MOD + " && newData.child('role').val() === 'member' && !root.child('pt/blocks/'+$uid+'/'+auth.uid).exists())"
+      " || (!data.exists() && " + NB + " && root.child('pt/gm/'+$gid+'/'+auth.uid).exists() && newData.child('role').val() === 'member' && !root.child('pt/blocks/'+$uid+'/'+auth.uid).exists() && !root.child('pt/noinvite/'+$uid+'/'+$gid).exists())"
       " || (auth.uid === $uid && !newData.exists() && data.child('role').val() !== 'owner')"
       " || (auth.uid === $uid && !newData.exists() && !root.child('pt/groups/'+$gid).exists())"
       " || (data.exists() && " + GM_MOD + " && data.child('role').val() !== 'owner' && newData.child('role').val() !== 'owner' && (" + GM_ROLE + " === 'owner' || newData.child('role').val() !== 'admin'))"
@@ -222,6 +226,35 @@ gmsg_inner.pop(".read")
 gmsg_inner["$mid"][".write"] = mid_write(NB + " && " + GM.replace("auth != null && ","",1), ADM + " || data.child('u').val() === auth.uid || " + GM_MOD)
 gmsg_inner["$mid"]["rx"]["$emoji"]["$uid"][".write"] = "auth != null && auth.uid === $uid && " + GM.replace("auth != null && ","",1)
 pt["gmsg"] = {"$gid": {".read": GM, ".write": "auth != null && !newData.exists() && (" + GM_ROLE + " === 'owner' || " + ADM + ")", **gmsg_inner}}
+pt["noinvite"] = {"$uid": {".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid", "$gid": {".validate": "newData.hasChildren(['ts'])", "n": {".validate": S(40)}, "ts": {".validate": "newData.isNumber()"}, "$o": {".validate": False}}}}
+pt["hid"] = {"$uid": {".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid", "$k": {".validate": "newData.isNumber()"}}}
+def board_node(member_expr, mod_expr):
+    mem_in = member_expr.replace("auth != null && ", "", 1)
+    author = "data.child('u').val() === auth.uid"
+    return {
+      ".read": member_expr, ".indexOn": ["ts"],
+      "$pid": {
+        ".write": mid_write(NB + " && " + mem_in, ADM + " || " + author + " || " + mod_expr),
+        ".validate": "newData.hasChildren(['u','n','t','ts']) && newData.child('u').val() === (data.exists() ? data.child('u').val() : auth.uid) && newData.child('ts').val() === (data.exists() ? data.child('ts').val() : now) && (data.exists() || !newData.child('co').exists())",
+        "u": {".validate": S(128)}, "n": {".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"}, "ts": {".validate": "newData.isNumber()"},
+        "t": {".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80", ".write": "auth != null && " + NB + " && data.exists() && newData.exists() && data.parent().child('u').val() === auth.uid && " + mem_in},
+        "b": {".validate": S(3000), ".write": "auth != null && " + NB + " && data.exists() && newData.exists() && data.parent().child('u').val() === auth.uid && " + mem_in},
+        "ed": {".validate": "newData.isNumber()", ".write": "auth != null && data.parent().child('u').val() === auth.uid && " + mem_in},
+        "pin": {".validate": "newData.isBoolean()", ".write": "auth != null && newData.exists() && (" + mod_expr + ")"},
+        "co": {"$cid": {
+          ".write": "auth != null && ((!data.exists() && newData.exists() && " + NB + " && " + mem_in + ") || (data.exists() && !newData.exists() && (" + ADM + " || data.child('u').val() === auth.uid || " + mod_expr + ")))",
+          ".validate": "newData.hasChildren(['u','n','t','ts']) && newData.child('u').val() === auth.uid && newData.child('ts').val() === now",
+          "u": {".validate": S(128)}, "n": {".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"}, "t": {".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 400"}, "ts": {".validate": "newData.isNumber()"}, "$o": {".validate": False}}},
+        "$o": {".validate": False}
+      }
+    }
+OPEN_OWNER = "root.child('pt/open/'+$oid+'/owner').val() === auth.uid"
+pt["bd"] = {
+  "ch": {"$sid": {"$cid": board_node("auth != null && " + mem("$sid"), mod("$sid"))}},
+  "gr": {"$gid": board_node(GM, GM_MOD)},
+  "op": {"$oid": board_node("auth != null && !root.child('pt/obans/'+$oid+'/'+auth.uid).exists()", OPEN_OWNER)},
+  "dm": {"$pair": board_node("auth != null && " + PAIR_IN, "false")}
+}
 pt["bans"] = {".read": ADM, "$uid": {".read": "auth != null && auth.uid === $uid", ".write": ADM, ".validate": "newData.hasChildren(['ts'])", "ts": {".validate": "newData.isNumber()"}, "until": {".validate": "newData.isNumber()"}, "reason": {".validate": S(200)}, "by": {".validate": S(128)}, "$o": {".validate": False}}}
 pt["reports"] = {".read": ADM, ".indexOn": ["ts", "st"], "$id": {
     ".write": f"auth != null && (!data.exists() ? newData.child('by').val() === auth.uid : {ADM})",

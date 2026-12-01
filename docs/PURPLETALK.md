@@ -12,9 +12,9 @@
 | 관리자 | `/purpletalk/admin/` (PAL `admins/{uid}` 필요): 개요 · 신고함 · 사용자(정지) · 팀 공간 · 그룹 · 오픈채팅 · 메시지 점검(유해·도배) · 공지/점검 모드/금칙어/TURN · 감사 로그 |
 
 ## 데이터 (PAL 통합 DB 의 `pt/`)
-`users` `mine` `spaces` `members` `channels` `codes` `cm`(채널 글) `open` `om` `openMembers` `obans` `mineOpen` `dm` `dms` `groups` `gm` `gmsg` `mineG` `calls`(info·peers·au·vi·ev·cap) `ring` `reads` `friends` `blocks` `typing` `bans` `reports` `site/pub` `audit`.
+`users` `mine` `spaces` `members` `channels` `codes` `cm`(채널 글) `open` `om` `openMembers` `obans` `mineOpen` `dm` `dms` `groups` `gm` `gmsg` `mineG` `calls`(info·peers·au·vi·ev·cap) `ring` `reads` `hid`(나간 1:1 기록) `noinvite`(초대 차단) `bd`(톡게시판) `friends` `blocks` `typing` `bans` `reports` `site/pub` `audit`. 투표는 메시지의 `po`(질문·보기)와 `pv/{uid}`(표), 공지는 방 문서의 `pin` 에 저장돼요.
 - **규칙은 `database.rules.all.json` 의 `"pt"` 블록** — 고쳤으면 Firebase 콘솔에 다시 게시해야 해요(배포해도 게시 전에는 앱이 동작하지 않아요).
-- 규칙은 `purpletalk/tools/gen-rules.py` 가 만들어요. `tools/test/` 에 에뮬레이터 테스트(규칙 182개 + 브라우저 종단 69개)가 있어요.
+- 규칙은 `purpletalk/tools/gen-rules.py` 가 만들어요. `tools/test/` 에 에뮬레이터 테스트(규칙 222개 + 브라우저 종단 87개)가 있어요.
 - 사진은 자동으로 줄여 데이터 URL 로 저장해요(채팅 사진 ≤ 약 220KB, 파일 ≤ 1MB). 트래픽이 커지면 Firebase Storage 로 옮기세요.
 
 ## 알아 둘 점 (솔직한 한계)
@@ -25,6 +25,9 @@
 - 요금제별 한도는 화면(클라이언트) 기준이에요.
 - 예약 전송은 이 창이 열려 있어야 "마지막 글/알림" 이 갱신돼요(상대 화면에는 시각이 되면 보여요).
 - 서비스 워커는 네트워크 우선(4초) → 저장본이에요. 새 빌드 표시: `npm run purpletalk:stamp`.
+
+## 대화방 기능
+나가기(1:1·그룹·오픈·공간, 그룹은 「다시 초대받지 않기」 선택 → 설정의 초대 차단 목록에서 해제) · 초대하기(그룹 멤버 누구나, 공간 코드/링크, 오픈채팅 링크, 1:1→그룹 만들기) · 공지(채널·그룹·오픈채팅, 운영자 등록·수정·내리기, 메시지에서 고정) · 투표(복수·익명·마감 시각, 실시간 집계, 투표자 보기) · 톡게시판(글·댓글·상단 고정, 방마다) · 예약 메시지 상세(목록·시간 변경·지금 보내기·취소).
 
 ## 통화 화면 기능 (삼성 통화 화면 참고)
 스피커(큰 소리 모드) · 볼륨 · 내 소리 차단 · 녹음(참가자 모두에게 REC 표시, 파일은 내 기기에만 저장) · 통화 자막(상대가 허용하면 각자 자기 말을 브라우저 음성 인식으로 받아써서 공유) · 통화 어시스트(소음·에코 제거, 자동 볼륨, 작은 소리 키우기, 메모, 자막 기록 대화방에 남기기/저장) · 키패드(DTMF 소리 전달) · 더보기(통화 정보, 음질·화질, 마이크·스피커 선택, 참가자별 볼륨, 보류, 다시 부르기, 화면 공유, 거울 모드) · 영상 켜기/끄기·전환.

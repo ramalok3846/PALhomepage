@@ -7,6 +7,9 @@ import { S, userOf, trackUser, nameOf, on } from './session.js';
 import { R, TS, watchChildren, query, limitToLast, set, update, remove, now, onValue, onDisconnect } from './db.js';
 import { postMessage, markRead } from './rooms.js';
 import { Calls } from './calls.js';
+import { pollNode, createPoll } from './poll.js';
+import { noticeSheet, scheduledSheet } from './extras.js';
+import { openBoard } from './board.js';
 
 const PAGE = 50;
 
@@ -71,12 +74,21 @@ export function createChat(room, ctx) {
     Calls.start(t, kind);
   }
   function roomMenu(a) {
+    const nSched = Array.from(msgs.values()).filter((m) => m.u === S.me && m.sched && m.sched > now()).length;
     menu(a, [
+      room.watchPin ? { label: '공지', icon: 'megaphone', onclick: () => noticeSheet(room, curPin, jumpTo) } : null,
+      room.canPost ? { label: '투표 만들기', icon: 'list', onclick: () => createPoll(room) } : null,
+      room.boardPath ? { label: '톡게시판', icon: 'book', onclick: () => openBoard(room) } : null,
+      { label: '예약 메시지' + (nSched ? ' (' + nSched + ')' : ''), icon: 'clock', onclick: () => scheduledSheet(room, () => Array.from(msgs.values()), askTime) },
+      { label: '초대하기', icon: 'userPlus', onclick: () => ctx.invite(room) },
+      { sep: true },
       { label: '대화 검색', icon: 'search', onclick: toggleSearch },
       { label: '메시지 선택 · 삭제', icon: 'check', onclick: () => setSelecting(true) },
       room.type === 'dm' ? { label: S.blocks[room.other] ? '차단 풀기' : '이 사용자 차단', icon: 'ban', onclick: () => ctx.toggleBlock(room.other) } : null,
       { label: '이 채팅방 정보', icon: 'info', onclick: () => ctx.openInfo(room) },
-      room.type !== 'dm' ? { label: '대화방 신고', icon: 'flag', onclick: () => ctx.reportRoom(room) } : null
+      room.type !== 'dm' ? { label: '대화방 신고', icon: 'flag', onclick: () => ctx.reportRoom(room) } : null,
+      { sep: true },
+      { label: room.type === 'ch' ? '공간 나가기' : '채팅방 나가기', icon: 'logout', danger: true, onclick: () => ctx.leave(room) }
     ]);
   }
   let searchBar = null;
@@ -105,8 +117,8 @@ export function createChat(room, ctx) {
 
   // ---------- 그리기 ----------
   const bad = () => (S.site && Array.isArray(S.site.badwords) ? S.site.badwords : (typeof (S.site && S.site.badwords) === 'string' ? S.site.badwords.split(',') : DEFAULT_BADWORDS));
-  function visible(m) { if (!m.sched || m.sched <= now()) return true; return m.u === S.me; }
-  function sigOf(m, first, mine) { return [m.t, m.ed, m.img ? m.img.length : 0, m.sched, JSON.stringify(m.rx || 0), first, selected.has(m.id), selecting, S.blocks[m.u] ? 1 : 0, (userOf(m.u) || {}).photo ? 1 : 0, (userOf(m.u) || {}).name, filter].join('|'); }
+  function visible(m) { if (room.hiddenTs && m.ts && m.ts <= room.hiddenTs()) return false; if (!m.sched || m.sched <= now()) return true; return m.u === S.me; }
+  function sigOf(m, first, mine) { return [m.t, m.ed, m.img ? m.img.length : 0, m.sched, JSON.stringify(m.rx || 0), m.pv ? JSON.stringify(m.pv) : 0, m.po ? m.po.e : 0, first, selected.has(m.id), selecting, S.blocks[m.u] ? 1 : 0, (userOf(m.u) || {}).photo ? 1 : 0, (userOf(m.u) || {}).name, filter].join('|'); }
   function render(isNew, keepH) {
     if (destroyed) return;
     const atBottom = stick;
@@ -148,11 +160,12 @@ export function createChat(room, ctx) {
     const mine = m.u === S.me, u = userOf(m.u) || { uid: m.u, name: m.n };
     if (m.k) return h('div', { class: 'sysmsg', 'data-id': m.id }, h('span', null, icon(m.k === 'call' ? 'phone' : 'info', 14), ' ', m.t || ''), h('small', { text: fmtTime(m.ts || Date.now()) }));
     if (S.blocks[m.u] && !mine) return h('div', { class: 'sysmsg', 'data-id': m.id }, h('span', { class: 'muted', text: '차단한 사용자의 메시지' }));
-    const bubble = h('div', { class: 'bubble' + (m.img && !m.t ? ' media' : '') });
+    const bubble = h('div', { class: 'bubble' + (m.img && !m.t ? ' media' : '') + (m.po ? ' poll-b' : '') });
     if (m.fw) bubble.appendChild(h('div', { class: 'fw', text: '↪ ' + m.fw + '님의 메시지 전달' }));
     if (m.re) bubble.appendChild(h('button', { type: 'button', class: 're', onclick: () => jumpTo(m.re.id) }, h('b', { text: m.re.n || '' }), h('span', { text: m.re.t || '' })));
     if (m.img) bubble.appendChild(h('img', { class: 'pic', src: m.img, alt: '보낸 사진', loading: 'lazy', onclick: () => lightbox(m.img, m.n) }));
     if (m.file) bubble.appendChild(fileCard(m.file));
+    if (m.po) bubble.appendChild(pollNode(room, m));
     if (m.t) { const t = h('div', { class: 'txt' }); t.appendChild(richText(maskBad(m.t, bad()), (S.prof.name || '').replace(/\s+/g, ''))); bubble.appendChild(t); }
     const meta = h('span', { class: 'meta' }, m.sched ? h('span', { class: 'sch', title: '예약 메시지' }, icon('clock', 12), ' ' + fmtTime(m.sched)) : fmtTime(m.ts || Date.now()), m.ed ? h('em', { text: ' · 수정됨' }) : null);
     const more = h('button', { type: 'button', class: 'm-more', 'aria-label': '메시지 메뉴', onclick: (e) => { e.stopPropagation(); msgMenu(m, e.currentTarget); } }, icon('more', 16));
@@ -265,17 +278,22 @@ export function createChat(room, ctx) {
   function attachMenu(a) {
     menu(a, [
       { label: '사진', icon: 'image', onclick: () => photo.click() }, { label: '파일', icon: 'clip', onclick: () => file.click() },
-      { label: '예약 전송', icon: 'clock', onclick: pickSchedule },
+      { label: '예약 전송', icon: 'clock', onclick: () => askTime().then((t) => { if (t) { sched = t; paintBars(); } }) },
+      room.canPost ? { label: '투표', icon: 'list', onclick: () => createPoll(room) } : null,
       { label: '이모지', icon: 'smile', onclick: () => { emojiBox.hidden = false; } }
     ]);
   }
-  async function pickSchedule() {
-    const t = now(), d = new Date(t); const tomorrow9 = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 9, 0, 0).getTime();
-    const loc = h('input', { type: 'datetime-local', class: 'inp', 'aria-label': '직접 시각 입력' });
-    const opts = [['10분 뒤', t + 10 * 60000], ['30분 뒤', t + 30 * 60000], ['1시간 뒤', t + 3600000], ['내일 오전 9시', tomorrow9]];
-    let L; const body = h('div', { class: 'stack' }, h('div', { class: 'chips' }, opts.map(([l, v]) => h('button', { type: 'button', class: 'btn', onclick: () => { sched = v; paintBars(); L.close(); } }, l))), h('label', { class: 'fld' }, h('span', { text: '직접 정하기' }), loc),
-      h('button', { type: 'button', class: 'btn pri', onclick: () => { const v = loc.value ? new Date(loc.value).getTime() : 0; if (!v || v < t + 30000) { toast('지금보다 뒤의 시각을 골라 주세요.', 'err'); return; } sched = v; paintBars(); L.close(); } }, '이 시각으로 예약'));
-    L = sheet('예약 전송', body);
+  /** 전송 시각 고르기 → Promise<시각(ms) | 0> */
+  function askTime() {
+    return new Promise((resolve) => {
+      const t = now(), d = new Date(t); const tomorrow9 = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 9, 0, 0).getTime();
+      const loc = h('input', { type: 'datetime-local', class: 'inp', 'aria-label': '직접 시각 입력' });
+      const opts = [['10분 뒤', t + 10 * 60000], ['30분 뒤', t + 30 * 60000], ['1시간 뒤', t + 3600000], ['내일 오전 9시', tomorrow9]]; let L, done = false;
+      const pick = (v) => { done = true; L.close(); resolve(v); };
+      const body = h('div', { class: 'stack' }, h('div', { class: 'chips' }, opts.map(([l, v]) => h('button', { type: 'button', class: 'btn', onclick: () => pick(v) }, l))), h('label', { class: 'fld' }, h('span', { text: '직접 정하기' }), loc),
+        h('button', { type: 'button', class: 'btn pri', onclick: () => { const v = loc.value ? new Date(loc.value).getTime() : 0; if (!v || v < t + 30000) { toast('지금보다 뒤의 시각을 골라 주세요.', 'err'); return; } pick(v); } }, '이 시각으로 정하기'));
+      L = sheet('전송 시각', body, { onClose: () => { if (!done) resolve(0); } });
+    });
   }
   ta.addEventListener('input', () => { autosize(); paintBars(); typing(); mentionCheck(); });
   ta.addEventListener('keydown', (e) => {
@@ -307,9 +325,10 @@ export function createChat(room, ctx) {
   }, () => {}));
 
   // ---------- 상태줄들: 공지 · 통화 · 차단 ----------
+  let curPin = null;
   function paintPin(p) {
-    pinBar.hidden = !p; pinBar.replaceChildren(); if (!p) return;
-    pinBar.append(icon('pin', 16), h('button', { type: 'button', class: 'pin-t', onclick: () => jumpTo(p.id), title: '공지 메시지로 이동' }, h('b', { text: '공지 ' }), p.t), room.canPin ? iconBtn('x', '공지 내리기', () => room.unpin()) : null);
+    curPin = p; pinBar.hidden = !p; pinBar.replaceChildren(); if (!p) return;
+    pinBar.append(icon('megaphone', 16), h('button', { type: 'button', class: 'pin-t', onclick: () => noticeSheet(room, curPin, jumpTo), title: '공지 보기' }, h('b', { text: '공지 ' }), p.t), room.canPin ? iconBtn('x', '공지 내리기', () => room.unpin().catch(() => toast('내리지 못했어요.', 'err'))) : null);
   }
   if (room.watchPin) offs.push(room.watchPin(paintPin));
   if (room.call) offs.push(Calls.watchRoom(room.callTarget(), (st) => {
@@ -321,7 +340,7 @@ export function createChat(room, ctx) {
     if (b) blockBar.append(icon('ban', 16), ' 차단한 사용자예요 ', h('button', { type: 'button', class: 'btn sm', onclick: () => ctx.toggleBlock(room.other) }, '차단 풀기'));
   }
   paintBlock();
-  offs.push(on('users', () => { head.paint(); scheduleRender(false); }), on('prof', () => scheduleRender(false)), on('blocks', () => { paintBlock(); scheduleRender(false); }));
+  offs.push(on('hid', () => scheduleRender(false)), on('users', () => { head.paint(); scheduleRender(false); }), on('prof', () => scheduleRender(false)), on('blocks', () => { paintBlock(); scheduleRender(false); }));
   const vis = () => { if (!document.hidden) markRead(room); };
   document.addEventListener('visibilitychange', vis); offs.push(() => document.removeEventListener('visibilitychange', vis));
 

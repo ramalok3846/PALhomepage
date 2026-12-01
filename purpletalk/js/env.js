@@ -1,7 +1,7 @@
 // PAL PurpleTalk — 공통 설정
 export const BASE = '/purpletalk/';
 export const VERSION = '3.0.0';
-export const BUILD = '20261201f';
+export const BUILD = '20261201g';
 export const DB_URL = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app';
 
 // 요금제별 한도 (화면 안내용 + 기능 제한. 데이터 크기 상한은 Firebase 규칙이 따로 지켜요)

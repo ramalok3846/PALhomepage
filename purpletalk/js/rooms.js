@@ -6,13 +6,14 @@ export const dmPair = (a, b) => [a, b].sort().join('~');
 export const lastTexts = { img: '[사진]', file: '[파일]' };
 export function preview(m) {
   if (m.k === 'call' || m.k === 'sys') return m.t || '';
+  if (m.po) return '[투표] ' + (m.po.q || '').slice(0, 60);
   if (m.t) return m.t.replace(/\s+/g, ' ').slice(0, 80);
   if (m.img) return lastTexts.img;
   if (m.file) return lastTexts.file + ' ' + (m.file.name || '');
   return '';
 }
 const timers = new Map();
-async function touchLast(room, m) {
+export async function touchLast(room, m) {
   const last = { u: S.me, n: m.n, t: preview(m), ts: TS() };
   if (room.type === 'dm') { await Promise.all([set(R('dms/' + S.me + '/' + room.other), last), set(R('dms/' + room.other + '/' + S.me), last)]); }
   else if (room.lastPath) await set(R(room.lastPath), last);
@@ -22,7 +23,7 @@ export async function postMessage(room, data) {
   const id = newKey(room.path);
   const m = { u: S.me, n: String((room.myName ? room.myName() : S.prof.name) || '나').slice(0, 30), ts: TS() };
   if (data.t) m.t = String(data.t).slice(0, 2000);
-  for (const k of ['img', 'file', 're', 'fw', 'k']) if (data[k]) m[k] = data[k];
+  for (const k of ['img', 'file', 're', 'fw', 'k', 'po']) if (data[k]) m[k] = data[k];
   if (data.sched && data.sched > now() + 5000) m.sched = data.sched;
   await set(R(room.path + '/' + id), m);
   if (m.sched) { // 예약: 시간이 되면 마지막 글(목록·알림)을 갱신해요 (이 창이 열려 있을 때)
