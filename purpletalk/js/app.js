@@ -259,7 +259,7 @@ function onNotify({ key, last, nav, title, kind }) {
   const n = { title: kind === 'dm' ? last.n : title, body: (kind === 'dm' ? '' : last.n + ': ') + (last.t || ''), nav };
   if (S.prof.presence === 'dnd') { addNotif(n); return; }
   addNotif(n);
-  const t = h('button', { type: 'button', class: 'toast-msg', onclick: () => { go(nav); t.remove(); } }, h('b', { text: (mention ? '🔔 ' : '') + n.title }), h('span', { text: n.body }));
+  const t = h('button', { type: 'button', class: 'toast-msg', onclick: () => { go(nav); t.remove(); } }, h('b', { text: (mention ? '[멘션] ' : '') + n.title }), h('span', { text: n.body }));
   document.body.appendChild(t); setTimeout(() => t.classList.add('on'), 20); setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 300); }, 4200);
   if (S.sound !== false) ding();
   if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {

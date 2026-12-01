@@ -14,7 +14,7 @@ await env.withSecurityRulesDisabled(async (c) => { await c.database().ref('admin
 const prof = (n) => ({ name: n, nameKey: n.toLowerCase(), ts: TS, photo: '', presence: 'auto', accent: 'purple' });
 await ok('내 프로필 만들기', P('A', 'users/A').set(prof('가나')));
 await ok('B 프로필', P('B', 'users/B').set(prof('다라')));
-await ok('C 프로필', P('C', 'users/C').set(prof('마바')));
+await ok('C 프로필', P('C', 'users/C').set(prof('박마')));
 await no('남의 프로필 쓰기', P('B', 'users/A').update({ name: 'x' }));
 await ok('PAL 관리자가 프로필 초기화', P('ADM', 'users/A').update({ photo: '', bio: '' }));
 await ok('접속자 쿼리', P('A', 'users').orderByChild('online').equalTo(true).get());
@@ -26,11 +26,11 @@ await no('너무 큰 사진', P('A', 'users/A/photo').set('A'.repeat(70000)));
 
 // 공간 만들기 흐름
 const sid = 'sp1', code = 'ABCD2345';
-await ok('공간 생성', P('A', 'spaces/' + sid).set({ name: '6-7반', desc: '', icon: '🏫', color: '#7C5CFC', owner: 'A', code, ts: TS }));
+await ok('공간 생성', P('A', 'spaces/' + sid).set({ name: '테스트 공간', desc: '', icon: '🏫', color: '#7C5CFC', owner: 'A', code, ts: TS }));
 await no('남의 이름으로 공간 생성', P('B', 'spaces/sp2').set({ name: 'x', owner: 'A', code: 'ZZZZ2222', ts: TS }));
 await ok('소유자 멤버 등록', P('A', 'members/' + sid + '/A').set({ role: 'owner', ts: TS }));
 await ok('내 색인', P('A', 'mine/A/' + sid).set(true));
-await ok('초대 코드 등록', P('A', 'codes/' + code).set({ sid, name: '6-7반', icon: '🏫', color: '#7C5CFC' }));
+await ok('초대 코드 등록', P('A', 'codes/' + code).set({ sid, name: '테스트 공간', icon: '🏫', color: '#7C5CFC' }));
 await ok('공지 채널', P('A', 'channels/' + sid + '/notice').set({ name: '공지', kind: 'announce', ts: TS, ord: 0 }));
 await ok('일반 채널', P('A', 'channels/' + sid + '/general').set({ name: '일반', kind: 'text', ts: TS, ord: 1 }));
 await ok('코드로 조회(로그인)', P('B', 'codes/' + code).get());
@@ -47,7 +47,7 @@ await no('멤버 목록 읽기(비회원)', P('C', 'members/' + sid).get());
 // 채널 메시지
 const msg = (u, n, t, extra) => Object.assign({ u, n, ts: TS, t }, extra || {});
 await ok('일반 채널 글(멤버)', P('B', 'cm/' + sid + '/general/m1').set(msg('B', '다라', '안녕')));
-await no('비회원 글', P('C', 'cm/' + sid + '/general/m2').set(msg('C', '마바', 'hi')));
+await no('비회원 글', P('C', 'cm/' + sid + '/general/m2').set(msg('C', '박마', 'hi')));
 await no('남 이름으로 글', P('B', 'cm/' + sid + '/general/m3').set(msg('A', '가나', 'x')));
 await no('공지 채널에 일반 멤버 글', P('B', 'cm/' + sid + '/notice/m4').set(msg('B', '다라', '공지?')));
 await ok('공지 채널에 소유자 글', P('A', 'cm/' + sid + '/notice/m5').set(msg('A', '가나', '공지')));
@@ -87,7 +87,7 @@ await ok('관리자가 C 내보내기', P('B', 'members/' + sid + '/C').remove()
 await ok('관리자가 C 색인 제거', P('B', 'mine/C/' + sid).remove());
 await no('내보낸 뒤 C 가 읽기', P('C', 'cm/' + sid + '/general').get());
 await no('소유자 스스로 나가기', P('A', 'members/' + sid + '/A').remove());
-await ok('코드 재발급(관리자)', P('B', 'codes/NEWCODE22').set({ sid, name: '6-7반' }));
+await ok('코드 재발급(관리자)', P('B', 'codes/NEWCODE22').set({ sid, name: '테스트 공간' }));
 await no('코드 재발급(비회원)', P('C', 'codes/HACK2222').set({ sid, name: 'x' }));
 
 // 1:1
@@ -95,7 +95,7 @@ const pair = 'A~B';
 await ok('DM 글 A', P('A', 'dm/' + pair + '/d1').set(msg('A', '가나', 'hi')));
 await ok('DM 글 B', P('B', 'dm/' + pair + '/d2').set(msg('B', '다라', 'hello')));
 await no('DM 읽기 제3자', P('C', 'dm/' + pair).get());
-await no('DM 쓰기 제3자', P('C', 'dm/' + pair + '/d3').set(msg('C', '마바', 'x')));
+await no('DM 쓰기 제3자', P('C', 'dm/' + pair + '/d3').set(msg('C', '박마', 'x')));
 await ok('DM 읽기 당사자', P('B', 'dm/' + pair).get());
 await ok('DM 목록 갱신(양쪽)', Promise.all([P('A', 'dms/A/B').set({ u: 'A', n: '가나', t: 'hi', ts: TS }), P('A', 'dms/B/A').set({ u: 'A', n: '가나', t: 'hi', ts: TS })]));
 await no('남의 DM 목록 읽기', P('C', 'dms/A').get());
@@ -116,7 +116,7 @@ await ok('초대한 사람 색인', P('A', 'mineG/B/g1').set(true));
 await no('일반 멤버가 초대', P('B', 'gm/g1/C').set({ role: 'member', by: 'B', ts: TS }));
 await no('비멤버가 스스로 가입', P('C', 'gm/g1/C').set({ role: 'member', ts: TS }));
 await ok('그룹 글(멤버)', P('B', 'gmsg/g1/x1').set(msg('B', '다라', '모둠 톡')));
-await no('그룹 글(외부)', P('C', 'gmsg/g1/x2').set(msg('C', '마바', 'x')));
+await no('그룹 글(외부)', P('C', 'gmsg/g1/x2').set(msg('C', '박마', 'x')));
 await no('그룹 글 읽기(외부)', P('C', 'gmsg/g1').get());
 await ok('그룹 마지막 글', P('B', 'groups/g1/last').set({ u: 'B', n: '다라', t: '모둠 톡', ts: TS }));
 await ok('방장이 이름 수정', P('A', 'groups/g1').update({ name: '모둠2' }));
@@ -129,11 +129,11 @@ await no('탈퇴 후 읽기', P('B', 'gmsg/g1').get());
 await ok('오픈채팅 만들기', P('A', 'open/o1').set({ name: '독서', desc: '책 이야기', tags: '독서', icon: '📚', color: '#2FA7A0', owner: 'A', ts: TS }));
 await ok('오픈채팅 목록(로그인)', P('C', 'open').get());
 await ok('입장', P('C', 'openMembers/o1/C').set({ ts: TS }));
-await ok('오픈채팅 글(누구나)', P('C', 'om/o1/p1').set(msg('C', '마바', 'hi')));
+await ok('오픈채팅 글(누구나)', P('C', 'om/o1/p1').set(msg('C', '박마', 'hi')));
 await no('오픈채팅 글(비로그인)', P(null, 'om/o1/p2').set(msg('C', 'x', 'hi')));
 await ok('방장이 남의 글 삭제', P('A', 'om/o1/p1').remove());
 await ok('방장이 강퇴', P('A', 'obans/o1/C').set(true));
-await no('강퇴당한 사람 글', P('C', 'om/o1/p3').set(msg('C', '마바', 'again')));
+await no('강퇴당한 사람 글', P('C', 'om/o1/p3').set(msg('C', '박마', 'again')));
 await no('강퇴당한 사람 읽기', P('C', 'om/o1').get());
 await no('강퇴당한 사람 재입장', P('C', 'openMembers/o1/C').set({ ts: TS }));
 await no('남이 방 삭제', P('B', 'open/o1').remove());
