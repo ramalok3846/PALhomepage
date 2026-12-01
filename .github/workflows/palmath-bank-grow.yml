@@ -1,0 +1,58 @@
+# PaLMath 문제은행 자동 확장 — 매일 새 문제를 만들어 Python 으로 독립 검증하고, 통과한 것만 palmath/data/bank.json 에 덧붙여요.
+#   · 이용 통계(palmath/qstats)를 읽어 많이 푸는 단원·정답률이 낮은/높은 단원에 맞춰 만들 문제를 배분해요 (tools/bank-grow.mjs).
+#   · 검증이 안 되거나 정답이 어긋난 문제는 은행에 넣지 않고 palmath/data/bank-issues.json 에 기록해요(엔진 결함 신호).
+#   · 커밋 작성자를 계정 주인으로 둬요: Vercel(Hobby)은 작성자가 다르면 Production 배포를 막아요(CLAUDE.md 참고).
+#   필요한 설정: 저장소 Settings > Actions > General > Workflow permissions 를 "Read and write" 로 (main 에 보호 규칙이 있으면 이 푸시를 허용해야 해요).
+#   수동 실행: Actions 탭에서 palmath-bank-grow 를 "Run workflow" (PER·ADD 값 조절 가능).
+name: palmath-bank-grow
+on:
+  schedule:
+    - cron: '17 18 * * *'   # 매일 03:17 (한국 시간)
+  workflow_dispatch:
+    inputs:
+      per:
+        description: '단원당 후보 수'
+        default: '8'
+      add:
+        description: '이번에 늘릴 최대 문항 수'
+        default: '3000'
+permissions:
+  contents: write
+concurrency:
+  group: palmath-bank-grow
+  cancel-in-progress: false
+jobs:
+  grow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install sympy
+      - name: 문제 만들기 · 독립 검증 · 은행에 덧붙이기
+        env:
+          PER: ${{ github.event.inputs.per || '8' }}
+          ADD: ${{ github.event.inputs.add || '3000' }}
+        run: bash palmath/tools/bank-auto.sh
+      - name: 엔진 시험
+        run: |
+          node palmath/tests/engine.test.js
+          node palmath/tests/engine2.test.js
+          node palmath/tests/bank-grow.test.js
+      - name: 변경이 있으면 main 에 커밋
+        run: |
+          if git diff --quiet -- palmath/data; then echo "새로 늘어난 문제가 없어요"; exit 0; fi
+          N=$(node -e "console.log(JSON.parse(require('fs').readFileSync('palmath/data/bank.json','utf8')).total)")
+          git config user.name ramalok3846
+          git config user.email happynuri486@naver.com
+          git add palmath/data
+          git commit -m "[Update] 문제은행 자동 확장 (총 ${N}문항)" -m "이용 통계를 반영해 새 문제를 만들고 Python 독립 검증을 통과한 것만 추가했어요." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+          git pull --rebase origin main
+          git push origin HEAD:main

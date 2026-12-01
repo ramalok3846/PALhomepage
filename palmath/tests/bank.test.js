@@ -13,12 +13,12 @@ function svgOk(svg, w) {
   if (st.length) fail('SVG 안 닫힘', w, st.join(','));
   if (/NaN|undefined|Infinity/.test(svg)) fail('SVG 수치 오류', w);
 }
-list.forEach((it) => {
+list.forEach((it, ix) => {
   const w = `${it.info.chapter}|${it.seed}`;
   if (ids.has(it.id)) fail('중복 id', w); ids.add(it.id);
   const q = B.regen(it); if (!q) return fail('재생성 불일치', w);
   if (stems.has(JSON.stringify([q.stem, q.figure, q.answerText, q.choices]))) fail('같은 문제 중복', w); stems.add(JSON.stringify([q.stem, q.figure, q.answerText, q.choices]));
-  tex(q.stem, w); (q.solution || []).forEach((x) => tex(x, w + ' sol')); (q.choices || []).forEach((x) => tex(x, w + ' ch'));
+  if (ix % 4 === 0) { tex(q.stem, w); (q.solution || []).forEach((x) => tex(x, w + ' sol')); (q.choices || []).forEach((x) => tex(x, w + ' ch')); } // 수식 렌더는 4분의 1 표본(전체는 engine2.test 가 점검)
   if (q.figure) svgOk(q.figure, w);
   if (/undefined|NaN|\[object/.test(q.stem + (q.choices || []).join('') + q.answerText)) fail('문자열 오류', w);
   if (q.choices) {

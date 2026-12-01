@@ -35,21 +35,45 @@
 
   /* ---------- 문제별 정답률 (palmath/qstats/{fp} = {n, c}) ---------- */
   const cache = {};
+  /** 보이는 문제의 통계만 가져와요(문제 수가 많아도 가벼워요). 이미 가져온 것은 다시 받지 않아요. */
   async function stats(ids) {
-    const db = g.palDb; const out = {};
-    if (!db) return out;
-    try { const all = await db.get('palmath/qstats'); if (all) ids.forEach((id) => { if (all[id]) out[id] = all[id]; }); } catch (e) { /* 읽기 실패는 조용히 */ }
-    return out;
+    const db = g.palDb; if (!db) return {};
+    await Promise.all(ids.filter((id) => !(id in cache)).map(async (id) => { try { cache[id] = (await db.get('palmath/qstats/' + id)) || null; } catch (e) { /* 읽기 실패는 조용히 */ } }));
+    const out = {}; ids.forEach((id) => { if (cache[id]) out[id] = cache[id]; }); return out;
   }
-  /** 풀이 결과를 통계에 반영 (같은 기기에서 같은 문제는 한 번만) */
+  /** 전체 통계(정답률로 거르거나 정렬할 때만) */
+  let allLoaded = false;
+  async function statsAll() {
+    if (allLoaded || !g.palDb) return cache; allLoaded = true;
+    try { const all = (await g.palDb.get('palmath/qstats')) || {}; Object.keys(all).forEach((id) => { cache[id] = all[id]; }); } catch (e) { allLoaded = false; }
+    return cache;
+  }
+  const seenSet = () => { try { return JSON.parse(localStorage.getItem('palmath:qseen') || '{}'); } catch (e) { return {}; } };
+  /** 풀이 결과를 통계에 반영 (같은 기기에서 같은 문제는 한 번만). 푼 기록은 로그인 없이도 이 기기에 남겨 "안 푼 문제 추천"에 써요. */
   async function report(id, ok) {
-    if (!id || !g.palDb || !g.palDb.inc) return;
-    let seen = {}; try { seen = JSON.parse(localStorage.getItem('palmath:qseen') || '{}'); } catch (e) { /* 무시 */ }
-    if (seen[id]) return; seen[id] = 1;
-    try { localStorage.setItem('palmath:qseen', JSON.stringify(seen)); } catch (e) { /* 무시 */ }
+    if (!id) return;
+    const seen = seenSet(); if (seen[id]) return; seen[id] = 1;
+    try { const k = Object.keys(seen); if (k.length > 6000) k.slice(0, k.length - 6000).forEach((x) => delete seen[x]); localStorage.setItem('palmath:qseen', JSON.stringify(seen)); } catch (e) { /* 무시 */ }
+    if (!g.palDb || !g.palDb.inc) return;
     try { await g.palDb.inc('palmath/qstats/' + id, !!ok); } catch (e) { /* 무시 */ }
+  }
+  /** 내 풀이 기록으로 고르는 맞춤 문제: 약한 단원 우선 · 아직 안 푼 문제 · 내 정답률에 맞는 난이도 · 안 풀어 본 단원도 조금 섞어요 */
+  function recommend(list, progress, wrongIds, n, rnd) {
+    const seen = seenSet(), skip = new Set(Object.keys(seen).concat(wrongIds || []));
+    const stat = {}; Object.values(progress || {}).forEach((p) => { if (p && p.info && p.total) stat[p.info.chapter] = { acc: p.correct / p.total, n: p.total }; });
+    const pool = list.filter((x) => !skip.has(x.id) && x.kind !== 'essay');
+    const score = (x) => {
+      const s = stat[x.info.chapter]; let sc = Math.random() * 0.5;
+      if (rnd) sc = rnd() * 0.5;
+      if (!s) return sc + 0.6;                                   // 아직 안 해 본 단원: 조금 섞기
+      sc += (1 - s.acc) * 2;                                      // 약할수록 먼저
+      const want = s.acc < 0.5 ? 2 : s.acc < 0.8 ? 3 : 4;        // 정답률에 맞는 난이도
+      sc -= Math.abs(x.tier - want) * 0.5;
+      return sc;
+    };
+    return pool.map((x) => [score(x), x]).sort((a, b) => b[0] - a[0]).slice(0, n * 4).sort(() => (rnd ? rnd() : Math.random()) - 0.5).slice(0, n).map((a) => a[1]);
   }
   const pct = (s) => (s && s.n >= 5 ? Math.round((s.c / s.n) * 100) : null);
 
-  PAL.bank = { LVL, fp, decode, regen, twins, load, stats, report, pct, cache };
+  PAL.bank = { LVL, fp, decode, regen, twins, load, stats, statsAll, report, recommend, seenSet, pct, cache };
 })(typeof window !== 'undefined' ? window : globalThis);
