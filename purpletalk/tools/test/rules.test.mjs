@@ -3,11 +3,13 @@ import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebas
 import fs from 'fs';
 const TS = { '.sv': 'timestamp' };
 const env = await initializeTestEnvironment({ projectId: 'demo-pt', database: { host: '127.0.0.1', port: 9199, rules: fs.readFileSync('./rules.json', 'utf8') } });
-const db = (u) => (u ? env.authenticatedContext(u).database() : env.unauthenticatedContext().database());
+const nowSec = () => Math.floor(Date.now() / 1000);
+const db = (u, authTime) => (u ? env.authenticatedContext(u, { auth_time: authTime == null ? nowSec() : authTime }).database() : env.unauthenticatedContext().database());
 let pass = 0, fail = 0; const bad = [];
 async function ok(name, p) { try { await assertSucceeds(p); pass++; } catch (e) { fail++; bad.push('✗ (should succeed) ' + name + ' :: ' + String(e.message || e).slice(0, 160)); } }
 async function no(name, p) { try { await assertFails(p); pass++; } catch (e) { fail++; bad.push('✗ (should FAIL) ' + name); } }
 const P = (u, path) => db(u).ref('pt/' + path);
+const PS = (u, path) => db(u, nowSec() - 3600).ref('pt/' + path); // 한 시간 전에 로그인한 토큰(최근 재인증 아님)
 await env.withSecurityRulesDisabled(async (c) => { await c.database().ref('admins/ADM').set(true); });
 
 // 프로필
@@ -250,6 +252,18 @@ await no('감사 로그(일반)', P('A', 'audit/a2').set({ by: 'A', act: 'x', ts
 await no('알 수 없는 경로', P('A', 'evil/x').set(1));
 
 // 삭제 흐름
+// 삭제는 최근 15분 안에 다시 인증한 소유자만 (PAL 관리자는 예외)
+await no('오래된 로그인으로 공간 삭제', PS('A', 'spaces/' + sid).remove());
+await no('오래된 로그인으로 그룹 삭제', PS('A', 'groups/g1').remove());
+await no('오래된 로그인으로 오픈채팅 삭제', PS('A', 'open/o1').remove());
+await ok('임시 공간 만들기', P('A', 'spaces/spx').set({ name: '임시', owner: 'A', code: 'TEMPCODE', ts: TS }).then(() => P('A', 'members/spx/A').set({ role: 'owner', ts: TS })));
+await no('다른 사람은 공간 삭제 불가', P('B', 'spaces/spx').remove());
+await ok('PAL 관리자는 재인증 없이도 정리 가능', PS('ADM', 'spaces/spx').remove());
+await ok('게시판 일괄 삭제(공간 소유자)', P('A', 'bd/ch/' + sid + '/general').remove());
+await no('게시판 일괄 삭제(일반 멤버)', P('E', 'bd/ch/' + sid + '/general').remove());
+await ok('고아 데이터 정리: 채널 글 전체(관리자)', PS('ADM', 'cm/' + sid).remove());
+await ok('고아 데이터 정리: 게시판 전체(관리자)', PS('ADM', 'bd/ch/' + sid).remove());
+await no('일반 사용자(소유자)도 멤버 목록 통째 삭제 불가(관리자 전용 정리)', P('A', 'members/' + sid).remove());
 await ok('채널 메시지 일괄 삭제(관리자)', P('A', 'cm/' + sid + '/general').remove());
 await no('채널 메시지 일괄 삭제(비회원)', P('C', 'cm/' + sid + '/notice').remove());
 await ok('코드 삭제', P('A', 'codes/' + code).remove());

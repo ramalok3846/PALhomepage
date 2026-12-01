@@ -2,7 +2,7 @@
 // 대화 내용 열람 범위: 팀 채널 · 오픈채팅(안전 점검용). 1:1 · 그룹채팅은 읽지 않고, 신고된 내용(스냅샷)만 봐요.
 import { h, $, icon, avatar, roomIcon, mount, toast, dialog, confirmBox, fmtAgo, fmtTime, num, norm } from './ui.js';
 import { DEFAULT_BADWORDS } from './env.js';
-import { R, TS, get, set, update, remove, newKey, query, limitToLast, orderByChild, startAt, endAt, equalTo, limitToFirst, token, restUrl, currentUser, login, isPalAdmin, logout } from './db.js';
+import { R, TS, get, set, update, remove, newKey, query, limitToLast, orderByChild, startAt, endAt, equalTo, limitToFirst, token, restUrl, shallowKeys, currentUser, login, isPalAdmin, logout } from './db.js';
 import { detect } from './mod.js';
 
 const app = $('#app'); let me = null, tab = 'overview'; const cache = {};
@@ -10,7 +10,7 @@ const ago = (t) => (t ? fmtAgo(t) : '-');
 const audit = (act, target, extra) => set(R('audit/' + newKey('audit')), Object.assign({ by: me.uid, act, target: String(target || '').slice(0, 120), ts: TS() }, extra ? { note: String(extra).slice(0, 200) } : {})).catch(() => {});
 const safe = async (p, d) => { try { return await p; } catch (e) { return d; } };
 const val = async (path) => (await get(R(path))).val();
-async function shallow(path) { try { const t = await token(); const r = await fetch(restUrl('pt/' + path, 'shallow=true&auth=' + encodeURIComponent(t))); const j = await r.json(); return j && !j.error ? Object.keys(j) : []; } catch (_) { return []; } }
+const shallow = async (path) => (await shallowKeys(path)) || [];
 async function userMap(uids) { const out = {}; await Promise.all(uids.map(async (u) => { if (cache[u]) { out[u] = cache[u]; return; } const v = await safe(val('users/' + u), null); cache[u] = v || { name: '(알 수 없음)' }; out[u] = cache[u]; })); return out; }
 
 async function boot() {
@@ -23,14 +23,14 @@ function gate(msg, canLogin) {
   mount(app, h('div', { class: 'gate' }, h('img', { src: '/purpletalk/img/icon.svg', alt: '', width: 64, height: 64 }), h('h1', { text: 'PurpleTalk 관리' }), h('p', { class: 'muted', text: msg }),
     canLogin ? h('button', { type: 'button', class: 'btn pri lg', onclick: async () => { const r = await login(location.href); if (r && r.user) location.reload(); } }, 'PAL 로그인') : h('button', { type: 'button', class: 'btn', onclick: async () => { await logout(); location.reload(); } }, '다른 계정으로 로그인')));
 }
-const TABS = [['overview', 'grid', '개요'], ['reports', 'flag', '신고함'], ['users', 'users', '사용자'], ['spaces', 'hash', '팀 공간'], ['groups', 'chat', '그룹채팅'], ['open', 'globe', '오픈채팅'], ['scan', 'shield', '메시지 점검'], ['site', 'settings', '공지 · 설정'], ['audit', 'list', '감사 로그']];
+const TABS = [['overview', 'grid', '개요'], ['reports', 'flag', '신고함'], ['users', 'users', '사용자'], ['spaces', 'hash', '팀 공간'], ['groups', 'chat', '그룹채팅'], ['open', 'globe', '오픈채팅'], ['scan', 'shield', '메시지 점검'], ['cleanup', 'refresh', '데이터 정리'], ['site', 'settings', '공지 · 설정'], ['audit', 'list', '감사 로그']];
 let newReports = 0;
 function draw() {
   const side = h('aside', { class: 'adm-side' }, h('div', { class: 'adm-brand' }, h('img', { src: '/purpletalk/img/icon.svg', alt: '', width: 34, height: 34 }), h('div', null, 'PurpleTalk', h('small', { text: '관리자' }))),
     ...TABS.map(([k, ic, t]) => h('button', { type: 'button', class: 'adm-nav' + (tab === k ? ' on' : ''), onclick: () => { tab = k; draw(); } }, icon(ic, 18), t, k === 'reports' && newReports ? h('span', { class: 'cnt', text: newReports }) : null)),
     h('div', { class: 'grow' }), h('a', { class: 'adm-nav', href: '/console' }, icon('coin', 18), 'PAL 콘솔·분석'), h('a', { class: 'adm-nav', href: '/purpletalk/app/' }, icon('chat', 18), '앱 열기'));
   const main = h('main', { class: 'adm-main' }, h('div', { class: 'stat', style: { visibility: 'hidden', height: 0, padding: 0, border: 0 } })); app.replaceChildren(h('div', { class: 'adm-wrap' }, side, main));
-  ({ overview, reports, users, spaces, groups, open, scan, site, audit: auditLog }[tab])(main);
+  ({ overview, reports, users, spaces, groups, open, scan, cleanup, site, audit: auditLog }[tab])(main);
 }
 const head = (t, s) => [h('h1', { text: t }), h('p', { class: 'sub', text: s || '' })];
 
@@ -147,6 +147,37 @@ async function scan(el) {
   kind.addEventListener('change', () => { scanTarget = null; fillPick(); }); pick.addEventListener('change', load);
   el.append(h('div', { class: 'toolbar' }, kind, pick), h('div', { class: 'toolbar' }, kw, h('button', { type: 'button', class: 'btn', onclick: () => { const k = norm(kw.value); show(k ? msgs.filter((m) => norm((m.t || '') + ' ' + (m.n || '')).includes(k)) : msgs.slice(-60)); } }, '검색'), h('button', { type: 'button', class: 'btn warn', onclick: () => show(detect(msgs, words), true) }, '유해 단어 · 도배 찾기')), out);
   if (scanTarget && scanTarget.kind) kind.value = scanTarget.kind; fillPick();
+}
+
+
+// ---------- 데이터 정리 (삭제된 방에 남은 기록) ----------
+async function cleanup(el) {
+  el.replaceChildren(...head('데이터 정리', '삭제된 공간·그룹·오픈채팅에 남은 메시지·게시판·멤버 기록과 오래된 임시 기록을 찾아 정리해요.'), h('div', { class: 'empty-s', text: '검사하는 중…' }));
+  const keys = async (p) => (await shallowKeys(p)) || [], ex = { spaces: new Set(await keys('spaces')), groups: new Set(await keys('groups')), open: new Set(await keys('open')) };
+  const CATS = [['삭제된 공간의 채널 메시지', 'cm', 'spaces'], ['삭제된 공간의 톡게시판', 'bd/ch', 'spaces'], ['삭제된 공간의 채널 기록', 'channels', 'spaces'], ['삭제된 공간의 멤버 기록', 'members', 'spaces'],
+    ['삭제된 그룹의 메시지', 'gmsg', 'groups'], ['삭제된 그룹의 톡게시판', 'bd/gr', 'groups'], ['삭제된 그룹의 멤버 기록', 'gm', 'groups'],
+    ['삭제된 오픈채팅의 메시지', 'om', 'open'], ['삭제된 오픈채팅의 톡게시판', 'bd/op', 'open'], ['삭제된 오픈채팅의 참여자 기록', 'openMembers', 'open'], ['삭제된 오픈채팅의 강퇴 기록', 'obans', 'open']];
+  const rows = [];
+  for (const [label, root, set_] of CATS) for (const k of await keys(root)) if (!ex[set_].has(k)) rows.push({ label, path: root + '/' + k, id: k });
+  const rest = async (p) => { try { const t = await token(); const r = await fetch(restUrl('pt/' + p, 'auth=' + encodeURIComponent(t))); const j = await r.json(); return j && !j.error ? j : {}; } catch (_) { return {}; } };
+  const day = Date.now() - 864e5, hour = Date.now() - 36e5;
+  const ty = await rest('typing'); Object.entries(ty || {}).forEach(([room, u]) => { if (Object.values(u || {}).every((v) => Number(v) < day)) rows.push({ label: '오래된 입력 중 표시', path: 'typing/' + room, id: room }); });
+  const rg = await rest('ring'); Object.entries(rg || {}).forEach(([uid, m]) => Object.entries(m || {}).forEach(([k, v]) => { if (v && v.ts && v.ts < hour) rows.push({ label: '오래된 걸려 온 전화 알림', path: 'ring/' + uid + '/' + k, id: k }); }));
+  const checked = new Set(rows.map((_, i) => i));
+  const draw = () => {
+    el.replaceChildren(...head('데이터 정리', rows.length ? `정리할 기록 ${rows.length}건을 찾았어요.` : '정리할 기록이 없어요. 깨끗해요.'),
+      rows.length ? h('div', { class: 'tw' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['', '종류', '위치'].map((t) => h('th', { text: t })))), h('tbody', null, rows.map((r, i) => h('tr', null,
+        h('td', null, h('input', { type: 'checkbox', checked: checked.has(i), 'aria-label': r.label, onchange: (e) => { e.target.checked ? checked.add(i) : checked.delete(i); btn.disabled = !checked.size; btn.textContent = `선택한 ${checked.size}건 정리`; } })), h('td', { text: r.label }), h('td', { class: 'muted small', text: r.path })))))) : null,
+      rows.length ? h('div', { class: 'row-end' }, btn) : null, h('p', { class: 'muted small', text: '살아 있는 공간·그룹·오픈채팅의 데이터는 건드리지 않아요. 삭제한 내용은 복구할 수 없어요.' }), h('div', { class: 'row-end' }, h('button', { type: 'button', class: 'btn', onclick: () => cleanup(el) }, icon('refresh', 14), ' 다시 검사')));
+  };
+  const btn = h('button', { type: 'button', class: 'btn danger', onclick: async () => {
+    const pick = rows.filter((_, i) => checked.has(i)); if (!pick.length) return;
+    const w = h('input', { class: 'inp', placeholder: '정리', 'aria-label': '확인 문구' });
+    if (!(await dialog({ title: pick.length + '건을 정리할까요?', text: '선택한 기록을 영구 삭제해요. 되돌릴 수 없어요. 확인을 위해 「정리」를 입력해 주세요.', body: w, ok: '정리', danger: true, validate: () => (w.value.trim() !== '정리' ? '「정리」를 입력해 주세요.' : '') }))) return;
+    btn.disabled = true; let okN = 0, fail = 0; for (const r of pick) { try { await remove(R(r.path)); okN++; } catch (_) { fail++; } }
+    await audit('cleanup', okN + '건', pick.map((r) => r.path).slice(0, 5).join(', ')); toast(fail ? `${okN}건 정리, ${fail}건은 권한이 없어 남겼어요.` : `${okN}건을 정리했어요.`, fail ? 'err' : ''); cleanup(el);
+  } }, `선택한 ${rows.length}건 정리`);
+  draw();
 }
 
 // ---------- 공지 · 설정 ----------

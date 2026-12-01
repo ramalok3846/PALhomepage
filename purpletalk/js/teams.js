@@ -2,7 +2,8 @@
 import { h, icon, iconBtn, avatar, roomIcon, GLYPHS, sheet, dialog, confirmBox, toast, menu, rid, norm, fmtAgo, fmtTime, debounce } from './ui.js';
 import { DEFAULT_BADWORDS } from './env.js';
 import { S, on, userOf, nameOf, trackUsers, isOnline, presenceText } from './session.js';
-import { R, TS, val, get, set, patch, remove, newKey, query, limitToLast, orderByChild, watch, onValue } from './db.js';
+import { R, TS, val, get, set, patch, remove, newKey, query, limitToLast, orderByChild, watch, onValue, shallowKeys } from './db.js';
+import { confirmDestroy, impactLines } from './danger.js';
 import { D, watchMembers, isSpaceMod, mySpaceRole, myGroupRole, channelList } from './store.js';
 import { go, fld, origin, copyText, shareLink, pickPeople, profileCard } from './panels.js';
 import { detect } from './mod.js';
@@ -137,19 +138,24 @@ function channelEditor(sid, c) {
     try { await remove(R('cm/' + sid + '/' + c.cid)); await remove(R('channels/' + sid + '/' + c.cid)); L.close(); toast('삭제했어요.'); if (location.hash.includes(c.cid)) go('#/s/' + sid); } catch (_) { toast('삭제하지 못했어요.', 'err'); } } }, icon('trash', 16), ' 채널 삭제') : null;
   L = sheet(c ? '채널 수정' : '채널 추가', h('div', { class: 'stack' }, fld('이름', name), fld('설명', desc), fld('종류', kind), save, del));
 }
+const denied = (e) => !!e && /permission/i.test(String(e.code || e.message || ''));
+/** 지우고 남은 것이 있는지 확인(권한이 없어 못 지운 기록 → PAL 관리자 정리 대상) */
+async function leftovers(paths) { const left = []; for (const p of paths) { const k = await shallowKeys(p); if (k && k.length) left.push(p); } return left; }
 async function deleteSpace(sid, done) {
-  const sp = D.spaces[sid]; if (!sp) return;
-  if (!(await confirmBox('"' + sp.name + '" 공간을 삭제할까요?', '모든 채널과 메시지가 영구히 삭제돼요. 되돌릴 수 없어요.', '영구 삭제', true))) return;
-  const typed = h('input', { class: 'inp', placeholder: sp.name, 'aria-label': '공간 이름 확인' });
-  if (!(await dialog({ title: '이름을 한 번 더 입력해 주세요', body: typed, ok: '삭제', danger: true, validate: () => (typed.value.trim() !== sp.name ? '공간 이름이 달라요.' : '') }))) return;
+  const sp = D.spaces[sid]; if (!sp) return; const chans = Object.keys(sp.channels || {});
+  if (!(await confirmDestroy({ kind: '공간', name: sp.name, ownerUid: sp.owner, lines: () => impactLines('space', sid, { channels: chans }) }))) return;
+  toast('삭제하는 중이에요. 창을 닫지 마세요.');
+  try { await remove(R('spaces/' + sid)); } // 가장 먼저: 소유자 + 최근 본인 확인이 아니면 여기서 거부돼서 아무것도 지워지지 않아요
+  catch (e) { toast(denied(e) ? '삭제할 수 없어요. 만든 사람인지, 방금 본인 확인을 마쳤는지 확인해 주세요.' : '삭제하지 못했어요.', 'err'); return; }
   try {
-    const mem = (await get(R('members/' + sid))).val() || {};
-    for (const uid of Object.keys(mem)) if (uid !== S.me) { await remove(R('mine/' + uid + '/' + sid)).catch(() => {}); await remove(R('members/' + sid + '/' + uid)).catch(() => {}); }
-    for (const cid of Object.keys(sp.channels || {})) await remove(R('cm/' + sid + '/' + cid)).catch(() => {});
-    await remove(R('channels/' + sid)).catch(() => {}); await remove(R('codes/' + sp.code)).catch(() => {});
-    await remove(R('spaces/' + sid)); await remove(R('members/' + sid + '/' + S.me)).catch(() => {}); await remove(R('mine/' + S.me + '/' + sid)).catch(() => {});
-    toast('공간을 삭제했어요.'); done && done(); go('#/teams');
-  } catch (e) { console.warn(e); toast('일부만 삭제됐어요. 다시 시도해 주세요.', 'err'); }
+    const mem = (await shallowKeys('members/' + sid)) || [];
+    for (const uid of mem) if (uid !== S.me) { await remove(R('mine/' + uid + '/' + sid)).catch(() => {}); await remove(R('members/' + sid + '/' + uid)).catch(() => {}); }
+    for (const cid of chans) { await remove(R('cm/' + sid + '/' + cid)).catch(() => {}); await remove(R('bd/ch/' + sid + '/' + cid)).catch(() => {}); }
+    await remove(R('channels/' + sid)).catch(() => {}); if (sp.code) await remove(R('codes/' + sp.code)).catch(() => {});
+    const left = await leftovers(chans.map((c) => 'cm/' + sid + '/' + c).concat(chans.map((c) => 'bd/ch/' + sid + '/' + c))); // 내 멤버십을 지우기 전에 확인(그 뒤에는 읽기 권한이 없어요)
+    await remove(R('members/' + sid + '/' + S.me)).catch(() => {}); await remove(R('mine/' + S.me + '/' + sid)).catch(() => {});
+    toast(left.length ? '공간을 삭제했어요. 일부 기록이 남아 PAL 관리자 정리 대상이 됐어요.' : '공간을 삭제했어요. 관련 기록도 모두 정리했어요.'); done && done(); go('#/teams');
+  } catch (e) { console.warn(e); toast('공간은 삭제됐지만 일부 기록을 정리하지 못했어요.', 'err'); done && done(); go('#/teams'); }
 }
 // 공간 관리자 점검 도구: 유해 단어 · 도배 감지 + 검색 + 삭제 (원래 '관리자 · 유해 채팅 관리' 기능)
 function moderationTool(sid) {
@@ -258,13 +264,19 @@ async function renameGroup(gid) {
   L = sheet('그룹 이름·아이콘', h('div', { class: 'stack' }, form.el, h('button', { type: 'button', class: 'btn pri', onclick: async () => { const v = form.get(); if (!v.name) return; try { await patch('groups/' + gid, { name: v.name, desc: v.desc, icon: v.icon, color: v.color }); L.close(); toast('저장했어요.'); } catch (_) { toast('저장하지 못했어요.', 'err'); } } }, '저장')));
 }
 async function deleteGroup(gid, done) {
-  if (!(await confirmBox('그룹을 삭제할까요?', '모든 대화가 영구히 삭제돼요.', '삭제', true))) return;
+  const g = D.groups[gid]; if (!g) return;
+  if (!(await confirmDestroy({ kind: '그룹', name: g.name, ownerUid: g.owner, lines: () => impactLines('group', gid) }))) return;
+  toast('삭제하는 중이에요. 창을 닫지 마세요.');
+  try { await remove(R('groups/' + gid)); }
+  catch (e) { toast(denied(e) ? '삭제할 수 없어요. 만든 사람인지, 방금 본인 확인을 마쳤는지 확인해 주세요.' : '삭제하지 못했어요.', 'err'); return; }
   try {
-    const mem = (await get(R('gm/' + gid))).val() || {};
-    for (const uid of Object.keys(mem)) if (uid !== S.me) { await remove(R('mineG/' + uid + '/' + gid)).catch(() => {}); await remove(R('gm/' + gid + '/' + uid)).catch(() => {}); }
-    await remove(R('gmsg/' + gid)).catch(() => {}); await remove(R('groups/' + gid)); await remove(R('gm/' + gid + '/' + S.me)).catch(() => {}); await remove(R('mineG/' + S.me + '/' + gid)).catch(() => {});
-    toast('그룹을 삭제했어요.'); done && done(); go('#/');
-  } catch (e) { console.warn(e); toast('삭제하지 못했어요.', 'err'); }
+    const mem = (await shallowKeys('gm/' + gid)) || [];
+    for (const uid of mem) if (uid !== S.me) { await remove(R('mineG/' + uid + '/' + gid)).catch(() => {}); await remove(R('gm/' + gid + '/' + uid)).catch(() => {}); }
+    await remove(R('gmsg/' + gid)).catch(() => {}); await remove(R('bd/gr/' + gid)).catch(() => {});
+    const left = await leftovers(['gmsg/' + gid, 'bd/gr/' + gid]);
+    await remove(R('gm/' + gid + '/' + S.me)).catch(() => {}); await remove(R('mineG/' + S.me + '/' + gid)).catch(() => {});
+    toast(left.length ? '그룹을 삭제했어요. 일부 기록이 남아 PAL 관리자 정리 대상이 됐어요.' : '그룹을 삭제했어요. 관련 기록도 모두 정리했어요.'); done && done(); go('#/');
+  } catch (e) { console.warn(e); toast('그룹은 삭제됐지만 일부 기록을 정리하지 못했어요.', 'err'); done && done(); go('#/'); }
 }
 
 // ============ 오픈채팅 ============
@@ -321,13 +333,17 @@ async function editOpen(oid) {
   L = sheet('방 정보 수정', h('div', { class: 'stack' }, form.el, fld('태그', tags), h('button', { type: 'button', class: 'btn pri', onclick: async () => { const v = form.get(); if (!v.name) return; try { await patch('open/' + oid, { name: v.name, desc: v.desc, icon: v.icon, color: v.color, tags: tags.value.split(/[\s,#]+/).filter(Boolean).slice(0, 5).join(' ') }); L.close(); toast('저장했어요.'); } catch (_) { toast('저장하지 못했어요.', 'err'); } } }, '저장')));
 }
 async function deleteOpen(oid, done) {
-  if (!(await confirmBox('오픈채팅방을 삭제할까요?', '모든 대화가 영구히 삭제돼요.', '삭제', true))) return;
+  const o = D.open[oid]; if (!o) return;
+  if (!(await confirmDestroy({ kind: '오픈채팅방', name: o.name, ownerUid: o.owner, lines: () => impactLines('open', oid) }))) return;
+  toast('삭제하는 중이에요. 창을 닫지 마세요.');
   try {
-    const mem = (await get(R('openMembers/' + oid))).val() || {};
-    for (const uid of Object.keys(mem)) { await remove(R('mineOpen/' + uid + '/' + oid)).catch(() => {}); }
-    await remove(R('om/' + oid)).catch(() => {}); await remove(R('openMembers/' + oid)).catch(() => {}); await remove(R('obans/' + oid)).catch(() => {}); await remove(R('open/' + oid)); await remove(R('mineOpen/' + S.me + '/' + oid)).catch(() => {});
-    toast('방을 삭제했어요.'); done && done(); go('#/open');
-  } catch (e) { console.warn(e); toast('삭제하지 못했어요.', 'err'); }
+    const mem = (await shallowKeys('openMembers/' + oid)) || [];
+    for (const uid of mem) await remove(R('mineOpen/' + uid + '/' + oid)).catch(() => {});
+    await remove(R('om/' + oid)).catch(() => {}); await remove(R('bd/op/' + oid)).catch(() => {}); await remove(R('openMembers/' + oid)).catch(() => {}); await remove(R('obans/' + oid)).catch(() => {});
+    await remove(R('open/' + oid)); // 소유자 + 최근 본인 확인이 필요해요
+    const left = await leftovers(['om/' + oid, 'bd/op/' + oid]);
+    toast(left.length ? '방을 삭제했어요. 일부 기록이 남아 PAL 관리자 정리 대상이 됐어요.' : '방을 삭제했어요. 관련 기록도 모두 정리했어요.'); done && done(); go('#/open');
+  } catch (e) { console.warn(e); toast(denied(e) ? '삭제할 수 없어요. 만든 사람인지, 방금 본인 확인을 마쳤는지 확인해 주세요.' : '삭제하지 못했어요.', 'err'); }
 }
 /** 오픈채팅 찾기 화면(사이드) */
 export function openExplorer() {

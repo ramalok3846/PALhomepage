@@ -75,7 +75,7 @@ Calls.start = async (target, kind) => {
 
   s.offs.push(onChildAdded(R(base + '/peers'), (sn) => {
     const uid = sn.key; if (uid === S.me || !sess) return;
-    trackUser(uid); s.peerData[uid] = sn.val(); s.media.addPeer(uid); s.ui.addTile(uid); s.ui.update(uid); s.ui.count(); markConnected(s); peerFlags(s, uid, {});
+    trackUser(uid); s.peerData[uid] = sn.val(); s.media.addPeer(uid); s.ui.addTile(uid); s.ui.update(uid); s.ui.count(); markConnected(s); clearRingFor(s, uid); peerFlags(s, uid, {});
   }));
   s.offs.push(onChildChanged(R(base + '/peers'), (sn) => { if (sn.key === S.me) return; const prev = s.peerData[sn.key] || {}; s.peerData[sn.key] = sn.val(); s.ui.update(sn.key); peerFlags(s, sn.key, prev); }));
   s.offs.push(onChildRemoved(R(base + '/peers'), (sn) => {
@@ -84,7 +84,7 @@ Calls.start = async (target, kind) => {
     if (target.type === 'dm' && s.connectedAt) s.timers.push(setTimeout(() => { if (sess === s && !Object.keys(s.peerData).length) leave(); }, 1200));
   }));
 
-  if (!joining && (target.type === 'dm' || target.type === 'gr')) { ringAll(s); s.timers.push(setTimeout(() => { if (sess === s && !s.connectedAt && !Object.keys(s.peerData).length) { toast('받지 않아 통화를 종료했어요.'); leave(); } }, RING_MS)); s.ringStop = ringtone('out'); }
+  if (!joining && (target.type === 'dm' || target.type === 'gr')) { ringAll(s); s.timers.push(setTimeout(() => { if (sess === s && !s.connectedAt && !Object.keys(s.peerData).length) { toast('받지 않아 통화를 종료했어요.'); leave(); } else if (sess === s) clearRing(s); }, RING_MS)); s.ringStop = ringtone('out'); }
   s.timers.push(setInterval(() => s.ui.tick(), 1000));
   try { if (navigator.wakeLock) s.wake = await navigator.wakeLock.request('screen'); } catch (_) {}
   Calls.onChange && Calls.onChange(true);
@@ -96,7 +96,9 @@ function ringAll(s) {
     set(R('ring/' + uid + '/' + key), { from: S.me, n: S.prof.name, kind: s.kind, type: t.type, id: t.id, title: String(t.title || '').slice(0, 60), ts: TS() }).catch(() => {});
   }
 }
-function markConnected(s) { if (s.connectedAt) return; s.connectedAt = Date.now(); if (s.ringStop) { s.ringStop(); s.ringStop = null; } clearRing(s); s.ui && s.ui.tick(); }
+// 누군가 받으면 벨소리(발신음)만 멈춰요. 아직 받지 않은 다른 멤버의 벨은 그대로 두고(제한 시간 뒤 정리), 받은 사람의 벨만 지워요
+function markConnected(s) { if (s.connectedAt) return; s.connectedAt = Date.now(); if (s.ringStop) { s.ringStop(); s.ringStop = null; } s.ui && s.ui.tick(); }
+function clearRingFor(s, uid) { const key = s.ringKeys[uid]; if (key) { remove(R('ring/' + uid + '/' + key)).catch(() => {}); delete s.ringKeys[uid]; } }
 // 상대가 바꾼 상태(녹음 · 자막 요청 · 보류)에 반응
 function peerFlags(s, uid, prev) {
   const d = s.peerData[uid] || {}, name = d.n || nameOf(uid);

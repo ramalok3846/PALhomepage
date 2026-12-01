@@ -32,6 +32,21 @@ const acceptRing = async (p, who, caller) => {
     throw e;
   }
 };
+
+const ownerGet = (p) => fetch('http://127.0.0.1:9199/pt/' + p + '.json?ns=demo-pt-default-rtdb', { headers: { Authorization: 'Bearer owner' } }).then((r) => r.json());
+// 방 삭제 보호 흐름: 영향 범위 경고 → 확인 입력 → 비밀번호 재인증 → 삭제
+async function destroyFlow(p, name, label) {
+  await p.waitForSelector('.sheet[aria-label$="영구 삭제"]', { timeout: 8000 }); await sleep(700);
+  const nxt = p.locator('.sheet[aria-label$="영구 삭제"] .btn.danger:has-text("다음")');
+  check(label + ': 영향 범위(멤버·메시지)와 복구 불가 경고가 보임', /멤버|참여자/.test(await p.locator('.danger-list').innerText()) && /메시지/.test(await p.locator('.danger-list').innerText()) && /되돌릴 수 없/.test(await p.locator('.sheet[aria-label$="영구 삭제"]').innerText()));
+  check(label + ': 확인 전에는 진행 불가', await nxt.isDisabled());
+  await p.check('.sheet[aria-label$="영구 삭제"] .check input'); await p.fill('.sheet[aria-label$="영구 삭제"] input[aria-label="이름 확인"]', '다른 이름'); check(label + ': 이름이 다르면 진행 불가', await nxt.isDisabled());
+  await p.fill('.sheet[aria-label$="영구 삭제"] input[aria-label="이름 확인"]', name); await nxt.click();
+  await p.waitForSelector('.sheet[aria-label="본인 확인"]', { timeout: 10000 }).catch(async (e) => { console.log('DESTROY DEBUG', label, JSON.stringify(await p.evaluate(() => Array.from(document.querySelectorAll('.sheet,.dlg,.toast')).map((x) => (x.getAttribute('aria-label') || x.className) + '|' + x.innerText.replace(/\s+/g, ' ').slice(0, 90)))), 'hash=', await p.evaluate(() => location.hash)); throw e; }); await p.fill('.sheet input[aria-label="현재 비밀번호"]', 'wrong-password'); await p.click('.sheet .btn.pri:has-text("인증하기")');
+  await p.waitForSelector('.err-line:has-text("맞지 않아요")', { timeout: 8000 }); check(label + ': 비밀번호가 틀리면 거부', true);
+  await p.fill('.sheet input[aria-label="현재 비밀번호"]', 'pw123456'); await p.click('.sheet .btn.pri:has-text("인증하기")');
+  await p.waitForSelector('.toast:has-text("삭제했어요")', { timeout: 20000 });
+}
 async function openApp(p, hash = '') { await p.goto(BASE + '/purpletalk/app/' + hash, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('.app', { timeout: 20000 }); }
 
 try {
@@ -207,6 +222,15 @@ await inviteB(); await A.waitForSelector('.toast.err', { timeout: 8000 }); check
 await B.goto(BASE + '/purpletalk/app/#/me'); await B.waitForSelector('.srow:has-text("모둠 토론")', { timeout: 8000 }); await B.click('.srow:has-text("모둠 토론") .btn:has-text("해제")'); await sleep(700);
 await sleep(2800); await inviteB(); await sleep(1200);
 await B.goto(BASE + '/purpletalk/app/#/'); await B.waitForSelector('.li:has-text("모둠 토론")', { timeout: 10000 }); check('초대 차단 해제 후 다시 초대하기 성공', true);
+// ---- 그룹 삭제: 만든 사람만 · 경고 · 재인증 · 관련 기록 정리 ----
+const gidNow = (await A.evaluate(() => location.hash)).split('/')[2];
+await B.goto(BASE + '/purpletalk/app/#/g/' + gidNow); await B.waitForSelector('.chat[data-type="gr"]'); await B.click('.chat[data-type="gr"] .ch-act button[aria-label="정보"]'); await B.waitForSelector('.sheet:has-text("그룹채팅 정보")');
+check('그룹 삭제: 만든 사람이 아니면 삭제 버튼이 없음', (await B.locator('.sheet .btn:has-text("그룹 삭제")').count()) === 0 && (await B.locator('.sheet .btn:has-text("그룹 나가기")').count()) === 1); await B.keyboard.press('Escape');
+await A.click('.chat[data-type="gr"] .ch-act button[aria-label="정보"]'); await A.click('.sheet .btn:has-text("그룹 삭제")'); await destroyFlow(A, '모둠 토론', '그룹 삭제');
+await sleep(1500); const gLeft = [await ownerGet('gmsg/' + gidNow), await ownerGet('bd/gr/' + gidNow), await ownerGet('groups/' + gidNow), await ownerGet('gm/' + gidNow)];
+check('그룹 삭제: 메시지·게시판·멤버 기록이 모두 정리됨', gLeft.every((v) => v == null), JSON.stringify(gLeft).slice(0, 80));
+await B.goto(BASE + '/purpletalk/app/#/'); await B.waitForSelector('.side-h'); await sleep(900); check('그룹 삭제: 다른 멤버 목록에서도 사라짐', (await B.locator('.li:has-text("모둠 토론")').count()) === 0);
+
 
 
 // ---- 7. 오픈채팅 ----
@@ -223,6 +247,18 @@ await A.screenshot({ path: SHOT + '/open.png' });
 await A.goto(BASE + '/purpletalk/app/#/dm/' + bUid); await A.waitForSelector('.chat .composer-ta'); await A.click('.ch-act button[aria-label="더보기"]'); await A.click('.menu-i:has-text("채팅방 나가기")'); await A.click('.dlg .btn.danger'); await A.waitForSelector('.side-h'); await sleep(900);
 check('1:1 나가기 → 목록에서 사라짐', (await A.locator('.li:has-text("이다라")').count()) === 0);
 await A.goto(BASE + '/purpletalk/app/#/dm/' + bUid); await A.waitForSelector('.chat .composer-ta'); await sleep(900); check('1:1 나가기 → 지난 대화가 내 화면에서 사라짐', (await A.locator('.msg').count()) === 0);
+
+// ---- 오픈채팅·공간 삭제 ----
+await A.goto(BASE + '/purpletalk/app/#/open'); await A.waitForSelector('.li:has-text("독서 모임")'); const oidNow = null; await A.click('.li:has-text("독서 모임")'); await A.waitForSelector('.chat[data-type="open"]');
+const oid2 = (await A.evaluate(() => location.hash)).split('/')[2]; await A.click('.chat[data-type="open"] .ch-act button[aria-label="정보"]'); await A.click('.sheet .btn:has-text("방 삭제")'); await destroyFlow(A, '독서 모임', '오픈채팅 삭제');
+await sleep(1500); const oLeft = [await ownerGet('om/' + oid2), await ownerGet('bd/op/' + oid2), await ownerGet('open/' + oid2), await ownerGet('openMembers/' + oid2)]; check('오픈채팅 삭제: 관련 기록이 모두 정리됨', oLeft.every((v) => v == null), JSON.stringify(oLeft).slice(0, 80));
+await B.goto(BASE + '/purpletalk/app/#/teams'); await B.waitForSelector('.li:has-text("우리 모임")'); await B.click('.li:has-text("우리 모임")'); await B.click('.side-act button[aria-label="공간 설정"]'); await B.waitForSelector('.tabs button');
+check('공간 삭제: 소유자가 아니면 공간 설정(삭제) 탭이 없음', (await B.locator('.tabs button:has-text("공간 설정")').count()) === 0); await B.keyboard.press('Escape');
+await A.goto(BASE + '/purpletalk/app/#/teams'); await A.waitForSelector('.li:has-text("우리 모임")'); await A.click('.li:has-text("우리 모임")'); await A.waitForSelector('.li.ch'); const sidNow = (await A.evaluate(() => location.hash)).split('/')[2];
+await A.click('.side-act button[aria-label="공간 설정"]'); await A.click('.tabs button:has-text("공간 설정")'); await A.click('.danger-zone .btn:has-text("공간 삭제")'); await destroyFlow(A, '우리 모임', '공간 삭제');
+await sleep(2000); const sLeft = [await ownerGet('cm/' + sidNow), await ownerGet('bd/ch/' + sidNow), await ownerGet('spaces/' + sidNow), await ownerGet('members/' + sidNow), await ownerGet('channels/' + sidNow)];
+check('공간 삭제: 채널 메시지·게시판·멤버·채널 기록이 모두 정리됨', sLeft.every((v) => v == null), JSON.stringify(sLeft).slice(0, 100));
+await B.goto(BASE + '/purpletalk/app/#/teams'); await B.waitForSelector('.side-h'); await sleep(900); check('공간 삭제: 다른 멤버 목록에서도 사라짐', (await B.locator('.li:has-text("우리 모임")').count()) === 0);
 
 // ---- 8. 설정/프로필 편집 ----
 await A.goto(BASE + '/purpletalk/app/#/me'); await A.waitForSelector('.settings'); check('설정: 요금제 표', (await A.locator('.perks tr').count()) >= 8);
