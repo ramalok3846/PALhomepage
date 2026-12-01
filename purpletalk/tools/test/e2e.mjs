@@ -36,12 +36,12 @@ try {
   await m.context().close();
 }
 // ---- 2. 사용자 A: 부팅 · 공간 만들기 ----
-const A = await user('가나다'); await openApp(A);
+const A = await user('김가나'); await openApp(A);
 await A.waitForSelector('.rail', { timeout: 15000 });
 check('앱 부팅(PC 3단)', (await A.evaluate(() => document.documentElement.dataset.layout)) === 'pc');
 await A.screenshot({ path: SHOT + '/app-pc-empty.png' });
 await A.click('.rail-i.add'); await A.click('.menu-i:has-text("새 팀 공간 만들기")');
-await A.fill('.sheet input[aria-label="이름"]', '6학년 7반'); await A.click('.sheet .btn.pri:has-text("공간 만들기")');
+await A.fill('.sheet input[aria-label="이름"]', '우리 모임'); await A.click('.sheet .btn.pri:has-text("공간 만들기")');
 await A.waitForSelector('.chat .composer-ta', { timeout: 15000 });
 check('공간 만들기 → 일반 채널로 이동', /#\/s\/.+\/general/.test(await A.evaluate(() => location.hash)));
 const code = await (async () => { await A.waitForSelector('.bigcode', { timeout: 8000 }); return (await A.locator('.bigcode').innerText()).trim(); })();
@@ -52,12 +52,12 @@ await A.waitForSelector('.msg.me .txt:has-text("첫 메시지")', { timeout: 800
 await A.screenshot({ path: SHOT + '/app-pc-chat.png' });
 
 // ---- 3. 사용자 B: 초대 링크로 참여 ----
-const B = await user('하예준'); await openApp(B, '#/join/' + code);
+const B = await user('이다라'); await openApp(B, '#/join/' + code);
 await B.waitForSelector('.dlg:has-text("공간에 참여할까요")', { timeout: 15000 }); await B.click('.dlg .btn.pri');
-await B.waitForSelector('.rail-i.sp', { timeout: 15000 }); await B.goto(BASE + '/purpletalk/app/#/teams'); await B.waitForSelector('.li:has-text("6학년 7반")', { timeout: 10000 });
-await B.click('.li:has-text("6학년 7반")'); await B.waitForSelector('.li.ch:has-text("일반")', { timeout: 8000 }); await B.click('.li.ch:has-text("일반")');
+await B.waitForSelector('.rail-i.sp', { timeout: 15000 }); await B.goto(BASE + '/purpletalk/app/#/teams'); await B.waitForSelector('.li:has-text("우리 모임")', { timeout: 10000 });
+await B.click('.li:has-text("우리 모임")'); await B.waitForSelector('.li.ch:has-text("일반")', { timeout: 8000 }); await B.click('.li.ch:has-text("일반")');
 await B.waitForSelector('.msg .txt:has-text("첫 메시지")', { timeout: 10000 }); check('B: 공간 참여 + A 메시지 수신', true);
-await B.fill('.composer-ta', '반가워요 @가나다 !'); await B.keyboard.press('Enter');
+await B.fill('.composer-ta', '반가워요 @김가나 !'); await B.keyboard.press('Enter');
 await A.waitForSelector('.msg.other .txt:has-text("반가워요")', { timeout: 8000 }); check('A: 실시간으로 B 메시지 수신', true);
 check('멘션 강조', (await A.locator('.msg.other .mention.me').count()) === 1);
 // 리액션 · 답장 · 수정 · 삭제
@@ -83,7 +83,7 @@ await A.screenshot({ path: SHOT + '/app-pc-chat2.png' });
 await A.goto(BASE + '/purpletalk/app/#/'); await A.waitForSelector('.side-h');
 const bUid = await B.evaluate(() => window.palAuth.currentUser().uid);
 await A.evaluate((u) => { location.hash = '#/dm/' + u; }, bUid); await A.waitForSelector('.chat .composer-ta'); await A.fill('.composer-ta', '1:1 인사'); await A.keyboard.press('Enter');
-await B.goto(BASE + '/purpletalk/app/#/'); await B.waitForSelector('.li:has-text("가나다")', { timeout: 10000 }); check('B: 1:1 대화 목록 생성 + 안 읽음 표시', (await B.locator('.li.unread').count()) >= 1);
+await B.goto(BASE + '/purpletalk/app/#/'); await B.waitForSelector('.li:has-text("김가나")', { timeout: 10000 }); check('B: 1:1 대화 목록 생성 + 안 읽음 표시', (await B.locator('.li.unread').count()) >= 1);
 
 // ---- 5. 보이스톡 (A → B) : Firebase DB 로 소리 조각 송수신 + 삼성 스타일 기능 ----
 const dbg = (p, fn) => p.evaluate(async (src) => { const m = await import('/purpletalk/js/calls.js'); const s = m.Calls.debug(); return (new Function('s', 'return (' + src + ')(s)'))(s); }, fn.toString());
@@ -135,12 +135,12 @@ check('통화 종료 → 양쪽 화면 정리', (await A.locator('.call').count(
 await A.waitForSelector('.sysmsg:has-text("음성 통화")', { timeout: 8000 }).then(() => check('통화 기록이 대화방에 남음', true)).catch(() => check('통화 기록이 대화방에 남음', false));
 
 // ---- 6. 그룹채팅 + 그룹 영상통화 (A, B, C) ----
-const C = await user('마바사'); await openApp(C); await C.waitForSelector('.side-h');
+const C = await user('박마바'); await openApp(C); await C.waitForSelector('.side-h');
 const cUid = await C.evaluate(() => window.palAuth.currentUser().uid);
 await A.goto(BASE + '/purpletalk/app/#/'); await A.waitForSelector('.side-h');
 await A.click('.side-act button[aria-label="새 채팅"]'); await A.click('.menu-i:has-text("그룹채팅 만들기")');
-await A.fill('.sheet input[type=search]', '하예'); await A.waitForSelector('.pick-row:has-text("하예준")', { timeout: 8000 }); await A.click('.pick-row:has-text("하예준")');
-await A.fill('.sheet input[type=search]', '마바'); await A.waitForSelector('.pick-row:has-text("마바사")', { timeout: 8000 }).catch(async (e) => { console.log('PICK DEBUG', await A.evaluate(async () => { const m = await import('/purpletalk/js/panels.js'); try { return JSON.stringify((await m.searchUsers('마바')).map((u) => u.name)); } catch (e) { return 'ERR ' + e.message; } }), await C.evaluate(async () => { const m = await import('/purpletalk/js/db.js'); const v = await m.val('users/' + window.palAuth.currentUser().uid); return JSON.stringify(v); })); await A.screenshot({ path: SHOT + '/debug-pick.png' }); throw e; }); await A.click('.pick-row:has-text("마바사")');
+await A.fill('.sheet input[type=search]', '이다'); await A.waitForSelector('.pick-row:has-text("이다라")', { timeout: 8000 }); await A.click('.pick-row:has-text("이다라")');
+await A.fill('.sheet input[type=search]', '박마'); await A.waitForSelector('.pick-row:has-text("박마바")', { timeout: 8000 }).catch(async (e) => { console.log('PICK DEBUG', await A.evaluate(async () => { const m = await import('/purpletalk/js/panels.js'); try { return JSON.stringify((await m.searchUsers('박마')).map((u) => u.name)); } catch (e) { return 'ERR ' + e.message; } }), await C.evaluate(async () => { const m = await import('/purpletalk/js/db.js'); const v = await m.val('users/' + window.palAuth.currentUser().uid); return JSON.stringify(v); })); await A.screenshot({ path: SHOT + '/debug-pick.png' }); throw e; }); await A.click('.pick-row:has-text("박마바")');
 await A.click('.sheet .btn.pri:has-text("다음")'); await A.fill('.sheet input[aria-label="이름"]', '모둠 토론'); await A.click('.sheet .btn.pri:has-text("그룹 만들기")');
 await A.waitForSelector('.chat[data-type="gr"] .composer-ta', { timeout: 12000 }); check('그룹채팅 생성', true);
 await A.fill('.composer-ta', '모둠 톡방입니다'); await A.keyboard.press('Enter');
@@ -170,8 +170,8 @@ await A.screenshot({ path: SHOT + '/open.png' });
 
 // ---- 8. 설정/프로필 편집 ----
 await A.goto(BASE + '/purpletalk/app/#/me'); await A.waitForSelector('.settings'); check('설정: 요금제 표', (await A.locator('.perks tr').count()) >= 8);
-await A.click('.set-head .btn.pri'); await A.fill('.sheet input[aria-label="이름"]', '가나다 수정'); await A.fill('.sheet input[aria-label="상태 메시지"]', '공부 중 📚'); await A.click('.sheet .btn.pri:has-text("저장")');
-await A.waitForSelector('.set-me h1:has-text("가나다 수정")', { timeout: 8000 }); check('프로필 편집 저장', true);
+await A.click('.set-head .btn.pri'); await A.fill('.sheet input[aria-label="이름"]', '김가나 수정'); await A.fill('.sheet input[aria-label="상태 메시지"]', '공부 중 📚'); await A.click('.sheet .btn.pri:has-text("저장")');
+await A.waitForSelector('.set-me h1:has-text("김가나 수정")', { timeout: 8000 }); check('프로필 편집 저장', true);
 await A.screenshot({ path: SHOT + '/settings.png' });
 
 // ---- 9. 모바일 배치 ----

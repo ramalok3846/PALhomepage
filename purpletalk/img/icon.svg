@@ -1,10 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="PAL PurpleTalk">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A98CFF"/><stop offset="1" stop-color="#5B3FD9"/></linearGradient>
-    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EDE8FF"/></linearGradient>
-  </defs>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9B7BFF"/><stop offset="1" stop-color="#5B3FD9"/></linearGradient></defs>
   <rect width="512" height="512" rx="116" fill="url(#g)"/>
-  <path d="M256 104c-86 0-156 56-156 126 0 40 23 75 59 98l-12 54c-1 5 4 9 9 6l62-34c12 2 25 4 38 4 86 0 156-56 156-128S342 104 256 104z" fill="url(#b)"/>
-  <circle cx="226" cy="230" r="46" fill="none" stroke="#7C5CFC" stroke-width="22"/>
-  <circle cx="288" cy="230" r="46" fill="none" stroke="#5B3FD9" stroke-width="22" opacity=".85"/>
+  <path d="M256 98c-92 0-166 60-166 134 0 42 24 79 62 103l-14 62c-1 5 4 9 9 6l70-38c13 2 26 3 39 3 92 0 166-60 166-136S348 98 256 98z" fill="#fff"/>
+  <path fill="#6A4BE8" fill-rule="evenodd" d="M214 158h58c36 0 60 22 60 58s-24 58-60 58h-20v56h-38zM252 192v50h18c15 0 24-8 24-25s-9-25-24-25z"/>
 </svg>

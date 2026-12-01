@@ -61,7 +61,7 @@ async function reports(el) {
     h('div', { class: 'row-end' },
       r.mid && r.ref ? h('button', { type: 'button', class: 'btn sm danger', onclick: async () => { if (!(await confirmBox('신고된 메시지를 삭제할까요?', '', '삭제', true))) return; try { await remove(R(r.ref + '/' + r.mid)); await audit('report-delete-msg', r.ref + '/' + r.mid); toast('삭제했어요.'); } catch (_) { toast('삭제하지 못했어요.', 'err'); } } }, '메시지 삭제') : null,
       r.u ? h('button', { type: 'button', class: 'btn sm', onclick: () => banDialog(r.u, r.n).then((ok) => ok && toast('이용을 제한했어요.')) }, '사용자 정지') : null,
-      r.st !== 'done' ? h('button', { type: 'button', class: 'btn sm pri', onclick: async () => { const memo = h('input', { class: 'inp', placeholder: '처리 메모 (선택)' }); if (!(await dialog({ title: '처리 완료로 표시', body: memo, ok: '완료' }))) return; await update(R('reports/' + r.id), { st: 'done', note: memo.value.slice(0, 280) }); await audit('report-done', r.id); reports(el); } }, '처리 완료') : null))) : [h('div', { class: 'empty-s', text: '신고가 없어요 👍' })]));
+      r.st !== 'done' ? h('button', { type: 'button', class: 'btn sm pri', onclick: async () => { const memo = h('input', { class: 'inp', placeholder: '처리 메모 (선택)' }); if (!(await dialog({ title: '처리 완료로 표시', body: memo, ok: '완료' }))) return; await update(R('reports/' + r.id), { st: 'done', note: memo.value.slice(0, 280) }); await audit('report-done', r.id); reports(el); } }, '처리 완료') : null))) : [h('div', { class: 'empty-s', text: '신고가 없어요' })]));
 }
 
 // ---------- 사용자 ----------
@@ -75,7 +75,7 @@ async function users(el) {
   const q = h('input', { class: 'inp', type: 'search', placeholder: '이름으로 검색 (앞부분)', 'aria-label': '이름 검색' }), out = h('div', null);
   el.replaceChildren(...head('사용자', '이름 앞부분으로 찾고, 이용 제한(정지)을 관리해요.'), h('div', { class: 'toolbar' }, q, h('button', { type: 'button', class: 'btn', onclick: () => find() }, '검색'), h('button', { type: 'button', class: 'btn', onclick: () => showBans() }, '이용 제한 목록'), h('button', { type: 'button', class: 'btn', onclick: () => showOnline() }, '접속 중')), out);
   const render = (list) => out.replaceChildren(list.length ? h('div', { class: 'tw' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['사용자', '상태', '요금제', '가입', ''].map((t) => h('th', { text: t })))), h('tbody', null, list.map((u) => h('tr', null,
-    h('td', null, h('div', { class: 'nm' }, avatar(u, 36), h('div', null, h('b', { text: u.name }), h('div', { class: 'muted small', text: u.uid.slice(0, 10) + '…' })))), h('td', { text: u.online ? '접속 중' : '마지막 ' + ago(u.last) }), h('td', { text: u.plus ? '⭐ 유료' : '무료' }), h('td', { text: ago(u.ts) }),
+    h('td', null, h('div', { class: 'nm' }, avatar(u, 36), h('div', null, h('b', { text: u.name }), h('div', { class: 'muted small', text: u.uid.slice(0, 10) + '…' })))), h('td', { text: u.online ? '접속 중' : '마지막 ' + ago(u.last) }), h('td', { text: u.plus ? '유료' : '무료' }), h('td', { text: ago(u.ts) }),
     h('td', { class: 'act' }, h('button', { type: 'button', class: 'btn sm', onclick: () => banDialog(u.uid, u.name).then((ok) => ok && (toast('이용을 제한했어요.'), find())) }, '정지'),
       h('button', { type: 'button', class: 'btn sm', onclick: () => resetProfile(u) }, '프로필 초기화'))))))) : h('div', { class: 'empty-s', text: '결과가 없어요' }));
   async function find() { const k = norm(q.value); if (!k) return; const s = await get(query(R('users'), orderByChild('nameKey'), startAt(k), endAt(k + ''), limitToFirst(50))); const l = []; s.forEach((c) => { l.push(Object.assign({ uid: c.key }, c.val())); }); render(l); }
@@ -140,12 +140,12 @@ async function scan(el) {
   async function load() { const s = await get(query(R(path()), limitToLast(300))); msgs = []; s.forEach((c) => { msgs.push(Object.assign({ id: c.key }, c.val())); }); msgs.sort((a, b) => (a.ts || 0) - (b.ts || 0)); show(msgs.slice(-60)); }
   function show(list, spam) {
     out.replaceChildren(...(list.length ? list.slice().reverse().map((m) => h('div', { class: 'mod-i' + (m.why ? ' spam' : '') }, h('div', { class: 'mi-h' }, h('b', { text: m.n || '?' }), h('small', { class: 'muted', text: fmtTime(m.ts || 0) + ' · ' + (m.u || '').slice(0, 8) }), (m.why || []).map((w) => h('span', { class: 'pill bad', text: w }))),
-      h('div', { class: 'mi-t', text: m.t || (m.img ? '📷 사진' : m.file ? '📎 ' + m.file.name : '') }),
+      h('div', { class: 'mi-t', text: m.t || (m.img ? '[사진]' : m.file ? '[파일] ' + m.file.name : '') }),
       h('div', { class: 'row-end' }, h('button', { type: 'button', class: 'btn sm danger', onclick: async () => { await remove(R(path() + '/' + m.id)).catch(() => toast('삭제하지 못했어요.', 'err')); await audit('delete-msg', path() + '/' + m.id); msgs = msgs.filter((x) => x.id !== m.id); show(list.filter((x) => x.id !== m.id), spam); } }, '삭제'),
-        h('button', { type: 'button', class: 'btn sm', onclick: () => banDialog(m.u, m.n) }, '사용자 정지')))) : [h('div', { class: 'empty-s', text: spam ? '감지된 내역이 없어요 👍' : '결과가 없어요' })]));
+        h('button', { type: 'button', class: 'btn sm', onclick: () => banDialog(m.u, m.n) }, '사용자 정지')))) : [h('div', { class: 'empty-s', text: spam ? '감지된 내역이 없어요' : '결과가 없어요' })]));
   }
   kind.addEventListener('change', () => { scanTarget = null; fillPick(); }); pick.addEventListener('change', load);
-  el.append(h('div', { class: 'toolbar' }, kind, pick), h('div', { class: 'toolbar' }, kw, h('button', { type: 'button', class: 'btn', onclick: () => { const k = norm(kw.value); show(k ? msgs.filter((m) => norm((m.t || '') + ' ' + (m.n || '')).includes(k)) : msgs.slice(-60)); } }, '검색'), h('button', { type: 'button', class: 'btn warn', onclick: () => show(detect(msgs, words), true) }, '🚨 유해 단어 · 도배 찾기')), out);
+  el.append(h('div', { class: 'toolbar' }, kind, pick), h('div', { class: 'toolbar' }, kw, h('button', { type: 'button', class: 'btn', onclick: () => { const k = norm(kw.value); show(k ? msgs.filter((m) => norm((m.t || '') + ' ' + (m.n || '')).includes(k)) : msgs.slice(-60)); } }, '검색'), h('button', { type: 'button', class: 'btn warn', onclick: () => show(detect(msgs, words), true) }, '유해 단어 · 도배 찾기')), out);
   if (scanTarget && scanTarget.kind) kind.value = scanTarget.kind; fillPick();
 }
 
@@ -158,7 +158,7 @@ async function site(el) {
   el.replaceChildren(...head('공지 · 설정', '모든 사용자에게 바로 적용돼요.'),
     h('div', { class: 'card' }, h('h2', { text: '상단 공지' }), nText, nLevel),
     h('div', { class: 'card' }, h('h2', { text: '점검 모드' }), h('label', { class: 'check' }, mOn, h('span', { text: '켜면 관리자를 뺀 모두가 앱에 들어올 수 없어요' })), mMsg),
-    h('div', { class: 'card' }, h('h2', { text: '금칙어' }), h('p', { class: 'muted small', text: '채팅에서 ♡ 로 가려지고, 메시지 점검의 감지에도 쓰여요.' }), bw),
+    h('div', { class: 'card' }, h('h2', { text: '금칙어' }), h('p', { class: 'muted small', text: '채팅에서 * 로 가려지고, 메시지 점검의 감지에도 쓰여요.' }), bw),
     h('div', { class: 'card' }, h('h2', { text: '통화 방식' }), h('p', { class: 'muted small', text: '통화는 WebRTC·중계 서버 없이 Firebase DB 로 소리·영상 조각을 주고받아요. 참가자가 많거나 오래 통화하면 Firebase 다운로드 사용량이 늘어요(콘솔 → 사용량에서 확인). 인원 한도는 요금제별로 앱에 정해져 있어요.' })),
     h('div', { class: 'row-end' }, h('button', { type: 'button', class: 'btn pri', onclick: async () => {
       const words = bw.value.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean).slice(0, 200);

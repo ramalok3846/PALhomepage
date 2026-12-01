@@ -29,7 +29,7 @@ async function install() {
 if (matchMedia('(display-mode: standalone)').matches) location.replace('/purpletalk/app/');
 // 한도 표
 const F = LIMITS.free, P = LIMITS.plus;
-[['내가 만드는 팀 공간', F.spaces + '개', P.spaces + '개'], ['그룹채팅', F.groups + '개', P.groups + '개'], ['내가 여는 오픈채팅', F.open + '개', P.open + '개'], ['보내는 파일 크기', F.fileKB + 'KB', P.fileKB + 'KB'], ['사진 해상도', F.imgPx + 'px', P.imgPx + 'px'], ['음성 통화 인원', F.callVoice + '명', P.callVoice + '명'], ['영상 통화 인원', F.callVideo + '명', P.callVideo + '명'], ['노랑 테마 · ⭐ 배지', '—', '✓']]
+[['내가 만드는 팀 공간', F.spaces + '개', P.spaces + '개'], ['그룹채팅', F.groups + '개', P.groups + '개'], ['내가 여는 오픈채팅', F.open + '개', P.open + '개'], ['보내는 파일 크기', F.fileKB + 'KB', P.fileKB + 'KB'], ['사진 해상도', F.imgPx + 'px', P.imgPx + 'px'], ['음성 통화 인원', F.callVoice + '명', P.callVoice + '명'], ['영상 통화 인원', F.callVideo + '명', P.callVideo + '명'], ['노랑 테마 · 별 배지', '—', '제공']]
   .forEach(([a, b, c]) => $('#perks tbody').appendChild(h('tr', {}, h('th', { text: a }), h('td', { text: b }), h('td', { class: 'plus', text: c }))));
 // PAL 요금제 (공개 읽기)
 (async () => {

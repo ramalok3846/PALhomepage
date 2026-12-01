@@ -104,7 +104,7 @@ export function editProfile() {
   const p = S.prof; let photo = p.photo || '', L;
   const prev = h('div', { class: 'ep-av' }), paintAv = () => prev.replaceChildren(avatar({ name: nameIn.value || p.name, photo, uid: S.me }, 96));
   const nameIn = h('input', { class: 'inp', maxlength: 30, value: p.name || '', oninput: paintAv, 'aria-label': '이름' });
-  const status = h('input', { class: 'inp', maxlength: 40, value: p.status || '', placeholder: '예: 공부 중 📚', 'aria-label': '상태 메시지' });
+  const status = h('input', { class: 'inp', maxlength: 40, value: p.status || '', placeholder: '예: 공부 중', 'aria-label': '상태 메시지' });
   const bio = h('textarea', { class: 'inp', maxlength: 120, rows: 2, placeholder: '나를 소개해 보세요', 'aria-label': '소개' }); bio.value = p.bio || '';
   const pres = h('select', { class: 'inp', 'aria-label': '접속 상태' }, [['auto', '자동 (온라인으로 표시)'], ['away', '자리 비움'], ['dnd', '방해 금지 (알림·전화 끄기)'], ['invisible', '오프라인으로 표시']].map(([v, t]) => h('option', { value: v, text: t, selected: (p.presence || 'auto') === v })));
   const hidden = h('input', { type: 'checkbox', checked: !!p.hidden }); 
@@ -168,7 +168,7 @@ export function settingsView() {
   const draw = () => {
     const p = S.prof;
     const themeSel = h('div', { class: 'seg' }, [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']].map(([v, t]) => h('button', { type: 'button', class: getThemeMode() === v ? 'on' : '', onclick: () => { applyTheme(v); draw(); } }, t)));
-    const accSel = h('div', { class: 'seg' }, [['purple', '보라'], ['yellow', '노랑 ⭐']].map(([v, t]) => h('button', { type: 'button', class: (p.accent || 'purple') === v ? 'on' : '', onclick: async () => { if (v === 'yellow' && !hasStar()) { toast('노랑 테마는 유료 요금제 또는 공간 멤버십 ⭐ 회원이 쓸 수 있어요.', 'err'); return; } await saveProfile({ accent: v }); applyAccent(); draw(); } }, t)));
+    const accSel = h('div', { class: 'seg' }, [['purple', '보라'], ['yellow', '노랑']].map(([v, t]) => h('button', { type: 'button', class: (p.accent || 'purple') === v ? 'on' : '', onclick: async () => { if (v === 'yellow' && !hasStar()) { toast('노랑 테마는 유료 요금제 또는 공간 멤버십 회원이 쓸 수 있어요.', 'err'); return; } await saveProfile({ accent: v }); applyAccent(); draw(); } }, t)));
     const notifState = 'Notification' in window ? Notification.permission : 'unsupported';
     root.replaceChildren(
       h('div', { class: 'set-head' }, h('div', { class: 'set-me' }, avatar(p, 64, { star: S.plus }), h('div', null, h('h1', { text: p.name }), h('small', { class: 'muted', text: p.status || presenceText(p) }))), h('button', { type: 'button', class: 'btn pri', onclick: editProfile }, icon('edit', 16), ' 프로필 편집')),
@@ -176,7 +176,7 @@ export function settingsView() {
         row('바탕화면 알림', notifState === 'granted' ? '켜져 있어요 (창이 가려져 있을 때 알려 줘요)' : notifState === 'denied' ? '브라우저에서 막혀 있어요. 주소창 자물쇠에서 허용해 주세요' : notifState === 'unsupported' ? '이 브라우저는 지원하지 않아요' : '창이 가려져 있을 때도 알려 줘요',
           notifState === 'default' ? h('button', { type: 'button', class: 'btn sm', onclick: async () => { await Notification.requestPermission(); draw(); } }, '켜기') : h('span', { class: 'pill', text: notifState === 'granted' ? '켜짐' : '꺼짐' })),
         row('방해 금지', '알림음과 걸려 오는 전화를 끄고 자리를 비워요', sw(p.presence === 'dnd', async (v) => { await saveProfile({ presence: v ? 'dnd' : 'auto' }); draw(); }))),
-      sec('화면', row('테마', 'PAL 모든 서비스에 같이 적용돼요', themeSel), row('포인트 색', S.plus ? '유료 요금제 회원은 노랑 테마를 쓸 수 있어요' : '유료 요금제 · 멤버십 ⭐ 회원은 노랑을 고를 수 있어요', accSel)),
+      sec('화면', row('테마', 'PAL 모든 서비스에 같이 적용돼요', themeSel), row('포인트 색', S.plus ? '유료 요금제 회원은 노랑 테마를 쓸 수 있어요' : '유료 요금제 · 멤버십 회원은 노랑을 고를 수 있어요', accSel)),
       planCard(), 
       sec('앱 설치', h('p', { class: 'muted', text: '홈 화면·바탕화면에 앱처럼 설치하면 더 빠르게 열리고, 오프라인에서도 화면이 열려요.' }), isStandalone() ? h('span', { class: 'pill', text: '설치된 앱으로 실행 중' }) : h('button', { type: 'button', class: 'btn pri', onclick: installApp }, icon('install', 16), canInstall() ? ' 앱 설치하기' : ' 설치 방법 보기')),
       sec('계정 · 정보', h('div', { class: 'links' }, h('a', { class: 'btn', href: '/account' }, 'PAL 내 계정'), h('a', { class: 'btn', href: '/billing' }, '요금제 · 크레딧'), h('a', { class: 'btn', href: '/support' }, '고객지원'), h('a', { class: 'btn', href: '/terms' }, '이용약관'), h('a', { class: 'btn', href: '/privacy' }, '개인정보처리방침')),
@@ -196,5 +196,5 @@ export function perkTable() {
   const F = LIMITS.free, P = LIMITS.plus; const r = (a, b, c) => h('tr', null, h('th', { text: a }), h('td', { text: b }), h('td', { class: 'plus', text: c }));
   return h('table', { class: 'perks' }, h('thead', null, h('tr', null, h('th'), h('th', { text: '무료' }), h('th', { class: 'plus', text: '유료 요금제' }))),
     h('tbody', null, r('내가 만드는 팀 공간', F.spaces + '개', P.spaces + '개'), r('그룹채팅', F.groups + '개', P.groups + '개'), r('내가 여는 오픈채팅', F.open + '개', P.open + '개'),
-      r('보내는 파일 크기', F.fileKB + 'KB', P.fileKB + 'KB'), r('사진 해상도', F.imgPx + 'px', P.imgPx + 'px'), r('음성 통화 인원', F.callVoice + '명', P.callVoice + '명'), r('영상 통화 인원', F.callVideo + '명', P.callVideo + '명'), r('노랑 테마 · ⭐ 배지', '—', '✓')));
+      r('보내는 파일 크기', F.fileKB + 'KB', P.fileKB + 'KB'), r('사진 해상도', F.imgPx + 'px', P.imgPx + 'px'), r('음성 통화 인원', F.callVoice + '명', P.callVoice + '명'), r('영상 통화 인원', F.callVideo + '명', P.callVideo + '명'), r('노랑 테마 · 별 배지', '—', '제공')));
 }

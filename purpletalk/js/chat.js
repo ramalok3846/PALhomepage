@@ -158,7 +158,7 @@ export function createChat(room, ctx) {
     const more = h('button', { type: 'button', class: 'm-more', 'aria-label': '메시지 메뉴', onclick: (e) => { e.stopPropagation(); msgMenu(m, e.currentTarget); } }, icon('more', 16));
     const rx = reactions(m);
     const check = h('input', { type: 'checkbox', class: 'm-check', 'aria-label': '선택', checked: selected.has(m.id), disabled: !(mine || room.canModerate), onchange: (e) => { e.target.checked ? selected.add(m.id) : selected.delete(m.id); updSel(); } });
-    const body = h('div', { class: 'm-body' }, (!mine && first) ? h('div', { class: 'm-name' }, room.nickOf ? room.nickOf(m.u, m.n) : (u.name || m.n), u.plus ? h('i', { class: 'plus-b', title: 'PAL 요금제 회원', text: '⭐' }) : null) : null, h('div', { class: 'm-row' }, bubble, meta, more), rx);
+    const body = h('div', { class: 'm-body' }, (!mine && first) ? h('div', { class: 'm-name' }, room.nickOf ? room.nickOf(m.u, m.n) : (u.name || m.n), u.plus ? h('i', { class: 'plus-b', title: 'PAL 요금제 회원' }, icon('star', 12)) : null) : null, h('div', { class: 'm-row' }, bubble, meta, more), rx);
     const row = h('div', { class: 'msg ' + (mine ? 'me' : 'other') + (first ? ' first' : '') + (m.sched && m.sched > now() ? ' pending' : ''), 'data-id': m.id },
       selecting ? check : null,
       mine ? null : (first ? h('button', { type: 'button', class: 'm-av', 'aria-label': (u.name || m.n) + ' 프로필', onclick: () => ctx.openProfile(m.u) }, avatar(u, 34)) : h('span', { class: 'm-av ph' })), body);
@@ -220,7 +220,7 @@ export function createChat(room, ctx) {
   }
 
   // ---------- 작성 ----------
-  function setReply(m) { reply = { id: m.id, n: m.n, t: (m.t || (m.img ? '📷 사진' : m.file ? '📎 ' + m.file.name : '')).slice(0, 120) }; editing = null; paintBars(); ta.focus(); }
+  function setReply(m) { reply = { id: m.id, n: m.n, t: (m.t || (m.img ? '[사진]' : m.file ? '[파일] ' + m.file.name : '')).slice(0, 120) }; editing = null; paintBars(); ta.focus(); }
   function startEdit(m) { editing = m; reply = null; ta.value = m.t; autosize(); paintBars(); ta.focus(); }
   function paintBars() {
     replyBar.hidden = !(reply || editing);

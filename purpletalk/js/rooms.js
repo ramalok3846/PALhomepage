@@ -3,7 +3,7 @@ import { S } from './session.js';
 import { R, TS, set, newKey, now } from './db.js';
 
 export const dmPair = (a, b) => [a, b].sort().join('~');
-export const lastTexts = { img: '📷 사진', file: '📎 파일' };
+export const lastTexts = { img: '[사진]', file: '[파일]' };
 export function preview(m) {
   if (m.k === 'call' || m.k === 'sys') return m.t || '';
   if (m.t) return m.t.replace(/\s+/g, ' ').slice(0, 80);

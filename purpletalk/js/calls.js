@@ -318,7 +318,7 @@ function assistSheet(s, api) {
     sw('작은 소리 키우기', '상대 목소리가 작을 때 더 또렷하게 들려요', s.media.boost, (v) => s.media.setBoost(v)), h('hr'),
     h('div', { class: 'srow' }, h('div', null, h('b', { text: '자막 글자 크기' }), h('small', { class: 'muted', text: SR() ? '통화 자막 버튼으로 켜요' : '이 브라우저는 내 말 받아쓰기를 지원하지 않아요' })), size), h('label', { class: 'fld' }, h('span', { text: '내 말 받아쓰기 언어' }), lang), h('hr'),
     h('label', { class: 'fld' }, h('span', { text: '통화 메모' }), memo),
-    h('div', { class: 'row-c' }, h('button', { type: 'button', class: 'btn', onclick: () => post('📝 통화 메모\n' + memo.value, '메모') }, '메모를 대화방에 남기기'), h('button', { type: 'button', class: 'btn', onclick: () => post('💬 통화 자막 기록\n' + text(), '자막 기록') }, '자막 기록을 대화방에 남기기'),
+    h('div', { class: 'row-c' }, h('button', { type: 'button', class: 'btn', onclick: () => post('[통화 메모]\n' + memo.value, '메모') }, '메모를 대화방에 남기기'), h('button', { type: 'button', class: 'btn', onclick: () => post('[통화 자막 기록]\n' + text(), '자막 기록') }, '자막 기록을 대화방에 남기기'),
       h('button', { type: 'button', class: 'btn', onclick: () => { const t = text() || '(자막 기록이 없어요)'; const u = URL.createObjectURL(new Blob([t], { type: 'text/plain;charset=utf-8' })), a = h('a', { href: u, download: 'purpletalk-captions.txt' }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); } }, '자막 기록 저장')),
     h('p', { class: 'muted small', text: '실시간 통역은 번역 서비스 연결이 필요해 아직 지원하지 않아요.' })), { wide: true });
 }

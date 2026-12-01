@@ -6,7 +6,7 @@
 | 항목 | 방법 |
 |---|---|
 | 로그인(SSO) · 계정 | `js/pal-sso.js` 의 `PalSSO.login({popup:true, service:'purpletalk'})` — 서비스 목록(`js/pal-services.js`)에 `purpletalk` 등록. 이름·사진은 PAL 계정에서 시작, 서비스 안에서 따로 고칠 수 있어요 |
-| 공통 테마 | 밝게/어둡게/자동 = PAL 공통 `localStorage.pal_theme` · `data-theme`, 색 토큰은 PAL Soft Purple. 노랑 포인트는 유료/⭐ 회원 |
+| 공통 테마 | 밝게/어둡게/자동 = PAL 공통 `localStorage.pal_theme` · `data-theme`, 색 토큰은 PAL Soft Purple. 노랑 포인트는 유료/멤버십 회원 |
 | 요금제 · 크레딧 | `POST /api/billing {action:'me'}` 로 요금제 확인 → **free 가 아니고 기간이 남았으면 유료**. 한도(`js/env.js` `LIMITS`): 공간 3→20 · 그룹 5→30 · 오픈채팅 2→10 · 파일 400KB→1000KB · 통화 음성 4→8명/영상 3→5명. 소개·설정 화면은 PAL `plans` 를 그대로 보여 주고 `/billing`·`/account` 로 연결. 한도는 화면 기준이고 데이터 크기 상한은 규칙이 지켜요 |
 | 콘솔 · 애널리틱스 | `js/pal-analytics.js` 의 `APPS` 에 `purpletalk` 추가(앱 이름 자동 판별). 이벤트: `pt-open` `pt-send-dm/ch/gr/open` `pt-call-voice|video-dm|gr|ch` `pt-space-create` `pt-group-create` `pt-open-create` `pt-cta-*`. **콘솔 → 앱 연결 → 앱 추가**에서 「PurpleTalk · /purpletalk/」를 한 번 등록하면 연결 상태가 표시돼요 |
 | 관리자 | `/purpletalk/admin/` (PAL `admins/{uid}` 필요): 개요 · 신고함 · 사용자(정지) · 팀 공간 · 그룹 · 오픈채팅 · 메시지 점검(유해·도배) · 공지/점검 모드/금칙어/TURN · 감사 로그 |

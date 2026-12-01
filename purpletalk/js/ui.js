@@ -75,6 +75,18 @@ const P = {
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
   ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8',
   eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM20 17v4H6.5',
+  cap: 'M22 10L12 5 2 10l10 5 10-5zM6 12v5c3 3 9 3 12 0v-5',
+  ball: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18M3 12h18',
+  game: 'M6 12h4M8 10v4M15 13h.01M18 11h.01M17.3 5H6.7a4 4 0 0 0-3.9 3.2L2 15a3 3 0 0 0 5 2l1-1.5h8L17 17a3 3 0 0 0 5-2l-.8-6.8A4 4 0 0 0 17.3 5z',
+  music: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  leaf: 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10zM2 21c0-3 1.9-5.4 5.5-7',
+  rocket: 'M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2M12 15l-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2zM9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5',
+  cup: 'M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3',
+  heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z',
+  flask: 'M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3',
+  bulb: 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z',
+  bolt: 'M13 2L3 14h9l-1 8 10-12h-9l1-8z',
   rec: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   cc: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM10.5 10a2.5 2.5 0 1 0 0 4M17.5 10a2.5 2.5 0 1 0 0 4',
   wand: 'M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5',
@@ -97,6 +109,9 @@ export function icon(name, size = 20, cls = '') {
 export const ic = icon;
 export const btn = (label, cls, onclick, extra) => h('button', Object.assign({ type: 'button', class: 'btn ' + (cls || ''), onclick }, extra || {}), label);
 export const iconBtn = (name, label, onclick, cls = '', size = 20) => h('button', { type: 'button', class: 'ibtn ' + cls, 'aria-label': label, title: label, onclick }, icon(name, size));
+
+/** 방·공간 아이콘으로 고를 수 있는 그림 (저장되는 값은 이 이름) */
+export const GLYPHS = ['chat', 'book', 'cap', 'ball', 'game', 'music', 'palette', 'leaf', 'rocket', 'sun', 'cup', 'heart', 'flask', 'bulb', 'bolt', 'star', 'globe', 'camera'];
 
 // ---------- 토스트 ----------
 let toastBox = null, toastT = 0;
@@ -205,7 +220,7 @@ export function richText(text, myName) {
   return frag;
 }
 export function maskBad(text, words) {
-  let t = text; for (const w of words || []) if (w && t.includes(w)) t = t.split(w).join('♡'.repeat(Math.min(w.length, 3)));
+  let t = text; for (const w of words || []) if (w && t.includes(w)) t = t.split(w).join('*'.repeat(Math.min(w.length, 3)));
   return t;
 }
 export const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
@@ -249,11 +264,12 @@ export function avatar(u, size = 36, o = {}) {
   if (u && u.photo) { const i = h('img', { src: u.photo, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }); i.addEventListener('error', () => { i.remove(); d.textContent = ini(u); d.style.background = colorOf((u && (u.uid || u.name)) || ''); }); d.appendChild(i); }
   else { d.textContent = ini(u); d.style.background = colorOf((u && (u.uid || u.name)) || ''); }
   if (o.dot !== undefined) d.appendChild(h('i', { class: 'dot ' + (o.dot ? 'on' : 'off') }));
-  if (o.star) d.appendChild(h('i', { class: 'starb', text: '⭐' }));
+  if (o.star) d.appendChild(h('i', { class: 'starb', title: '멤버십' }, icon('star', 13)));
   return d;
 }
 const ini = (u) => ((u && u.name) || '?').trim().charAt(0).toUpperCase() || '?';
 /** 방(공간·그룹·오픈채팅) 아이콘: 이모지 + 색 */
 export function roomIcon(r, size = 40) {
-  return h('span', { class: 'ricon', style: { width: size + 'px', height: size + 'px', fontSize: Math.round(size / 2) + 'px', background: (r && r.color) || '#7C5CFC' } }, (r && r.icon) || ((r && r.name) || '#').charAt(0));
+  const g = r && r.icon, glyph = GLYPHS.includes(g) ? g : '';
+  return h('span', { class: 'ricon', style: { width: size + 'px', height: size + 'px', fontSize: Math.round(size / 2) + 'px', background: (r && r.color) || '#7C5CFC' } }, glyph ? icon(glyph, Math.round(size * 0.5)) : (g || ((r && r.name) || '#').charAt(0)));
 }
