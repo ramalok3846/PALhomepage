@@ -588,7 +588,7 @@ def s_equiv(q):
 
 
 import importlib.util as _iu, os as _os
-for _f in ('bank-verify2.py', 'bank-verify3.py', 'bank-verify4.py', 'bank-verify5.py'):  # 추가 풀이기 모음
+for _f in ('bank-verify2.py', 'bank-verify3.py', 'bank-verify4.py', 'bank-verify5.py', 'bank-verify6.py', 'bank-verify7.py'):  # 추가 풀이기 모음
     _fp = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), _f)
     if _os.path.exists(_fp):
         _sp = _iu.spec_from_file_location(_f[:-3].replace('-', '_'), _fp); _mod = _iu.module_from_spec(_sp); _sp.loader.exec_module(_mod); _mod.install(globals())
@@ -693,7 +693,7 @@ def verify(c):
             if r is None: res['status'] = 'unsolved'; return res
             exp = ans_value(s['ans'])
             if exp is None or not eqr(r, exp): res['status'] = 'mismatch'; res['notes'] = [f'하위 문제 불일치: 독립 {r} vs 엔진 {exp}']; return res
-            vals.append(r)
+            vals.append(exp)  # 하위 정답이 반올림돼 표시되면 학생이 보는 값(표시값)으로 결합해요
         try:
             expr = q['expr'].replace('a', 'A_').replace('b', 'B_').replace('c', 'C_')
             env = {'A_': vals[0], 'B_': vals[1] if len(vals) > 1 else 0, 'C_': vals[2] if len(vals) > 2 else 0}
@@ -710,6 +710,12 @@ def verify(c):
         return res
     # 정답 多: 같은 값 보기 판정 (원 문제의 정답과 각 보기를 독립 평가)
     if q['kind'] == 'multi':
+        r0, n0 = eval_solvers(q)
+        if isinstance(r0, tuple) and r0[0] == 'SET':
+            ok = set(r0[1]) == set(q['correctSet'] or [])
+            res['status'] = 'verified' if ok else 'mismatch'; res['solver'] = n0
+            if not ok: res['notes'] = [f'독립 정답 보기 {sorted(r0[1])} vs 엔진 {sorted(q["correctSet"] or [])}']
+            return res
         base = ans_value(q['ans']) if q.get('ans') else None
         if base is None:
             res['status'] = 'unsolved'; return res

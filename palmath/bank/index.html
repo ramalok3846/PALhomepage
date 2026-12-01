@@ -30,7 +30,7 @@
   const TN = ['', '기본', '표준', '심화', '최상', '킬러'], KN = { choice: '객관식', short: '단답형', multi: '정답 多', essay: '서술형' };
   const kindOf = (it) => (it.style === 'multi' ? 'multi' : it.kind);
   let data; try { data = await B.load('../data/bank.json'); } catch (e) { PM.mount(root, el('div', { class: 'card empty' }, '문제은행을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')); return; }
-  const list = data.list, stat = await B.stats(list.map((x) => x.id));
+  const list = data.list, stat = B.cache; let rec = null;
   const F = { level: '', grade: '', ch: '', tier: '', kind: '', rate: '', ver: '', sort: 'order' }; let page = 0; const PER = 12;
   const basket = new Set(); let mode = 'browse';
   const rate = (x) => B.pct(stat[x.id]);
@@ -97,17 +97,21 @@
     return el('section', { class: 'sec' }, el('h2', {}, '내 약점 단원'), el('div', { class: 'grid g2' }, prog.map((p) => el('div', { class: 'card' }, el('b', {}, PAL.engine.clean(p.info.chapter)), el('div', { class: 'muted', style: 'font-size:.84rem' }, `${L[p.info.level].full} ${p.info.grade}학년 · ${p.correct}/${p.total} 정답 (${Math.round((p.correct / p.total) * 100)}%)`), el('button', { class: 'btn btn-ghost btn-sm', style: 'margin-top:6px', onclick: () => { F.level = p.info.level; F.grade = String(p.info.grade); F.ch = p.info.chapter; page = 0; draw(); } }, '이 단원 문제 보기')))));
   }
 
-  function draw() {
+  async function draw() {
     if (mode === 'set') return solveSet();
-    const r = filtered(), pages = Math.max(1, Math.ceil(r.length / PER)); page = Math.min(page, pages - 1);
+    if (!rec && (F.rate || F.sort === 'low')) await B.statsAll(); // 정답률로 거르거나 정렬할 때만 전체 통계를 받아요
+    const r = rec || filtered(), pages = Math.max(1, Math.ceil(r.length / PER)); page = Math.min(page, pages - 1);
     const levels = [['', '전체']].concat(Object.keys(L).map((k) => [k, L[k].full]));
     const grades = [['', '전체']].concat(F.level ? Array.from({ length: L[F.level].grades }, (_, i) => [String(i + 1), `${i + 1}학년`]) : [1, 2, 3, 4, 5, 6].map((n) => [String(n), `${n}학년`]));
+    await B.stats(r.slice(page * PER, page * PER + PER).map((x) => x.id));
     const cards = r.slice(page * PER, page * PER + PER).map((x, i) => qcard(x, page * PER + i + 1)).filter(Boolean);
     PM.mount(root,
       el('div', { class: 'kicker' }, 'QUESTION BANK'), el('h1', {}, '문제은행'),
-      el('p', { class: 'lead' }, `Python(sympy)로 따로 다시 풀어 정답이 일치한 문제 ${list.filter((x) => x.lvl === 2).length}개와 서술형 ${list.filter((x) => x.lvl === 1).length}개가 들어 있어요. 문제마다 풀어 본 사람들의 정답률이 쌓여요.`),
+      el('p', { class: 'lead' }, `Python(sympy)로 따로 다시 풀어 정답이 일치한 문제 ${list.filter((x) => x.lvl === 2).length.toLocaleString()}개와 서술형 ${list.filter((x) => x.lvl === 1).length}개가 들어 있어요. 이용 기록을 바탕으로 새 문제가 자동으로 계속 늘어나고, 문제마다 풀어 본 사람들의 정답률이 쌓여요.`),
       el('div', { class: 'card' }, el('div', { class: 'setgrid' }, sel('level', '학교급', levels), sel('grade', '학년', grades), sel('ch', '단원', [['', '전체']].concat(chapters().map((c) => [c, PAL.engine.clean(c)]))), sel('tier', '난이도', [['', '전체']].concat([1, 2, 3, 4, 5].map((n) => [String(n), TN[n]]))), sel('kind', '유형', [['', '전체'], ['choice', '객관식'], ['short', '단답형'], ['multi', '정답 多'], ['essay', '서술형']]), sel('rate', '정답률', [['', '전체'], ['low', '40% 미만'], ['mid', '40~75%'], ['high', '75% 이상']]), sel('ver', '검증', [['', '전체'], ['2', '독립 풀이 일치'], ['1', '서술형 구조']]), sel('sort', '정렬', [['order', '기본'], ['low', '정답률 낮은 순'], ['tier', '난이도 순']]))),
-      el('p', { class: 'muted', style: 'margin:8px 2px' }, `${r.length}문제`), mine(),
+      el('div', { class: 'row', style: 'margin:10px 2px;gap:8px;flex-wrap:wrap' }, el('b', {}, rec ? '나에게 맞는 추천 문제' : `${r.length.toLocaleString()}문제`), el('span', { class: 'grow' }),
+        rec ? el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { rec = null; page = 0; draw(); } }, '전체 보기') : null,
+        el('button', { class: 'btn btn-primary btn-sm', onclick: () => { const wr = st.get().wrong.map((w) => w.q && w.q.bankId).filter(Boolean); rec = B.recommend(list, st.get().progress, wr, 10); page = 0; if (!rec.length) { rec = null; PM.toast('추천할 새 문제가 없어요'); } draw(); } }, icon('repeat', 16), rec ? '다시 추천받기' : '나에게 맞는 문제 10개')), mine(),
       cards.length ? cards : el('div', { class: 'card empty' }, '조건에 맞는 문제가 없어요.'),
       el('div', { class: 'row', style: 'justify-content:center;margin:14px 0' }, el('button', { class: 'btn btn-ghost btn-sm', disabled: page === 0, onclick: () => { page--; draw(); window.scrollTo(0, 0); } }, '이전'), el('span', { class: 'muted' }, `${page + 1} / ${pages}`), el('button', { class: 'btn btn-ghost btn-sm', disabled: page >= pages - 1, onclick: () => { page++; draw(); window.scrollTo(0, 0); } }, '다음')),
       barBox);
