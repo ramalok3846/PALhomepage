@@ -17,6 +17,7 @@ PAL 통합 홈페이지(일반 + 관리자)와 서비스들을 담은 저장소�
 site/          일반 도메인 페이지 (홈 · 로그인 · 가입 · 약관 · 개인정보 · 환불 · 고객지원 …)
 admin/         관리자 화면
 pal_monitor/   PAL모니터 서비스 (다운로드 · 사용설명서 · 버전 기록 · 이용약관)
+pal_browser/   PALbrowser 소개 · 다운로드(로그인 필요) · 이용약관
 poland-quiz/   폴란드 퀴즈 (서비스)
 doraksil/      도락실 (서비스)
 birye-sikdang/ PAL 비례식당 (서비스)

@@ -18,6 +18,8 @@ const FILE_MAP = {
   "auxiliary_server.apk": "releases/auxiliary_server.apk",
   "pal_main.exe": "releases/pal_main.exe",
   "pal_main.apk": "releases/pal_main.apk",
+  "PALbrowserSetup.exe": "releases/PALbrowserSetup.exe",
+  "PALbrowser.apk": "releases/PALbrowser.apk",
 };
 
 // --- ramalok.kr/putreceipt를 putreceipt 프로젝트(다른 Cloudflare 계정에 배포된
@@ -334,6 +336,9 @@ const SITE = {
       "/pal_monitor/guide": "/pal_monitor/guide.html",
       "/pal_monitor/changelog": "/pal_monitor/changelog.html",
       "/pal_monitor/terms": "/pal_monitor/terms.html",
+      "/pal_browser": "/pal_browser/index.html",
+      "/pal_browser/download": "/pal_browser/download.html",
+      "/pal_browser/terms": "/pal_browser/terms.html",
       "/sso-bridge": "/site/sso-bridge.html",
       "/integration": "/site/integration.html",
       "/notice": "/site/notice.html",
@@ -375,6 +380,7 @@ const SITE = {
     "/doraksil/",
     "/birye-sikdang/",
     "/pal_monitor/",
+    "/pal_browser/",
     "/jjedu-ms-canva/",
     "/pal-console/",
     "/palmath/",

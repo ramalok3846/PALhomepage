@@ -10,6 +10,11 @@
     u = String(u == null ? '' : u).trim();
     return u && SAFE_URL.test(u) ? u : '';
   }
+  // PAL 브라우저 카드는 페이지가 생기기 전에 링크 '#' 로 게시됐어요. 비어 있을 때만 소개 페이지로 연결해요.
+  function serviceUrl(it) {
+    var u = typeof it.url === 'string' ? it.url : '';
+    return it.id === 'palbrowser' && (!u || u === '#') ? '/pal_browser' : str(it.url);
+  }
   function str(v, d) {
     if (typeof v === 'string') return v;
     if (v == null) return d || '';
@@ -165,7 +170,7 @@
           it = obj(it);
           return {
             id: str(it.id, 's' + i), icon: str(it.icon), image: str(it.image),
-            name: str(it.name), desc: str(it.desc), detail: str(it.detail), url: str(it.url), visible: it.visible !== false,
+            name: str(it.name), desc: str(it.desc), detail: str(it.detail), url: serviceUrl(it), visible: it.visible !== false,
             badge: str(it.badge), category: str(it.category)
           };
         })

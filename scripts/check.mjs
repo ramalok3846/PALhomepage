@@ -26,7 +26,7 @@ for (const [from, to] of Object.entries(cfg.legacyRedirects)) {
 for (const base of Object.keys(cfg.proxies)) if (exists(base)) err(`폴더 ${base}/ 가 외부 서비스 프록시(${base})와 이름이 같아요 — 폴더 이름을 바꿔 주세요`);
 
 // 4) 페이지 안의 내부 링크 검사
-const SCAN_DIRS = ['site', 'admin', 'pal_monitor', 'mobile', 'purpletalk'];
+const SCAN_DIRS = ['site', 'admin', 'pal_monitor', 'pal_browser', 'mobile', 'purpletalk'];
 const files = [];
 (function walk(dir) {
   for (const f of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {

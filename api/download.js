@@ -32,6 +32,8 @@
 //   Firebase 콘솔 → Storage → releases/ 폴더를 만들고 그 안에
 //   auxiliary_server.exe, auxiliary_server.apk, pal_main.exe, pal_main.apk
 //   를 업로드하면 됩니다 (아래 FILE_MAP의 경로와 정확히 일치해야 합니다).
+//   PALbrowser 는 같은 releases/ 폴더에 PALbrowserSetup.exe, PALbrowser.apk 를 올려요.
+//   (새 버전을 올리면 pal_browser/download.html 의 버전·크기·SHA-256 도 함께 바꿔 주세요)
 //   새 버전이 나오면 같은 경로에 파일을 다시 업로드(덮어쓰기)하면 됩니다.
 //   ※ Python 소스(.py)는 배포하지 않으므로 FILE_MAP에 포함하지 않습니다.
 
@@ -43,6 +45,8 @@ const FILE_MAP = {
   "auxiliary_server.apk": "releases/auxiliary_server.apk",
   "pal_main.exe": "releases/pal_main.exe",
   "pal_main.apk": "releases/pal_main.apk",
+  "PALbrowserSetup.exe": "releases/PALbrowserSetup.exe",
+  "PALbrowser.apk": "releases/PALbrowser.apk",
 };
 
 function getFirebaseApp() {
