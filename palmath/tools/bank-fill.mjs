@@ -10,9 +10,10 @@ const dir = path.join(path.dirname(new URL(import.meta.url).pathname), '../js');
 const io = require('./bank-io.js'); const PAL = globalThis.PAL;
 const a = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < a.length; i++) { if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; else pos.push(a[i]); }
-const [out, PREFIX = 'F'] = pos, FLOOR = Number(opt.floor || 50), MAXC = Number(opt.max || 40000), FACTOR = Number(opt.factor || 1.5), SAT = Number(opt.sat || 40);
+const [out, PREFIX = 'F'] = pos, FLOOR = Number(opt.floor || 50), MAXC = Number(opt.max || 40000), FACTOR = Number(opt.factor || 1.5), SAT = Number(opt.sat || 12);
 const fp = (q) => crypto.createHash('sha1').update(JSON.stringify([q.stem, q.answerText, q.figure || '', q.kind, q.choices || null])).digest('hex').slice(0, 10);
 const stateFile = path.join(io.dataDir, 'bank-state.json'); const state = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : {};
+if (opt['retry-sat']) Object.values(state).forEach((v) => { delete v.sat; v.att = 0; }); // 새 문제 틀을 추가한 뒤에는 한계로 표시된 칸을 다시 시도해요
 const KINDS = { choice: ['choice', 'single'], short: ['short', 'single'], multi: ['choice', 'multi'], essay: ['essay', 'single'] };
 const ck = (c) => [c.level, c.grade, c.semester, c.chapter].join('|');
 

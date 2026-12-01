@@ -13,7 +13,9 @@ async function reports() {
   if (process.env.PALMATH_REPORTS_FILE) return JSON.parse(fs.readFileSync(process.env.PALMATH_REPORTS_FILE, 'utf8'));
   const { FIREBASE_PROJECT_ID: p, FIREBASE_CLIENT_EMAIL: c, FIREBASE_PRIVATE_KEY: k } = process.env;
   if (!p || !c || !k) { console.log('::notice::FIREBASE_* 비밀값이 없어 신고 목록은 읽지 못했어요(정답률 기준 감시만 해요)'); return {}; }
-  const a = require('../../lib/firebase-admin-node.js').realAdmin(process.env); const s = await a.database().ref('palmath/reports').get(); return s.val() || {};
+  const a = require('../../lib/firebase-admin-node.js').realAdmin(process.env);
+  const s = await Promise.race([a.database().ref('palmath/reports').get(), new Promise((_, rej) => setTimeout(() => rej(new Error('시간 초과')), 20000))]).catch((e) => { console.log(`::warning::신고 목록을 읽지 못했어요(${e.message}) — 정답률 기준 감시만 해요`); return null; });
+  return (s && s.val()) || {};
 }
 const q = Q.read(); const have = new Set(q.ids); let added = 0;
 const S = await stats();
@@ -23,3 +25,4 @@ Object.values(R).forEach((r) => { if (r && r.id && r.uid) (by[r.id] = by[r.id] |
 for (const [id, set] of Object.entries(by)) if (set.size >= 3 && !have.has(id)) { q.ids.push(id); q.why[id] = `신고 ${set.size}명`; have.add(id); added++; }
 q.at = new Date().toISOString().slice(0, 10); Q.write(q);
 console.log(`격리 목록: 총 ${q.ids.length}개 (이번에 ${added}개 추가)`);
+process.exit(0); // firebase-admin 연결이 열려 있으면 프로세스가 끝나지 않아 워크플로가 멈춰요
