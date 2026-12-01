@@ -166,6 +166,7 @@ await A.click('.side-act button[aria-label="방 열기"]'); await A.fill('.sheet
 await A.waitForSelector('.chat[data-type="open"] .composer-ta', { timeout: 12000 }); await A.fill('.composer-ta', '오픈채팅 첫 글'); await A.keyboard.press('Enter');
 await B.goto(BASE + '/purpletalk/app/#/open'); await B.waitForSelector('.li:has-text("독서 모임")', { timeout: 10000 }); await B.click('.li:has-text("독서 모임")'); await B.click('.sheet .btn.pri'); 
 await B.waitForSelector('.chat[data-type="open"] .msg .txt:has-text("오픈채팅 첫 글")', { timeout: 10000 }); check('오픈채팅: 목록→입장→글 확인', true);
+await B.goto(BASE + '/purpletalk/app/#/open'); await B.waitForSelector('.side-h'); await sleep(800); check('오픈채팅 목록에 null 글자가 없음', !/null/.test(await B.locator('.side').innerText()));
 await A.screenshot({ path: SHOT + '/open.png' });
 
 // ---- 8. 설정/프로필 편집 ----
