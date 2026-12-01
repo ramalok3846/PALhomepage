@@ -79,3 +79,8 @@ export async function plansList() {
 export async function isMinor(uid) { try { return (await get(RAW('minors/' + uid))).exists(); } catch (_) { return false; } }
 export async function isPalAdmin(uid) { try { return (await get(RAW('admins/' + uid))).val() === true; } catch (_) { return false; } }
 export const sitePub = async () => (await val('site/pub').catch(() => null)) || {};
+
+/** 경로 아래 키 목록만 가져오기(REST shallow). 실패하면 null */
+export async function shallowKeys(path) {
+  try { const t = await token(); const r = await fetch(restUrl('pt/' + path, 'shallow=true&auth=' + encodeURIComponent(t))); const j = await r.json(); return j && !j.error ? Object.keys(j) : (j && j.error ? null : []); } catch (_) { return null; }
+}

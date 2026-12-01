@@ -8,6 +8,7 @@ NB="(!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.ui
 def mem(sid): return f"root.child('pt/members/'+{sid}+'/'+auth.uid).exists()"
 def role(sid): return f"root.child('pt/members/'+{sid}+'/'+auth.uid+'/role').val()"
 def mod(sid): return f"({role(sid)} === 'owner' || {role(sid)} === 'admin')"
+RECENT = "(auth.token.auth_time != null && auth.token.auth_time > (now / 1000 - 900))"  # 최근 15분 안에 비밀번호/Google 로 다시 인증한 토큰
 S=lambda mx: f"newData.isString() && newData.val().length <= {mx}"
 
 def msg_node(member_expr, write_new_extra, write_existing_extra, edit_member=None):
@@ -65,7 +66,7 @@ pt["spaces"] = {
   ".read": ADM,
   "$sid": {
     ".read": "auth != null && ("+mem("$sid")+")",
-    ".write": f"auth != null && {NB} && (!data.exists() ? newData.child('owner').val() === auth.uid : (!newData.exists() ? ({role('$sid')} === 'owner' || {ADM}) : ({mod('$sid')} || {ADM})))",
+    ".write": f"auth != null && {NB} && (!data.exists() ? newData.child('owner').val() === auth.uid : (!newData.exists() ? (({role('$sid')} === 'owner' && {RECENT}) || {ADM}) : ({mod('$sid')} || {ADM})))",
     ".validate": "newData.hasChildren(['name','owner','code','ts']) && newData.child('owner').val() === (data.exists() ? data.child('owner').val() : auth.uid) && newData.child('ts').val() === (data.exists() ? data.child('ts').val() : now)",
     "name": {".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"},
     "desc": {".validate": S(200)}, "notice": {".validate": S(500)},
@@ -124,7 +125,7 @@ pt["cm"] = {"$sid": {".read": "auth != null && (" + ADM + ")", "$cid": inner}}
 pt["open"] = {
   ".read": "auth != null", ".indexOn": ["ts"],
   "$oid": {
-    ".write": f"auth != null && {NB} && (!data.exists() ? newData.child('owner').val() === auth.uid : (data.child('owner').val() === auth.uid || {ADM}))",
+    ".write": f"auth != null && {NB} && (!data.exists() ? newData.child('owner').val() === auth.uid : (!newData.exists() ? ((data.child('owner').val() === auth.uid && {RECENT}) || {ADM}) : (data.child('owner').val() === auth.uid || {ADM})))",
     ".validate": "newData.hasChildren(['name','owner','ts']) && newData.child('owner').val() === (data.exists() ? data.child('owner').val() : auth.uid) && newData.child('ts').val() === (data.exists() ? data.child('ts').val() : now)",
     "name": {".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"},
     "desc": {".validate": S(200)}, "tags": {".validate": S(80)}, "icon": {".validate": S(8)},
@@ -191,7 +192,7 @@ pt["calls"] = {
   "gr": {"$gid": call_node(GM)}
 }
 pt["ring"] = {"$uid": {".read": "auth != null && auth.uid === $uid", "$key": {
-    ".write": "auth != null && " + NB + " && ((auth.uid === $uid) || (!root.child('pt/blocks/'+$uid+'/'+auth.uid).exists() && newData.child('from').val() === auth.uid) || (!newData.exists() && (!data.exists() || data.child('from').val() === auth.uid)))",
+    ".write": "auth != null && " + NB + " && ((auth.uid === $uid) || (!root.child('pt/blocks/'+$uid+'/'+auth.uid).exists() && newData.child('from').val() === auth.uid) || (!newData.exists() && (!data.exists() || data.child('from').val() === auth.uid || " + ADM + ")))",
     ".validate": "newData.hasChildren(['from','kind','ts'])", "from": {".validate": S(128)}, "n": {".validate": S(30)},
     "kind": {".validate": "newData.val() === 'voice' || newData.val() === 'video'"}, "type": {".validate": "newData.val() === 'dm' || newData.val() === 'gr'"},
     "id": {".validate": S(160)}, "title": {".validate": S(60)}, "ts": {".validate": "newData.isNumber()"}, "$o": {".validate": False}}}}
@@ -202,7 +203,7 @@ pt["groups"] = {
   ".read": ADM,
   "$gid": {
     ".read": GM,
-    ".write": "auth != null && " + NB + " && (!data.exists() ? newData.child('owner').val() === auth.uid : (!newData.exists() ? (" + GM_ROLE + " === 'owner' || " + ADM + ") : (" + GM_MOD + " || " + ADM + ")))",
+    ".write": "auth != null && " + NB + " && (!data.exists() ? newData.child('owner').val() === auth.uid : (!newData.exists() ? ((" + GM_ROLE + " === 'owner' && " + RECENT + ") || " + ADM + ") : (" + GM_MOD + " || " + ADM + ")))",
     ".validate": "newData.hasChildren(['name','owner','ts']) && newData.child('owner').val() === (data.exists() ? data.child('owner').val() : auth.uid) && newData.child('ts').val() === (data.exists() ? data.child('ts').val() : now)",
     "name": {".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"},
     "desc": {".validate": S(200)}, "icon": {".validate": S(8)}, "color": {".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"},
@@ -255,6 +256,14 @@ pt["bd"] = {
   "op": {"$oid": board_node("auth != null && !root.child('pt/obans/'+$oid+'/'+auth.uid).exists()", OPEN_OWNER)},
   "dm": {"$pair": board_node("auth != null && " + PAIR_IN, "false")}
 }
+pt["bd"]["ch"]["$sid"][".write"] = "auth != null && !newData.exists() && " + ADM
+pt["bd"]["ch"]["$sid"]["$cid"][".write"] = "auth != null && !newData.exists() && (" + mod("$sid") + " || " + ADM + ")"
+pt["bd"]["gr"]["$gid"][".write"] = "auth != null && !newData.exists() && ((" + GM_ROLE + " === 'owner') || " + ADM + ")"
+pt["bd"]["op"]["$oid"][".write"] = "auth != null && !newData.exists() && (" + OPEN_OWNER + " || " + ADM + ")"
+pt["cm"]["$sid"][".write"] = "auth != null && !newData.exists() && " + ADM
+pt["members"]["$sid"][".write"] = "auth != null && !newData.exists() && " + ADM
+pt["gm"]["$gid"][".write"] = "auth != null && !newData.exists() && " + ADM
+pt["typing"]["$room"][".write"] = "auth != null && !newData.exists() && " + ADM
 pt["bans"] = {".read": ADM, "$uid": {".read": "auth != null && auth.uid === $uid", ".write": ADM, ".validate": "newData.hasChildren(['ts'])", "ts": {".validate": "newData.isNumber()"}, "until": {".validate": "newData.isNumber()"}, "reason": {".validate": S(200)}, "by": {".validate": S(128)}, "$o": {".validate": False}}}
 pt["reports"] = {".read": ADM, ".indexOn": ["ts", "st"], "$id": {
     ".write": f"auth != null && (!data.exists() ? newData.child('by').val() === auth.uid : {ADM})",

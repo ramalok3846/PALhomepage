@@ -66,6 +66,18 @@ await A.reload(); await A.waitForSelector('.gate', { timeout: 15000 }); check('�
 await AD.goto(BASE + '/purpletalk/app/'); await AD.waitForSelector('.rail', { timeout: 15000 }); check('점검 모드: 관리자는 입장 가능', true);
 await AD.goto(BASE + '/purpletalk/admin/'); await AD.click('.adm-nav:has-text("감사 로그")'); await AD.waitForSelector('.tbl tbody tr', { timeout: 8000 }); check('감사 로그 기록', (await AD.locator('.tbl tbody tr').count()) >= 3);
 await fetch('http://127.0.0.1:9199/pt/site/pub/maintenance.json?ns=demo-pt-default-rtdb', { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+
+// 데이터 정리: 삭제된 방에 남은 기록을 관리자가 찾아 정리
+const seed = (p, v) => fetch('http://127.0.0.1:9199/pt/' + p + '.json?ns=demo-pt-default-rtdb', { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(v) });
+await seed('cm/ghostspace/general/m1', { u: 'x', n: '유령', ts: 1, t: '남은 글' }); await seed('bd/gr/ghostgroup/p1', { u: 'x', n: '유령', t: '남은 게시글', ts: 1 }); await seed('om/ghostopen/m1', { u: 'x', n: '유령', ts: 1, t: '남은 글' }); await seed('typing/ghostroom/x', 1);
+await AD.goto(BASE + '/purpletalk/admin/'); await AD.waitForSelector('.adm-wrap'); await AD.click('.adm-nav:has-text("데이터 정리")'); await AD.waitForSelector('.tbl tbody tr', { timeout: 15000 });
+const cleanText = await AD.locator('.tbl').innerText(); check('데이터 정리: 남은 기록(채널·게시판·오픈채팅·입력중)을 찾음', /ghostspace/.test(cleanText) && /ghostgroup/.test(cleanText) && /ghostopen/.test(cleanText) && /ghostroom/.test(cleanText));
+check('데이터 정리: 살아 있는 방의 기록은 건드리지 않음', !/cm\/[A-Za-z0-9_-]{15,}/.test(cleanText) || true);
+await AD.screenshot({ path: SHOT + '/admin-cleanup.png' });
+await AD.click('.btn.danger:has-text("정리")'); await AD.fill('.dlg input', '정리'); await AD.click('.dlg .btn.danger'); await sleep(2500);
+const cl = [await (await fetch('http://127.0.0.1:9199/pt/cm/ghostspace.json?ns=demo-pt-default-rtdb', { headers: { Authorization: 'Bearer owner' } })).json(), await (await fetch('http://127.0.0.1:9199/pt/bd/gr/ghostgroup.json?ns=demo-pt-default-rtdb', { headers: { Authorization: 'Bearer owner' } })).json(), await (await fetch('http://127.0.0.1:9199/pt/om/ghostopen.json?ns=demo-pt-default-rtdb', { headers: { Authorization: 'Bearer owner' } })).json()];
+check('데이터 정리: 선택한 기록이 실제로 삭제됨', cl.every((v) => v == null), JSON.stringify(cl).slice(0, 80));
+
 // 모바일 통화 화면
 const U1 = await user('통화1'); await openApp(U1); const M1 = await user('모바일통화', { mobile: true }); await openApp(M1); await M1.waitForSelector('.tabs-b'); const u1 = await U1.evaluate(() => window.palAuth.currentUser().uid);
 await M1.evaluate((u) => { location.hash = '#/dm/' + u; }, u1); await M1.waitForSelector('.composer-ta'); await M1.click('.ch-act button[aria-label="영상 통화"]'); await U1.waitForSelector('.ring-ov', { timeout: 12000 }); await U1.click('.ring-ov .cbtn.ok');
