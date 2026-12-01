@@ -29,9 +29,23 @@
   const L = PAL.curriculum.LEVELS, st = PAL.store, B = PAL.bank, root = $('#root');
   const TN = ['', '기본', '표준', '심화', '최상', '킬러'], KN = { choice: '객관식', short: '단답형', multi: '정답 多', essay: '서술형' };
   const kindOf = (it) => (it.style === 'multi' ? 'multi' : it.kind);
-  let data; try { data = await B.load('../data/bank.json'); } catch (e) { PM.mount(root, el('div', { class: 'card empty' }, '문제은행을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')); return; }
-  const list = data.list, stat = B.cache; let rec = null;
-  const F = { level: '', grade: '', ch: '', tier: '', kind: '', rate: '', ver: '', sort: 'order' }; let page = 0; const PER = 12;
+  const F = { level: '', grade: '', ch: '', tier: '', kind: '', rate: '', ver: '', sort: 'order' };
+  const LV = Object.keys(L); let list = [], live = null; const have = new Set();
+  const lastLevel = () => { const p = Object.values(st.get().progress || {}).filter((x) => x && x.info && x.last).sort((a, b) => b.last - a.last)[0]; return p ? p.info.level : 'elementary'; };
+  /** 고른 학교급의 조각만 받아 와요(전체를 고르면 모두) */
+  async function ensure(level) {
+    const want = level ? [level] : LV;
+    try {
+      const add = await B.loadLevels('../data/', want.filter((x) => !have.has(x)));
+      // loadLevels 는 요청한 학교급 전체를 돌려주므로 새로 받은 학교급만 합쳐요
+      want.filter((x) => !have.has(x)).forEach((x) => have.add(x));
+      const ids = new Set(list.map((y) => y.id)); add.forEach((y) => { if (!ids.has(y.id)) { ids.add(y.id); list.push(y); } });
+    } catch (e) { PM.mount(root, el('div', { class: 'card empty' }, '문제은행을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')); throw e; }
+    if (live === null) { live = await B.loadLive(); const ids = new Set(list.map((y) => y.id)); live.forEach((y) => { if (!ids.has(y.id)) { ids.add(y.id); list.push(y); } }); }
+  }
+  F.level = lastLevel(); await ensure(F.level);
+  const stat = B.cache; let rec = null;
+  let page = 0; const PER = 12;
   const basket = new Set(); let mode = 'browse';
   const rate = (x) => B.pct(stat[x.id]);
 
@@ -99,6 +113,7 @@
 
   async function draw() {
     if (mode === 'set') return solveSet();
+    await ensure(F.level);
     if (!rec && (F.rate || F.sort === 'low')) await B.statsAll(); // 정답률로 거르거나 정렬할 때만 전체 통계를 받아요
     const r = rec || filtered(), pages = Math.max(1, Math.ceil(r.length / PER)); page = Math.min(page, pages - 1);
     const levels = [['', '전체']].concat(Object.keys(L).map((k) => [k, L[k].full]));
@@ -112,6 +127,7 @@
       el('div', { class: 'row', style: 'margin:10px 2px;gap:8px;flex-wrap:wrap' }, el('b', {}, rec ? '나에게 맞는 추천 문제' : `${r.length.toLocaleString()}문제`), el('span', { class: 'grow' }),
         rec ? el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { rec = null; page = 0; draw(); } }, '전체 보기') : null,
         el('button', { class: 'btn btn-primary btn-sm', onclick: () => { const wr = st.get().wrong.map((w) => w.q && w.q.bankId).filter(Boolean); rec = B.recommend(list, st.get().progress, wr, 10); page = 0; if (!rec.length) { rec = null; PM.toast('추천할 새 문제가 없어요'); } draw(); } }, icon('repeat', 16), rec ? '다시 추천받기' : '나에게 맞는 문제 10개')), mine(),
+      (!rec && r.length < 50) ? el('p', { class: 'muted', style: 'margin:4px 2px' }, `이 조건의 검증된 문제는 ${r.length}개예요. 서버가 이 칸을 계속 채우고 있어요.`) : null,
       cards.length ? cards : el('div', { class: 'card empty' }, '조건에 맞는 문제가 없어요.'),
       el('div', { class: 'row', style: 'justify-content:center;margin:14px 0' }, el('button', { class: 'btn btn-ghost btn-sm', disabled: page === 0, onclick: () => { page--; draw(); window.scrollTo(0, 0); } }, '이전'), el('span', { class: 'muted' }, `${page + 1} / ${pages}`), el('button', { class: 'btn btn-ghost btn-sm', disabled: page >= pages - 1, onclick: () => { page++; draw(); window.scrollTo(0, 0); } }, '다음')),
       barBox);

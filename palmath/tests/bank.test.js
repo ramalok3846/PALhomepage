@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const katex = require('../vendor/katex/katex.min.js');
 const dir = path.join(__dirname, '../js');
 ['core', 'figures', 'engine', 'curriculum'].concat(fs.readdirSync(dir).filter((f) => /^topics-.*\.js$/.test(f)).map((f) => f.replace('.js', '')), ['bank']).forEach((f) => require(path.join(dir, f + '.js')));
-const B = PAL.bank, data = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/bank.json'), 'utf8'));
+const B = PAL.bank, data = require('../tools/bank-io.js').readBank();
 const list = B.decode(data); let bad = 0; const fail = (...a) => { bad++; if (bad < 30) console.log('FAIL', ...a); };
 const ids = new Set(), pos = {}, stems = new Set();
 const tex = (s, w) => String(s).split(/(\$[^$]*\$)/).forEach((p) => { if (p[0] === '$' && p.length > 1) { try { katex.renderToString(p.slice(1, -1), { throwOnError: true, strict: 'ignore' }); } catch (e) { fail('TEX', w, p.slice(0, 60)); } } });

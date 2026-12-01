@@ -1,0 +1,47 @@
+// 균등 채우기: 단원 × 난이도 × 유형 칸마다 문제가 목표 수(floor)에 모자라는 만큼만 후보를 만들어요.
+// 사용: node palmath/tools/bank-fill.mjs <out.jsonl> <시드머리글자> [--floor 50] [--max 40000] [--factor 1.5] [--sat 40]
+//   · 이미 충분한 칸은 만들지 않아요 → 단원·난이도·유형이 고르게 늘어나요 (이용 통계는 쓰지 않아요).
+//   · 후보를 sat×(목표) 개 넘게 만들고도 못 채운 칸은 "생성기 한계"로 표시하고(data/bank-state.json) 건너뛰어요 — 새 유형·변형을 만들어야 하는 칸이에요.
+import { createRequire } from 'node:module';
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
+const require = createRequire(import.meta.url);
+const dir = path.join(path.dirname(new URL(import.meta.url).pathname), '../js');
+['core', 'figures', 'engine', 'curriculum', 'topics-elem1', 'topics-elem2', 'topics-mid', 'topics-high1', 'topics-high2', 'examgen'].forEach((f) => require(path.join(dir, f + '.js')));
+const io = require('./bank-io.js'); const PAL = globalThis.PAL;
+const a = process.argv.slice(2), opt = {}, pos = [];
+for (let i = 0; i < a.length; i++) { if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; else pos.push(a[i]); }
+const [out, PREFIX = 'F'] = pos, FLOOR = Number(opt.floor || 50), MAXC = Number(opt.max || 40000), FACTOR = Number(opt.factor || 1.5), SAT = Number(opt.sat || 40);
+const fp = (q) => crypto.createHash('sha1').update(JSON.stringify([q.stem, q.answerText, q.figure || '', q.kind, q.choices || null])).digest('hex').slice(0, 10);
+const stateFile = path.join(io.dataDir, 'bank-state.json'); const state = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : {};
+const KINDS = { choice: ['choice', 'single'], short: ['short', 'single'], multi: ['choice', 'multi'], essay: ['essay', 'single'] };
+const ck = (c) => [c.level, c.grade, c.semester, c.chapter].join('|');
+
+const infos = []; const seen = new Set();
+for (const rev of ['2022', '2015']) for (const c of PAL.curriculum.all(rev)) { const k = ck(c); if (seen.has(k)) continue; seen.add(k); if (PAL.engine.resolve(c.level, c.chapter)) infos.push(c); }
+const bank = io.readBank(), cnt = {};
+bank.entries.forEach((e) => { const x = bank.infos[e[0]]; const kind = e[4] === 'multi' ? 'multi' : e[3]; const k = `${ck({ level: x[0], grade: x[1], semester: x[2], chapter: x[4] })}#${e[2]}#${kind}`; cnt[k] = (cnt[k] || 0) + 1; });
+
+const todo = []; let sat = 0;
+infos.forEach((info, ii) => [1, 2, 3, 4, 5].forEach((t) => Object.keys(KINDS).forEach((kd) => {
+  const key = `${ck(info)}#${t}#${kd}`, have = cnt[key] || 0, need = FLOOR - have; if (need <= 0) return;
+  const st = state[key] || (state[key] = { att: 0 });
+  if (st.att >= SAT * FLOOR) { st.sat = true; sat++; return; }
+  todo.push({ info, ii, t, kd, key, need });
+})));
+todo.sort((x, y) => y.need - x.need);
+const lines = []; let n = 0, budget = MAXC;
+for (const b of todo) {
+  const want = Math.min(Math.ceil(b.need * FACTOR) + 2, budget); if (want <= 0) break;
+  const [kind, style] = KINDS[b.kd];
+  for (let j = 0; j < want; j++) {
+    const o = { seed: `${PREFIX}${n++}`, tier: b.t, kind, style: style === 'single' && kind === 'choice' && j % 5 === 4 ? 'many' : style };
+    let q = null; try { q = PAL.engine.make1(b.info, o); } catch (e) { q = null; }
+    state[b.key].att++;
+    if (!q) continue;
+    lines.push(JSON.stringify({ id: `${b.ii}.${o.seed}`, ii: b.ii, info: b.info, o, fp: fp(q), q: { stem: q.stem, figure: q.figure || null, kind: q.kind, choices: q.choices || null, correct: q.correct, correctSet: q.correctSet || null, ans: q.ans || null, answerText: q.answerText, answerPlain: q.answerPlain, unit: q.unit || '', solution: q.solution, tier: q.tier, ci: q.ci, topic: q.topic, style: q.style, sub: q.sub || null, expr: q.expr || null } }));
+  }
+  budget -= want;
+}
+fs.writeFileSync(out, lines.join('\n') + (lines.length ? '\n' : ''));
+fs.writeFileSync(stateFile, JSON.stringify(state));
+console.log(`채우기 후보 ${lines.length}개 (모자란 칸 ${todo.length}개, 생성기 한계로 건너뜀 ${sat}칸, 시드 ${PREFIX}*) → ${out}`);

@@ -1,0 +1,49 @@
+# PaLMath 문제은행 실시간 생성 — 10분마다 서버가 새 문제를 만들고 Python 으로 독립 검증한 뒤, 통과한 것만 실시간 피드(RTDB palmath/bankx)에 올려요.
+#   · 문제은행 화면은 열 때마다 이 피드를 받아 와서 새 문제가 바로 보여요 (저장소 커밋·재배포 없이).
+#   · 만들 문제는 "단원 × 난이도 × 유형" 칸 중 가장 모자란 칸부터 균등하게 정해요 (이용 통계·개인 기록은 쓰지 않아요).
+#   · 6시간마다 palmath-bank-grow 가 피드의 문제를 data/bank-*.json 에 합쳐 커밋하고 피드를 비워요.
+#   필요한 GitHub Secrets (Vercel 과 같은 값): FIREBASE_PROJECT_ID · FIREBASE_CLIENT_EMAIL · FIREBASE_PRIVATE_KEY
+#     없으면 문제를 만들고 검증만 하고 올리지는 않아요(로그에 안내). 그 경우에도 6시간마다 합치기에서 은행 파일은 늘어요.
+#   참고: GitHub Actions 의 cron 은 최소 5분 간격이고 부하가 많으면 몇 분 늦어질 수 있어요 — "초 단위 상시 실행"이 아니라 10분 주기의 연속 작업이에요.
+name: palmath-bank-live
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: palmath-bank-live
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install sympy && npm install --no-save --no-audit --no-fund firebase-admin
+      - name: 피드의 문제를 합치고 지금 은행 지문 기록
+        run: |
+          node palmath/tools/bank-live.mjs pull
+          node palmath/tools/bank-live.mjs snapshot "$RUNNER_TEMP/before.json"
+      - name: 모자란 칸에 새 문제 만들기 · 독립 검증
+        env:
+          ROUNDS: '1'
+          MAXC: '4000'
+          TRUST: '1'
+          SKIPTEST: '1'
+        run: bash palmath/tools/bank-auto.sh
+      - name: 새로 검증된 문제를 실시간 피드에 올리기
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+        run: node palmath/tools/bank-live.mjs publish "$RUNNER_TEMP/before.json"

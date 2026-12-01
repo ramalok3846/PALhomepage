@@ -683,6 +683,12 @@ def verify(c):
     errs = struct_check(c)
     if errs: res['status'] = 'structural_fail'; res['notes'] = errs; return res
     if q['kind'] == 'essay':
+        # 서술형은 "(서술형)" 안내만 붙은 같은 문제예요 → 단답형처럼 정답을 독립 풀이로 확인해 보고, 못 풀면 구조 검증으로 남겨요
+        q2 = dict(q, kind='short', stem=re.sub(r'<br><b>\(서술형\).*$', '', q['stem'], flags=re.S), choices=None)
+        if q2.get('ans') or q2.get('answerText'):
+            r2 = verify(dict(c, q=q2))
+            if r2['status'] == 'verified': r2['solver'] = (r2.get('solver') or '') + ' · 서술형(정답 독립 확인)'; r2['id'] = c['id']; return r2
+            if r2['status'] == 'mismatch': r2['id'] = c['id']; return r2
         res['status'] = 'verified_structure'; return res
     # 결합형: 하위 문제를 각각 다시 풀고 결합식 재계산
     if q.get('sub'):
@@ -700,6 +706,15 @@ def verify(c):
             final = P(expr, **env)
         except Exception as e:
             res['status'] = 'unsolved'; res['notes'] = ['결합식 해석 실패']; return res
+        if q['kind'] == 'multi':  # 결합 + 정답 多: 결합 결과와 같은 값인 보기를 모두 골랐는지
+            ok = True
+            for i in range(len(q['choices'])):
+                v = choice_value(q, i)
+                if v is None: res['status'] = 'unsolved'; return res
+                if eq(v, final) != (i in (q['correctSet'] or [])): ok = False
+            res['status'] = 'verified' if ok else 'mismatch'; res['solver'] = '결합형(하위 풀이 + 결합식) · 정답 多'
+            if not ok: res['notes'] = [f'결합 결과 독립 {final} 와 보기 정답 집합 불일치']
+            return res
         exp = ans_value(q['ans']) if q['ans'] else None
         if exp is not None and q['kind'] in ('short',): ok = eqr(final, exp)
         elif q['kind'] == 'choice':
@@ -748,7 +763,9 @@ def verify(c):
     res['solver'] = name
     if isinstance(r, (str, tuple)): return text_verdict(q, r, res)
     exp = ans_value(q['ans']) if q.get('ans') else None
-    if exp is None and '\\frac' not in q['answerText'] and q['kind'] == 'short': exp = num_in(q['answerText'])
+    if exp is None and q['kind'] == 'short':
+        fm = first_math_of(q['answerText'])  # 정답 표기의 첫 수식이 순수한 수일 때만 그 값을 정답으로 읽어요(7\\pi 를 7 로 읽지 않도록)
+        if fm is not None and re.fullmatch(r'-?\d+(?:\.\d+)?', fm.strip()): exp = num_in(fm)
     if q['kind'] == 'short':
         if exp is None: res['status'] = 'unsolved'; return res
         res['status'] = 'verified' if eqr(r, exp) else 'mismatch'

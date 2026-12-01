@@ -7,7 +7,8 @@
 import fs from 'node:fs';
 const [bankPath, outPath] = process.argv.slice(2);
 const DB = process.env.PALMATH_DB || 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app';
-const bank = JSON.parse(fs.readFileSync(bankPath, 'utf8'));
+import { createRequire } from 'node:module';
+const bank = createRequire(import.meta.url)('./bank-io.js').readBank();
 const key = (x) => [x[0], x[1], x[2], x[4]].join('|'); // level|grade|semester|chapter (개정 무관)
 
 async function readStats() {
