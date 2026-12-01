@@ -588,7 +588,7 @@ def s_equiv(q):
 
 
 import importlib.util as _iu, os as _os
-for _f in ('bank-verify2.py', 'bank-verify3.py', 'bank-verify4.py', 'bank-verify5.py', 'bank-verify6.py', 'bank-verify7.py'):  # 추가 풀이기 모음
+for _f in ('bank-verify2.py', 'bank-verify3.py', 'bank-verify4.py', 'bank-verify5.py', 'bank-verify6.py', 'bank-verify7.py', 'bank-verify8.py', 'bank-verify9.py', 'bank-verify10.py'):  # 추가 풀이기 모음
     _fp = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), _f)
     if _os.path.exists(_fp):
         _sp = _iu.spec_from_file_location(_f[:-3].replace('-', '_'), _fp); _mod = _iu.module_from_spec(_sp); _sp.loader.exec_module(_mod); _mod.install(globals())
@@ -661,6 +661,20 @@ def norm_txt(t):
 
 def text_verdict(q, r, res):
     """풀이기가 문자열(도형 이름·시각·요일 등) 또는 ('IDX', 보기번호)를 돌려준 경우"""
+    if isinstance(r, tuple) and r[0] == 'EXPR':
+        # 함수식 답: 보기(또는 정답 표기)의 식과 수학적으로 같은 식인지로 비교해요
+        def ex(txt):
+            t0 = first_math_of(txt) or txt
+            t0 = re.sub(r'^\s*[yf]\s*(\(x\))?\s*=\s*', '', t0)
+            try: return P(t0)
+            except Exception: return None
+        def same(a, b): return a is not None and b is not None and sp.simplify(a - b) == 0
+        if q['kind'] == 'choice':
+            ok = same(r[1], ex(q['choices'][q['correct']])) and all(not same(r[1], ex(c)) for i, c in enumerate(q['choices']) if i != q['correct'])
+        else: ok = same(r[1], ex(q['answerText']))
+        res['status'] = 'verified' if ok else 'mismatch'
+        if not ok: res['notes'] = [f'독립 {r[1]} 와 정답 표기가 다른 식']
+        return res
     if isinstance(r, tuple):
         ok = q['kind'] == 'choice' and r[1] == q['correct']
         res['status'] = 'verified' if ok else 'mismatch'

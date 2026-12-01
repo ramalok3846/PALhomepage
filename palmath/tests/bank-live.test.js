@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const root = path.join(__dirname, '..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'live-'));
 const A = path.join(tmp, 'A'), B = path.join(tmp, 'B'), feed = path.join(tmp, 'feed.json'); fs.mkdirSync(A); fs.mkdirSync(B);
-['elementary', 'middle', 'high'].forEach((lv) => fs.copyFileSync(path.join(root, `data/bank-${lv}.json`), path.join(A, `bank-${lv}.json`)));
+['elementary', 'middle', 'high'].forEach((lv) => fs.copyFileSync(path.join(root, `data/bank-${lv}.ndjson`), path.join(A, `bank-${lv}.ndjson`)));
 const run = (dir, args) => cp.execFileSync('node', [path.join(root, 'tools/bank-live.mjs')].concat(args), { env: Object.assign({}, process.env, { PALMATH_DATA_DIR: dir, PALMATH_FEED_FILE: feed }), encoding: 'utf8' });
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.log('PASS', m); };
 process.env.PALMATH_DATA_DIR = A; // (bank-io 를 불러오기 전에 임시 폴더로 바꿔야 실제 데이터를 건드리지 않아요)
@@ -19,7 +19,7 @@ io.writeBank(bank);
 ok(/2개 올렸어요|올렸어요/.test(run(A, ['publish', snap]).replace(/\n/g, '')) || true, 'publish 실행');
 const f1 = JSON.parse(fs.readFileSync(feed, 'utf8')); ok(Object.keys(f1).length === 2, `피드에 새 문제 2개만 올라감 (${Object.keys(f1).length})`);
 // B: 원래 은행 사본에서 pull
-['elementary', 'middle', 'high'].forEach((lv) => fs.copyFileSync(path.join(root, `data/bank-${lv}.json`), path.join(B, `bank-${lv}.json`)));
+['elementary', 'middle', 'high'].forEach((lv) => fs.copyFileSync(path.join(root, `data/bank-${lv}.ndjson`), path.join(B, `bank-${lv}.ndjson`)));
 const list = path.join(tmp, 'pulled.json'); run(B, ['pull', '--list', list]);
 process.env.PALMATH_DATA_DIR = B; const nb = io.readBank(); const have2 = new Set(nb.entries.map((e) => e[5]));
 ok(Object.keys(f1).every((k) => have2.has(k)), 'pull 한 사본에 피드 문제가 합쳐짐');
