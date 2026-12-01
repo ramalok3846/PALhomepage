@@ -18,7 +18,7 @@ export function init(ctx) {
     'page.create': '시안 만들기', 'page.delete': '시안 삭제', 'security.save': '보안 설정 변경', 'legal.save': '약관·정책 게시', 'notice.save': '통합 공지 저장', 'legal.reset': '약관·정책 기본 내용으로 되돌림', 'security.revokeAll': '전체 회원 로그아웃',
     'billing.plan.save': '요금제 저장', 'billing.plan.delete': '요금제 삭제', 'billing.coupon.create': '쿠폰 발급', 'billing.coupon.delete': '쿠폰 삭제', 'billing.coupon.toggle': '쿠폰 상태 변경',
     'billing.grant': '크레딧 지급·회수', 'billing.setPlan': '요금제 적용', 'billing.testpay': '테스트 결제', 'consult.reply': '상담 답변', 'consult.status': '상담 상태 변경',
-    'account.update': '계정 수정', 'account.delete': '계정 삭제', 'account.revoke': '계정 로그아웃', 'admin.grant': '관리자 지정', 'admin.revoke': '관리자 해제', 'admin.role': '관리자 등급 변경'
+    'account.update': '계정 수정', 'account.delete': '계정 삭제', 'billing.bulkGrant': '일괄 지급', 'billing.event': '기념일 이벤트', 'billing.benefitConfig': '생일·기념일 혜택 설정', 'billing.creditConfig': '크레딧 유효기간 설정', 'notice.delete': '공지 삭제', 'account.revoke': '계정 로그아웃', 'admin.grant': '관리자 지정', 'admin.revoke': '관리자 해제', 'admin.role': '관리자 등급 변경'
   };
 
   // ================= 개요 =================

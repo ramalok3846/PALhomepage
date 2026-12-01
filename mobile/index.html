@@ -90,6 +90,8 @@
   <div class="grid" id="grid"></div>
   <h2 id="help">안내</h2>
   <div class="list">
+    <a href="/account" id="myAcc" hidden>내 계정</a>
+    <a href="/billing" id="myBill" hidden>요금제 · 크레딧</a>
     <a href="/support">고객지원</a>
     <a href="/terms">PAL 통합 이용약관</a>
     <a href="/privacy">개인정보처리방침</a>
@@ -167,7 +169,7 @@
   // 로그인 (통합 로그인 허브로 이동 → 돌아오면 이 주소가 로그인을 이어받아요)
   $('login').addEventListener('click', function () { if (window.PalSSO) window.PalSSO.login(); });
   $('logout').addEventListener('click', function () { if (window.PalSSO) window.PalSSO.logout(); });
-  function who(u) { $('login').hidden = !!u; $('logout').hidden = !u; $('who').hidden = !u; if (u) $('who').textContent = u.email || u.displayName || '로그인됨'; }
+  function who(u) { $('myAcc').hidden = !u; $('myBill').hidden = !u; $('login').hidden = !!u; $('logout').hidden = !u; $('who').hidden = !u; if (u) $('who').textContent = u.email || u.displayName || '로그인됨'; }
   function wire() { if (window.PalSSO) window.PalSSO.onChange(who); else setTimeout(wire, 100); }
   wire();
 })();
