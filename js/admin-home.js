@@ -4,6 +4,7 @@
 // - 저장: settings/home (게시본), settings/homeHistory (이전 버전 최근 20개)
 // 렌더링은 메인 페이지와 같은 js/home-render.js를 써서 미리보기가 실제 화면과 같습니다.
 import { app } from './firebase-init.js?v=20261104d';
+import * as Photo from './profile-photo.js?v=20261129d';
 import { getDatabase, ref, get, set, push, update } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const P = window.palAuth;
@@ -1428,7 +1429,7 @@ function paintProfile(user) {
   if (!user) return;
   const name = user.displayName || (user.email || '').split('@')[0] || '관리자';
   const ini = (user.displayName || user.email || 'A').trim().charAt(0).toUpperCase();
-  const src = avatarData || user.photoURL || '';
+  const src = user.photoURL || avatarData || ''; // 계정의 프로필 사진(PAL 공통)이 우선, 예전 관리자 전용 사진은 계정 사진이 없을 때만
   $('#user-name').textContent = name;
   $('#user-mail').textContent = user.email || '';
   [['#user-img', '#user-ini'], ['#ma-avatar-img', '#ma-avatar-ini']].forEach(([imgSel, iniSel]) => {
@@ -1507,33 +1508,30 @@ $('#ma-name-save').addEventListener('click', (e) => guard(e.currentTarget, async
   paintProfile(); toast('이름을 저장했어요.');
 }));
 
+// 프로필 사진·이름은 PAL 모든 서비스가 같이 쓰는 계정 정보예요 (js/profile-photo.js)
 $('#ma-file').addEventListener('change', async (e) => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!f) return;
   try {
-    const url = await fileToAvatar(f);
-    await set(ref(db, 'users/' + P.currentUser().uid + '/adminAvatar'), url);
-    avatarData = url;
-    paintProfile(); toast('프로필 사진을 바꿨어요.');
+    await Photo.uploadPhoto({ P, db, ref, set }, f);
+    if (avatarData) { await set(ref(db, 'users/' + P.currentUser().uid + '/adminAvatar'), null).catch(() => {}); avatarData = null; }
+    paintProfile(); toast('프로필 사진을 바꿨어요. PAL 모든 서비스에 같이 적용돼요.');
   } catch (err) { console.error(err); toast(accountMessage(err), 'err'); }
 });
 
 $('#ma-photo-clear').addEventListener('click', (e) => guard(e.currentTarget, async () => {
   const u = P.currentUser();
-  await set(ref(db, 'users/' + u.uid + '/adminAvatar'), null);
-  avatarData = null;
-  if (u.photoURL) await P.updatePhotoURL('');
+  await Photo.resetPhoto({ P, db, ref, set });
+  await set(ref(db, 'users/' + u.uid + '/adminAvatar'), null).catch(() => {}); avatarData = null;
   $('#ma-photo-url').value = '';
-  paintProfile(); toast('프로필 사진을 지웠어요.');
+  paintProfile(); toast(Photo.googlePhoto(u) ? 'Google 프로필 사진으로 되돌렸어요.' : '프로필 사진을 지웠어요.');
 }));
 
 $('#ma-photo-url-save').addEventListener('click', (e) => guard(e.currentTarget, async () => {
-  const url = $('#ma-photo-url').value.trim();
-  if (!/^https?:\/\//i.test(url)) throw new Error('https:// 로 시작하는 사진 주소를 넣어 주세요.');
-  await P.updatePhotoURL(url);
-  if (avatarData) { await set(ref(db, 'users/' + P.currentUser().uid + '/adminAvatar'), null); avatarData = null; }
-  paintProfile(); toast('사진 주소를 적용했어요.');
+  await Photo.useImageUrl({ P, db, ref, set }, $('#ma-photo-url').value);
+  if (avatarData) { await set(ref(db, 'users/' + P.currentUser().uid + '/adminAvatar'), null).catch(() => {}); avatarData = null; }
+  paintProfile(); toast('사진 주소를 적용했어요. PAL 모든 서비스에 같이 적용돼요.');
 }));
 
 $('#ma-pw-save').addEventListener('click', (e) => guard(e.currentTarget, async () => {
@@ -1709,7 +1707,7 @@ function setSection(sec) {
     legalMod.then((api) => api.show()).catch((err) => { console.error(err); toast('약관 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'billing') {
-    if (!billingMod) billingMod = import('./admin-billing.js?v=20261129c').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
+    if (!billingMod) billingMod = import('./admin-billing.js?v=20261201b').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     billingMod.then((api) => api.show()).catch((err) => { console.error(err); toast('요금 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'accounts') {

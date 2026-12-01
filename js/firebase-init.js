@@ -138,11 +138,12 @@ window.palAuth = {
     return sendEmailVerification(user);
   },
   // Google 계정 사용자가 탈퇴 등 민감 작업 전에 Google로 다시 인증
-  reauthenticateWithGoogle: () => {
+  // hint(가입한 이메일)를 주면 Google 로그인 창에서 그 계정이 먼저 골라져요. 다른 Google 계정으로 인증하면 auth/user-mismatch 로 거절돼요(같은 계정만 통과).
+  reauthenticateWithGoogle: (hint) => {
     const user = auth.currentUser;
     if (!user) return Promise.reject(new Error("로그인 상태가 아닙니다."));
     const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
+    provider.setCustomParameters(hint ? { prompt: "select_account", login_hint: hint } : { prompt: "select_account" });
     return reauthenticateWithPopup(user, provider);
   },
   // 현재 로그인한 계정을 Firebase Auth에서 삭제 (직전에 재인증이 되어 있어야 합니다)
@@ -167,6 +168,23 @@ window.palAuth = {
   applyActionCode: (oobCode) => applyActionCode(auth, oobCode),
   checkActionCode: (oobCode) => checkActionCode(auth, oobCode),
 };
+
+// ---------- 프로필(이름·사진) 최신화 ----------
+// 다른 화면·주소에서 이름이나 사진을 바꿨다면 이 화면에도 보이도록, 로그인 직후와 30분마다 한 번 계정 정보를 새로 읽어요.
+// 바뀐 게 있으면 'pal-profile-updated' 이벤트를 보내요 (화면이 이름·사진을 다시 그려요).
+onAuthStateChanged(auth, (u) => {
+  if (!u) return;
+  try {
+    const k = "pal_prof_" + u.uid, last = Number(sessionStorage.getItem(k) || 0);
+    if (Date.now() - last < 30 * 60 * 1000) return;
+    sessionStorage.setItem(k, String(Date.now()));
+    const before = (u.displayName || "") + "|" + (u.photoURL || "");
+    u.reload().then(() => {
+      const c = auth.currentUser;
+      if (c && c.uid === u.uid && (c.displayName || "") + "|" + (c.photoURL || "") !== before) window.dispatchEvent(new Event("pal-profile-updated"));
+    }).catch(() => {});
+  } catch (e) {}
+});
 
 // ---------- 보안 설정 (관리자가 관리자 화면 > 보안 에서 정합니다: settings/security) ----------
 // 읽기에 실패하면 아래 기본값으로 동작해요. 마지막으로 읽은 값은 이 브라우저에 저장해 두고 바로 적용합니다.

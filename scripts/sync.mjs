@@ -77,6 +77,14 @@ generated['js/site-hosts.js'] = `/* 자동 생성 파일 — config/site.json �
 })(window);
 `;
 
+
+// ---- 화면 연결 확인 엔진 규칙 (js/view-guard.js 의 RULES 부분만 갱신) — 서버 라우터와 같은 폰 판별 규칙·한 주소만 쓰는 화면 목록을 써요 ----
+{
+  const vg = 'js/view-guard.js', cur = fs.readFileSync(path.join(root, vg), 'utf8');
+  const rules = JSON.stringify({ ua: (cfg.mobile || {}).uaRegex || '', skip: (cfg.mobile || {}).skipPaths || [] });
+  generated[vg] = cur.replace(/(\/\/ RULES:BEGIN\n)[\s\S]*?(\n\s*\/\/ RULES:END)/, (m, a, b) => a + '  var RULES = ' + rules + ';' + b);
+}
+
 let dirty = [];
 for (const [f, content] of Object.entries(generated)) {
   const fp = path.join(root, f); const cur = fs.existsSync(fp) ? fs.readFileSync(fp, 'utf8') : null;

@@ -227,5 +227,145 @@ setAt('users/M2/consent', null);
   r7 = await api('/api/billing', tk, { action: 'claimBenefit', kind: 'birthday' });
   ok(r7.status === 403 && r7.body.error === 'minor_benefit_blocked', '혜택: 만 14세 미만은 받을 수 없음');
 }
+
+// ---- 8) 회원 탈퇴 검증 · 프로필 사진 · 기념일 이벤트 · 한꺼번에 지급 ----
+{
+  const nowS = Math.floor(Date.now() / 1000), prov = (...p) => ({ providerUserInfo: p.map((x) => ({ providerId: x })) });
+  const tok = (uid, sp, ago = 10) => mintIdToken(uid, { auth_time: nowS - ago, firebase: { sign_in_provider: sp } });
+  const del = (t, confirm = '탈퇴') => api('/api/account', t, { action: 'delete', confirm });
+  addUser('GG', prov('google.com')); addUser('PW', prov('password')); addUser('BOTH', prov('google.com', 'password')); addUser('ADM', prov('google.com'));
+  tree.admins.ADM = true;
+  const seed = (u) => { setAt('users/' + u, { consent: { terms: true } }); setAt('profiles/' + u, { photo: 'data:image/png;base64,AAAA', birthday: { md: '01-02', agreed: true, at: 1 } }); setAt('minors/' + u, { status: 'approved', birth: '2015-01-01', guardian: { email: 'g@x.com' } }); setAt('billing/' + u, { plan: 'free', credits: 5 }); setAt('billingLedger/' + u + '/k1', { ts: 1, delta: 5 }); };
+  let r8 = await del(null);
+  ok(r8.status === 401, '탈퇴: 토큰 없으면 거절');
+  seed('GG');
+  r8 = await del(tok('GG', 'google.com'), '');
+  ok(r8.status === 400 && r8.body.error === 'confirm_required' && users.has('GG'), '탈퇴: 확인 문구 없으면 거절');
+  r8 = await del(tok('GG', 'google.com', 900));
+  ok(r8.status === 401 && r8.body.error === 'reauth_required' && users.has('GG'), '탈퇴: 5분 넘게 지난 로그인은 다시 인증하라고 거절');
+  r8 = await del(tok('GG', 'custom'));
+  ok(r8.status === 403 && r8.body.error === 'google_reauth_required' && users.has('GG'), '탈퇴: Google 계정은 통합 로그인 이어받기 토큰으로 못 지움');
+  r8 = await del(tok('GG', 'password'));
+  ok(r8.status === 403 && r8.body.error === 'google_reauth_required', '탈퇴: Google 계정은 비밀번호 인증으로 못 지움');
+  seed('BOTH'); r8 = await del(tok('BOTH', 'password'));
+  ok(r8.status === 403 && r8.body.error === 'google_reauth_required' && users.has('BOTH'), '탈퇴: Google 과 비밀번호가 둘 다 있어도 Google 재인증이 필요');
+  seed('PW'); r8 = await del(tok('PW', 'google.com'));
+  ok(r8.status === 403 && r8.body.error === 'password_reauth_required', '탈퇴: 비밀번호 계정은 비밀번호로 다시 인증해야 함');
+  r8 = await del(tok('ADM', 'google.com'));
+  ok(r8.status === 403 && r8.body.error === 'admin_account' && users.has('ADM'), '탈퇴: 관리자 계정은 권한을 먼저 풀어야 함');
+  r8 = await del(tok('GG', 'google.com'));
+  ok(r8.status === 200 && !users.has('GG') && !getAt('users/GG') && !getAt('profiles/GG') && !getAt('minors/GG') && !getAt('benefits/GG'), '탈퇴: Google 재인증을 거치면 개인정보(users·profiles·minors)와 로그인 계정이 지워짐');
+  ok(getAt('billing/GG') && getAt('billingLedger/GG'), '탈퇴: 결제·환불 기록(billing·ledger)은 법정 보관으로 남김');
+  r8 = await del(tok('PW', 'password'));
+  ok(r8.status === 200 && !users.has('PW') && !getAt('profiles/PW'), '탈퇴: 비밀번호 계정은 비밀번호 재인증으로 탈퇴');
+
+  // 프로필 사진 이미지
+  setAt('profiles/AV', { photo: 'data:image/png;base64,iVBORw0KGgo=' });
+  const g1 = await worker.fetch(new Request('https://www.ramalok.kr/api/avatar?u=AV&v=1'), ENV);
+  ok(g1.status === 200 && g1.headers.get('content-type') === 'image/png' && g1.headers.get('x-content-type-options') === 'nosniff' && (await g1.arrayBuffer()).byteLength === 8, '프로필 사진: /api/avatar 가 저장된 이미지를 그대로 내보냄');
+  const g2 = await worker.fetch(new Request('https://www.ramalok.kr/api/avatar?u=NOPE'), ENV); ok(g2.status === 404, '프로필 사진: 없으면 404');
+  const g3 = await worker.fetch(new Request('https://www.ramalok.kr/api/avatar?u=../users'), ENV); ok(g3.status === 400, '프로필 사진: 이상한 uid 는 400');
+  setAt('profiles/AV', { photo: 'data:text/html;base64,PHNjcmlwdD4=' }); const g4 = await worker.fetch(new Request('https://www.ramalok.kr/api/avatar?u=AV'), ENV); ok(g4.status === 404, '프로필 사진: 이미지가 아닌 데이터는 내보내지 않음');
+
+  // 기념일 이벤트(관리자 지정)
+  addUser('EV1', {}); addUser('EV2', {}); addUser('EVK', {});
+  const day = (n) => new Date(Date.now() + 9 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+  setAt('benefitEvents', {
+    open: { name: '창립 기념', enabled: true, from: day(-1), to: day(1), yearly: false, credits: 30, audience: 'all', excludeMinors: true },
+    only: { name: '선택 회원 선물', enabled: true, from: day(0), to: day(0), yearly: false, credits: 70, audience: 'selected', uids: { EV1: true } },
+    past: { name: '지난 이벤트', enabled: true, from: day(-10), to: day(-5), credits: 10, audience: 'all' },
+    off: { name: '꺼진 이벤트', enabled: false, from: day(0), to: day(0), credits: 10, audience: 'all' },
+    yr: { name: '해마다', enabled: true, from: day(0).slice(5).padStart(10, '2000-'), to: day(0).slice(5).padStart(10, '2000-'), yearly: true, credits: 5, audience: 'all' },
+  });
+  let e = await api('/api/billing', mintIdToken('EV1'), { action: 'benefits' });
+  const ids = e.body.benefits.events.map((x) => x.id).sort().join();
+  ok(ids === 'only,open,yr', '이벤트: 기간 안·대상인 것만 보임(지난·꺼진 이벤트 제외): ' + ids);
+  e = await api('/api/billing', mintIdToken('EV2'), { action: 'benefits' });
+  ok(!e.body.benefits.events.some((x) => x.id === 'only'), '이벤트: 선택 대상이 아닌 회원에게는 안 보임');
+  e = await api('/api/billing', mintIdToken('EV2'), { action: 'claimBenefit', kind: 'event', id: 'only' });
+  ok(e.status === 409, '이벤트: 대상이 아니면 받을 수 없음');
+  e = await api('/api/billing', mintIdToken('EV1'), { action: 'claimBenefit', kind: 'event', id: 'only' });
+  ok(e.status === 200 && e.body.credits === 70 && getAt('billing/EV1').credits === 70, '이벤트: 대상 회원이 받으면 크레딧 +70');
+  e = await api('/api/billing', mintIdToken('EV1'), { action: 'claimBenefit', kind: 'event', id: 'only' });
+  ok(e.status === 409 && e.body.error === 'already_claimed' && getAt('billing/EV1').credits === 70, '이벤트: 한 번만 받음');
+  e = await api('/api/billing', mintIdToken('EV1'), { action: 'claimBenefit', kind: 'event', id: 'yr' }); e = await api('/api/billing', mintIdToken('EV1'), { action: 'claimBenefit', kind: 'event', id: 'yr' });
+  ok(e.status === 409 && getAt('benefits/EV1/events/yr/' + new Date().getFullYear()), '이벤트: 해마다 반복 이벤트는 그해 한 번만');
+  setAt('minors/EVK', { status: 'approved', birth: '2016-01-01', guardian: { email: 'g@x.com' } });
+  e = await api('/api/billing', mintIdToken('EVK'), { action: 'claimBenefit', kind: 'event', id: 'open' });
+  ok(e.status === 403 && e.body.error === 'minor_benefit_blocked', '이벤트: 만 14세 미만 제외(옵션)');
+
+  // 한꺼번에 지급
+  addUser('NB', {}); addUser('T1', {}); addUser('T2', {});
+  const ADM = mintIdToken('OWN'), N = (u) => (getAt('billing/' + u) || {}).credits || 0;
+  let bgr = await api('/api/billing', mintIdToken('NB'), { action: 'bulkGrant', audience: { type: 'list', emails: ['t1@x.com'] }, credits: 10, reason: 't', batchId: 'batch-0001' });
+  ok(bgr.status === 403, '일괄 지급: 요금 담당이 아니면 거절 ' + JSON.stringify(bgr));
+  bgr = await api('/api/billing', ADM, { action: 'bulkGrant', audience: { type: 'list', emails: ['t1@x.com', 't2@x.com', 'nobody@x.com'] }, credits: 25, reason: '테스트 지급', batchId: 'batch-0002' });
+  ok(bgr.status === 200 && bgr.body.granted === 2 && bgr.body.missing.length === 1 && N('T1') === 25 && N('T2') === 25, '일괄 지급: 선택한 회원(이메일)에게 즉시 지급, 없는 이메일은 알려 줌');
+  const before = N('T1');
+  bgr = await api('/api/billing', ADM, { action: 'bulkGrant', audience: { type: 'list', emails: ['t1@x.com'] }, credits: 25, reason: '테스트 지급', batchId: 'batch-0002' });
+  ok(bgr.body.skippedDone === 1 && N('T1') === before, '일괄 지급: 같은 batchId 로 다시 보내도 두 번 지급되지 않음');
+  bgr = await api('/api/billing', ADM, { action: 'bulkGrant', dryRun: true, audience: { type: 'all' }, credits: 5, reason: '미리보기' });
+  const total = users.size; ok(bgr.status === 200 && bgr.body.dryRun === true && bgr.body.processed === total && bgr.body.skippedMinor >= 1 && !getAt('benefitGrants/batch-0003'), '일괄 지급: 미리보기는 대상 수만 세고 지급하지 않음(만 14세 미만 제외)', JSON.stringify(bgr) + users.size);
+  bgr = await api('/api/billing', ADM, { action: 'bulkGrant', audience: { type: 'all' }, credits: 5, reason: '전체', batchId: 'batch-0003' });
+  ok(bgr.status === 400 && bgr.body.error === 'confirm_required', '일괄 지급: 전체 지급은 확인 문구가 있어야 함');
+  const m3 = N('T2');
+  bgr = await api('/api/billing', ADM, { action: 'bulkGrant', audience: { type: 'all' }, credits: 5, reason: '전체', batchId: 'batch-0003', confirm: '전체지급' });
+  ok(bgr.status === 200 && bgr.body.done === true && bgr.body.granted >= 5 && N('T2') === m3 + 5 && N('EVK') === 0, '일괄 지급: 전체 회원 지급(만 14세 미만 제외)');
+  bgr = await api('/api/billing', ADM, { action: 'bulkGrant', audience: { type: 'list', emails: ['t2@x.com'] }, planId: 'pro', planDays: 30, reason: '요금제 선물', batchId: 'batch-0004' });
+  ok(bgr.status === 200 && getAt('billing/T2').plan === 'pro', '일괄 지급: 요금제도 지급 가능');
+  bgr = await api('/api/billing', ADM, { action: 'bulkGrant', audience: { type: 'list', emails: ['t2@x.com'] }, reason: '빈', batchId: 'batch-0005' });
+  ok(bgr.status === 400 && bgr.body.error === 'nothing_to_grant', '일괄 지급: 지급할 것이 없으면 거절');
+}
+
+// ---- 9) 요금제에는 크레딧이 같이 오고, 크레딧에는 유효기간(기본 1년)이 있음 ----
+{
+  addUser('CX', {}); addUser('CY', {}); addUser('CZ', {});
+  const tk = mintIdToken('CX'), ADM = mintIdToken('OWN'), B = (u) => getAt('billing/' + u) || {}, lots = (u) => Object.values(getAt('billingLots/' + u) || {});
+  const DAYMS = 86400000;
+  setAt('plans/pro', { name: '프로', price: 9900, credits: 500 });
+  setAt('plans/plus', { name: '플러스', price: 4900, credits: 200, creditDays: 30 });
+  setAt('coupons/PLANCP', { type: 'plan', plan: 'pro', days: 30, active: true, maxUses: 5, used: 0 });
+  let c9 = await api('/api/billing', tk, { action: 'redeem', code: 'plancp' });
+  ok(c9.status === 200 && B('CX').plan === 'pro' && B('CX').credits === 500 && c9.body.applied.some((x) => x.includes('크레딧 500')), '요금제 쿠폰: 요금제와 함께 그 요금제의 크레딧(500)도 지급');
+  const l0 = lots('CX')[0]; ok(l0 && l0.remaining === 500 && Math.abs(l0.exp - (Date.now() + 365 * DAYMS)) < 60000, '크레딧 유효기간: 기본 1년(365일)');
+  c9 = await api('/api/billing', tk, { action: 'me' });
+  ok(c9.body.billing.lots.length === 1 && c9.body.billing.lots[0].remaining === 500 && c9.body.billing.lots[0].exp > Date.now(), '내 정보: 크레딧 묶음과 만료일을 알려 줌');
+  // 요금제 구매(테스트 결제)도 크레딧이 같이 옴
+  let t9 = await api('/api/billing', ADM, { action: 'pay', plan: 'pro', token: 'x', test: true });
+  ok(t9.status === 200 && t9.body.billing.credits >= 500, '요금제 결제(테스트): 크레딧 함께 지급');
+  // 관리자 요금제 변경
+  c9 = await api('/api/billing', ADM, { action: 'setPlan', email: 'cy@x.com', plan: 'pro', days: 30 });
+  ok(c9.status === 200 && B('CY').credits === 500, '관리자 요금제 변경: 요금제 크레딧도 함께 지급(기본)');
+  c9 = await api('/api/billing', ADM, { action: 'setPlan', email: 'cz@x.com', plan: 'pro', days: 30, withCredits: false });
+  ok(c9.status === 200 && B('CZ').plan === 'pro' && !B('CZ').credits, '관리자 요금제 변경: "크레딧 제외" 선택 가능');
+  // 요금제별 유효기간 · 지급별 유효기간 · 전체 설정
+  c9 = await api('/api/billing', ADM, { action: 'setPlan', email: 'cz@x.com', plan: 'plus', days: 30 });
+  ok(Math.abs(lots('CZ')[0].exp - (Date.now() + 30 * DAYMS)) < 60000, '요금제 크레딧 유효기간: 요금제에 정한 값(30일)을 따름');
+  c9 = await api('/api/billing', ADM, { action: 'grant', email: 'cz@x.com', credits: 10, reason: '단기', creditDays: 7 });
+  ok(Math.abs(lots('CZ').find((l) => l.amount === 10).exp - (Date.now() + 7 * DAYMS)) < 60000, '지급별 유효기간: 관리자가 정한 7일');
+  c9 = await api('/api/billing', ADM, { action: 'grant', email: 'cz@x.com', credits: 11, reason: '무기한', creditDays: 0 });
+  ok(lots('CZ').find((l) => l.amount === 11).exp === 0, '유효기간 0 = 만료 없음');
+  setAt('creditConfig', { expiryDays: 90 });
+  await api('/api/billing', ADM, { action: 'grant', email: 'cy@x.com', credits: 12, reason: '전체 설정' });
+  ok(Math.abs(lots('CY').find((l) => l.amount === 12).exp - (Date.now() + 90 * DAYMS)) < 60000, '전체 설정: 관리자가 바꾼 기본 유효기간(90일)이 적용됨');
+  // 사용: 먼저 만료되는 것부터 차감 / 만료 소멸
+  setAt('creditConfig', null); const cx = Object.keys(getAt('billingLots/CZ'));
+  const lotKeyShort = cx.find((k) => getAt('billingLots/CZ/' + k).amount === 10), lotKeyNever = cx.find((k) => getAt('billingLots/CZ/' + k).amount === 11);
+  const zt = mintIdToken('CZ'); const before = B('CZ').credits;
+  c9 = await api('/api/billing', zt, { action: 'spend', amount: 5, service: 't' });
+  ok(c9.status === 200 && getAt('billingLots/CZ/' + lotKeyShort).remaining === 5 && getAt('billingLots/CZ/' + lotKeyNever).remaining === 11, '사용: 먼저 만료되는 묶음부터 차감, 만료 없는 크레딧은 마지막');
+  setAt('billingLots/CZ/' + lotKeyShort + '/exp', Date.now() - 1000);
+  c9 = await api('/api/billing', zt, { action: 'me' });
+  ok(c9.body.billing.credits === before - 5 - 5 && getAt('billingLots/CZ/' + lotKeyShort).remaining === 0 && Object.values(getAt('billingLedger/CZ')).some((l) => l.reason === '크레딧 유효기간 만료' && l.delta === -5), '만료: 기간이 지난 크레딧은 소멸하고 내역에 남음 (' + c9.body.billing.credits + ')');
+  c9 = await api('/api/billing', zt, { action: 'spend', amount: 99999 }); ok(c9.status === 402, '만료된 크레딧은 쓸 수 없음');
+  // 기존(묶음 없는) 잔액은 기본 유효기간이 붙은 묶음으로 바뀜
+  setAt('billing/CY', { plan: 'free', planUntil: 0, credits: 40, updatedAt: 1 }); setAt('billingLots/CY', null);
+  c9 = await api('/api/billing', mintIdToken('CY'), { action: 'me' });
+  ok(c9.body.billing.credits === 40 && c9.body.billing.lots.length === 1 && c9.body.billing.lots[0].remaining === 40 && c9.body.billing.lots[0].exp > Date.now(), '기존 크레딧: 묶음으로 옮기고 기본 유효기간 적용');
+  // 한꺼번에 요금제 지급도 크레딧 포함
+  addUser('CW', {});
+  c9 = await api('/api/billing', ADM, { action: 'bulkGrant', audience: { type: 'list', emails: ['cw@x.com'] }, planId: 'pro', planDays: 30, reason: '요금제 선물', batchId: 'batch-cw-1' });
+  ok(c9.status === 200 && B('CW').plan === 'pro' && B('CW').credits === 500, '일괄 지급: 요금제를 주면 요금제 크레딧도 함께');
+}
 console.log(fail ? `\n${fail}건 실패` : '\nWorker API 테스트 모두 통과');
 process.exit(fail ? 1 : 0);
