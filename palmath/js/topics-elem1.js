@@ -173,4 +173,12 @@
       (c) => { const a = c.rng.int(3, 9), b = c.rng.int(2, 9), cc = c.rng.int(2, 9); return make(c, { stem: `한 봉지에 사탕이 $${a}$ 개씩 $${b}$ 봉지 있고, 낱개로 $${cc}$ 개가 더 있어요. 사탕은 모두 몇 개인가요? (한 개의 식으로 구하세요)`, answer: N(a * b + cc, '개'), solution: [`$${a} \\times ${b} + ${cc} = ${a * b + cc}$ (개)`] }); }
     ]
   });
+  /* ===== 새 문제 틀 (확장 시드 'X…' 에서만) ===== */
+  engine.addExt('e_shapes', [
+    (c) => { const a = c.rng.int(1, 5), b = c.rng.int(1, 5), d = c.rng.int(1, 4); return make(c, { stem: `삼각형 $${a}$ 개, 사각형 $${b}$ 개, 오각형 $${d}$ 개가 있어요. 변은 모두 몇 개인가요?`, answer: N(3 * a + 4 * b + 5 * d, '개'), solution: [`$${a} \\times 3 + ${b} \\times 4 + ${d} \\times 5 = ${3 * a + 4 * b + 5 * d}$ (개)`] }); },
+    (c) => { const a = c.rng.int(1, 5), b = c.rng.int(1, 5), d = c.rng.int(1, 4); return make(c, { stem: `삼각형 $${a}$ 개, 사각형 $${b}$ 개, 육각형 $${d}$ 개가 있어요. 꼭짓점은 모두 몇 개인가요?`, answer: N(3 * a + 4 * b + 6 * d, '개'), solution: [`$${a} \\times 3 + ${b} \\times 4 + ${d} \\times 6 = ${3 * a + 4 * b + 6 * d}$ (개)`] }); },
+    (c) => { const n = c.rng.pick([3, 4, 5, 6]), a = c.rng.int(2, 9); const nm = { 3: '정삼각형', 4: '정사각형', 5: '정오각형', 6: '정육각형' }[n]; return make(c, { stem: `한 변의 길이가 $${a}\\text{cm}$ 인 ${nm}의 모든 변의 길이의 합은 몇 cm 인가요?`, answer: N(n * a, 'cm'), solution: [`${nm}은 변이 $${n}$ 개이고 길이가 모두 같으므로 $${a} \\times ${n} = ${n * a}$ (cm)`] }); },
+    (c) => { const n = c.rng.int(2, 6), m = c.rng.int(2, 6); return make(c, { stem: `사각형 $${n}$ 개와 삼각형 $${m}$ 개가 있어요. 꼭짓점의 수는 어느 쪽이 몇 개 더 많은가요? (많은 쪽의 개수 차를 구하세요)`, answer: N(Math.abs(4 * n - 3 * m), '개'), solution: [`사각형 $${4 * n}$ 개, 삼각형 $${3 * m}$ 개 → 차는 $${Math.abs(4 * n - 3 * m)}$`] }); },
+    (c) => { const a = c.rng.int(2, 15), b = c.rng.int(2, 15); return make(c, { stem: `가로가 $${a}\\text{cm}$, 세로가 $${b}\\text{cm}$ 인 직사각형의 네 변의 길이의 합은 몇 cm 인가요?`, answer: N(2 * (a + b), 'cm'), solution: [`$(${a} + ${b}) \\times 2 = ${2 * (a + b)}$ (cm)`] }); }
+  ]);
 })(typeof window !== 'undefined' ? window : globalThis);

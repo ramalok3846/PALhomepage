@@ -373,4 +373,29 @@
       (c) => { const [a, b, h] = c.rng.pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10]]); return make(c, { stem: `길이가 $${h}\\text{m}$ 인 사다리를 벽에서 $${a}\\text{m}$ 떨어진 바닥에 세웠을 때 사다리 끝이 닿는 벽의 높이는?`, figure: Fig.rightTri(a, b, { la: a + 'm', lb: '높이', lc: h + 'm' }), answer: N(b, 'm'), solution: [`$\\sqrt{${h}^2 - ${a}^2} = ${b}$`] }); }
     ]
   });
+  /* ===== 새 문제 틀 (확장 시드 'X…' 에서만) ===== */
+  engine.addExt('h_conic', [
+    (c) => { const a = c.rng.int(3, 12), b = c.rng.int(2, a - 1); return make(c, { stem: `타원 $\\frac{x^2}{${a * a}} + \\frac{y^2}{${b * b}} = 1$ 의 장축의 길이는?`, answer: N(2 * a), solution: [`$a = ${a}$ → 장축의 길이 $2a = ${2 * a}$`] }); },
+    (c) => { const a = c.rng.int(3, 12), b = c.rng.int(2, a - 1); return make(c, { stem: `타원 $\\frac{x^2}{${a * a}} + \\frac{y^2}{${b * b}} = 1$ 의 단축의 길이는?`, answer: N(2 * b), solution: [`$b = ${b}$ → 단축의 길이 $2b = ${2 * b}$`] }); },
+    (c) => { const a = c.rng.int(1, 9), b = c.rng.int(1, 9); return make(c, { stem: `쌍곡선 $\\frac{x^2}{${a * a}} - \\frac{y^2}{${b * b}} = 1$ 의 두 꼭짓점 사이의 거리는?`, answer: N(2 * a), solution: [`꼭짓점은 $(\\pm ${a}, 0)$ → 거리 $${2 * a}$`] }); },
+    (c) => { const p = c.rng.int(1, 9); return make(c, { stem: `포물선 $y^2 = ${4 * p}x$ 의 초점과 준선 사이의 거리는?`, answer: N(2 * p), solution: [`$y^2 = 4px$ 에서 $p = ${p}$, 초점 $(${p}, 0)$, 준선 $x = ${-p}$ → 거리 $${2 * p}$`] }); }
+  ]);
+  engine.addExt('h_diff2', [
+    (c) => { const a = c.rng.int(1, 5), b = c.rng.int(1, 6), x0 = c.rng.int(0, 4); return make(c, { stem: `함수 $f(x) = \\ln(${ct(a)}x + ${b})$ 일 때 $f'(${x0})$ 의 값은?`, answer: Fr(a, a * x0 + b), solution: [`$f'(x) = \\frac{${a}}{${ct(a)}x + ${b}}$ → $f'(${x0}) = ${tf(a, a * x0 + b)}$`] }); },
+    (c) => { const a = c.rng.int(2, 9); return make(c, { stem: `함수 $f(x) = \\sin(${a}x)$ 일 때 $f'(0)$ 의 값은?`, answer: N(a), solution: [`$f'(x) = ${a}\\cos(${a}x)$ → $f'(0) = ${a}$`] }); },
+    (c) => { const a = c.rng.int(1, 3), b = c.rng.int(1, 4), n = c.rng.int(2, 4), x0 = c.rng.int(0, 2); return make(c, { stem: `함수 $f(x) = (${ct(a)}x + ${b})^{${n}}$ 일 때 $f'(${x0})$ 의 값은?`, answer: N(n * a * (a * x0 + b) ** (n - 1)), solution: [`$f'(x) = ${n} \\times ${a} (${ct(a)}x + ${b})^{${n - 1}}$ → $f'(${x0}) = ${n * a * (a * x0 + b) ** (n - 1)}$`] }); },
+    (c) => { const a = c.rng.int(2, 7); return make(c, { stem: `함수 $f(x) = e^{${a}x}$ 일 때 $f'(0)$ 의 값은?`, answer: N(a), solution: [`$f'(x) = ${a}e^{${a}x}$ → $f'(0) = ${a}$`] }); },
+    (c) => { const a = c.rng.int(1, 6), b = c.rng.int(1, 6); return make(c, { stem: `함수 $f(x) = ${ct(a)}\\cos x + ${b}x$ 일 때 $f'\\left(\\frac{\\pi}{2}\\right)$ 의 값은?`, answer: N(b - a), solution: [`$f'(x) = -${ct(a)}\\sin x + ${b}$ → $f'\\left(\\frac{\\pi}{2}\\right) = ${b - a}$`] }); }
+  ]);
+  engine.addExt('h_integ2', [
+    (c) => { const a = c.rng.int(1, 5), k = c.rng.int(1, 6), m = c.rng.int(0, 6); return make(c, { stem: `$\\int_0^{${a}} (${ct(2 * k)}x + ${m})\\,dx$ 의 값은?`, answer: N(k * a * a + m * a), solution: [`$\\left[${k}x^2 + ${m}x\\right]_0^{${a}} = ${k * a * a + m * a}$`] }); },
+    (c) => { const b = c.rng.int(1, 5); return make(c, { stem: `$\\int_0^{2} (3x^2 + ${b}x)\\,dx$ 의 값은?`, answer: N(8 + 2 * b), solution: [`$\\left[x^3 + \\frac{${b}}{2}x^2\\right]_0^{2} = 8 + ${2 * b}$`] }); },
+    (c) => { const a = c.rng.int(2, 4), k = c.rng.int(1, 6); return make(c, { stem: `$\\int_1^{${a}} (${ct(k)}x^2)\\,dx$ 의 값은?`, answer: Fr(k * (a ** 3 - 1), 3), solution: [`$\\left[\\frac{${k}}{3}x^3\\right]_1^{${a}} = ${tf(k * (a ** 3 - 1), 3)}$`] }); },
+    (c) => { const a = c.rng.int(1, 6), b = c.rng.int(1, 6); return make(c, { stem: `$\\int_0^{\\frac{\\pi}{2}} (${ct(a)}\\cos x + ${ct(b)}\\sin x)\\,dx$ 의 값은?`, answer: N(a + b), solution: [`$[${ct(a)}\\sin x - ${ct(b)}\\cos x]_0^{\\pi/2} = ${a} + ${b}$`] }); }
+  ]);
+  engine.addExt('h_practical2', [
+    (c) => { const n = c.rng.int(5, 30); return make(c, { stem: `처음 $${n}$ 개의 자연수의 합 $1 + 2 + 3 + \\cdots + ${n}$ 의 값은?`, answer: N(n * (n + 1) / 2), solution: [`$\\frac{${n} \\times ${n + 1}}{2} = ${n * (n + 1) / 2}$`] }); },
+    (c) => { const n = c.rng.int(4, 20); return make(c, { stem: `처음 $${n}$ 개의 홀수의 합 $1 + 3 + 5 + \\cdots$ 의 값은?`, answer: N(n * n), solution: [`처음 $n$ 개의 홀수의 합은 $n^2 = ${n * n}$`] }); },
+    (c) => { const a = c.rng.int(2, 9), n = c.rng.int(3, 15); return make(c, { stem: `한 변의 길이가 $${a}\\text{cm}$ 인 정사각형을 한 줄로 $${n}$ 개 이어 붙여 만든 직사각형의 둘레는 몇 cm 인가요?`, answer: N(2 * a * (n + 1), 'cm'), solution: [`가로 $${a * n}$, 세로 $${a}$ → $2 \\times (${a * n} + ${a}) = ${2 * a * (n + 1)}$`] }); }
+  ]);
 })(typeof window !== 'undefined' ? window : globalThis);

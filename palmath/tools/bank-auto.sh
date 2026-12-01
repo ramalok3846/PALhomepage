@@ -6,9 +6,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 for r in $(seq 1 "${ROUNDS:-1}"); do
-  T=$(mktemp -d); PREFIX="G$(date -u +%y%m%d%H%M%S)r${r}-"
+  T=$(mktemp -d); PREFIX="X$(date -u +%y%m%d%H%M%S)r${r}-"  # X 로 시작하는 시드는 새로 추가한 문제 틀도 써요
+  RS=""; [ -n "${RETRY_SAT:-}" ] && [ "$r" = 1 ] && RS="--retry-sat 1"   # 한계 칸 다시 시도는 첫 라운드에서만
   FLOOR=$(node palmath/tools/bank-coverage.mjs --print-floor 1) || exit 1
-  node palmath/tools/bank-fill.mjs "$T/cand.jsonl" "$PREFIX" --floor "$FLOOR" --max "${MAXC:-20000}" || exit 1
+  node palmath/tools/bank-fill.mjs "$T/cand.jsonl" "$PREFIX" --floor "$FLOOR" --max "${MAXC:-20000}" $RS || exit 1
   [ -s "$T/cand.jsonl" ] || { echo "모든 칸이 목표(${FLOOR})에 닿았거나 생성기 한계예요"; break; }
   python3 palmath/tools/bank-verify.py "$T/cand.jsonl" "$T/ver.json" > "$T/ver.txt"; head -2 "$T/ver.txt"
   node palmath/tools/bank-build.mjs "$T/cand.jsonl" "$T/ver.json" --merge 1 ${TRUST:+--trust 1} --cap "$FLOOR" --max "${MAX:-1000000}" --issues palmath/data/bank-issues.json || exit 1

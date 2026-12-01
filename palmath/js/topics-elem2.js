@@ -427,4 +427,22 @@
       (c) => { const p = c.rng.pick([10, 20, 25, 30, 40, 50]); return make(c, { stem: `원그래프에서 $${p}\\%$ 를 차지하는 부분의 중심각의 크기는 몇 도인가요?`, answer: N(p * 3.6, '°'), solution: [`$360^\\circ \\times ${p / 100} = ${p * 3.6}^\\circ$`] }); }
     ]
   });
+  /* ===== 새 문제 틀 (확장 시드 'X…' 에서만) ===== */
+  engine.addExt('e_pattern', [
+    (c) => { const a = c.rng.int(1, 9), d = c.rng.int(2, 7), n = c.rng.int(6, 12); return make(c, { stem: `$${a}, ${a + d}, ${a + 2 * d}, ${a + 3 * d}, \\dots$ 와 같이 일정한 수만큼 커지는 규칙으로 수를 늘어놓았어요. $${n}$ 번째 수는?`, answer: N(a + (n - 1) * d), solution: [`처음 수 $${a}$, $${d}$ 씩 커지므로 $${a} + ${d} \\times ${n - 1} = ${a + (n - 1) * d}$`] }); },
+    (c) => { const a = c.rng.int(1, 5), r = c.rng.pick([2, 3]), n = c.rng.int(4, 6); return make(c, { stem: `$${a}, ${a * r}, ${a * r * r}, ${a * r ** 3}, \\dots$ 와 같이 앞의 수에 $${r}$ 를 곱한 규칙으로 수를 늘어놓았어요. $${n}$ 번째 수는?`, answer: N(a * r ** (n - 1)), solution: [`$${a} \\times ${r}^{${n - 1}} = ${a * r ** (n - 1)}$`] }); },
+    (c) => { const a = c.rng.int(1, 6), d = c.rng.int(1, 4), n = c.rng.int(4, 9); const s = (n * (2 * a + (n - 1) * d)) / 2; return make(c, { stem: `$${a}, ${a + d}, ${a + 2 * d}, \\dots$ 와 같이 $${d}$ 씩 커지는 규칙으로 늘어놓은 수의 처음 $${n}$ 개의 합은?`, answer: N(s), solution: [`$${n}$ 번째 수는 $${a + (n - 1) * d}$, 합은 $(${a} + ${a + (n - 1) * d}) \\times ${n} \\div 2 = ${s}$`] }); },
+    (c) => { const n = c.rng.int(4, 12), a = c.rng.int(3, 6); return make(c, { stem: `성냥개비로 정사각형을 한 줄로 이어 붙여 만들어요. 정사각형 $1$ 개에 성냥개비 $4$ 개, 한 개씩 늘 때마다 $3$ 개가 더 필요해요. 정사각형을 $${n}$ 개 만들 때 필요한 성냥개비는?`, answer: N(3 * n + 1), solution: [`$4 + 3 \\times ${n - 1} = ${3 * n + 1}$`] }); }
+  ]);
+  engine.addExt('e_solids', [
+    (c) => { const a = c.rng.int(2, 15); return make(c, { stem: `한 모서리의 길이가 $${a}\\text{cm}$ 인 정육면체의 모든 모서리의 길이의 합은 몇 cm 인가요?`, answer: N(12 * a, 'cm'), solution: [`모서리가 $12$ 개이므로 $${a} \\times 12 = ${12 * a}$ (cm)`] }); },
+    (c) => { const a = c.rng.int(2, 9), b = c.rng.int(2, 9), h = c.rng.int(2, 9); return make(c, { stem: `가로 $${a}\\text{cm}$, 세로 $${b}\\text{cm}$, 높이 $${h}\\text{cm}$ 인 직육면체의 부피는 몇 $\\text{cm}^3$ 인가요?`, answer: N(a * b * h, 'cm³'), solution: [`$${a} \\times ${b} \\times ${h} = ${a * b * h}$`] }); },
+    (c) => { const a = c.rng.int(2, 8), b = c.rng.int(2, 8), h = c.rng.int(2, 8); return make(c, { stem: `가로 $${a}\\text{cm}$, 세로 $${b}\\text{cm}$, 높이 $${h}\\text{cm}$ 인 직육면체의 겉넓이는 몇 $\\text{cm}^2$ 인가요?`, answer: N(2 * (a * b + b * h + h * a), 'cm²'), solution: [`$2 \\times (${a * b} + ${b * h} + ${h * a}) = ${2 * (a * b + b * h + h * a)}$`] }); },
+    (c) => { const n = c.rng.int(3, 8), a = c.rng.int(2, 6), h = c.rng.int(2, 9); return make(c, { stem: `밑면이 한 변 $${a}\\text{cm}$ 인 정${n}각형이고 높이가 $${h}\\text{cm}$ 인 ${n}각기둥의 모든 모서리의 길이의 합은 몇 cm 인가요?`, answer: N(2 * n * a + n * h, 'cm'), solution: [`밑면 둘레 $${n * a}$ 가 $2$ 개, 높이 모서리 $${n}$ 개 → $${2 * n * a} + ${n * h} = ${2 * n * a + n * h}$`] }); }
+  ]);
+  engine.addExt('e_circle', [
+    (c) => { const r = c.rng.int(2, 20); return make(c, { stem: `지름이 $${2 * r}\\text{cm}$ 인 원의 반지름은 몇 cm 인가요?`, answer: N(r, 'cm'), solution: [`$${2 * r} \\div 2 = ${r}$`] }); },
+    (c) => { const d = c.rng.int(2, 20); return make(c, { stem: `지름이 $${d}\\text{cm}$ 인 원의 둘레는 몇 cm 인가요? (원주율은 $3.14$)`, answer: D(Math.round(d * 314) / 100, 2, 'cm'), solution: [`$${d} \\times 3.14 = ${Math.round(d * 314) / 100}$`] }); },
+    (c) => { const r = c.rng.int(2, 15); return make(c, { stem: `반지름이 $${r}\\text{cm}$ 인 원의 둘레는 몇 cm 인가요? (원주율은 $3$)`, answer: N(6 * r, 'cm'), solution: [`$${r} \\times 2 \\times 3 = ${6 * r}$`] }); }
+  ]);
 })(typeof window !== 'undefined' ? window : globalThis);
