@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PALbrowser 다운로드 — PAL</title>
+<meta name="description" content="PALbrowser Windows · Android 다운로드 (PAL 로그인 필요)">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon2.png">
+<link rel="stylesheet" href="/pal_browser/style.css?v=20261201a">
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script src="/pal_browser/account.js?v=20261201a" defer></script>
+<script src="/pal_browser/download-page.js?v=20261201a" defer></script>
+<script src="/js/pal-analytics.js" defer></script>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="/pal_browser"><i>P</i>PALbrowser</a>
+  <nav class="nav-links"><a href="/pal_browser">소개</a><a href="/pal_browser/download" aria-current="page">다운로드</a><a href="/pal_browser/terms">PALbrowser 약관</a><a href="/terms">통합 이용약관</a><a href="/login">PAL SSO 로그인</a></nav>
+  <div class="account" id="account">
+    <span data-account-name hidden></span>
+    <button type="button" class="btn small primary" data-account-login>PAL SSO 로그인</button>
+    <button type="button" class="btn small" data-account-logout hidden>로그아웃</button>
+  </div>
+</header>
+<main>
+  <h1>PALbrowser 다운로드</h1>
+  <div class="note" id="gate"><span id="gateText">다운로드는 <strong>PAL SSO 로그인</strong> 후에 할 수 있어요.</span>
+    <button type="button" class="btn small primary" id="gateLogin">PAL SSO 로그인</button> <a href="/signup">회원가입</a></div>
+  <label class="agree"><input type="checkbox" id="agree"><span><a href="/pal_browser/terms" target="_blank" rel="noopener">PALbrowser 이용약관</a>과 <a href="/terms" target="_blank" rel="noopener">PAL 통합 이용약관</a>을 확인했고 동의해요.</span></label>
+  <div class="grid">
+    <div class="card">
+      <h3>Windows</h3>
+      <table><tr><td>버전</td><td>0.4.0</td></tr><tr><td>지원</td><td>Windows 10 / 11 (64-bit)</td></tr><tr><td>크기</td><td>약 2.7MB</td></tr><tr><td>SHA-256</td><td class="hash">3e9cc5cc6227d26e89bc40eeecf49fdaa5c9e19ae5648422fcbf35085a6f31f8</td></tr></table>
+      <button type="button" class="btn primary" data-file="PALbrowserSetup.exe" data-label="PALbrowserSetup.exe 다운로드" data-status="status-PALbrowserSetup-exe" disabled>로그인 후 다운로드</button>
+      <div class="status" id="status-PALbrowserSetup-exe" role="status"></div>
+      <p>설치 전에 인터넷 연결을 확인해요. 코드 서명이 아직 없어 SmartScreen 경고가 뜰 수 있어요.</p>
+    </div>
+    <div class="card">
+      <h3>Android</h3>
+      <table><tr><td>버전</td><td>0.4.0</td></tr><tr><td>지원</td><td>Android 8.0 이상</td></tr><tr><td>크기</td><td>약 53KB</td></tr><tr><td>SHA-256</td><td class="hash">eb0c9b3c93f93aef51969a1ed5cb3a587dc5b964de5df7c3fc12ab7cb718a5b5</td></tr></table>
+      <button type="button" class="btn primary" data-file="PALbrowser.apk" data-label="PALbrowser.apk 다운로드" data-status="status-PALbrowser-apk" disabled>로그인 후 다운로드</button>
+      <div class="status" id="status-PALbrowser-apk" role="status"></div>
+      <p>설치할 때 "출처를 알 수 없는 앱" 허용이 필요할 수 있어요.</p>
+    </div>
+  </div>
+  <div class="note">내려받은 파일이 맞는지 확인하려면 SHA-256 값을 비교해 주세요. Windows PowerShell에서는 <code>Get-FileHash 파일이름</code> 명령을 써요.</div>
+</main>
+<footer>
+  <div><a href="/pal_browser">소개</a> <a href="/pal_browser/download">다운로드</a> <a href="/pal_browser/terms">PALbrowser 이용약관</a> <a href="/terms">PAL 통합 이용약관</a> <a href="/privacy">개인정보처리방침</a> <a href="/integration">PAL·LAGO 통합 안내</a> <a href="/login">PAL SSO 로그인</a> <a href="/signup">회원가입</a> <a href="/account">내 계정</a> <a href="/support">고객지원</a> <a href="/license">저작권 안내</a> <a href="/">PAL 홈</a></div>
+  <div>© 2026 PAL. All rights reserved.</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,63 @@
+/* PALbrowser 소개 · 다운로드 · 약관 페이지 공용 스타일 (연보라) */
+:root {
+  --lav: #a78bfa; --lav-deep: #7c5ce2; --lav-soft: #ede9fe; --bg: #fbfaff; --card: #ffffff;
+  --text: #282142; --sub: #71688c; --border: #ddd6fe; --ok: #1f8f5f; --bad: #c93c53;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); line-height: 1.65; min-height: 100vh; display: flex; flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; }
+a { color: var(--lav-deep); }
+
+.nav { display: flex; align-items: center; gap: 20px; padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text); text-decoration: none; }
+.brand i { width: 30px; height: 30px; border-radius: 10px; background: linear-gradient(135deg, #b9a3ff, #7050d6); color: #fff; display: grid; place-items: center; font-style: normal; }
+.nav-links { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+.nav-links a { color: var(--sub); text-decoration: none; }
+.nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--lav-deep); font-weight: 700; }
+.account { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--sub); }
+.account span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+main { width: 100%; max-width: 880px; margin: 0 auto; padding: 32px 20px 56px; flex: 1; }
+.hero { text-align: center; color: #fff; border-radius: 28px; padding: 52px 24px; background: linear-gradient(135deg, #b9a3ff, #7658d6); }
+.hero h1 { font-size: clamp(32px, 7vw, 52px); letter-spacing: -1px; }
+.hero p { margin-top: 8px; opacity: .95; }
+.hero .actions { margin-top: 24px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+.btn { display: inline-block; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 999px; padding: 11px 22px; font: inherit; font-weight: 700; font-size: 14px; text-decoration: none; cursor: pointer; }
+.btn:hover { border-color: var(--lav-deep); }
+.btn.primary { background: var(--lav-deep); border-color: var(--lav-deep); color: #fff; }
+.btn.small { padding: 6px 14px; font-size: 12.5px; }
+.btn:disabled { background: var(--lav-soft); border-color: var(--border); color: var(--sub); cursor: not-allowed; }
+.btn:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--lav); outline-offset: 2px; }
+.hero .btn { border-color: transparent; }
+.hero .btn.primary { background: #fff; color: var(--lav-deep); }
+
+h2 { font-size: 21px; margin: 38px 0 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+.card h3 { font-size: 16px; margin-bottom: 6px; }
+.card p { color: var(--sub); font-size: 14px; }
+a.card { text-decoration: none; color: var(--text); display: block; }
+a.card:hover { border-color: var(--lav-deep); }
+
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 12px 0 16px; }
+td { padding: 7px 0; border-bottom: 1px solid var(--lav-soft); vertical-align: top; }
+td:first-child { color: var(--sub); width: 96px; }
+.hash { font-family: Consolas, monospace; font-size: 11.5px; word-break: break-all; }
+
+.note { background: var(--lav-soft); border-radius: 14px; padding: 14px 16px; font-size: 13.5px; margin-top: 14px; }
+.agree { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; margin: 18px 0; }
+.agree input { margin-top: 5px; width: 17px; height: 17px; accent-color: var(--lav-deep); flex: none; }
+.status { font-size: 13px; color: var(--sub); margin-top: 10px; min-height: 20px; }
+.status.ok { color: var(--ok); }
+.status.bad { color: var(--bad); }
+
+.legal h1 { font-size: 26px; }
+.legal h2 { font-size: 17px; margin: 28px 0 8px; }
+.legal p, .legal li { font-size: 14.5px; }
+.legal ul { padding-left: 20px; }
+.legal pre { white-space: pre-wrap; font: 12px/1.6 Consolas, monospace; background: var(--lav-soft); border-radius: 12px; padding: 14px; margin-top: 10px; }
+
+footer { text-align: center; font-size: 13px; color: var(--sub); padding: 22px 16px; border-top: 1px solid var(--border); background: var(--card); }
+footer a { margin: 0 7px; white-space: nowrap; }
+[hidden] { display: none !important; }
