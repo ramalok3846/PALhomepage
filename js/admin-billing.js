@@ -6,7 +6,7 @@ export function init(ctx) {
   const log = (a, t, d) => { if (audit) audit(a, t, d); };
   const { db, ref, get, set } = rtdb;
   const root = $('#bl-root');
-  let plans = {}, coupons = {}, pay = { mode: 'test' }, benefit = {}, events = {};
+  let plans = {}, coupons = {}, pay = { mode: 'test' }, benefit = {}, events = {}, creditCfg = {};
 
   async function api(action, payload) {
     const token = await P.getIdToken(false);
@@ -35,7 +35,26 @@ export function init(ctx) {
     try { pay = (await get(ref(db, 'paymentConfig'))).val() || { mode: 'test' }; } catch (e) { pay = { mode: 'test' }; }
     try { benefit = (await get(ref(db, 'benefitConfig'))).val() || {}; } catch (e) { benefit = {}; }
     try { events = (await get(ref(db, 'benefitEvents'))).val() || {}; } catch (e) { events = {}; }
+    try { creditCfg = (await get(ref(db, 'creditConfig'))).val() || {}; } catch (e) { creditCfg = {}; }
     render();
+  }
+
+  // 크레딧 유효기간 입력(빈칸 = 기본값 사용, 0 = 만료 없음)
+  const daysVal = (inp) => { const v = String(inp.value).trim(); if (v === '') return undefined; const n = Math.floor(Number(v)); if (!Number.isFinite(n) || n < 0 || n > 3650) throw new Error('유효기간은 0~3650일로 적어 주세요. (빈칸 = 기본값, 0 = 만료 없음)'); return n; };
+  const daysInput = (val, label) => h('input', { type: 'number', min: 0, max: 3650, value: val === undefined || val === null ? '' : String(val), placeholder: '기본값', 'aria-label': label || '크레딧 유효기간(일)' });
+  const defDays = () => (Number.isFinite(Number(creditCfg.expiryDays)) && creditCfg.expiryDays !== null && creditCfg.expiryDays !== undefined ? Number(creditCfg.expiryDays) : 365);
+
+  // ---------- 크레딧 유효기간 (전체 기본값) ----------
+  function creditExpiryCard() {
+    const days = h('input', { type: 'number', min: 0, max: 3650, value: String(defDays()), 'aria-label': '크레딧 기본 유효기간(일)' });
+    const save = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '유효기간 저장' });
+    save.addEventListener('click', () => guard(save, async () => {
+      const n = Math.floor(Number(days.value)); if (!Number.isFinite(n) || n < 0 || n > 3650) throw new Error('0~3650일로 적어 주세요. (0 = 만료 없음)');
+      await set(ref(db, 'creditConfig'), { expiryDays: n, updatedAt: Date.now() }); creditCfg = { expiryDays: n }; log('billing.creditConfig', 'creditConfig', `유효기간 ${n}일`); toast('저장했어요. 앞으로 지급하는 크레딧부터 적용돼요.');
+    }));
+    return h('section', { class: 'bl-card' }, h('h3', { text: '크레딧 유효기간' }),
+      h('p', { class: 'ac-note', text: '크레딧은 지급한 날부터 이 기간이 지나면 사라져요. 기본은 365일(1년)이고, 0으로 하면 만료되지 않아요. 이미 지급한 크레딧에는 영향이 없고 앞으로 지급하는 크레딧부터 적용돼요. 요금제·쿠폰·이벤트·지급마다 따로 정할 수도 있어요(칸을 비워 두면 이 기본값). 사용할 때는 먼저 만료되는 크레딧부터 차감돼요.' }),
+      h('div', { class: 'bl-form' }, h('label', null, h('span', { text: '기본 유효기간 (일, 0 = 만료 없음)' }), days), h('div', { class: 'bl-btns' }, save)));
   }
 
   // ---------- 요금제 ----------
@@ -43,12 +62,13 @@ export function init(ctx) {
     const name = h('input', { type: 'text', value: p.name || '', maxlength: 30, 'aria-label': '요금제 이름' });
     const price = h('input', { type: 'number', min: 0, value: String(p.price || 0), 'aria-label': '월 요금(원)' });
     const cr = h('input', { type: 'number', min: 0, value: String(p.credits || 0), 'aria-label': '지급 크레딧' });
+    const cdp = daysInput(p.creditDays, '이 요금제 크레딧 유효기간(일)');
     const perks = h('input', { type: 'text', value: (p.perks || []).join(', '), maxlength: 200, placeholder: '혜택을 쉼표로 구분', 'aria-label': '혜택' });
     const vis = h('input', { type: 'checkbox' }); vis.checked = p.visible !== false;
     const save = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '저장' });
     save.addEventListener('click', () => guard(save, async () => {
       if (!name.value.trim()) { toast('요금제 이름을 입력해 주세요.', 'err'); return; }
-      const data = { name: name.value.trim(), price: Math.max(0, num(price.value)), credits: Math.max(0, num(cr.value)), perks: perks.value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12), visible: vis.checked, order: Number(p.order) || Date.now() };
+      const data = { name: name.value.trim(), price: Math.max(0, num(price.value)), credits: Math.max(0, num(cr.value)), perks: perks.value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12), visible: vis.checked, ...(daysVal(cdp) !== undefined ? { creditDays: daysVal(cdp) } : {}), order: Number(p.order) || Date.now() };
       await set(ref(db, 'plans/' + id), data); plans[id] = data; log('billing.plan.save', id, `${data.name} ${data.price}원`); toast('요금제를 저장했어요.');
     }));
     const del = h('button', { type: 'button', class: 'btn danger btn-sm', text: '삭제' });
@@ -57,7 +77,7 @@ export function init(ctx) {
       await set(ref(db, 'plans/' + id), null); delete plans[id]; log('billing.plan.delete', id, p.name || ''); render(); toast('삭제했어요.');
     }));
     return h('div', { class: 'bl-row' }, h('div', { class: 'bl-id', text: id }),
-      h('label', null, h('span', { text: '이름' }), name), h('label', null, h('span', { text: '월 요금(원)' }), price), h('label', null, h('span', { text: '지급 크레딧' }), cr),
+      h('label', null, h('span', { text: '이름' }), name), h('label', null, h('span', { text: '월 요금(원)' }), price), h('label', null, h('span', { text: '지급 크레딧 (요금제를 받으면 함께)' }), cr), h('label', null, h('span', { text: '크레딧 유효기간 (일, 빈칸=기본)' }), cdp),
       h('label', { class: 'wide' }, h('span', { text: '혜택' }), perks),
       h('label', { class: 'chk' }, vis, h('span', { text: '회원에게 보이기' })), h('div', { class: 'bl-btns' }, save, del));
   }
@@ -89,6 +109,7 @@ export function init(ctx) {
     const days = h('input', { type: 'number', min: 1, value: '30', 'aria-label': '이용 일수' });
     const max = h('input', { type: 'number', min: 0, value: '1', 'aria-label': '사용 가능 횟수' });
     const exp = h('input', { type: 'date', 'aria-label': '만료일' });
+    const cdc = daysInput(undefined, '쿠폰 크레딧 유효기간(일)');
     const note = h('input', { type: 'text', maxlength: 60, placeholder: '메모 (예: 11월 이벤트)', 'aria-label': '메모' });
     const wc = h('label', null, h('span', { text: '크레딧' }), credits), wp = h('label', { hidden: true }, h('span', { text: '요금제' }), plan), wd = h('label', { hidden: true }, h('span', { text: '이용 일수' }), days);
     type.addEventListener('change', () => { const c = type.value === 'credits'; wc.hidden = !c; wp.hidden = c; wd.hidden = c; });
@@ -100,12 +121,13 @@ export function init(ctx) {
       const data = { type: type.value, active: true, used: 0, maxUses: Math.max(0, num(max.value)), note: note.value.trim(), createdAt: Date.now(), by: (P.currentUser() && P.currentUser().email) || '' };
       if (type.value === 'credits') { data.credits = Math.max(1, num(credits.value)); }
       else { if (!plan.value) { toast('먼저 요금제를 만들어 주세요.', 'err'); return; } data.plan = plan.value; data.days = Math.max(1, num(days.value)); }
+      if (daysVal(cdc) !== undefined) data.creditDays = daysVal(cdc);
       if (exp.value) data.expiresAt = new Date(exp.value + 'T23:59:59').getTime();
       await set(ref(db, 'coupons/' + c), data); coupons[c] = data; log('billing.coupon.create', c, data.type === 'plan' ? `요금제 ${data.plan} ${data.days}일` : `크레딧 ${data.credits}`); render(); toast('쿠폰을 만들었어요: ' + c);
     }));
     return h('div', { class: 'bl-form' }, h('label', { class: 'wide' }, h('span', { text: '쿠폰 번호' }), h('div', { class: 'bl-inline' }, code, gen)),
       h('label', null, h('span', { text: '종류' }), type), wc, wp, wd,
-      h('label', null, h('span', { text: '사용 가능 횟수 (0 = 무제한)' }), max), h('label', null, h('span', { text: '만료일 (선택)' }), exp), h('label', { class: 'wide' }, h('span', { text: '메모' }), note), h('div', { class: 'bl-btns' }, mk));
+      h('label', null, h('span', { text: '사용 가능 횟수 (0 = 무제한)' }), max), h('label', null, h('span', { text: '쿠폰 만료일 (선택)' }), exp), h('label', null, h('span', { text: '받은 크레딧 유효기간 (일, 빈칸=기본)' }), cdc), h('label', { class: 'wide' }, h('span', { text: '메모' }), note), h('div', { class: 'bl-btns' }, mk));
   }
   function couponRow(c, v) {
     const what = v.type === 'plan' ? `요금제 ${(plans[v.plan] && plans[v.plan].name) || v.plan} ${v.days || 0}일` : `크레딧 ${v.credits || 0}`;
@@ -139,22 +161,24 @@ export function init(ctx) {
       target = r.user.email; out.textContent = '';
       const b = r.billing;
       const amt = h('input', { type: 'number', value: '100', 'aria-label': '크레딧(음수=회수)' }), why = h('input', { type: 'text', maxlength: 60, placeholder: '사유 (선택)', 'aria-label': '사유' });
+      const gd = daysInput(undefined, '유효기간(일)');
       const give = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '크레딧 지급/회수' });
       give.addEventListener('click', () => guard(give, async () => {
         const n = num(amt.value); if (!n) { toast('0이 아닌 숫자를 넣어 주세요.', 'err'); return; }
         if (!(await askConfirm({ title: n > 0 ? '크레딧을 지급할까요?' : '크레딧을 회수할까요?', message: `${target} · ${n > 0 ? '+' : ''}${n}`, okText: '확인', danger: n < 0 }))) return;
-        show(await api('grant', { email: target, credits: n, reason: why.value })); toast('반영했어요.');
+        const cd = daysVal(gd); show(await api('grant', { email: target, credits: n, reason: why.value, ...(cd !== undefined ? { creditDays: cd } : {}) })); toast('반영했어요.');
       }));
       const ps = h('select', { 'aria-label': '요금제' }); Object.keys(plans).forEach((id) => ps.appendChild(h('option', { value: id, text: plans[id].name || id })));
       const dd = h('input', { type: 'number', min: 0, value: '30', 'aria-label': '이용 일수(0=기한 없음)' });
+      const withCr = h('input', { type: 'checkbox' }); withCr.checked = true;
       const setp = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '요금제 적용' });
       setp.addEventListener('click', () => guard(setp, async () => {
         if (!ps.value) { toast('요금제를 먼저 만들어 주세요.', 'err'); return; }
         if (!(await askConfirm({ title: '요금제를 적용할까요?', message: `${target} → ${(plans[ps.value] || {}).name || ps.value} (${num(dd.value) ? num(dd.value) + '일' : '기한 없음'})`, okText: '적용' }))) return;
-        show(await api('setPlan', { email: target, plan: ps.value, days: num(dd.value) })); toast('적용했어요.');
+        show(await api('setPlan', { email: target, plan: ps.value, days: num(dd.value), withCredits: withCr.checked })); toast('적용했어요.' + (withCr.checked && (plans[ps.value] || {}).credits ? ` 요금제 크레딧 ${plans[ps.value].credits}도 함께 지급했어요.` : ''));
       }));
       out.append(h('p', { class: 'bl-sum' }, h('b', { text: r.user.email }), ` · 요금제 ${b.plan}${b.planUntil ? ' (~' + when(b.planUntil) + ')' : ''} · 크레딧 ${b.credits}`),
-        h('div', { class: 'bl-inline' }, amt, why, give), h('div', { class: 'bl-inline' }, ps, dd, setp));
+        h('div', { class: 'bl-inline' }, amt, why, gd, give), h('div', { class: 'bl-inline' }, ps, dd, h('label', { class: 'chk' }, withCr, h('span', { text: '요금제 크레딧도 함께' })), setp));
     };
     find.addEventListener('click', () => guard(find, async () => { if (!email.value.trim()) return; show(await api('lookup', { email: email.value.trim() })); }));
     email.addEventListener('keydown', (e) => { if (e.key === 'Enter') find.click(); });
@@ -205,11 +229,12 @@ export function init(ctx) {
       const on = h('input', { type: 'checkbox' }); on.checked = c.enabled === true;
       const cr = h('input', { type: 'number', min: 0, max: 10000000, value: c.credits || 0, 'aria-label': name + ' 크레딧' });
       const wd = h('input', { type: 'number', min: 1, max: 30, value: c.windowDays || 7, 'aria-label': name + ' 받을 수 있는 일수' });
-      return { k, on, cr, wd, el: h('div', { class: 'bl-form', style: 'margin-bottom:10px' }, h('label', { class: 'sw sc-sw' }, on, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: name + ' 사용' }), h('small', { text: note }))), h('label', null, h('span', { text: '지급 크레딧' }), cr), h('label', null, h('span', { text: '받을 수 있는 기간 (일)' }), wd)) };
+      const cdk = daysInput(c.creditDays, name + ' 크레딧 유효기간(일)');
+      return { k, on, cr, wd, cdk, el: h('div', { class: 'bl-form', style: 'margin-bottom:10px' }, h('label', { class: 'sw sc-sw' }, on, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: name + ' 사용' }), h('small', { text: note }))), h('label', null, h('span', { text: '지급 크레딧' }), cr), h('label', null, h('span', { text: '받을 수 있는 기간 (일)' }), wd), h('label', null, h('span', { text: '크레딧 유효기간 (일, 빈칸=기본)' }), cdk)) };
     });
     const save = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '혜택 설정 저장' });
     save.addEventListener('click', () => guard(save, async () => {
-      const data = {}; rows.forEach((r) => { data[r.k] = { enabled: r.on.checked, credits: Math.max(0, Math.min(10000000, Math.floor(Number(r.cr.value) || 0))), windowDays: Math.max(1, Math.min(30, Math.floor(Number(r.wd.value) || 7))) }; });
+      const data = {}; rows.forEach((r) => { data[r.k] = { enabled: r.on.checked, credits: Math.max(0, Math.min(10000000, Math.floor(Number(r.cr.value) || 0))), windowDays: Math.max(1, Math.min(30, Math.floor(Number(r.wd.value) || 7))), ...(daysVal(r.cdk) !== undefined ? { creditDays: daysVal(r.cdk) } : {}) }; });
       if (Object.values(data).some((d) => d.enabled && d.credits < 1)) throw new Error('사용을 켠 혜택은 지급 크레딧을 1 이상으로 정해 주세요.');
       await set(ref(db, 'benefitConfig'), data); benefit = data; log('billing.benefitConfig', 'benefitConfig', JSON.stringify(data).slice(0, 190)); toast('혜택 설정을 저장했어요.');
     }));
@@ -226,6 +251,8 @@ export function init(ctx) {
     const plan = h('select', { 'aria-label': '지급할 요금제' }, h('option', { value: '', text: '요금제는 지급 안 함' }), ...Object.keys(plans).map((id) => h('option', { value: id, text: (plans[id].name || id) })));
     const days = h('input', { type: 'number', min: 0, max: 3650, placeholder: '기간(일), 0=기간 없음', 'aria-label': '요금제 기간(일)' });
     const reason = h('input', { type: 'text', maxlength: 80, placeholder: '지급 사유 (회원 크레딧 내역에 보여요) 예: 서비스 점검 보상', 'aria-label': '지급 사유' });
+    const cdb = daysInput(undefined, '크레딧 유효기간(일)');
+    const planCr = h('input', { type: 'checkbox' }); planCr.checked = true;
     const minors = h('input', { type: 'checkbox' }); minors.checked = true;
     const confirmWord = h('input', { type: 'text', placeholder: '전체지급', 'aria-label': '전체 지급 확인 문구', autocomplete: 'off' });
     const confirmBox = h('label', { class: 'int-f' }, h('span', { text: '전체 지급 확인: "전체지급" 을 입력해 주세요' }), confirmWord);
@@ -234,8 +261,9 @@ export function init(ctx) {
     const sync = () => { emailsWrap.hidden = type.value !== 'list'; confirmBox.hidden = type.value !== 'all'; };
     type.addEventListener('change', sync);
     const payload = () => {
-      const base = { audience: type.value === 'all' ? { type: 'all' } : { type: 'list', emails: emails.value.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean) }, credits: Number(credits.value) || 0, planId: plan.value, planDays: Number(days.value) || 0, reason: reason.value.trim(), excludeMinors: minors.checked };
+      const base = { audience: type.value === 'all' ? { type: 'all' } : { type: 'list', emails: emails.value.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean) }, credits: Number(credits.value) || 0, planId: plan.value, planDays: Number(days.value) || 0, reason: reason.value.trim(), excludeMinors: minors.checked, planCredits: planCr.checked };
       if (!base.credits) delete base.credits;
+      const cd = daysVal(cdb); if (cd !== undefined) base.creditDays = cd;
       return base;
     };
     async function loop(dry, batchId) {
@@ -269,6 +297,8 @@ export function init(ctx) {
       h('p', { class: 'ac-note', text: '크레딧이나 요금제를 지금 바로 지급해요. 회원 화면의 크레딧 내역에 사유와 함께 남아요. 전체 지급은 한 번에 200명씩 나눠 처리하고, 같은 지급을 다시 눌러도 두 번 지급되지 않아요.' }),
       h('div', { class: 'bl-form' }, h('label', null, h('span', { text: '지급 대상' }), type), emailsWrap,
         h('label', null, h('span', { text: '크레딧' }), credits), h('label', null, h('span', { text: '요금제 (선택)' }), plan), h('label', null, h('span', { text: '요금제 기간(일)' }), days),
+        h('label', null, h('span', { text: '크레딧 유효기간 (일, 빈칸=기본, 0=만료 없음)' }), cdb),
+        h('label', { class: 'sw sc-sw wide' }, planCr, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: '요금제를 지급하면 그 요금제의 크레딧도 함께' }), h('small', { text: '기본: 함께 지급. 끄면 요금제만 지급해요.' }))),
         h('label', { class: 'wide' }, h('span', { text: '지급 사유' }), reason), confirmBox,
         h('label', { class: 'sw sc-sw wide' }, minors, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: '만 14세 미만 회원 제외' }), h('small', { text: '법정대리인 동의가 필요한 아동 계정에는 혜택을 지급하지 않아요. (기본: 제외)' }))),
         h('div', { class: 'bl-btns' }, check, run)), out);
@@ -299,6 +329,7 @@ export function init(ctx) {
     const credits = h('input', { type: 'number', min: 0, max: 10000000, value: e.credits || '', placeholder: '크레딧', 'aria-label': '지급 크레딧' });
     const plan = h('select', { 'aria-label': '지급할 요금제' }, h('option', { value: '', text: '요금제는 지급 안 함' }), ...Object.keys(plans).map((id) => h('option', { value: id, text: plans[id].name || id }))); plan.value = e.planId || '';
     const days = h('input', { type: 'number', min: 0, max: 3650, value: e.planDays || '', placeholder: '요금제 기간(일)', 'aria-label': '요금제 기간(일)' });
+    const cde = daysInput(e.creditDays, '크레딧 유효기간(일)');
     const aud = h('select', { 'aria-label': '받을 사람' }, h('option', { value: 'all', text: '전체 회원' }), h('option', { value: 'selected', text: '선택한 회원만 (이메일)' })); aud.value = e.audience || 'all';
     const emails = h('textarea', { rows: 3, placeholder: '이메일을 한 줄에 하나씩', 'aria-label': '받을 회원 이메일' }); emails.value = (e.emails || []).join('\n');
     const minors = h('input', { type: 'checkbox' }); minors.checked = e.excludeMinors !== false;
@@ -312,7 +343,7 @@ export function init(ctx) {
       const end = to.value || from.value; if (end < from.value) throw new Error('끝 날짜가 시작 날짜보다 빨라요.');
       if (yearly.checked && from.value.slice(0, 4) !== end.slice(0, 4)) throw new Error('매년 반복하는 이벤트는 같은 해 안의 기간으로 정해 주세요.');
       const cr = Math.max(0, Math.floor(Number(credits.value) || 0)); if (!cr && !plan.value) throw new Error('지급할 크레딧이나 요금제를 정해 주세요.');
-      const data = { name: name.value.trim(), note: note.value.trim(), enabled: enabled.checked, from: from.value, to: end, yearly: yearly.checked, credits: cr, planId: plan.value, planDays: Math.max(0, Math.floor(Number(days.value) || 0)), audience: aud.value, excludeMinors: minors.checked, updatedAt: Date.now(), createdAt: (editing && editing.createdAt) || Date.now() };
+      const data = { name: name.value.trim(), note: note.value.trim(), enabled: enabled.checked, from: from.value, to: end, yearly: yearly.checked, credits: cr, planId: plan.value, planDays: Math.max(0, Math.floor(Number(days.value) || 0)), ...(daysVal(cde) !== undefined ? { creditDays: daysVal(cde) } : {}), audience: aud.value, excludeMinors: minors.checked, updatedAt: Date.now(), createdAt: (editing && editing.createdAt) || Date.now() };
       if (aud.value === 'selected') {
         const list = Array.from(new Set(emails.value.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))).slice(0, 500);
         if (!list.length) throw new Error('받을 회원의 이메일을 적어 주세요.');
@@ -330,7 +361,7 @@ export function init(ctx) {
       h('label', null, h('span', { text: '시작 날짜 (한국 시간)' }), from), h('label', null, h('span', { text: '끝 날짜 (포함)' }), to),
       h('label', { class: 'sw sc-sw wide' }, yearly, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: '매년 반복' }), h('small', { text: '켜면 해마다 같은 월·일에 한 번씩 받을 수 있어요. 끄면 이 기간에 딱 한 번이에요.' }))),
       h('label', null, h('span', { text: '크레딧' }), credits), h('label', null, h('span', { text: '요금제 (선택)' }), plan), h('label', null, h('span', { text: '요금제 기간(일)' }), days),
-      h('label', null, h('span', { text: '받을 사람' }), aud), emailsWrap,
+      h('label', null, h('span', { text: '크레딧 유효기간 (일, 빈칸=기본)' }), cde), h('label', null, h('span', { text: '받을 사람' }), aud), emailsWrap,
       h('label', { class: 'sw sc-sw wide' }, minors, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: '만 14세 미만 회원 제외' }), h('small', { text: '기본은 제외예요.' }))),
       h('label', { class: 'sw sc-sw wide' }, enabled, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: '바로 공개' }))),
       h('div', { class: 'bl-btns' }, save, cancel));
@@ -339,7 +370,7 @@ export function init(ctx) {
 
   function render() {
     root.textContent = '';
-    root.append(payCard(), plansCard(), couponsCard(), bulkCard(), benefitCard(), eventsCard(), memberCard());
+    root.append(payCard(), creditExpiryCard(), plansCard(), couponsCard(), bulkCard(), benefitCard(), eventsCard(), memberCard());
   }
   return { show: load };
 }

@@ -316,5 +316,56 @@ setAt('users/M2/consent', null);
   bgr = await api('/api/billing', ADM, { action: 'bulkGrant', audience: { type: 'list', emails: ['t2@x.com'] }, reason: '빈', batchId: 'batch-0005' });
   ok(bgr.status === 400 && bgr.body.error === 'nothing_to_grant', '일괄 지급: 지급할 것이 없으면 거절');
 }
+
+// ---- 9) 요금제에는 크레딧이 같이 오고, 크레딧에는 유효기간(기본 1년)이 있음 ----
+{
+  addUser('CX', {}); addUser('CY', {}); addUser('CZ', {});
+  const tk = mintIdToken('CX'), ADM = mintIdToken('OWN'), B = (u) => getAt('billing/' + u) || {}, lots = (u) => Object.values(getAt('billingLots/' + u) || {});
+  const DAYMS = 86400000;
+  setAt('plans/pro', { name: '프로', price: 9900, credits: 500 });
+  setAt('plans/plus', { name: '플러스', price: 4900, credits: 200, creditDays: 30 });
+  setAt('coupons/PLANCP', { type: 'plan', plan: 'pro', days: 30, active: true, maxUses: 5, used: 0 });
+  let c9 = await api('/api/billing', tk, { action: 'redeem', code: 'plancp' });
+  ok(c9.status === 200 && B('CX').plan === 'pro' && B('CX').credits === 500 && c9.body.applied.some((x) => x.includes('크레딧 500')), '요금제 쿠폰: 요금제와 함께 그 요금제의 크레딧(500)도 지급');
+  const l0 = lots('CX')[0]; ok(l0 && l0.remaining === 500 && Math.abs(l0.exp - (Date.now() + 365 * DAYMS)) < 60000, '크레딧 유효기간: 기본 1년(365일)');
+  c9 = await api('/api/billing', tk, { action: 'me' });
+  ok(c9.body.billing.lots.length === 1 && c9.body.billing.lots[0].remaining === 500 && c9.body.billing.lots[0].exp > Date.now(), '내 정보: 크레딧 묶음과 만료일을 알려 줌');
+  // 요금제 구매(테스트 결제)도 크레딧이 같이 옴
+  let t9 = await api('/api/billing', ADM, { action: 'pay', plan: 'pro', token: 'x', test: true });
+  ok(t9.status === 200 && t9.body.billing.credits >= 500, '요금제 결제(테스트): 크레딧 함께 지급');
+  // 관리자 요금제 변경
+  c9 = await api('/api/billing', ADM, { action: 'setPlan', email: 'cy@x.com', plan: 'pro', days: 30 });
+  ok(c9.status === 200 && B('CY').credits === 500, '관리자 요금제 변경: 요금제 크레딧도 함께 지급(기본)');
+  c9 = await api('/api/billing', ADM, { action: 'setPlan', email: 'cz@x.com', plan: 'pro', days: 30, withCredits: false });
+  ok(c9.status === 200 && B('CZ').plan === 'pro' && !B('CZ').credits, '관리자 요금제 변경: "크레딧 제외" 선택 가능');
+  // 요금제별 유효기간 · 지급별 유효기간 · 전체 설정
+  c9 = await api('/api/billing', ADM, { action: 'setPlan', email: 'cz@x.com', plan: 'plus', days: 30 });
+  ok(Math.abs(lots('CZ')[0].exp - (Date.now() + 30 * DAYMS)) < 60000, '요금제 크레딧 유효기간: 요금제에 정한 값(30일)을 따름');
+  c9 = await api('/api/billing', ADM, { action: 'grant', email: 'cz@x.com', credits: 10, reason: '단기', creditDays: 7 });
+  ok(Math.abs(lots('CZ').find((l) => l.amount === 10).exp - (Date.now() + 7 * DAYMS)) < 60000, '지급별 유효기간: 관리자가 정한 7일');
+  c9 = await api('/api/billing', ADM, { action: 'grant', email: 'cz@x.com', credits: 11, reason: '무기한', creditDays: 0 });
+  ok(lots('CZ').find((l) => l.amount === 11).exp === 0, '유효기간 0 = 만료 없음');
+  setAt('creditConfig', { expiryDays: 90 });
+  await api('/api/billing', ADM, { action: 'grant', email: 'cy@x.com', credits: 12, reason: '전체 설정' });
+  ok(Math.abs(lots('CY').find((l) => l.amount === 12).exp - (Date.now() + 90 * DAYMS)) < 60000, '전체 설정: 관리자가 바꾼 기본 유효기간(90일)이 적용됨');
+  // 사용: 먼저 만료되는 것부터 차감 / 만료 소멸
+  setAt('creditConfig', null); const cx = Object.keys(getAt('billingLots/CZ'));
+  const lotKeyShort = cx.find((k) => getAt('billingLots/CZ/' + k).amount === 10), lotKeyNever = cx.find((k) => getAt('billingLots/CZ/' + k).amount === 11);
+  const zt = mintIdToken('CZ'); const before = B('CZ').credits;
+  c9 = await api('/api/billing', zt, { action: 'spend', amount: 5, service: 't' });
+  ok(c9.status === 200 && getAt('billingLots/CZ/' + lotKeyShort).remaining === 5 && getAt('billingLots/CZ/' + lotKeyNever).remaining === 11, '사용: 먼저 만료되는 묶음부터 차감, 만료 없는 크레딧은 마지막');
+  setAt('billingLots/CZ/' + lotKeyShort + '/exp', Date.now() - 1000);
+  c9 = await api('/api/billing', zt, { action: 'me' });
+  ok(c9.body.billing.credits === before - 5 - 5 && getAt('billingLots/CZ/' + lotKeyShort).remaining === 0 && Object.values(getAt('billingLedger/CZ')).some((l) => l.reason === '크레딧 유효기간 만료' && l.delta === -5), '만료: 기간이 지난 크레딧은 소멸하고 내역에 남음 (' + c9.body.billing.credits + ')');
+  c9 = await api('/api/billing', zt, { action: 'spend', amount: 99999 }); ok(c9.status === 402, '만료된 크레딧은 쓸 수 없음');
+  // 기존(묶음 없는) 잔액은 기본 유효기간이 붙은 묶음으로 바뀜
+  setAt('billing/CY', { plan: 'free', planUntil: 0, credits: 40, updatedAt: 1 }); setAt('billingLots/CY', null);
+  c9 = await api('/api/billing', mintIdToken('CY'), { action: 'me' });
+  ok(c9.body.billing.credits === 40 && c9.body.billing.lots.length === 1 && c9.body.billing.lots[0].remaining === 40 && c9.body.billing.lots[0].exp > Date.now(), '기존 크레딧: 묶음으로 옮기고 기본 유효기간 적용');
+  // 한꺼번에 요금제 지급도 크레딧 포함
+  addUser('CW', {});
+  c9 = await api('/api/billing', ADM, { action: 'bulkGrant', audience: { type: 'list', emails: ['cw@x.com'] }, planId: 'pro', planDays: 30, reason: '요금제 선물', batchId: 'batch-cw-1' });
+  ok(c9.status === 200 && B('CW').plan === 'pro' && B('CW').credits === 500, '일괄 지급: 요금제를 주면 요금제 크레딧도 함께');
+}
 console.log(fail ? `\n${fail}건 실패` : '\nWorker API 테스트 모두 통과');
 process.exit(fail ? 1 : 0);

@@ -17,9 +17,10 @@ const card = (id, icon, title, sub, ...kids) => h('section', { class: 'mb-card',
 function summary(b, plans) {
   const nm = (plans[b.plan] && plans[b.plan].name) || (b.plan === 'free' ? '무료' : b.plan);
   const left = b.planUntil ? Math.ceil((b.planUntil - Date.now()) / 86400e3) : 0;
+  const soon = (b.lots || []).find((l) => l.exp > 0);
   return h('section', { class: 'mb-stats', id: 'summary' },
     h('div', { class: 'mb-stat' }, h('div', { class: 'k' }, ic('card'), '현재 요금제'), h('div', { class: 'big', text: nm }), h('div', { class: 's', text: b.planUntil ? `${Mb.fmtDate(b.planUntil)}까지 (${left > 0 ? left + '일 남음' : '오늘 끝나요'})` : b.plan === 'free' ? '기간 제한 없이 이용 중이에요.' : '기간 제한 없이 이용 중이에요.' }), b.expired ? h('div', { class: 's', style: 'color:var(--warn)', text: '이용하던 요금제 기간이 끝나 무료로 돌아왔어요.' }) : null),
-    h('div', { class: 'mb-stat' }, h('div', { class: 'k' }, ic('coin'), '보유 크레딧'), h('div', { class: 'big', text: Mb.num(b.credits) }), h('div', { class: 's', text: b.updatedAt ? `마지막 변동 ${Mb.fmtDate(b.updatedAt)}` : '아직 변동 내역이 없어요.' })));
+    h('div', { class: 'mb-stat' }, h('div', { class: 'k' }, ic('coin'), '보유 크레딧'), h('div', { class: 'big', text: Mb.num(b.credits) }), h('div', { class: 's', text: soon ? `가장 먼저 ${Mb.num(soon.remaining)}크레딧이 ${Mb.fmtDate(soon.exp)}에 만료돼요 (${Math.max(0, Math.ceil((soon.exp - Date.now()) / 86400e3))}일 남음)` : (b.credits ? '유효기간 없이 쓸 수 있어요.' : '아직 크레딧이 없어요.') })));
 }
 
 function plansCard(b, plans, payCfg, minor, refresh) {
@@ -37,7 +38,7 @@ function plansCard(b, plans, payCfg, minor, refresh) {
       try { await Mb.api('pay', { plan: k, token }); Mb.toast('결제가 완료됐어요.'); refresh(); }
       catch (e) { if (['payment_gateway_not_configured', 'payment_not_implemented', 'live_disabled'].includes(e.code)) throw new Error('결제는 곧 열릴 예정이에요. 조금만 기다려 주세요.'); throw e; }
     }));
-    const perks = [].concat(p.credits ? [`크레딧 ${Mb.num(p.credits)} 지급`] : [], p.perks || []);
+    const perks = [].concat(p.credits ? [`크레딧 ${Mb.num(p.credits)} 함께 지급`] : [], p.perks || []);
     return h('div', { class: 'mb-plan' + (on ? ' on' : '') }, h('h3', null, p.name || k, on ? h('span', { class: 'mb-pill ac', text: '이용 중' }) : null),
       h('div', { class: 'price' }, p.price ? Mb.num(p.price) + '원' : '무료', p.periodDays ? h('small', { text: ` / ${p.periodDays}일` }) : null),
       perks.length ? h('ul', null, perks.map((t) => h('li', null, ic('check'), t))) : null, btn);
@@ -87,9 +88,10 @@ function benefitsCard(bn, refresh) {
   return card('benefits', 'gift', '기념일 혜택', '생일, 가입 기념일, 진행 중인 이벤트 선물을 받을 수 있어요.', ...rows);
 }
 
-function ledgerCard(ledger) {
+function ledgerCard(ledger, lots) {
   const kids = ledger.length ? [h('ul', { class: 'mb-list' }, ledger.map((l) => h('li', null, h('div', null, h('div', { text: l.reason || '내역' }), h('div', { class: 'd', text: Mb.fmtTime(l.ts) })), l.delta ? h('span', { class: l.delta > 0 ? 'mb-pos' : 'mb-neg', text: (l.delta > 0 ? '+' : '') + Mb.num(l.delta) }) : h('span', { class: 'd', text: '변동 없음' }))))] : [h('div', { class: 'mb-empty', text: '아직 크레딧 내역이 없어요.' })];
-  return card('ledger', 'log', '크레딧 내역', '최근 15건이에요.', ...kids);
+  const lotBox = lots && lots.length ? h('div', { style: 'margin-bottom:16px' }, h('b', { style: 'font-size:.9rem', text: '유효기간별 보유 크레딧' }), h('ul', { class: 'mb-list' }, lots.map((l) => h('li', null, h('div', null, h('div', { text: l.reason || '크레딧' }), h('div', { class: 'd', text: l.exp ? `${Mb.fmtDate(l.exp)}까지` : '유효기간 없음' })), h('span', { class: 'mb-pos', text: Mb.num(l.remaining) }))))) : null;
+  return card('ledger', 'log', '크레딧 내역', '크레딧은 지급일로부터 정해진 기간(기본 1년)이 지나면 소멸해요. 최근 15건이에요.', lotBox, ...kids);
 }
 
 let seq = 0, plansCache = null, cfgCache = null;
@@ -104,7 +106,7 @@ async function render(u, soft) {
     const refresh = (soft2) => render(window.palAuth.currentUser(), !!soft2);
     const isMinor = !!minor || !!(bn && bn.blocked);
     const SIDE = [['summary', 'coin', '요약'], ['plans', 'card', '요금제'], ['coupon', 'tag', '쿠폰 등록'], ['benefits', 'gift', '기념일 혜택'], ['ledger', 'log', '크레딧 내역']];
-    const secs = [summary(me.billing, plansCache), plansCard(me.billing, plansCache, cfgCache, isMinor, () => refresh(true)), couponCard(refresh), benefitsCard(bn, refresh), ledgerCard(me.ledger || [])].filter(Boolean);
+    const secs = [summary(me.billing, plansCache), plansCard(me.billing, plansCache, cfgCache, isMinor, () => refresh(true)), couponCard(refresh), benefitsCard(bn, refresh), ledgerCard(me.ledger || [], me.billing.lots)].filter(Boolean);
     const have = new Set(secs.map((s) => s.id));
     const side = h('nav', { class: 'mb-side', 'aria-label': '요금 메뉴' }, SIDE.filter((s) => have.has(s[0])).map((s, i) => h('a', { href: '#' + s[0], class: i === 0 ? 'on' : '', 'data-k': s[0] }, ic(s[1]), s[2])));
     root.replaceChildren(h('div', { class: 'mb-cols' }, side, h('div', { class: 'mb-main' }, secs)));
