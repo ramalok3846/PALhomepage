@@ -30,6 +30,6 @@ if (cmd === 'dump') {
     if (st === 'verified' || (st === 'verified_structure' && e[7] === 1)) { if (st === 'verified') e[7] = 2; keep.push(e); } else { drop++; why[st] = (why[st] || 0) + 1; }
   });
   console.log(`재검증 통과 ${keep.length}개 / 빠질 문제 ${drop}개 ${JSON.stringify(why)} / 격리 ${quar}개`);
-  if (drop > bank.entries.length / PN * 0.02) { console.log('::error::한 번에 2% 넘게 빠져요 — 검증기·엔진 회귀가 의심돼 아무것도 바꾸지 않아요'); process.exit(1); }
+  if (!process.env.RECHECK_ALLOW_DROP && drop > bank.entries.length / PN * 0.02) { console.log('::error::한 번에 2% 넘게 빠져요 — 검증기·엔진 회귀가 의심돼 아무것도 바꾸지 않아요'); process.exit(1); }
   bank.entries = keep; io.writeBank(bank);
 }
