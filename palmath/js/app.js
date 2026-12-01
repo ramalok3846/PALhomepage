@@ -64,7 +64,7 @@
   const PadUI = { box: null, target: null, mode: 'num', full: false };
   function padClose() { if (PadUI.box) { PadUI.box.remove(); PadUI.box = null; PadUI.target = null; doc.body.classList.remove('pad-open'); } }
   function padInsert(ch) {
-    const t = PadUI.target; if (!t) return;
+    const t = PadUI.target; if (!t || !t.isConnected) return;
     const s = t.selectionStart === null ? t.value.length : t.selectionStart, e = t.selectionEnd === null ? t.value.length : t.selectionEnd;
     if (ch === '⌫') { if (s !== e) { t.value = t.value.slice(0, s) + t.value.slice(e); t.setSelectionRange(s, s); } else if (s > 0) { t.value = t.value.slice(0, s - 1) + t.value.slice(s); t.setSelectionRange(s - 1, s - 1); } }
     else { if (ch === '−' && t.dataset.pad !== 'math') ch = '-'; t.value = t.value.slice(0, s) + ch + t.value.slice(e); t.setSelectionRange(s + ch.length, s + ch.length); }
@@ -74,12 +74,11 @@
     PadUI.target = target; const kind = target.dataset.pad || 'num'; PadUI.full = kind === 'math';
     if (!PadUI.box) { PadUI.box = el('div', { class: 'pad', role: 'group', 'aria-label': '입력 키보드' }); doc.body.append(PadUI.box); doc.body.classList.add('pad-open'); }
     PadUI.box.onmousedown = (e) => e.preventDefault();
-    PadUI.box.ontouchstart = (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); };
     const draw = () => {
       const tabs = PadUI.full ? el('div', { class: 'pad-tabs' }, [['num', '숫자'], ['letters', '문자'], ['greek', '그리스·상수'], ['ops', '기호']].map(([k, t]) => el('button', { type: 'button', class: PadUI.mode === k ? 'on' : '', onclick: () => { PadUI.mode = k; draw(); } }, t))) : null;
       const keys = PadUI.mode === 'num' || !PadUI.full ? el('div', { class: 'pad-grid n' }, PAD.num.flat().map((k) => el('button', { type: 'button', class: 'k' + (k === '확인' ? ' ok' : k === '⌫' ? ' del' : ''), onclick: () => { if (k === '확인') { padNext(); } else padInsert(k); } }, k === '⌫' ? '⌫' : k)))
         : el('div', { class: 'pad-grid s' }, PAD[PadUI.mode].map((k) => el('button', { type: 'button', class: 'k s', onclick: () => padInsert(k) }, k)).concat([el('button', { type: 'button', class: 'k del', onclick: () => padInsert('⌫') }, '⌫'), el('button', { type: 'button', class: 'k ok', onclick: () => padNext() }, '확인')]));
-      PadUI.box.replaceChildren(tabs, keys);
+      PadUI.box.replaceChildren(...[tabs, keys].filter(Boolean)); // null 을 그대로 넘기면 'null' 글자가 화면에 찍혀요
     };
     if (!PadUI.full) PadUI.mode = 'num'; draw();
   }
