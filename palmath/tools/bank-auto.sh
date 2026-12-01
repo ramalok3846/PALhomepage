@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
-# 문제은행 자동 확장 한 번 돌리기 (GitHub Actions 가 매일 호출 / 직접 실행도 가능)
-#   이용 통계 읽기 → 단원·난이도별 배분 → 새 시드로 후보 생성 → Python 독립 검증 → 통과분만 기존 은행에 덧붙이기 → 무결성 시험
-# 환경변수: PER(단원당 후보 수, 기본 8) · ADD(한 번에 늘릴 최대 문항, 기본 3000) · MAX(은행 최대 문항, 기본 30000)
+# 문제은행 자동 확장 한 번(또는 여러 번) 돌리기 — GitHub Actions 가 계속 호출해요 / 직접 실행도 가능
+#   단원 × 난이도 × 유형 칸마다 문제 수가 고르게 목표(기본 50, 다 차면 +10씩)에 닿도록 모자란 칸만 새 시드로 만들고,
+#   Python 으로 독립 검증해서 통과한 것만 은행(data/bank-*.json)에 덧붙여요. (이용 통계·개인 기록은 쓰지 않아요)
+# 환경변수: TRUST(1이면 기존 문제를 다시 만들어 확인하지 않음) · SKIPTEST(1이면 무결성 시험 생략) · ROUNDS(반복 횟수, 기본 1) · MAXC(한 번에 만들 후보 수, 기본 20000) · MAX(은행 최대 문항, 기본 200000)
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-T=$(mktemp -d); PREFIX="G$(date -u +%Y%m%d%H%M)-"
-node palmath/tools/bank-grow.mjs palmath/data/bank.json "$T/alloc.json" || echo '{}' > "$T/alloc.json"
-node palmath/tools/bank-dump.mjs "$T/cand.jsonl" "${PER:-8}" "$PREFIX" "$T/alloc.json" || exit 1
-python3 palmath/tools/bank-verify.py "$T/cand.jsonl" "$T/ver.json" | tee "$T/ver.txt" | head -4   # 불일치가 있어도 계속(통과분만 은행에 들어가요)
-node palmath/tools/bank-build.mjs "$T/cand.jsonl" "$T/ver.json" palmath/data/bank.json --merge palmath/data/bank.json --max "${MAX:-30000}" --add-max "${ADD:-3000}" --issues palmath/data/bank-issues.json || exit 1
-node palmath/tests/bank.test.js || exit 1
+for r in $(seq 1 "${ROUNDS:-1}"); do
+  T=$(mktemp -d); PREFIX="G$(date -u +%y%m%d%H%M%S)r${r}-"
+  FLOOR=$(node palmath/tools/bank-coverage.mjs --print-floor 1) || exit 1
+  node palmath/tools/bank-fill.mjs "$T/cand.jsonl" "$PREFIX" --floor "$FLOOR" --max "${MAXC:-20000}" || exit 1
+  [ -s "$T/cand.jsonl" ] || { echo "모든 칸이 목표(${FLOOR})에 닿았거나 생성기 한계예요"; break; }
+  python3 palmath/tools/bank-verify.py "$T/cand.jsonl" "$T/ver.json" > "$T/ver.txt"; head -2 "$T/ver.txt"
+  node palmath/tools/bank-build.mjs "$T/cand.jsonl" "$T/ver.json" --merge 1 ${TRUST:+--trust 1} --cap "$FLOOR" --max "${MAX:-200000}" --issues palmath/data/bank-issues.json || exit 1
+  rm -rf "$T"
+done
+node palmath/tools/bank-coverage.mjs | head -3
+[ -n "${SKIPTEST:-}" ] || node palmath/tests/bank.test.js || exit 1

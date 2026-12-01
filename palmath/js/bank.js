@@ -14,8 +14,9 @@
     return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
   }
   const infoOf = (d, i) => { const x = d.infos[i]; return { level: x[0], grade: x[1], semester: x[2], revision: x[3], chapter: x[4] }; };
+  const ckOf = (info) => `${info.level}|${info.grade}|${info.semester}|${info.chapter}`;
   function decode(d) {
-    return d.entries.map((e) => ({ id: e[5], info: infoOf(d, e[0]), ii: e[0], seed: e[1], tier: e[2], kind: e[3], style: e[4], ci: e[6], lvl: e[7] }));
+    return d.entries.map((e) => { const info = infoOf(d, e[0]); return { id: e[5], info, ck: ckOf(info), seed: e[1], tier: e[2], kind: e[3], style: e[4], ci: e[6], lvl: e[7] }; });
   }
   /** 항목 → 문제 (fp 가 다르면 null) */
   function regen(it) {
@@ -26,10 +27,24 @@
   }
   /** 쌍둥이: 같은 단원·난이도·유형·스타일의 다른 검증 문제 (지문이 같은 문제는 제외) */
   function twins(list, it, n) {
-    const pool = list.filter((x) => x.ii === it.ii && x.tier === it.tier && x.kind === it.kind && x.style === it.style && x.id !== it.id);
+    const pool = list.filter((x) => x.ck === it.ck && x.tier === it.tier && x.kind === it.kind && x.style === it.style && x.id !== it.id);
     const base = regen(it), out = [];
     for (const x of pool) { const q = regen(x); if (q && (!base || q.stem !== base.stem)) { out.push(x); if (out.length >= n) break; } }
     return out;
+  }
+  /** 학교급별 조각(bank-elementary.json 등)을 필요한 것만 받아 합쳐요 */
+  const shards = {};
+  async function loadLevels(base, levels) {
+    await Promise.all(levels.filter((lv) => !shards[lv]).map(async (lv) => { const r = await fetch(`${base}bank-${lv}.json`); if (!r.ok) throw new Error('bank'); shards[lv] = decode(await r.json()); }));
+    return levels.reduce((a, lv) => a.concat(shards[lv]), []);
+  }
+  /** 서버가 몇 분마다 올리는 새 검증 문제(palmath/bankx) — 파일에 합쳐지기 전에도 바로 보여 줘요 */
+  async function loadLive() {
+    if (!g.palDb) return [];
+    try {
+      const f = (await g.palDb.get('palmath/bankx')) || {};
+      return Object.keys(f).map((id) => { const v = f[id], info = { level: v[0], grade: v[1], semester: v[2], revision: v[3], chapter: v[4] }; return { id, info, ck: ckOf(info), seed: v[5], tier: v[6], kind: v[7], style: v[8], ci: v[9], lvl: v[10], live: true }; });
+    } catch (e) { return []; }
   }
   async function load(url) { const r = await fetch(url); if (!r.ok) throw new Error('bank'); const d = await r.json(); return { raw: d, list: decode(d) }; }
 
@@ -75,5 +90,5 @@
   }
   const pct = (s) => (s && s.n >= 5 ? Math.round((s.c / s.n) * 100) : null);
 
-  PAL.bank = { LVL, fp, decode, regen, twins, load, stats, statsAll, report, recommend, seenSet, pct, cache };
+  PAL.bank = { LVL, fp, decode, regen, twins, load, loadLevels, loadLive, stats, statsAll, report, recommend, seenSet, pct, cache };
 })(typeof window !== 'undefined' ? window : globalThis);
