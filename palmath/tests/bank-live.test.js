@@ -5,7 +5,8 @@ const A = path.join(tmp, 'A'), B = path.join(tmp, 'B'), feed = path.join(tmp, 'f
 ['elementary', 'middle', 'high'].forEach((lv) => fs.copyFileSync(path.join(root, `data/bank-${lv}.json`), path.join(A, `bank-${lv}.json`)));
 const run = (dir, args) => cp.execFileSync('node', [path.join(root, 'tools/bank-live.mjs')].concat(args), { env: Object.assign({}, process.env, { PALMATH_DATA_DIR: dir, PALMATH_FEED_FILE: feed }), encoding: 'utf8' });
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.log('PASS', m); };
-const io = require('../tools/bank-io.js'); process.env.PALMATH_DATA_DIR = A;
+process.env.PALMATH_DATA_DIR = A; // (bank-io 를 불러오기 전에 임시 폴더로 바꿔야 실제 데이터를 건드리지 않아요)
+const io = require('../tools/bank-io.js');
 const snap = path.join(tmp, 'snap.json'); run(A, ['snapshot', snap]);
 // A 에서 "새로 검증된 문제" 2개를 흉내: 기존 항목의 시드만 바꿔 같은 단원에 새 문제를 만들고 지문 해시를 다시 계산해 추가
 ['core', 'figures', 'engine', 'curriculum'].concat(fs.readdirSync(path.join(root, 'js')).filter((f) => /^topics-.*\.js$/.test(f)).map((f) => f.replace('.js', '')), ['bank']).forEach((f) => require(path.join(root, 'js', f + '.js')));
