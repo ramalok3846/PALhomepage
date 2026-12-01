@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 const bank = createRequire(import.meta.url)('./bank-io.js').readBank();
 import path from 'node:path';
 const stateFile = path.join(process.env.PALMATH_DATA_DIR || path.join(path.dirname(new URL(import.meta.url).pathname), '../data'), 'bank-state.json');
-const state = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : {}; const FLOOR = Number(opt.floor || 50);
+const state = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : {}; const FLOOR = Number(opt.floor || process.env.PALMATH_BASE_FLOOR || 200);
 const KINDS = ['choice', 'short', 'multi', 'essay']; // 정답多 = style multi/many(kind multi)
 const kindOf = (e) => (e[4] === 'multi' ? 'multi' : e[3]);
 const grid = {}; // chapter -> tier -> kind -> n
@@ -24,7 +24,8 @@ let minOpen = Infinity; chapters.forEach((ch) => KINDS.forEach((k) => {
   if (!(state[sk(ch, 1, k)] || {}).sat) minOpen = Math.min(minOpen, Math.floor([1, 2, 3].reduce((s, t) => s + ((grid[ch][t] || {})[k] || 0), 0) / 3));
   [4, 5].forEach((t) => { if (!(state[sk(ch, t, k)] || {}).sat) minOpen = Math.min(minOpen, (grid[ch][t] || {})[k] || 0); });
 }));
-const nextFloor = Math.max(50, (minOpen === Infinity ? 50 : minOpen) + 10);
+const BASE = Number(opt.base || process.env.PALMATH_BASE_FLOOR || 200); // 기본 목표: 단원×난이도×유형 칸마다 200문제
+const nextFloor = Math.max(BASE, (minOpen === Infinity ? BASE : minOpen) + 10);
 if (opt['print-floor']) { console.log(nextFloor); process.exit(0); }
 console.log(`생성기 한계로 표시된 칸 ${satN}개 · 가장 적은 열린 칸 ${minOpen === Infinity ? '-' : minOpen}문제 → 다음 목표 ${nextFloor}`);
 const byK = {}; short.forEach((x) => { byK[x.k + '/t' + x.t] = (byK[x.k + '/t' + x.t] || 0) + 1; });

@@ -253,14 +253,14 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; } table.tb
 .kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: .92rem; } .kv dt { color: var(--text-muted); font-weight: 600; }
 /* 시험지 (인쇄) */
 .paper-view .wm { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; } .paper-view { position: relative; } .paper-view > *:not(.wm) { position: relative; z-index: 1; }
-.pq .space { border: 1px dashed #D6D0F0; border-radius: 6px; margin: 8px 0 0 20px; display: flex; align-items: flex-start; justify-content: flex-end; color: #BDB6DD; font-size: .7rem; padding: 4px 8px; }
-.pq .essay-lines { margin: 8px 0 0 20px; background-image: repeating-linear-gradient(transparent, transparent 27px, #D9D3F3 27px, #D9D3F3 28px); }
+.pq .space { border: 1.5px dashed #8E80D6; border-radius: 6px; margin: 8px 0 0 20px; display: flex; align-items: flex-start; justify-content: flex-end; color: #7C6FC4; font-size: .8rem; font-weight: 700; padding: 4px 8px; }
+.pq .essay-lines { margin: 8px 0 0 20px; background-image: repeating-linear-gradient(transparent, transparent 26px, #8E80D6 26px, #8E80D6 28px); }
 .ph .meta { display: grid; grid-template-columns: repeat(4, auto); gap: 4px 18px; font-size: .84rem; margin-top: 6px; } .ph .meta span.ln { border-bottom: 1px solid var(--text); display: inline-block; min-width: 56px; margin-left: 4px; }
-.paper-cols { column-count: 2; column-gap: 32px; column-rule: 1px solid #E8E4F7; } .paper-cols .pq { break-inside: avoid; }
+.paper-cols { column-count: 2; column-gap: 32px; column-rule: 2px solid #9A8DDB; } .paper-cols .pq { break-inside: avoid; }
 .ph-qr { width: 64px !important; } .ph-qr svg { width: 58px !important; height: 58px !important; } .ph-qr small { font-size: .5rem !important; }
 .omr-card.slim { padding: 10px 14px; gap: 12px; } .omr-card.slim .omr-qr { width: 72px; height: 72px; }
-.keybook .sol { border-left: 3px solid var(--accent); padding-left: 12px; margin-bottom: 14px; }
-@media print { .paper-view { border: none; box-shadow: none; padding: 0; } .paper .pq .space { border-color: #ccc; } .wm { display: block !important; } .keybook { display: block !important; } }
+.keybook .sol { border-left: 4px solid var(--primary-deep); padding-left: 12px; margin-bottom: 14px; }
+@media print { .paper-view { border: none; box-shadow: none; padding: 0; } .paper .pq .space { border-color: #8E80D6; } .wm { display: block !important; position: fixed !important; inset: 0 !important; z-index: 0 !important; } .wm, .wm * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .paper .pq, .paper hr, .paper .ln, .paper .space, .paper .lines { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .keybook { display: block !important; } }
 
 .fs-s { font-size: .86rem; } .fs-l { font-size: 1.1rem; }
 @media print { body.print-exam .key-part { display: none !important; } body.print-key .exam-part { display: none !important; } body.print-key .key-part .pagebreak { display: none; } }
@@ -269,3 +269,19 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; } table.tb
 .goal-list { margin: 8px 0 0 22px; line-height: 2; } .sum-list { margin: 6px 0 0 20px; line-height: 2; }
 
 .paper-view.paper { display: block; }
+
+/* ===== PALMathBank 모션 배지 (영어 ↔ 한국어 번갈아 표시) ===== */
+.bank-badge { display: flex; justify-content: center; margin: 4px 0 14px; }
+.bank-badge .bb { width: min(100%, 470px); height: auto; overflow: visible; }
+.bb-t { font: 700 15px Pretendard, system-ui, sans-serif; fill: var(--text, #2A2440); letter-spacing: -.1px; }
+.bb-hl { font-weight: 800; }
+.bb-en { animation: bbEn 8s ease-in-out infinite; }
+.bb-ko { animation: bbKo 8s ease-in-out infinite; opacity: 0; }
+.bb-dot { animation: bbPulse 2s ease-in-out infinite; transform-origin: 21px 20px; }
+.bb-ring { animation: bbRing 2s ease-out infinite; transform-origin: 21px 20px; }
+@keyframes bbEn { 0% { opacity: 0; transform: translateY(8px); } 6%, 44% { opacity: 1; transform: translateY(0); } 50%, 100% { opacity: 0; transform: translateY(-8px); } }
+@keyframes bbKo { 0%, 50% { opacity: 0; transform: translateY(8px); } 56%, 94% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-8px); } }
+@keyframes bbPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+@keyframes bbRing { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(3.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bb-en { animation: none; opacity: 1; } .bb-ko, .bb-dot, .bb-ring { animation: none; } .bb-ko { opacity: 0; } .bb-ring { opacity: 0; } }
+@media print { .bb-en { animation: none; opacity: 1; transform: none; } .bb-ko, .bb-ring { animation: none; opacity: 0; } .bb-dot { animation: none; } }

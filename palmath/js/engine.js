@@ -230,7 +230,8 @@
   /** 새 문제 틀을 추가해요. 시드가 'X' 로 시작할 때만 뽑히므로, 이전 시드로 은행에 들어간 문제는 그대로 다시 만들어져요. */
   function addExt(key, fns, w) {
     const t = byKey[key]; if (!t) throw new Error('no topic ' + key);
-    fns.forEach((fn) => t.gens.push({ w: w || 3, c: 0, when: (ctx) => ctx.ext, fn }));
+    const n = Math.max(1, t.concept.length); // 개념 필터에서 새 틀이 모두 '1번 개념'으로 몰리지 않도록, 추가한 순서대로 개념에 고르게 나눠 붙여요
+    fns.forEach((fn, i) => t.gens.push({ w: w || 3, c: Math.min(n - 1, Math.floor((i * n) / fns.length)), when: (ctx) => ctx.ext, fn }));
   }
   PAL.engine = { addExt, defTopic, resolve, generate, make1, lesson, outline, topics, byKey, clean, solutionHtml, formalize, conceptOf, strip };
 })(typeof window !== 'undefined' ? window : globalThis);

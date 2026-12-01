@@ -1,4 +1,4 @@
-# PaLMath 문제은행 합치기 — 6시간마다 실시간 피드(palmath/bankx)의 새 문제를 data/bank-*.json 에 합쳐 main 에 커밋하고 피드를 비워요.
+# PALMathBank 합치기·성장 — 2시간마다 실시간 피드(palmath/bankx)의 새 문제를 data/bank-*.json 에 합쳐 main 에 커밋하고 피드를 비워요.
 #   · 이때 은행의 모든 문제를 같은 시드로 다시 만들어 지문이 그대로인지 확인하고(엔진이 바뀌어 달라진 문제는 빠져요), 무결성 시험을 모두 돌려요.
 #   · 커밋 작성자를 계정 주인으로 둬요: Vercel(Hobby)은 작성자가 다르면 Production 배포를 막아요(CLAUDE.md 참고).
 #   필요한 설정: 저장소 Settings > Actions > General > Workflow permissions 를 "Read and write" 로 (main 에 보호 규칙이 있으면 이 푸시를 허용해야 해요).
@@ -6,7 +6,7 @@
 name: palmath-bank-grow
 on:
   schedule:
-    - cron: '23 */6 * * *'
+    - cron: '23 */2 * * *'   # 2시간마다 (Vercel Hobby 는 하루 배포 100회 제한 — 하루 12번 커밋)
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   grow:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,17 +36,24 @@ jobs:
           FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
           FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
         run: node palmath/tools/bank-guard.mjs
-      - name: 은행 전체 재검증 (모든 문제를 Python 으로 처음부터 다시 풀어 확인)
+      - name: 은행 재검증 (모든 문제를 Python 으로 처음부터 다시 풀어 확인 — 문제가 아주 많아 매번 1/4 씩 돌아가며, 4번이면 전체 한 바퀴)
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
-          node palmath/tools/bank-recheck.mjs dump "$RUNNER_TEMP/all.jsonl"
+          PART="$((GITHUB_RUN_NUMBER % 4))/4"
+          node palmath/tools/bank-recheck.mjs dump "$RUNNER_TEMP/all.jsonl" "$PART"
           python3 palmath/tools/bank-verify.py "$RUNNER_TEMP/all.jsonl" "$RUNNER_TEMP/all-ver.json" > "$RUNNER_TEMP/all-ver.txt" || true
           head -3 "$RUNNER_TEMP/all-ver.txt"
-          node palmath/tools/bank-recheck.mjs apply "$RUNNER_TEMP/all-ver.json"
+          node palmath/tools/bank-recheck.mjs apply "$RUNNER_TEMP/all-ver.json" "$PART"
           rm -f "$RUNNER_TEMP/all.jsonl"
-      - name: 모자란 칸 더 채우기 · 전체 다시 확인
+      - name: 모자란 칸 채우기 + 이용 기록·개인 맞춤 신호로 더 만들 단원 정하기
         env:
           ROUNDS: '3'
           MAXC: '20000'
+          PERSONAL: '1'
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
         run: bash palmath/tools/bank-auto.sh
       - name: 엔진 시험
         run: |

@@ -300,7 +300,10 @@ def s_circle(q):
         r_ = re.search(r'반지름이 \$(\d+)\\text\{cm\}\$ 인 원의 (원주|넓이)', q['stem'])
         if r_:
             rr = sp.Integer(int(r_.group(1)))
-            return 2 * rr * sp.Rational('3.14') if r_.group(2) == '원주' else rr * rr * sp.Rational('3.14')
+            pm = re.search(r'원주율(?:은| 은)?\s*\$?(\d+(?:\.\d+)?)', q['stem'])  # 지문에 적힌 원주율을 읽어요(없거나 못 읽으면 풀지 않아요)
+            if not pm: return None
+            pi_ = sp.Rational(pm.group(1))
+            return 2 * rr * pi_ if r_.group(2) == '원주' else rr * rr * pi_
     return None
 
 
@@ -589,7 +592,7 @@ def s_equiv(q):
 
 
 import importlib.util as _iu, os as _os
-for _f in ('bank-verify2.py', 'bank-verify3.py', 'bank-verify4.py', 'bank-verify5.py', 'bank-verify6.py', 'bank-verify7.py', 'bank-verify8.py', 'bank-verify9.py', 'bank-verify10.py', 'bank-verify11.py', 'bank-verify12.py', 'bank-verify13.py'):  # 추가 풀이기 모음
+for _f in ('bank-verify2.py', 'bank-verify3.py', 'bank-verify4.py', 'bank-verify5.py', 'bank-verify6.py', 'bank-verify7.py', 'bank-verify8.py', 'bank-verify9.py', 'bank-verify10.py', 'bank-verify11.py', 'bank-verify12.py', 'bank-verify13.py', 'bank-verify14.py'):  # 추가 풀이기 모음
     _fp = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), _f)
     if _os.path.exists(_fp):
         _sp = _iu.spec_from_file_location(_f[:-3].replace('-', '_'), _fp); _mod = _iu.module_from_spec(_sp); _sp.loader.exec_module(_mod); _mod.install(globals())

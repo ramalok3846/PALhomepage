@@ -66,8 +66,8 @@ def install(G):
         if m: return sp.ilcm(int(m.group(2)), int(m.group(4)))
         m = re.search(r'밑면의 가로가\s*(\d+)cm,\s*세로가\s*(\d+)cm\s*이고 부피가\s*(\d+)cm\^3\s*인 직육면체의 높이', t)
         if m: return R(int(m.group(3)), int(m.group(1)) * int(m.group(2)))
-        m = re.search(r'반지름이\s*(\d+)cm\s*인 구를 위에서 본 모양의 넓이.*\\pi\s*=\s*(\d+)', t)
-        if m: return Int(int(m.group(2)) * int(m.group(1)) ** 2)
+        m = re.search(r'반지름이\s*(\d+)cm\s*인 구를 위에서 본 모양의 넓이.*\\pi\s*=\s*(\d+(?:\.\d+)?)', t)
+        if m: return num(m.group(2)) * int(m.group(1)) ** 2
         m = re.search(r'한 개에\s*(\d+)\s*원인 빵을 사려고 해요\. 상자 값\s*(\d+)\s*원을 합하여\s*(\d+)\s*원 이하로 사려면 빵을 최대', t)
         if m: return Int((int(m.group(3)) - int(m.group(2))) // int(m.group(1)))
         return None
@@ -111,7 +111,7 @@ def install(G):
         if m: return sp.sqrt(int(m.group(1)) ** 2 - int(m.group(2)) ** 2)
         m = re.search(r'빗변의 길이가\s*(\d+)\s*이고 한 예각이\s*(\d+)\^\\circ\s*인 직각삼각형에서 그 각의 밑변', t)
         if m: return sp.simplify(int(m.group(1)) * sp.cos(sp.rad(int(m.group(2)))))
-        m = re.search(r'^(\d+)\^\\circ\s*를 호도법', t.strip())
+        m = re.search(r'^(\d+)\^\\circ\s*를 호도법\(라디안\)으로 나타내면\?$', t.strip())
         if m: return R(int(m.group(1)), 180) * sp.pi
         m = re.search(r'함수\s*y\s*=\s*(\d+)\\sin\s*(\d+)x\s*의 주기', t)
         if m: return 2 * sp.pi / int(m.group(2))

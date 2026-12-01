@@ -10,7 +10,8 @@ const dir = path.join(path.dirname(new URL(import.meta.url).pathname), '../js');
 const io = require('./bank-io.js'); const PAL = globalThis.PAL;
 const a = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < a.length; i++) { if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; else pos.push(a[i]); }
-const [out, PREFIX = 'F'] = pos, FLOOR = Number(opt.floor || 50), MAXC = Number(opt.max || 40000), FACTOR = Number(opt.factor || 1.5), SAT = Number(opt.sat || 12);
+const [out, PREFIX = 'F'] = pos, FLOOR = Number(opt.floor || 50), MAXC = Number(opt.max || 40000), FACTOR = Number(opt.factor || 1.5), SATN = Number(opt.satn || 600); // 한 칸에 후보를 이만큼 써도 못 채우면 "생성기 한계"
+const ALLOC = opt.alloc && fs.existsSync(opt.alloc) ? JSON.parse(fs.readFileSync(opt.alloc, 'utf8')) : {}; // bank-grow.mjs 가 만든 단원별 배수(이용 기록·개인 맞춤 반영)
 const fp = (q) => crypto.createHash('sha1').update(JSON.stringify([q.stem, q.answerText, q.figure || '', q.kind, q.choices || null])).digest('hex').slice(0, 10);
 const stateFile = path.join(io.dataDir, 'bank-state.json'); const state = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : {};
 if (opt['retry-sat']) Object.values(state).forEach((v) => { delete v.sat; v.att = 0; }); // 새 문제 틀을 추가한 뒤에는 한계로 표시된 칸을 다시 시도해요
@@ -24,9 +25,10 @@ bank.entries.forEach((e) => { const x = bank.infos[e[0]]; const kind = e[4] === 
 
 const todo = []; let sat = 0;
 infos.forEach((info, ii) => ['B', 4, 5].forEach((t) => Object.keys(KINDS).forEach((kd) => {
-  const key = `${ck(info)}#${t}#${kd}`, have = cnt[key] || 0, need = (t === 'B' ? 3 : 1) * FLOOR - have; if (need <= 0) return;
+  const al = ALLOC[ck(info)] || {}, mult = (al.m || 1) * (t === 'B' ? (((al.t || [1, 1, 1])[0] + (al.t || [1, 1, 1])[1] + (al.t || [1, 1, 1])[2]) / 3) : (al.t || [1, 1, 1, 1, 1])[t - 1] || 1);
+  const key = `${ck(info)}#${t}#${kd}`, have = cnt[key] || 0, need = Math.ceil((t === 'B' ? 3 : 1) * FLOOR * mult) - have; if (need <= 0) return;
   const st = state[key] || (state[key] = { att: 0 });
-  if (st.att >= SAT * FLOOR) { st.sat = true; sat++; return; }
+  if (st.att >= SATN) { st.sat = true; sat++; return; }
   todo.push({ info, ii, t, kd, key, need });
 })));
 todo.sort((x, y) => y.need - x.need);

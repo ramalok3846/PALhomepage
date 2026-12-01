@@ -181,4 +181,24 @@
     (c) => { const n = c.rng.int(2, 6), m = c.rng.int(2, 6); return make(c, { stem: `사각형 $${n}$ 개와 삼각형 $${m}$ 개가 있어요. 꼭짓점의 수는 어느 쪽이 몇 개 더 많은가요? (많은 쪽의 개수 차를 구하세요)`, answer: N(Math.abs(4 * n - 3 * m), '개'), solution: [`사각형 $${4 * n}$ 개, 삼각형 $${3 * m}$ 개 → 차는 $${Math.abs(4 * n - 3 * m)}$`] }); },
     (c) => { const a = c.rng.int(2, 15), b = c.rng.int(2, 15); return make(c, { stem: `가로가 $${a}\\text{cm}$, 세로가 $${b}\\text{cm}$ 인 직사각형의 네 변의 길이의 합은 몇 cm 인가요?`, answer: N(2 * (a + b), 'cm'), solution: [`$(${a} + ${b}) \\times 2 = ${2 * (a + b)}$ (cm)`] }); }
   ]);
+  /* ===== 새 문제 틀 2차 (확장 시드 'X…') ===== */
+  engine.addExt('e_measure', [
+    (c) => { const a = c.rng.int(1, 9), b = c.rng.int(1, 9) * 100; return make(c, { stem: `무게가 $${a}\\text{kg } ${b}\\text{g}$ 인 물건의 무게는 모두 몇 g 인가요?`, answer: N(a * 1000 + b, 'g'), solution: [`$${a} \\times 1000 + ${b} = ${a * 1000 + b}$ (g)`] }); },
+    (c) => { const a = c.rng.int(1, 9), b = c.rng.int(1, 9) * 100; return make(c, { stem: `물의 양이 $${a}\\text{L } ${b}\\text{mL}$ 일 때, 모두 몇 mL 인가요?`, answer: N(a * 1000 + b, 'mL'), solution: [`$${a} \\times 1000 + ${b} = ${a * 1000 + b}$ (mL)`] }); },
+    (c) => { const a = c.rng.int(2, 30); return make(c, { stem: `$${a}\\text{cm}$ 는 몇 mm 인가요?`, answer: N(a * 10, 'mm'), solution: [`$1\\text{cm} = 10\\text{mm}$ 이므로 $${a * 10}$ (mm)`] }); },
+    (c) => { const m = c.rng.int(2, 9), d = c.rng.pick([10, 20, 25, 50]); return make(c, { stem: `길이가 $${m}\\text{m}$ 인 끈을 $${d}\\text{cm}$ 씩 자르면 모두 몇 도막이 되나요?`, answer: N((m * 100) / d, '도막'), solution: [`$${m * 100} \\div ${d} = ${(m * 100) / d}$ (도막)`] }); },
+    (c) => { const a = c.rng.int(1, 5), b = c.rng.int(5, 50), d = c.rng.int(1, 5), e = c.rng.int(5, 50); return make(c, { stem: `$${a}$ 시간 $${b}$ 분과 $${d}$ 시간 $${e}$ 분을 합하면 모두 몇 분인가요?`, answer: N((a + d) * 60 + b + e, '분'), solution: [`$(${a} + ${d}) \\times 60 + ${b} + ${e} = ${(a + d) * 60 + b + e}$ (분)`] }); }
+  ]);
+  engine.addExt('e_clock', [
+    (c) => { const h = c.rng.int(1, 8), m = c.rng.pick([0, 10, 15, 20, 30, 40, 45]), h2 = h + c.rng.int(1, 3), m2 = c.rng.pick([0, 10, 15, 20, 30, 40, 45]); const d = (h2 * 60 + m2) - (h * 60 + m); if (d <= 0) return null; return make(c, { stem: `${h}시 ${m}분부터 ${h2}시 ${m2}분까지는 모두 몇 분인가요?`, answer: N(d, '분'), solution: [`${h2}시 ${m2}분 − ${h}시 ${m}분 = ${d}분`] }); },
+    (c) => { const a = c.rng.int(1, 9), b = c.rng.int(1, 11); return make(c, { stem: `오전 ${a}시부터 오후 ${b}시까지는 모두 몇 시간인가요?`, answer: N(12 - a + b, '시간'), solution: [`오전 ${a}시 → 낮 12시: ${12 - a}시간, 12시 → 오후 ${b}시: ${b}시간 → ${12 - a + b}시간`] }); },
+    (c) => { const n = c.rng.int(2, 9); return make(c, { stem: `${n}일은 모두 몇 시간인가요?`, answer: N(n * 24, '시간'), solution: [`$${n} \\times 24 = ${n * 24}$ (시간)`] }); }
+  ]);
+  engine.addExt('e_numbers_small', [
+    (c) => { const a = c.rng.int(10, 80), b = c.rng.int(2, 19); return make(c, { stem: `$${a}$ 보다 $${b}$ 큰 수는 얼마인가요?`, answer: N(a + b), solution: [`$${a} + ${b} = ${a + b}$`] }); },
+    (c) => { const a = c.rng.int(30, 99), b = c.rng.int(2, 29); return make(c, { stem: `$${a}$ 보다 $${b}$ 작은 수는 얼마인가요?`, answer: N(a - b), solution: [`$${a} - ${b} = ${a - b}$`] }); },
+    (c) => { const a = c.rng.int(1, 40), n = c.rng.int(4, 9); return make(c, { stem: `$${a}$ 부터 $10$ 씩 뛰어 세었을 때 $${n}$ 번째 수는 얼마인가요? ($${a}$ 가 첫 번째 수)`, answer: N(a + (n - 1) * 10), solution: [`$${a} + 10 \\times ${n - 1} = ${a + (n - 1) * 10}$`] }); },
+    (c) => { const a = c.rng.int(10, 60), b = a + c.rng.int(3, 12); return make(c, { stem: `$${a}$ 와 $${b}$ 사이에 있는 수는 모두 몇 개인가요? ($${a}$ 와 $${b}$ 는 포함하지 않아요)`, answer: N(b - a - 1, '개'), solution: [`$${b} - ${a} - 1 = ${b - a - 1}$ (개)`] }); },
+    (c) => { const a = c.rng.int(2, 9), b = c.rng.int(0, 9); return make(c, { stem: `십의 자리 숫자가 $${a}$, 일의 자리 숫자가 $${b}$ 인 두 자리 수는 얼마인가요?`, answer: N(a * 10 + b), solution: [`$${a} \\times 10 + ${b} = ${a * 10 + b}$`] }); }
+  ]);
 })(typeof window !== 'undefined' ? window : globalThis);

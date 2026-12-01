@@ -398,4 +398,22 @@
     (c) => { const n = c.rng.int(4, 20); return make(c, { stem: `처음 $${n}$ 개의 홀수의 합 $1 + 3 + 5 + \\cdots$ 의 값은?`, answer: N(n * n), solution: [`처음 $n$ 개의 홀수의 합은 $n^2 = ${n * n}$`] }); },
     (c) => { const a = c.rng.int(2, 9), n = c.rng.int(3, 15); return make(c, { stem: `한 변의 길이가 $${a}\\text{cm}$ 인 정사각형을 한 줄로 $${n}$ 개 이어 붙여 만든 직사각형의 둘레는 몇 cm 인가요?`, answer: N(2 * a * (n + 1), 'cm'), solution: [`가로 $${a * n}$, 세로 $${a}$ → $2 \\times (${a * n} + ${a}) = ${2 * a * (n + 1)}$`] }); }
   ]);
+  /* ===== 새 문제 틀 2차 (확장 시드 'X…') ===== */
+  engine.addExt('h_explog', [
+    (c) => { const a = c.rng.int(2, 5), n = c.rng.int(2, 5); return make(c, { stem: `$\\log_{${a}} ${a ** n}$ 의 값은?`, answer: N(n), solution: [`$${a}^{${n}} = ${a ** n}$ 이므로 $${n}$`] }); },
+    (c) => { const a = c.rng.int(2, 4), m = c.rng.int(1, 4), n = c.rng.int(1, 4); return make(c, { stem: `$\\log_{${a}} ${a ** m} + \\log_{${a}} ${a ** n}$ 의 값은?`, answer: N(m + n), solution: [`$${m} + ${n} = ${m + n}$`] }); },
+    (c) => { const a = c.rng.int(2, 4), n = c.rng.int(1, 5); return make(c, { stem: `$${a}^{x} = ${a ** n}$ 을 만족하는 $x$ 의 값은?`, answer: N(n), solution: [`$${a}^{${n}} = ${a ** n}$`] }); },
+    (c) => { const a = c.rng.pick([2, 3, 5]), n = c.rng.int(2, 4); return make(c, { stem: `$(\\sqrt{${a}})^{${2 * n}}$ 의 값은?`, answer: N(a ** n), solution: [`$(\\sqrt{${a}})^{${2 * n}} = ${a}^{${n}} = ${a ** n}$`] }); }
+  ]);
+  engine.addExt('h_trig', [
+    (c) => { const d = c.rng.pick([30, 45, 60, 90, 120, 135, 150, 180, 210, 270, 360]); const g = (a, b) => (b ? g(b, a % b) : a); const k = g(d, 180); return make(c, { stem: `$${d}^\\circ$ 를 호도법(라디안)으로 나타낸 값은 $\\frac{a}{b}\\pi$ 이다. $a + b$ 의 값은? (단, $a, b$ 는 서로소인 자연수)`, answer: N(d / k + 180 / k), solution: [`$${d}^\\circ = \\frac{${d / k}}{${180 / k}}\\pi$ → $a + b = ${d / k + 180 / k}$`] }); },
+    (c) => { const a = c.rng.int(2, 5), b = c.rng.int(1, 4); return make(c, { stem: `함수 $y = ${a}\\sin x + ${b}$ 의 최댓값은?`, answer: N(a + b), solution: [`$\\sin x$ 의 최댓값 $1$ → $${a} + ${b} = ${a + b}$`] }); },
+    (c) => { const a = c.rng.int(2, 5), b = c.rng.int(1, 4); return make(c, { stem: `함수 $y = ${a}\\cos x - ${b}$ 의 최솟값은?`, answer: N(-a - b), solution: [`$\\cos x$ 의 최솟값 $-1$ → $-${a} - ${b} = ${-a - b}$`] }); },
+    (c) => { const k = c.rng.int(2, 8); return make(c, { stem: `함수 $y = \\sin(${k}x)$ 의 주기는 $\\frac{a}{b}\\pi$ 이다. (기약분수) $a + b$ 의 값은?`, answer: N(k % 2 === 0 ? 1 + k / 2 : 2 + k), solution: [`주기 $\\frac{2\\pi}{${k}}$ = $\\frac{${k % 2 === 0 ? 1 : 2}}{${k % 2 === 0 ? k / 2 : k}}\\pi$`] }); }
+  ]);
+  engine.addExt('h_econ2', [
+    (c) => { const p = c.rng.pick([100, 200, 500]), r = c.rng.int(1, 5), n = c.rng.int(2, 6); return make(c, { stem: `원금 $${p}$ 만 원을 연이율 $${r}\\%$ 단리로 $${n}$ 년 예금할 때, 이자(만 원)는?`, answer: N((p * r * n) / 100), solution: [`$${p} \\times ${r / 100} \\times ${n} = ${(p * r * n) / 100}$`] }); },
+    (c) => { const a = c.rng.int(2, 9), d = c.rng.int(1, 6), n = c.rng.int(5, 15); return make(c, { stem: `첫째 달에 $${a}$ 만 원을 저금하고 매달 $${d}$ 만 원씩 저금액을 늘릴 때, $${n}$ 번째 달의 저금액(만 원)은?`, answer: N(a + (n - 1) * d), solution: [`$${a} + ${n - 1} \\times ${d} = ${a + (n - 1) * d}$`] }); },
+    (c) => { const a = c.rng.int(1, 5), r = c.rng.pick([2, 3]), n = c.rng.int(3, 6); return make(c, { stem: `첫째 해 수입이 $${a}$ 억 원이고 매년 $${r}$ 배씩 늘어나는 회사의 $${n}$ 년째 수입(억 원)은?`, answer: N(a * r ** (n - 1)), solution: [`$${a} \\times ${r}^{${n - 1}} = ${a * r ** (n - 1)}$`] }); }
+  ]);
 })(typeof window !== 'undefined' ? window : globalThis);

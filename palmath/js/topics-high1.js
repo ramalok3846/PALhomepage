@@ -172,4 +172,14 @@
     (c) => { const a = c.rng.int(-6, 6), b = c.rng.nz(-6, 6); return make(c, { stem: `복소수 $z = ${a} ${sgn(b)}i$ 에 대하여 $z\\overline{z}$ 의 값은? (단, $\\overline{z}$ 는 $z$ 의 켤레복소수)`, answer: N(a * a + b * b), solution: [`$z\\overline{z} = a^2 + b^2 = ${a * a + b * b}$`] }); },
     (c) => { const r1 = c.rng.int(-5, 3), r2 = r1 + c.rng.int(2, 7); let s = 0; for (let v = r1; v <= r2; v++) s += v; return make(c, { stem: `이차부등식 $x^2 ${sgn(-(r1 + r2))}x ${sgn(r1 * r2)} \\le 0$ 을 만족하는 정수 $x$ 의 합은?`, answer: N(s), solution: [`$(x - ${P(r1)})(x - ${P(r2)}) \\le 0$ → $${r1} \\le x \\le ${r2}$, 합은 $${s}$`] }); }
   ]);
+  /* ===== 새 문제 틀 2차 (확장 시드 'X…') ===== */
+  engine.addExt('h_count', [
+    (c) => { const n = c.rng.int(4, 9), r = c.rng.int(2, 3); return make(c, { stem: `${n}명의 학생 중에서 회장 1명, 부회장 ${r - 1}명을 뽑는 방법의 수는? (부회장끼리는 구별하지 않는다)`, answer: N(n * comb(n - 1, r - 1), '가지'), solution: [`회장 ${n}가지 × 나머지 ${n - 1}명 중 부회장 ${r - 1}명 $_{${n - 1}}\\mathrm{C}_{${r - 1}}$ = ${n * comb(n - 1, r - 1)}`] }); },
+    (c) => { const a = c.rng.int(2, 5), b = c.rng.int(2, 5); return make(c, { stem: `서로 다른 모자 ${a}개와 서로 다른 신발 ${b}켤레가 있다. 모자와 신발을 하나씩 골라 짝을 짓는 방법의 수는?`, answer: N(a * b, '가지'), solution: [`곱의 법칙: $${a} \\times ${b} = ${a * b}$`] }); },
+    (c) => { const n = c.rng.int(5, 12); return make(c, { stem: `$_{${n}}\\mathrm{C}_{2}$ 의 값은?`, answer: N(comb(n, 2)), solution: [`$\\frac{${n} \\times ${n - 1}}{2} = ${comb(n, 2)}$`] }); },
+    (c) => { const n = c.rng.int(4, 9); return make(c, { stem: `$_{${n}}\\mathrm{P}_{2}$ 의 값은?`, answer: N(n * (n - 1)), solution: [`$${n} \\times ${n - 1} = ${n * (n - 1)}$`] }); },
+    (c) => { const n = c.rng.int(5, 12), r = c.rng.int(2, 4); return make(c, { stem: `$_{${n}}\\mathrm{C}_{${r}} = _{${n}}\\mathrm{C}_{k}$ 를 만족하는 $k$ 중 $k \\ne ${r}$ 인 값은?`, answer: N(n - r), solution: [`$_{n}\\mathrm{C}_{r} = _{n}\\mathrm{C}_{n-r}$ 이므로 $k = ${n - r}$`] }); },
+    (c) => { const n = c.rng.int(4, 7); return make(c, { stem: `${n}개의 서로 다른 문자를 일렬로 나열하는 방법의 수는?`, answer: N(fact(n), '가지'), solution: [`$${n}! = ${fact(n)}$`] }); },
+    (c) => { const n = c.rng.int(6, 12); return make(c, { stem: `${n}명 중 대표 3명을 뽑는 방법의 수는?`, answer: N(comb(n, 3), '가지'), solution: [`$_{${n}}\\mathrm{C}_{3} = ${comb(n, 3)}$`] }); }
+  ]);
 })(typeof window !== 'undefined' ? window : globalThis);

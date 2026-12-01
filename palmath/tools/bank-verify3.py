@@ -81,7 +81,8 @@ def install(G):
         m = re.search(r'밑면의 반지름이\s*(\d+)\s*cm,\s*높이가\s*(\d+)\s*cm\s*인 원기둥의 부피', t)
         if not m: return None
         r_, h = int(m.group(1)), int(m.group(2))
-        return Int(3 * r_ * r_ * h) if '원주율 3' in t and '3.14' not in t else Int(r_ * r_ * h) * sp.pi
+        pm = re.search(r'원주율\s*(\d+(?:\.\d+)?)', t)
+        return num(pm.group(1)) * r_ * r_ * h if pm else Int(r_ * r_ * h) * sp.pi
 
     @solver('부채꼴 호의 길이·넓이')
     def s_sector(q):
