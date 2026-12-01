@@ -1,6 +1,6 @@
 // PAL PurpleTalk — 앱 데이터 저장소 (내 공간 · 채널 · 그룹채팅 · 오픈채팅 · 1:1 · 읽음) + 방 descriptor
 import { S, emit, trackUser, trackUsers, userOf, nameOf, presenceText, isOnline } from './session.js';
-import { R, TS, watch, patch, del, set, get, remove, now, shallowKeys } from './db.js';
+import { R, TS, watch, del, set, get, remove, now, shallowKeys } from './db.js';
 import { h, avatar, roomIcon, icon } from './ui.js';
 import { dmPair, postMessage, isUnread } from './rooms.js';
 import { has, can, isManager } from './perms.js';
@@ -111,7 +111,8 @@ export const myGroupRole = (gid) => (D.groups[gid] && D.groups[gid].members && D
 const mdoc = (kind, id) => (kind === 'sp' ? D.spaces[id] : kind === 'gr' ? D.groups[id] : D.open[id]);
 const mrec = (kind, id) => (kind === 'sp' ? (D.spaces[id] && D.spaces[id].me) : kind === 'gr' ? (D.groups[id] && D.groups[id].members && D.groups[id].members[S.me]) : (D.open[id] && D.open[id].me)) || null;
 /** 방 종류: sp 팀 공간 · gr 그룹 · op 오픈채팅 */
-export const roomDoc = mdoc, roomRec = mrec;
+export const roomDoc = mdoc;
+export const roomRec = mrec;
 export const roomHas = (kind, id, perm) => has(mdoc(kind, id), mrec(kind, id), S.me, perm);
 export const roomCan = (kind, id, perm) => can(mdoc(kind, id), mrec(kind, id), S.me, perm, !!mrec(kind, id));
 export const roomMgr = (kind, id) => isManager(mdoc(kind, id), mrec(kind, id), S.me);

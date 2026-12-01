@@ -15,7 +15,8 @@ export const KIND_CFG = { sp: ['notice', 'poll', 'board', 'media', 'call'], gr: 
 export const CFG_LABEL = { notice: '공지 등록', poll: '투표 만들기', board: '톡게시판 글쓰기', invite: '초대하기', media: '사진·파일 보내기', call: '통화 시작', post: '대화 쓰기' };
 export const CFG_DEFAULT = { notice: 'mod', poll: 'all', board: 'all', invite: 'all', media: 'all', call: 'all', post: 'all' };
 export const ROLE_COLORS = ['#7C5CFC', '#E8588C', '#2FA7A0', '#F08A24', '#3F7AE0', '#5B8C2A', '#C0392B', '#6B7280'];
-export const MAX_ROLES = 8, ROLE_IDS = ['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'];
+export const MAX_ROLES = 8;
+export const ROLE_IDS = ['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'];
 export const MUTE_OPTS = [['10분', 600000], ['1시간', 3600000], ['1일', 86400000], ['7일', 604800000]];
 
 /** doc: 방 문서({owner, roles, cfg}), rec: 내 멤버 기록({role, rid}) */

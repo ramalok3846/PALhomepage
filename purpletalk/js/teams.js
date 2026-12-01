@@ -4,7 +4,8 @@ import { DEFAULT_BADWORDS } from './env.js';
 import { S, on, userOf, nameOf, trackUsers, isOnline, presenceText } from './session.js';
 import { R, TS, val, get, set, patch, remove, newKey, query, limitToLast, orderByChild, watch, onValue, shallowKeys } from './db.js';
 import { confirmDestroy, impactLines } from './danger.js';
-import { D, watchMembers, isSpaceMod, mySpaceRole, myGroupRole, channelList } from './store.js';
+import { D, watchMembers, isSpaceMod, mySpaceRole, myGroupRole, channelList, roomMgr, roomHas, roomCan } from './store.js';
+import { roomAdmin, memberActions } from './roomadmin.js';
 import { go, fld, origin, copyText, shareLink, pickPeople, profileCard } from './panels.js';
 import { detect } from './mod.js';
 
@@ -79,19 +80,19 @@ export function spaceInfo(sid, tab0) {
     const sp2 = D.spaces[sid]; if (!sp2) { L.close(); return; }
     const list = T.slice(); if (mod()) { list.push(['settings', '공간 설정']); list.push(['tools', '점검']); }
     tabs.replaceChildren(...list.map(([k, t]) => h('button', { type: 'button', class: tab === k ? 'on' : '', onclick: () => { tab = k; draw(); } }, t)));
-    body.replaceChildren(h('div', { class: 'si-head' }, roomIcon(sp2, 48), h('div', null, h('b', { text: sp2.name }), h('small', { class: 'muted', text: (sp2.desc || '') }))), tabs, ({ members, channels, invite, mine, settings, tools }[tab] || members)(sp2));
+    body.replaceChildren(h('div', { class: 'si-head' }, roomIcon(sp2, 48), h('div', { class: 'grow' }, h('b', { text: sp2.name }), h('small', { class: 'muted', text: (sp2.desc || '') })), roomMgr('sp', sid) ? h('button', { type: 'button', class: 'btn sm', onclick: () => roomAdmin('sp', sid) }, icon('shield', 14), ' 방 관리') : null), tabs, ({ members, channels, invite, mine, settings, tools }[tab] || members)(sp2));
   };
   const members = () => {
     const m = D.members[sid] || {}, ids = Object.keys(m).sort((a, b) => ({ owner: 0, admin: 1, member: 2 }[m[a].role] - { owner: 0, admin: 1, member: 2 }[m[b].role]) || nameOf(a).localeCompare(nameOf(b)));
     return h('div', { class: 'stack' }, h('small', { class: 'muted', text: ids.length + '명' }), h('div', { class: 'mlist' }, ids.map((uid) => {
-      const mm = m[uid], u = userOf(uid) || { uid, name: '…' }, me = uid === S.me, canAct = mod() && !me && mm.role !== 'owner';
+      const mm = m[uid], u = userOf(uid) || { uid, name: '…' }, me = uid === S.me, canAct = !me && mm.role !== 'owner' && (mod() || roomHas('sp', sid, 'kick') || roomHas('sp', sid, 'mute'));
       return h('div', { class: 'mrow' }, h('button', { type: 'button', class: 'mr-main', onclick: () => profileCard(uid) }, avatar(u, 38, { dot: isOnline(u), star: mm.star || u.plus }), h('span', { class: 'grow' }, h('b', { text: (mm.nick || u.name || '…') + (me ? ' (나)' : '') }), h('small', { class: 'muted', text: presenceText(u) }))),
         mm.role !== 'member' ? h('span', { class: 'pill ' + mm.role, text: mm.role === 'owner' ? '소유자' : '관리자' }) : null, mm.star ? h('span', { class: 'pill star' }, icon('star', 11), ' 멤버십') : null,
         canAct ? iconBtn('more', '관리', (e) => menu(e.currentTarget, [
-          { label: mm.star ? '멤버십 해제' : '멤버십 부여', icon: 'star', onclick: () => patch('members/' + sid + '/' + uid, { star: !mm.star }).then(() => toast(mm.star ? '해제했어요.' : '멤버십을 부여했어요.')).catch(() => toast('처리하지 못했어요.', 'err')) },
+          mod() ? { label: mm.star ? '멤버십 해제' : '멤버십 부여', icon: 'star', onclick: () => patch('members/' + sid + '/' + uid, { star: !mm.star }).then(() => toast(mm.star ? '해제했어요.' : '멤버십을 부여했어요.')).catch(() => toast('처리하지 못했어요.', 'err')) } : null,
           owner() ? { label: mm.role === 'admin' ? '관리자 해제' : '관리자로 지정', icon: 'shield', onclick: () => patch('members/' + sid + '/' + uid, { role: mm.role === 'admin' ? 'member' : 'admin' }).catch(() => toast('처리하지 못했어요.', 'err')) } : null,
-          { sep: true }, { label: '내보내기', icon: 'ban', danger: true, onclick: async () => { if (await confirmBox(nameOf(uid) + '님을 내보낼까요?', '', '내보내기', true)) { await remove(R('mine/' + uid + '/' + sid)).catch(() => {}); await remove(R('members/' + sid + '/' + uid)).catch(() => toast('내보내지 못했어요.', 'err')); } } }
-        ]), 'sm') : null);
+          { sep: true }, ...memberActions('sp', sid, uid, mm)
+        ].filter((x) => x && (mod() || !/멤버십|관리자/.test(x.label || '')))), 'sm') : null);
     })));
   };
   const channels = () => {
@@ -195,12 +196,12 @@ export function groupInfo(gid) {
     const g2 = D.groups[gid]; if (!g2) { L.close(); return; }
     const ids = Object.keys(g2.members || {}).sort((a, b) => ({ owner: 0, admin: 1, member: 2 }[g2.members[a].role] - { owner: 0, admin: 1, member: 2 }[g2.members[b].role]));
     body.replaceChildren(h('div', { class: 'si-head' }, roomIcon(g2, 48), h('div', null, h('b', { text: g2.name }), h('small', { class: 'muted', text: ids.length + '명' }))),
-      h('div', { class: 'row-c' }, mod() ? h('button', { type: 'button', class: 'btn', onclick: () => renameGroup(gid) }, icon('edit', 14), ' 이름·아이콘') : null, h('button', { type: 'button', class: 'btn', onclick: () => inviteToGroup(gid) }, icon('userPlus', 14), ' 초대하기')),
+      h('div', { class: 'row-c' }, roomHas('gr', gid, 'manage') ? h('button', { type: 'button', class: 'btn', onclick: () => renameGroup(gid) }, icon('edit', 14), ' 이름·아이콘') : null, roomCan('gr', gid, 'invite') ? h('button', { type: 'button', class: 'btn', onclick: () => inviteToGroup(gid) }, icon('userPlus', 14), ' 초대하기') : null, roomMgr('gr', gid) ? h('button', { type: 'button', class: 'btn', onclick: () => roomAdmin('gr', gid) }, icon('shield', 14), ' 방 관리') : null),
       h('div', { class: 'mlist' }, ids.map((uid) => { const u = userOf(uid) || { uid, name: '…' }, mm = g2.members[uid], me = uid === S.me;
         return h('div', { class: 'mrow' }, h('button', { type: 'button', class: 'mr-main', onclick: () => profileCard(uid) }, avatar(u, 38, { dot: isOnline(u) }), h('span', { class: 'grow' }, h('b', { text: u.name + (me ? ' (나)' : '') }), h('small', { class: 'muted', text: presenceText(u) }))),
           mm.role !== 'member' ? h('span', { class: 'pill ' + mm.role, text: mm.role === 'owner' ? '방장' : '관리자' }) : null,
-          mod() && !me && mm.role !== 'owner' ? iconBtn('more', '관리', (e) => menu(e.currentTarget, [role() === 'owner' ? { label: mm.role === 'admin' ? '관리자 해제' : '관리자로 지정', icon: 'shield', onclick: () => patch('gm/' + gid + '/' + uid, { role: mm.role === 'admin' ? 'member' : 'admin' }).catch(() => toast('처리하지 못했어요.', 'err')) } : null,
-            { label: '내보내기', icon: 'ban', danger: true, onclick: async () => { if (await confirmBox(nameOf(uid) + '님을 내보낼까요?', '', '내보내기', true)) { await remove(R('mineG/' + uid + '/' + gid)).catch(() => {}); await remove(R('gm/' + gid + '/' + uid)).catch(() => toast('처리하지 못했어요.', 'err')); } } }]), 'sm') : null); })),
+          !me && mm.role !== 'owner' && (role() === 'owner' || memberActions('gr', gid, uid, mm).length) ? iconBtn('more', '관리', (e) => menu(e.currentTarget, [role() === 'owner' ? { label: mm.role === 'admin' ? '관리자 해제' : '관리자로 지정', icon: 'shield', onclick: () => patch('gm/' + gid + '/' + uid, { role: mm.role === 'admin' ? 'member' : 'admin' }).catch(() => toast('처리하지 못했어요.', 'err')) } : null,
+            ...memberActions('gr', gid, uid, mm)].filter(Boolean)), 'sm') : null); })),
       role() === 'owner' ? h('button', { type: 'button', class: 'btn danger', onclick: () => deleteGroup(gid, () => L.close()) }, icon('trash', 16), ' 그룹 삭제') : h('button', { type: 'button', class: 'btn danger', onclick: () => leaveGroup(gid, () => L.close()) }, icon('logout', 16), ' 그룹 나가기'));
   };
   let offData = () => {};
@@ -319,10 +320,10 @@ export function openInfo(oid) {
     const o2 = D.open[oid]; if (!o2) { L.close(); return; } const ids = Object.keys(mem || {});
     body.replaceChildren(h('div', { class: 'si-head' }, roomIcon(o2, 48), h('div', null, h('b', { text: o2.name }), h('small', { class: 'muted', text: (cnt != null ? cnt + '명 참여 중' : '') }))),
       o2.desc ? h('p', { class: 'muted', text: o2.desc }) : null, o2.tags ? h('div', { class: 'tags' }, o2.tags.split(' ').map((t) => h('span', { class: 'tag', text: '#' + t }))) : null,
-      h('div', { class: 'row-c' }, h('button', { type: 'button', class: 'btn', onclick: () => shareLink({ title: o2.name, text: '오픈채팅 "' + o2.name + '" 에 놀러 오세요!', url: origin() + 'app/#/o/' + oid }) }, icon('share', 16), ' 링크 공유'), isOwner ? h('button', { type: 'button', class: 'btn', onclick: () => editOpen(oid) }, icon('edit', 14), ' 방 정보 수정') : null),
+      h('div', { class: 'row-c' }, h('button', { type: 'button', class: 'btn', onclick: () => shareLink({ title: o2.name, text: '오픈채팅 "' + o2.name + '" 에 놀러 오세요!', url: origin() + 'app/#/o/' + oid }) }, icon('share', 16), ' 링크 공유'), roomHas('op', oid, 'manage') ? h('button', { type: 'button', class: 'btn', onclick: () => editOpen(oid) }, icon('edit', 14), ' 방 정보 수정') : null, roomMgr('op', oid) ? h('button', { type: 'button', class: 'btn', onclick: () => roomAdmin('op', oid) }, icon('shield', 14), ' 방 관리') : null),
       h('div', { class: 'lbl', text: '참여자' }), h('div', { class: 'mlist' }, ids.slice(0, 100).map((uid) => { const u = userOf(uid) || { uid, name: '…' };
         return h('div', { class: 'mrow' }, h('button', { type: 'button', class: 'mr-main', onclick: () => profileCard(uid) }, avatar(u, 36, { dot: isOnline(u) }), h('span', { class: 'grow' }, h('b', { text: u.name + (uid === o2.owner ? ' (방장)' : '') }))),
-          isOwner && uid !== S.me ? iconBtn('ban', '내보내기', async () => { if (await confirmBox(nameOf(uid) + '님을 내보내고 다시 못 들어오게 할까요?', '', '내보내기', true)) { await set(R('obans/' + oid + '/' + uid), true).catch(() => {}); await remove(R('openMembers/' + oid + '/' + uid)).catch(() => {}); await remove(R('mineOpen/' + uid + '/' + oid)).catch(() => {}); toast('내보냈어요.'); } }, 'sm') : null); })),
+          uid !== S.me && uid !== o2.owner && memberActions('op', oid, uid, (mem || {})[uid] || {}).length ? iconBtn('more', '관리', (e) => menu(e.currentTarget, memberActions('op', oid, uid, (mem || {})[uid] || {})), 'sm') : null); })),
       isOwner ? h('button', { type: 'button', class: 'btn danger', onclick: () => deleteOpen(oid, () => L.close()) }, icon('trash', 16), ' 방 삭제') : h('button', { type: 'button', class: 'btn danger', onclick: async () => { if (await confirmBox('이 방에서 나갈까요?', '', '나가기', true)) { await leaveOpen(oid); L.close(); go('#/open'); } } }, icon('logout', 16), ' 나가기'));
   };
   L = sheet('오픈채팅 정보', body, { wide: true, onClose: () => off() });
