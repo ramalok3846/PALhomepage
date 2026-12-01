@@ -116,6 +116,7 @@ function render() {
   }
   if (route.name === 'space' && route.cid) try { localStorage.setItem('pt_last_' + route.sid, route.cid); } catch (_) {}
   if (!['me'].includes(route.name)) lastSection = ['dm', 'group'].includes(route.name) ? '#/' : route.name === 'openroom' ? '#/open' : route.name === 'space' ? '#/s/' + route.sid : '#/' + (route.name === 'chats' ? (route.tab === 'friends' ? 'friends' : '') : route.name);
+  if (route.name === 'chats') chatTab = route.tab || 'chats'; // 탭 버튼을 눌러 다시 그릴 때는 고른 탭을 그대로 둬요
   ui.app.dataset.route = route.name; ui.app.classList.toggle('in-main', hasMain(route));
   renderLists(); renderMain();
   if (isM() && !hasMain(route)) window.scrollTo(0, 0);
@@ -153,7 +154,6 @@ function renderSide() {
 const head = (title, ...acts) => h('div', { class: 'side-h' }, h('h1', { text: title }), h('div', { class: 'side-act' }, ...acts));
 let chatTab = 'chats', filterQ = '';
 function renderChatsSide() {
-  if (route.tab) chatTab = route.tab; else if (['dm', 'group', 'chats'].includes(route.name) && route.name !== 'me') chatTab = route.name === 'chats' ? 'chats' : 'chats';
   const q = h('input', { type: 'search', class: 'inp search', placeholder: chatTab === 'friends' ? '친구 검색' : '대화 검색', value: filterQ, 'aria-label': '검색', oninput: debounce((e) => { filterQ = e.target.value; renderChatsSide(); }, 120) });
   const seg = h('div', { class: 'seg' }, [['chats', '채팅'], ['friends', '친구']].map(([k, t]) => h('button', { type: 'button', class: chatTab === k ? 'on' : '', onclick: () => { chatTab = k; filterQ = ''; renderChatsSide(); } }, t)));
   let body;
