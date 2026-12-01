@@ -1,5 +1,5 @@
 // PAL PurpleTalk — 앱 데이터 저장소 (내 공간 · 채널 · 그룹채팅 · 오픈채팅 · 1:1 · 읽음) + 방 descriptor
-import { S, emit, trackUser, trackUsers, userOf, nameOf, presenceText, isOnline } from './session.js';
+import { S, emit, trackUser, trackUsers, userOf, nameOf, presenceText, presenceState } from './session.js';
 import { R, TS, watch, del, set, get, remove, now, shallowKeys } from './db.js';
 import { h, avatar, roomIcon, icon } from './ui.js';
 import { dmPair, postMessage, isUnread } from './rooms.js';
@@ -160,7 +160,7 @@ export function dmRoom(other) {
   const room = {
     type: 'dm', id: pair, key: keyOf('dm', pair), other, path: 'dm/' + pair, readKey: 'd~' + other, call: true, canPost: true, canModerate: false, startNote: '대화를 시작해 보세요',
     title: () => nameOf(other), titleText: nameOf(other), sub: () => { const u = userOf(other); return (u && u.status) ? u.status : presenceText(u); },
-    headAvatar: () => avatar(userOf(other) || { name: '?' }, 36, { dot: isOnline(userOf(other)) }),
+    headAvatar: () => avatar(userOf(other) || { name: '?' }, 36, { dot: presenceState(userOf(other)) }),
     myName: () => S.prof.name, boardPath: 'bd/dm/' + pair, boardMod: false, rrPath: 'rr/dm/' + pair, memberUids: () => [S.me, other], hiddenTs: () => D.hid['d~' + other] || 0,
     callTarget: () => ({ type: 'dm', id: pair, title: nameOf(other), ringUids: [other], log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) }),
     members: () => [{ uid: other, name: nameOf(other) }]

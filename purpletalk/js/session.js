@@ -1,7 +1,7 @@
 // PAL PurpleTalk — 세션 상태 (내 정보 · 요금제 · 사용자 캐시 · 이벤트)
 import { LIMITS } from './env.js';
-import { R, RAW, TS, get, set, update, onValue, onDisconnect, billing, isMinor, watch, val, plansList, isPurpleTalkPlan } from './db.js';
-import { norm } from './ui.js';
+import { R, RAW, TS, get, set, update, onValue, onDisconnect, billing, isMinor, watch, val, plansList, isPurpleTalkPlan, now } from './db.js';
+import { norm, fmtAgo } from './ui.js';
 
 export const S = { user: null, me: null, prof: {}, plan: 'free', plus: false, limits: LIMITS.free, credits: 0, planName: '무료', minor: false, site: {}, blocks: {}, friends: {} };
 
@@ -22,12 +22,21 @@ export function trackUser(uid) {
 }
 export function trackUsers(list) { (list || []).forEach(trackUser); }
 export const nameOf = (uid) => (uid === S.me ? (S.prof.name || '나') : (users.get(uid) && users.get(uid).name) || '…');
-export const isOnline = (u) => !!(u && u.online === true && u.presence !== 'invisible');
+const FRESH = 150000, GHOST = 30 * 60000; // 2분 30초 동안 신호가 없으면 자리 비움, 30분이면 오프라인으로 봐요
+/** 'on' 온라인 · 'away' 자리 비움 · 'dnd' 방해 금지 · 'off' 오프라인 */
+export function presenceState(u) {
+  if (!u || u.gone || u.online !== true || u.presence === 'invisible') return 'off';
+  const age = u.last ? now() - u.last : 0; if (age > GHOST) return 'off';
+  if (u.presence === 'dnd') return 'dnd';
+  return (u.presence === 'away' || age > FRESH) ? 'away' : 'on';
+}
+export const isOnline = (u) => presenceState(u) !== 'off';
 export function presenceText(u) {
   if (!u) return '';
-  if (u.presence === 'dnd') return '방해 금지';
-  if (isOnline(u)) return u.presence === 'away' ? '자리 비움' : '온라인';
-  return '오프라인';
+  const st = presenceState(u);
+  if (st === 'dnd') return '방해 금지'; if (st === 'away') return '자리 비움'; if (st === 'on') return '온라인';
+  if (u.presence === 'invisible' || !u.last) return '오프라인';
+  return '오프라인 · ' + fmtAgo(u.last) + ' 접속';
 }
 
 // ---------- 프로필 ----------
@@ -53,14 +62,20 @@ export async function saveProfile(p) {
   Object.assign(S.prof, up); emit('prof');
 }
 let presenceOn = false;
+/** 접속 표시: 연결되면 온라인, 화면이 보이는 동안 45초마다 신호를 보내요. 숨겨지면 신호가 끊겨 곧 「자리 비움」, 끊기면 서버가 오프라인으로 바꿔요 */
 export function startPresence() {
   if (presenceOn) return; presenceOn = true;
+  const o = () => R('users/' + S.me + '/online'), l = () => R('users/' + S.me + '/last');
+  const beat = () => { if (!S.me || document.visibilityState === 'hidden') return; set(o(), true).catch(() => {}); set(l(), TS()).catch(() => {}); };
   onValue(RAW('.info/connected'), (snap) => {
     if (snap.val() !== true || !S.me) return;
-    const o = R('users/' + S.me + '/online'), l = R('users/' + S.me + '/last');
-    onDisconnect(o).set(false); onDisconnect(l).set(TS());
-    set(o, true); set(l, TS());
+    onDisconnect(o()).set(false); onDisconnect(l()).set(TS()); set(o(), true); set(l(), TS());
   });
+  setInterval(beat, 45000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beat(); });
+  window.addEventListener('online', beat); window.addEventListener('focus', beat);
+  window.addEventListener('pagehide', () => { try { set(o(), false); } catch (_) {} });
+  setInterval(() => emit('users'), 60000); // 「n분 전 접속」 · 자리 비움 표시 갱신
 }
 
 // ---------- 요금제 ----------
