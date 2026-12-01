@@ -92,14 +92,14 @@
     banner: { enabled: true, text: '빨드 AI 정식 오픈 · 오픈 전까지 점검·보수가 있을 수 있어요', dismissible: true, showCountdown: true, showLink: true },
     notice: { enabled: true, showTimeline: true }
   };
-  // PaLMath(맞춤 수학 학습) 공개 안내 — ramalok.kr/notice?id=palmath-open
+  // PALMath(맞춤 수학 학습) 공개 안내 — ramalok.kr/notice?id=palmath-open
   var PALMATH = {
     enabled: true, version: 1, showFrom: '', showUntil: '',
-    name: 'PaLMath 안내', kicker: '서비스 안내', cdLabel: '', brand: 'PaLMath',
-    title: 'PaLMath — 맞춤 수학 학습을 시작했어요',
+    name: 'PALMath 안내', kicker: '서비스 안내', cdLabel: '', brand: 'PALMath',
+    title: 'PALMath — 맞춤 수학 학습을 시작했어요',
     subtitle: '초등 1학년부터 고등 3학년까지, 전 단원의 개념·문제·시험·복습을 한곳에서 만나 보세요.',
     body: [
-      '- **PaLMath**는 PAL 통합 계정으로 이용하는 수학 학습 서비스예요. 주소는 **ramalok.kr/palmath** 입니다.',
+      '- **PALMath**는 PAL 통합 계정으로 이용하는 수학 학습 서비스예요. 주소는 **ramalok.kr/palmath** 입니다.',
       '- 초·중·고 전 단원(2015·2022 개정)의 **개념 카드와 예제**, 난이도 5단계(기본·표준·심화·최상·킬러) 문제, 정답과 해설을 제공합니다.',
       '- **시험지 만들기**: 여러 학기·단원을 골라 문항 수·난이도·배점·여백·워터마크까지 정하고, 시험 코드로 같은 시험을 함께 칠 수 있어요. 시험지의 QR로 휴대폰 OMR 답안을 제출하면 바로 채점돼요.',
       '- **단체 이용**: 학교·학원·교육 기관은 학급과 학생 계정을 만들고 과제·성적·진도를 관리할 수 있어요. 학생은 PAL 계정 없이 교사가 준 학생 코드로 들어옵니다.',
@@ -115,21 +115,21 @@
     changes: [
       { title: '이용 방법', desc: 'ramalok.kr/palmath 에서 PAL 계정으로 로그인하거나 게스트로 둘러보세요. 폰에서는 m.ramalok.kr 화면으로 자동 연결돼요.' },
       { title: '학습 기록', desc: '로그인하면 학습 기록이 계정에 저장돼 어느 기기에서든 이어 할 수 있어요. 게스트 기록은 그 기기에만 남아요.' },
-      { title: '문제 신뢰성', desc: '문제는 단원별 생성기로 만들고 정답·해설을 함께 계산해요. 오류를 발견하면 PaLMath 안의 건의함이나 고객지원으로 알려 주세요.' }
+      { title: '문제 신뢰성', desc: '문제는 단원별 생성기로 만들고 정답·해설을 함께 계산해요. 오류를 발견하면 PALMath 안의 건의함이나 고객지원으로 알려 주세요.' }
     ],
     faq: [
-      { q: 'PaLMath는 어떻게 시작하나요?', a: 'ramalok.kr/palmath 에서 PAL 계정으로 로그인(또는 회원가입)하거나, 게스트로 바로 둘러볼 수 있어요.' },
+      { q: 'PALMath는 어떻게 시작하나요?', a: 'ramalok.kr/palmath 에서 PAL 계정으로 로그인(또는 회원가입)하거나, 게스트로 바로 둘러볼 수 있어요.' },
       { q: '학교나 학원에서 쓸 수 있나요?', a: '네. 단체를 만들어 학급과 학생 계정, 과제와 성적을 관리할 수 있어요. 학생은 교사가 나눠 준 학생 코드로 로그인합니다.' },
       { q: '시험지는 어떻게 만드나요?', a: '시험 메뉴에서 여러 학기·단원과 문항 수·난이도를 정해 만들어요. 인쇄용 시험지와 정답과 해설을 따로 인쇄할 수 있고, 시험 코드로 같은 시험을 함께 칠 수 있어요.' },
       { q: '문제 오류를 발견했어요.', a: '문제 화면의 건의함이나 고객지원으로 문제 번호(또는 시험 코드)와 함께 알려 주시면 확인 후 고쳐요.' }
     ],
     theme: { preset: 'indigo', c1: '#5B3FD9', c2: '#5B3FD9', fg: 'light' },
-    logo: { src: '', alt: 'PaLMath', show: true },
-    link: { label: 'PaLMath 안내 보기', url: '/notice?id=palmath-open' },
-    link2: { label: 'PaLMath 바로가기', url: '/palmath/' },
+    logo: { src: '', alt: 'PALMath', show: true },
+    link: { label: 'PALMath 안내 보기', url: '/notice?id=palmath-open' },
+    link2: { label: 'PALMath 바로가기', url: '/palmath/' },
     countdown: { enabled: false, target: 'next', doneText: '', hideAfterDays: 3 },
     popup: { enabled: false, frequency: 'daily', delay: 1, closable: true, showHideToday: true, confirmLabel: '확인', showLink: true },
-    banner: { enabled: false, text: 'PaLMath 맞춤 수학 학습 — 초·중·고 전 단원', dismissible: true, showCountdown: false, showLink: true },
+    banner: { enabled: false, text: 'PALMath 맞춤 수학 학습 — 초·중·고 전 단원', dismissible: true, showCountdown: false, showLink: true },
     notice: { enabled: true, showTimeline: true }
   };
   // 관리자가 새로 만드는 공지의 시작값 (팝업·배너는 꺼 둔 채로 시작해요)

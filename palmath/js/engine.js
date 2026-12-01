@@ -1,4 +1,4 @@
-/* PaLMath engine: topic registry + deterministic question generation.
+/* PALMath engine: topic registry + deterministic question generation.
  * 난이도 tier: 1 기본 · 2 표준 · 3 심화 · 4 최상(2단계 결합) · 5 킬러(3단계 결합)
  * style: single(기본) · many(보기 多: 보기 7개) · multi(정답 多: 같은 값인 보기를 모두 고르기)
  * kind: choice · multi · short · essay(서술형: 시험지에 풀이를 쓰고 교사가 채점) */

@@ -42,21 +42,21 @@ const MOCK = () => {
   const u1 = new URL(login.url());
   check('주소창에 ? 파라미터 없음', u1.search === '' && u1.pathname === '/login', login.url());
   const to = await login.locator('#lg-to').innerText();
-  check('요청 서비스 이름 표시', /PaLMath/.test(to), to);
+  check('요청 서비스 이름 표시', /PALMath/.test(to), to);
   check('돌아갈 곳 표시', /localhost:8765\/palmath\/home\//.test(to), to);
   await login.screenshot({ path: out + '/login-service.png' });
   await login.reload({ waitUntil: 'load' }); await login.waitForSelector('#lg-to:not([hidden])'); await login.waitForTimeout(300);
-  check('새로고침해도 요청 정보 유지', /PaLMath/.test(await login.locator('#lg-to').innerText()));
+  check('새로고침해도 요청 정보 유지', /PALMath/.test(await login.locator('#lg-to').innerText()));
   await login.goto(base + '/login', { waitUntil: 'load' }); await login.waitForSelector('#lg-to:not([hidden])');
-  check('직접 /login 을 열면 이전 요청 정보를 쓰지 않음', !/PaLMath/.test(await login.locator('#lg-to').innerText()), await login.locator('#lg-to').innerText());
+  check('직접 /login 을 열면 이전 요청 정보를 쓰지 않음', !/PALMath/.test(await login.locator('#lg-to').innerText()), await login.locator('#lg-to').innerText());
   // 거짓 서비스 이름: 주소가 맞지 않으면 이름을 보여 주지 않음
   const q2 = new URLSearchParams({ redirect: 'https://evil.ramalok.kr/x', service: 'palmath' });
   await login.goto(base + '/login?' + q2, { waitUntil: 'load' }); await login.waitForSelector('#lg-to:not([hidden])');
-  check('주소와 다른 서비스 이름은 표시하지 않음', !/PaLMath/.test(await login.locator('#lg-to').innerText()), await login.locator('#lg-to').innerText());
+  check('주소와 다른 서비스 이름은 표시하지 않음', !/PALMath/.test(await login.locator('#lg-to').innerText()), await login.locator('#lg-to').innerText());
   await login.close();
 
   console.log('시험 만들기(복수 단원·상세 설정) → 인쇄 시험지 → QR OMR');
-  const cfg = { v: 2, seed: 'OMRTEST', title: '통합 평가', items: [{ level: 'middle', grade: 2, semester: 1, revision: '2022', chapter: '4. 연립일차방정식', n: 6 }, { level: 'middle', grade: 3, semester: 1, revision: '2022', chapter: '3. 이차방정식', n: 6 }], kinds: { choice: 7, short: 3, essay: 2 }, tiers: { 1: 2, 2: 4, 3: 3, 4: 2, 5: 1 }, styles: { many: 2, multi: 1 }, points: { total: 100, mode: 'tier' }, order: 'tier', paper: { school: '테스트중학교', space: 'm', cols: 1, fs: 'm', wm: 'PaLMath', qr: true, key: 'full', fields: ['grade', 'class', 'no', 'name', 'score'] } };
+  const cfg = { v: 2, seed: 'OMRTEST', title: '통합 평가', items: [{ level: 'middle', grade: 2, semester: 1, revision: '2022', chapter: '4. 연립일차방정식', n: 6 }, { level: 'middle', grade: 3, semester: 1, revision: '2022', chapter: '3. 이차방정식', n: 6 }], kinds: { choice: 7, short: 3, essay: 2 }, tiers: { 1: 2, 2: 4, 3: 3, 4: 2, 5: 1 }, styles: { many: 2, multi: 1 }, points: { total: 100, mode: 'tier' }, order: 'tier', paper: { school: '테스트중학교', space: 'm', cols: 1, fs: 'm', wm: 'PALMath', qr: true, key: 'full', fields: ['grade', 'class', 'no', 'name', 'score'] } };
   const enc = await page.evaluate((c) => { return btoa(unescape(encodeURIComponent(JSON.stringify(c)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, cfg).catch(() => null);
   const b64 = Buffer.from(JSON.stringify(cfg), 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const exam = base + '/palmath/exam/?go=1&mode=print&code=OMRTEST1&cfg=' + b64;

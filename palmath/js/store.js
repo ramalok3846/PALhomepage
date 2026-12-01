@@ -1,4 +1,4 @@
-/* PaLMath store: 학습 기록(진도·오답·스트릭·XP·시험)을 한 덩어리 문서로 관리해요.
+/* PALMath store: 학습 기록(진도·오답·스트릭·XP·시험)을 한 덩어리 문서로 관리해요.
  * 저장 위치: ① 이 기기(localStorage) 항상  ② 로그인했다면 Realtime Database  palmath/{uid}/doc  (본인만 읽기·쓰기 — database.rules 참고)
  * 게스트는 ①만 사용해요. 로그인하면 기기 기록과 클라우드 기록 중 더 최근 것을 기준으로 합쳐요(오답·시험은 합집합). */
 (function (g) {

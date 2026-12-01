@@ -1,4 +1,4 @@
-/* PaLMath core: seeded RNG, number/TeX helpers, question builder, answer checker.
+/* PALMath core: seeded RNG, number/TeX helpers, question builder, answer checker.
    Works in browser (window.PAL) and Node (globalThis.PAL) so the engine can be unit-tested. */
 (function (g) {
   'use strict';

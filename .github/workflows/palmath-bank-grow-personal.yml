@@ -1,0 +1,55 @@
+# PALMathBank 맞춤 생성 Grow — 이용 통계(palmath/qstats)와 회원 학습 기록(합계 신호)을 보고 많이 쓰는·약한 단원을 더 만들어요.
+#   계속 채우기(palmath-bank-grow)와 번갈아(서로 1시간 간격) 돌고, 같은 concurrency 그룹이라 동시에 돌지 않아요.
+#   필요한 설정: 저장소 Settings > Actions > General > Workflow permissions 를 "Read and write" 로 (main 에 보호 규칙이 있으면 이 푸시를 허용해야 해요).
+#   수동 실행: Actions 탭에서 palmath-bank-grow-personal 을 "Run workflow".
+name: palmath-bank-grow-personal
+on:
+  schedule:
+    - cron: '53 1-23/2 * * *'   # 2시간마다(계속 채우기와 1시간 어긋나게) — Vercel Hobby 하루 배포 100회 제한 안에서
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: palmath-bank-data
+  cancel-in-progress: false
+jobs:
+  grow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install sympy && npm install --no-save --no-audit --no-fund firebase-admin
+      - name: 이용 기록·개인 맞춤 신호로 더 만들 단원 정해 채우기
+        env:
+          ROUNDS: '2'
+          MAXC: '20000'
+          PERSONAL: '1'
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+        run: bash palmath/tools/bank-auto.sh
+      - name: 엔진 시험
+        run: |
+          node palmath/tests/engine.test.js
+          node palmath/tests/engine2.test.js
+          node palmath/tests/bank-grow.test.js
+          node palmath/tests/bank-live.test.js
+          node palmath/tests/bank-guard.test.js
+      - name: 변경이 있으면 main 에 커밋
+        run: |
+          if git diff --quiet -- palmath/data; then echo "새로 늘어난 문제가 없어요"; exit 0; fi
+          N=$(node -e "const io=require('./palmath/tools/bank-io.js');console.log(io.readBank().entries.length)")
+          git config user.name ramalok3846
+          git config user.email happynuri486@naver.com
+          git add palmath/data
+          git commit -m "[Update] 문제은행 맞춤 생성 (총 ${N}문항)" -m "이용 기록·개인 맞춤 신호로 정한 단원을 채우고 Python 독립 검증을 통과한 문제만 추가했어요." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+          git pull --rebase origin main
+          git push origin HEAD:main

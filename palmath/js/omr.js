@@ -1,4 +1,4 @@
-/* PaLMath OMR: 시험지 QR → 휴대폰 답안 전송 → 원격 채점
+/* PALMath OMR: 시험지 QR → 휴대폰 답안 전송 → 원격 채점
  *   palmath/omr/{코드}/meta     시험지 화면이 올림: 제목·문항 수·문항 유형(정답은 없음)  (+ cfg: 단원 출제 시험이면 휴대폰이 같은 시험지를 다시 만들 수 있는 설정)
  *   palmath/omr/{코드}/answers  휴대폰이 올림: {name, a: JSON 문자열, at}   (한 번만 쓸 수 있어요)
  *   palmath/omr/{코드}/result   채점한 쪽이 올림: {score, correct, total, marks: '1011…'}

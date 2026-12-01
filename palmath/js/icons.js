@@ -1,4 +1,4 @@
-/* PaLMath 아이콘: 선 아이콘(SVG). PM.icon('이름', 크기) → 문자열 */
+/* PALMath 아이콘: 선 아이콘(SVG). PM.icon('이름', 크기) → 문자열 */
 (function (g) {
   'use strict';
   const P = {

@@ -1,4 +1,4 @@
-/* PaLMath 단체(학교·학원·기관) 기능: 단체 · 학급 · 학생 하위 계정 · 과제 · 제출 · 진도
+/* PALMath 단체(학교·학원·기관) 기능: 단체 · 학급 · 학생 하위 계정 · 과제 · 제출 · 진도
  * 데이터 (palmath/ 아래)
  *   orgs/{org}                 {name, kind, owner, createdAt}                    — 단체 관리자(PAL 로그인)만
  *   orgs/{org}/classes/{id}    {name}

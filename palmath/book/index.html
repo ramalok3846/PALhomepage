@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>교재 만들기 — PaLMath</title>
+<title>교재 만들기 — PALMath</title>
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/app.css">
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
@@ -65,7 +65,7 @@
     { const w = PM.watermark(); w.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0'; doc.append(w); }
     const tierPlan = (n) => EG.split(n, EG.PRESETS[c.preset].t);
     const names = c.sel.map((i) => PAL.engine.clean(i.chapter));
-    doc.append(el('div', { class: 'cover' }, c.org ? el('div', { class: 'muted' }, c.org) : null, el('span', { class: 'badge2' }, teacher ? '교사용' : '학생용'), el('h1', {}, c.title || (names.length === 1 ? names[0] : `${L[c.sel[0].level].full} ${c.sel[0].grade}학년 수학`) + ' 교재'), el('p', { class: 'muted' }, `PaLMath · ${names.length}개 단원 · 교재 코드 ${c.seed}`)),
+    doc.append(el('div', { class: 'cover' }, c.org ? el('div', { class: 'muted' }, c.org) : null, el('span', { class: 'badge2' }, teacher ? '교사용' : '학생용'), el('h1', {}, c.title || (names.length === 1 ? names[0] : `${L[c.sel[0].level].full} ${c.sel[0].grade}학년 수학`) + ' 교재'), el('p', { class: 'muted' }, `PALMath · ${names.length}개 단원 · 교재 코드 ${c.seed}`)),
       el('h3', { class: 'sec' }, '차례'), el('ol', { class: 'toc' }, c.sel.map((i) => el('li', {}, i.chapter))));
     const answers = [];
     c.sel.forEach((info0, ci) => {

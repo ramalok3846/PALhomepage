@@ -1,4 +1,4 @@
-/* PaLMath examgen v2: 시험 설정(cfg) → 문항 목록. 시험지·OMR·과제가 같은 코드로 같은 시험을 다시 만들어요.
+/* PALMath examgen v2: 시험 설정(cfg) → 문항 목록. 시험지·OMR·과제가 같은 코드로 같은 시험을 다시 만들어요.
  * cfg: { v:2, seed, title, org, items:[{level,grade,semester,revision,chapter,concepts:[...]|null,n}],
  *        kinds:{choice,short,essay}, tiers:{1..5}, styles:{many,multi}, points:{total,mode}, order, limit,
  *        paper:{school,subtitle,space,cols,fs,qr,key,fields} } */
