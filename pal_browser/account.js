@@ -13,7 +13,7 @@
     login.hidden = !!user;
     logout.hidden = !user;
   }
-  login.addEventListener('click', function () { window.PalSSO.login({ redirect: location.href }); });
+  login.addEventListener('click', function () { window.PalSSO.login({ redirect: location.href, service: 'pal_browser' }); });
   logout.addEventListener('click', function () { window.PalSSO.logout(); });
   show(null);
   window.PalSSO.onChange(show);

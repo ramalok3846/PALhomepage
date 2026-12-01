@@ -7,6 +7,7 @@
     home: { name: 'PAL 홈페이지', path: '/' },
     palmath: { name: 'PaLMath (맞춤 수학 학습)', path: '/palmath/', hosts: ['math.ramalok.kr'] },
     pal_monitor: { name: 'PAL 모니터', path: '/pal_monitor/' },
+    pal_browser: { name: 'PAL 브라우저', path: '/pal_browser/' },
     'poland-quiz': { name: '폴란드 퀴즈', path: '/poland-quiz/' },
     'pal-canva': { name: 'PAL 캔바', path: '/pal-canva/' },
     doraksil: { name: '도락실', path: '/doraksil/' },

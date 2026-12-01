@@ -72,6 +72,15 @@
         "visible": true
       },
       {
+        "id": "palbrowser",
+        "icon": "🌐",
+        "image": "",
+        "name": "PAL 브라우저",
+        "desc": "가볍고 빠른 PAL 전용 브라우저",
+        "url": "/pal_browser",
+        "visible": true
+      },
+      {
         "id": "putreceipt",
         "icon": "🧾",
         "image": "",

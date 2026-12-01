@@ -19,7 +19,7 @@
   }
 
   function login() {
-    if (window.PalSSO) window.PalSSO.login({ redirect: location.href });
+    if (window.PalSSO) window.PalSSO.login({ redirect: location.href, service: 'pal_browser' });
     else location.href = '/login?redirect=' + encodeURIComponent(location.href);
   }
 
@@ -33,6 +33,8 @@
     404: '아직 파일을 준비하고 있어요. 잠시 후 다시 시도해 주세요.',
     500: '서버에서 다운로드 링크를 만들지 못했어요. 계속되면 고객지원으로 알려 주세요.'
   };
+
+  function track(name) { try { if (window.PalAnalytics) window.PalAnalytics.event(name); } catch (e) {} }
 
   function download(btn) {
     var file = btn.getAttribute('data-file');
@@ -53,6 +55,7 @@
         var a = document.createElement('a');
         a.href = data.url; a.download = file;
         document.body.appendChild(a); a.click(); a.remove();
+        track(/\.apk$/.test(file) ? 'palbrowser-download-apk' : 'palbrowser-download-exe');
         say(status, 'ok', '다운로드를 요청했어요. 시작되지 않으면 버튼을 다시 눌러 주세요. (링크는 30초 동안만 유효해요)');
       })
       .catch(function (err) {

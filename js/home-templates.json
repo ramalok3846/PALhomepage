@@ -226,9 +226,9 @@
               "image": "",
               "name": "PAL 브라우저",
               "desc": "가볍고 빠른 PAL 전용 브라우저",
-              "url": "#",
+              "url": "/pal_browser",
               "visible": true,
-              "badge": "준비 중",
+              "badge": "",
               "category": "프로그램"
             },
             {

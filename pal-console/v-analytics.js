@@ -7,6 +7,7 @@ const ICON_LABEL = { home: '집', chart: '차트', bolt: '번개', plug: '플러
 export const DEFAULT_APPS = [
   { id: 'home', name: 'PAL 홈페이지', path: '/', icon: 'home' },
   { id: 'pal_monitor', name: 'PAL 모니터', path: '/pal_monitor', icon: 'monitor' },
+  { id: 'pal_browser', name: 'PAL 브라우저', path: '/pal_browser', icon: 'box' },
   { id: 'poland-quiz', name: '폴란드 퀴즈', path: '/poland-quiz', icon: 'pen' },
   { id: 'pal-canva', name: 'PAL 캔바', path: '/pal-canva', icon: 'palette' },
   { id: 'doraksil', name: '도락실', path: '/doraksil', icon: 'timer' },

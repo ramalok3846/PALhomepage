@@ -114,7 +114,7 @@
 <script src="/js/view-guard.js?v=20261129d" defer></script>
 <script type="module" src="/js/firebase-init.js?v=20261104d"></script>
 <script src="/js/pal-sso.js?v=20261105a"></script>
-<script src="/js/home-render.js?v=20261129a"></script>
+<script src="/js/home-render.js?v=20261201a"></script>
 <script src="/js/home-extras.js?v=20261129a"></script>
 <script>
 (function () {
@@ -127,7 +127,7 @@
     var g = $('grid'); g.textContent = '';
     items.forEach(function (it) {
       if (!it || it.visible === false || !it.name) return;
-      var a = document.createElement('a'); a.className = 'svc'; a.href = safeUrl(it.url);
+      var a = document.createElement('a'); a.className = 'svc'; a.href = safeUrl(it.id === 'palbrowser' && (!it.url || it.url === '#') ? '/pal_browser' : it.url);
       if (/^https:/i.test(a.href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
       var ic = document.createElement('div'); ic.className = 'ic';
       if (it.image && /^(\/|https:)/.test(it.image)) { var im = document.createElement('img'); im.src = it.image; im.alt = ''; im.loading = 'lazy'; ic.appendChild(im); } else ic.textContent = it.icon || '✨';
