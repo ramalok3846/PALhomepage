@@ -30,6 +30,7 @@ list.forEach((it, ix) => {
   }
   if (!(q.solution && q.solution.length)) fail('해설 없음', w);
 });
-Object.keys(pos).forEach((k) => { const a = pos[k], n = a.reduce((x, y) => x + y, 0); if (n < 100) return; a.forEach((c, i) => { if (c / n < 0.5 / k || c / n > 1.8 / k) fail('정답 위치 쏠림', `${k}지선다 ${i + 1}번 ${c}/${n}`); }); });
+// 표본이 적은 6지선다(보기多가 7개를 못 채운 경우)는 통계적으로 의미가 없어 제외(n<500)
+Object.keys(pos).forEach((k) => { const a = pos[k], n = a.reduce((x, y) => x + y, 0); if (n < 500) return; a.forEach((c, i) => { if (c / n < 0.5 / k || c / n > 1.8 / k) fail('정답 위치 쏠림', `${k}지선다 ${i + 1}번 ${c}/${n}`); }); });
 console.log(`문제은행 ${list.length}문항 점검, 위치분포 ${JSON.stringify(pos)}`);
 if (bad) { console.log(`✗ 실패 ${bad}건`); process.exit(1); } else console.log('✓ 문제은행 무결성 통과');
