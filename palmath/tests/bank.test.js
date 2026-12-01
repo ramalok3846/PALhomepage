@@ -4,6 +4,7 @@ const katex = require('../vendor/katex/katex.min.js');
 const dir = path.join(__dirname, '../js');
 ['core', 'figures', 'engine', 'curriculum'].concat(fs.readdirSync(dir).filter((f) => /^topics-.*\.js$/.test(f)).map((f) => f.replace('.js', '')), ['bank']).forEach((f) => require(path.join(dir, f + '.js')));
 const B = PAL.bank, data = require('../tools/bank-io.js').readBank();
+const quarantined = new Set(require('../tools/bank-quarantine.js').read().ids);
 const list = B.decode(data); let bad = 0; const fail = (...a) => { bad++; if (bad < 30) console.log('FAIL', ...a); };
 const ids = new Set(), pos = {}, stems = new Set();
 const tex = (s, w) => String(s).split(/(\$[^$]*\$)/).forEach((p) => { if (p[0] === '$' && p.length > 1) { try { katex.renderToString(p.slice(1, -1), { throwOnError: true, strict: 'ignore' }); } catch (e) { fail('TEX', w, p.slice(0, 60)); } } });
@@ -16,6 +17,7 @@ function svgOk(svg, w) {
 list.forEach((it, ix) => {
   const w = `${it.info.chapter}|${it.seed}`;
   if (ids.has(it.id)) fail('중복 id', w); ids.add(it.id);
+  if (quarantined.has(it.id)) fail('격리된 문제가 은행에 남아 있음', w);
   const q = B.regen(it); if (!q) return fail('재생성 불일치', w);
   if (stems.has(JSON.stringify([q.stem, q.figure, q.answerText, q.choices]))) fail('같은 문제 중복', w); stems.add(JSON.stringify([q.stem, q.figure, q.answerText, q.choices]));
   if (ix % 4 === 0) { tex(q.stem, w); (q.solution || []).forEach((x) => tex(x, w + ' sol')); (q.choices || []).forEach((x) => tex(x, w + ' ch')); } // 수식 렌더는 4분의 1 표본(전체는 engine2.test 가 점검)

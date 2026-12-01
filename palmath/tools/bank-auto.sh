@@ -11,8 +11,9 @@ for r in $(seq 1 "${ROUNDS:-1}"); do
   node palmath/tools/bank-fill.mjs "$T/cand.jsonl" "$PREFIX" --floor "$FLOOR" --max "${MAXC:-20000}" || exit 1
   [ -s "$T/cand.jsonl" ] || { echo "모든 칸이 목표(${FLOOR})에 닿았거나 생성기 한계예요"; break; }
   python3 palmath/tools/bank-verify.py "$T/cand.jsonl" "$T/ver.json" > "$T/ver.txt"; head -2 "$T/ver.txt"
-  node palmath/tools/bank-build.mjs "$T/cand.jsonl" "$T/ver.json" --merge 1 ${TRUST:+--trust 1} --cap "$FLOOR" --max "${MAX:-200000}" --issues palmath/data/bank-issues.json || exit 1
+  node palmath/tools/bank-build.mjs "$T/cand.jsonl" "$T/ver.json" --merge 1 ${TRUST:+--trust 1} --cap "$FLOOR" --max "${MAX:-1000000}" --issues palmath/data/bank-issues.json || exit 1
   rm -rf "$T"
 done
+[ -n "${TRUST:-}" ] || node palmath/tools/bank-retier.mjs   # 난이도 1~3 을 추정 어려움으로 다시 나눔(전체 확인 실행에서만)
 node palmath/tools/bank-coverage.mjs | head -3
 [ -n "${SKIPTEST:-}" ] || node palmath/tests/bank.test.js || exit 1

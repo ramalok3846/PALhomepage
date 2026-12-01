@@ -35,7 +35,7 @@
   /** 학교급별 조각(bank-elementary.json 등)을 필요한 것만 받아 합쳐요 */
   const shards = {};
   async function loadLevels(base, levels) {
-    await Promise.all(levels.filter((lv) => !shards[lv]).map(async (lv) => { const r = await fetch(`${base}bank-${lv}.json`); if (!r.ok) throw new Error('bank'); shards[lv] = decode(await r.json()); }));
+    await Promise.all(levels.filter((lv) => !shards[lv]).map(async (lv) => { const r = await fetch(`${base}bank-${lv}.ndjson`); if (!r.ok) throw new Error('bank'); const lines = (await r.text()).split('\n'); const head = JSON.parse(lines[0]), entries = []; for (let i = 1; i < lines.length; i++) if (lines[i]) entries.push(JSON.parse(lines[i])); shards[lv] = decode({ infos: head.infos, entries }); }));
     return levels.reduce((a, lv) => a.concat(shards[lv]), []);
   }
   /** 서버가 몇 분마다 올리는 새 검증 문제(palmath/bankx) — 파일에 합쳐지기 전에도 바로 보여 줘요 */
@@ -45,6 +45,14 @@
       const f = (await g.palDb.get('palmath/bankx')) || {};
       return Object.keys(f).map((id) => { const v = f[id], info = { level: v[0], grade: v[1], semester: v[2], revision: v[3], chapter: v[4] }; return { id, info, ck: ckOf(info), seed: v[5], tier: v[6], kind: v[7], style: v[8], ci: v[9], lvl: v[10], live: true }; });
     } catch (e) { return []; }
+  }
+  /** 격리된(정답이 의심되는) 문제 목록 — 은행에서 숨겨요 */
+  async function loadQuarantine(base) { try { const r = await fetch(`${base}bank-quarantine.json`); return r.ok ? new Set((await r.json()).ids || []) : new Set(); } catch (e) { return new Set(); } }
+  /** 문제 신고(정답·문제가 이상해요): 서로 다른 3명 이상이 신고하면 서버가 자동으로 격리해요 */
+  async function reportProblem(id, uid, why) {
+    if (!g.palDb || !uid) return false;
+    const seen = JSON.parse(localStorage.getItem('palmath:reported') || '{}'); if (seen[id]) return true;
+    try { await g.palDb.push('palmath/reports', { id, uid, at: Date.now(), why: String(why || '').slice(0, 200) }); seen[id] = 1; localStorage.setItem('palmath:reported', JSON.stringify(seen)); return true; } catch (e) { return false; }
   }
   async function load(url) { const r = await fetch(url); if (!r.ok) throw new Error('bank'); const d = await r.json(); return { raw: d, list: decode(d) }; }
 
@@ -90,5 +98,5 @@
   }
   const pct = (s) => (s && s.n >= 5 ? Math.round((s.c / s.n) * 100) : null);
 
-  PAL.bank = { LVL, fp, decode, regen, twins, load, loadLevels, loadLive, stats, statsAll, report, recommend, seenSet, pct, cache };
+  PAL.bank = { LVL, fp, decode, regen, twins, load, loadLevels, loadLive, loadQuarantine, reportProblem, stats, statsAll, report, recommend, seenSet, pct, cache };
 })(typeof window !== 'undefined' ? window : globalThis);

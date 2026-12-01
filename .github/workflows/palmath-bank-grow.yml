@@ -16,7 +16,7 @@ concurrency:
 jobs:
   grow:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,6 +30,19 @@ jobs:
       - run: pip install sympy && npm install --no-save --no-audit --no-fund firebase-admin
       - name: 피드의 새 문제 합치기
         run: node palmath/tools/bank-live.mjs pull --list "$RUNNER_TEMP/pulled.json"
+      - name: 잘못된 문제 감시 (신고 3명 이상 · 정답률 5% 이하 → 격리)
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+        run: node palmath/tools/bank-guard.mjs
+      - name: 은행 전체 재검증 (모든 문제를 Python 으로 처음부터 다시 풀어 확인)
+        run: |
+          node palmath/tools/bank-recheck.mjs dump "$RUNNER_TEMP/all.jsonl"
+          python3 palmath/tools/bank-verify.py "$RUNNER_TEMP/all.jsonl" "$RUNNER_TEMP/all-ver.json" > "$RUNNER_TEMP/all-ver.txt" || true
+          head -3 "$RUNNER_TEMP/all-ver.txt"
+          node palmath/tools/bank-recheck.mjs apply "$RUNNER_TEMP/all-ver.json"
+          rm -f "$RUNNER_TEMP/all.jsonl"
       - name: 모자란 칸 더 채우기 · 전체 다시 확인
         env:
           ROUNDS: '3'
@@ -41,6 +54,7 @@ jobs:
           node palmath/tests/engine2.test.js
           node palmath/tests/bank-grow.test.js
           node palmath/tests/bank-live.test.js
+          node palmath/tests/bank-guard.test.js
       - name: 변경이 있으면 main 에 커밋
         run: |
           if git diff --quiet -- palmath/data; then echo "새로 늘어난 문제가 없어요"; exit 0; fi

@@ -19,11 +19,11 @@ const ck = (c) => [c.level, c.grade, c.semester, c.chapter].join('|');
 const infos = []; const seen = new Set();
 for (const rev of ['2022', '2015']) for (const c of PAL.curriculum.all(rev)) { const k = ck(c); if (seen.has(k)) continue; seen.add(k); if (PAL.engine.resolve(c.level, c.chapter)) infos.push(c); }
 const bank = io.readBank(), cnt = {};
-bank.entries.forEach((e) => { const x = bank.infos[e[0]]; const kind = e[4] === 'multi' ? 'multi' : e[3]; const k = `${ck({ level: x[0], grade: x[1], semester: x[2], chapter: x[4] })}#${e[2]}#${kind}`; cnt[k] = (cnt[k] || 0) + 1; });
+bank.entries.forEach((e) => { const x = bank.infos[e[0]]; const kind = e[4] === 'multi' ? 'multi' : e[3]; const k = `${ck({ level: x[0], grade: x[1], semester: x[2], chapter: x[4] })}#${e[2] <= 3 ? 'B' : e[2]}#${kind}`; cnt[k] = (cnt[k] || 0) + 1; });
 
 const todo = []; let sat = 0;
-infos.forEach((info, ii) => [1, 2, 3, 4, 5].forEach((t) => Object.keys(KINDS).forEach((kd) => {
-  const key = `${ck(info)}#${t}#${kd}`, have = cnt[key] || 0, need = FLOOR - have; if (need <= 0) return;
+infos.forEach((info, ii) => ['B', 4, 5].forEach((t) => Object.keys(KINDS).forEach((kd) => {
+  const key = `${ck(info)}#${t}#${kd}`, have = cnt[key] || 0, need = (t === 'B' ? 3 : 1) * FLOOR - have; if (need <= 0) return;
   const st = state[key] || (state[key] = { att: 0 });
   if (st.att >= SAT * FLOOR) { st.sat = true; sat++; return; }
   todo.push({ info, ii, t, kd, key, need });
@@ -34,7 +34,7 @@ for (const b of todo) {
   const want = Math.min(Math.ceil(b.need * FACTOR) + 2, budget); if (want <= 0) break;
   const [kind, style] = KINDS[b.kd];
   for (let j = 0; j < want; j++) {
-    const o = { seed: `${PREFIX}${n++}`, tier: b.t, kind, style: style === 'single' && kind === 'choice' && j % 5 === 4 ? 'many' : style };
+    const o = { seed: `${PREFIX}${n++}`, tier: b.t === 'B' ? 2 : b.t, kind, style: style === 'single' && kind === 'choice' && j % 5 === 4 ? 'many' : style };
     let q = null; try { q = PAL.engine.make1(b.info, o); } catch (e) { q = null; }
     state[b.key].att++;
     if (!q) continue;
