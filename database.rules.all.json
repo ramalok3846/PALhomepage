@@ -2926,6 +2926,80 @@
             }
           }
         },
+        "deco": {
+          "$uid": {
+            ".read": "auth != null",
+            ".write": "auth != null && (!root.child('pt/bans/'+auth.uid).exists() || (root.child('pt/bans/'+auth.uid+'/until').val() > 0 && root.child('pt/bans/'+auth.uid+'/until').val() < now)) && (auth.uid === $uid || (auth != null && root.child('admins').child(auth.uid).val() === true))",
+            ".validate": "newData.hasChildren(['ts'])",
+            "bg": {
+              ".validate": "newData.isString() && newData.val().length <= 24"
+            },
+            "pat": {
+              ".validate": "newData.isString() && newData.val().length <= 24"
+            },
+            "frame": {
+              ".validate": "newData.isString() && newData.val().length <= 24"
+            },
+            "img": {
+              ".validate": "newData.isString() && newData.val().length <= 160000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,/)"
+            },
+            "ix": {
+              ".validate": "newData.isNumber() && newData.val() >= -50 && newData.val() <= 150"
+            },
+            "iy": {
+              ".validate": "newData.isNumber() && newData.val() >= -50 && newData.val() <= 150"
+            },
+            "iz": {
+              ".validate": "newData.isNumber() && newData.val() >= 0.5 && newData.val() <= 4"
+            },
+            "tag": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "mu": {
+              "t": {
+                ".validate": "newData.isString() && newData.val().length <= 40"
+              },
+              "a": {
+                ".validate": "newData.isString() && newData.val().length <= 40"
+              },
+              "$o": {
+                ".validate": false
+              }
+            },
+            "st": {
+              "$i": {
+                ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['g','x','y'])",
+                "g": {
+                  ".validate": "newData.isString() && newData.val().length <= 20"
+                },
+                "c": {
+                  ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"
+                },
+                "x": {
+                  ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 110"
+                },
+                "y": {
+                  ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 110"
+                },
+                "s": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0.3 && newData.val() <= 4"
+                },
+                "r": {
+                  ".validate": "newData.isNumber() && newData.val() >= -360 && newData.val() <= 360"
+                },
+                "$o": {
+                  ".validate": false
+                }
+              }
+            },
+            "ts": {
+              ".validate": "newData.isNumber()"
+            },
+            "$o": {
+              ".validate": false
+            }
+          }
+        },
         "$other": {
           ".read": false,
           ".write": false

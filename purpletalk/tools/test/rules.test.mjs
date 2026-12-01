@@ -267,6 +267,20 @@ await ok('감사 로그(관리자)', P('ADM', 'audit/a1').set({ by: 'ADM', act: 
 await no('감사 로그(일반)', P('A', 'audit/a2').set({ by: 'A', act: 'x', ts: TS }));
 await no('알 수 없는 경로', P('A', 'evil/x').set(1));
 
+// ---- 프로필 꾸미기(deco) ----
+const decoOk = { ts: TS, bg: 'g3', pat: 'dots', frame: 'ring', tag: '안녕하세요', mu: { t: '노래', a: '가수' }, st: { 0: { g: 'star', c: '#FFB020', x: 20, y: 30, s: 1, r: 15 }, 1: { g: 'heart', c: '#E8588C', x: 80, y: 20, s: 1.5, r: -10 } } };
+await ok('[꾸미기] 내 프로필 꾸미기 저장', P('A', 'deco/A').set(decoOk));
+await ok('[꾸미기] 다른 사람이 읽기', P('B', 'deco/A').get());
+await no('[꾸미기] 로그아웃 상태로 읽기', P(null, 'deco/A').get());
+await no('[꾸미기] 남의 꾸미기 쓰기', P('B', 'deco/A').set(decoOk));
+await ok('[꾸미기] 배경 사진(작은 JPEG)', P('A', 'deco/A/img').set('data:image/jpeg;base64,' + 'A'.repeat(5000)));
+await no('[꾸미기] 배경에 이상한 데이터', P('A', 'deco/A/img').set('http://evil.example/x.jpg'));
+await no('[꾸미기] 너무 큰 배경 사진', P('A', 'deco/A/img').set('data:image/jpeg;base64,' + 'A'.repeat(170000)));
+await no('[꾸미기] 스티커 좌표 범위 밖', P('A', 'deco/A/st/2').set({ g: 'star', c: '#FFB020', x: 999, y: 10 }));
+await no('[꾸미기] 스티커 색 형식', P('A', 'deco/A/st/2').set({ g: 'star', c: 'red', x: 10, y: 10 }));
+await no('[꾸미기] 모르는 필드', P('A', 'deco/A/evil').set('x'));
+await ok('[꾸미기] PAL 관리자가 초기화', P('ADM', 'deco/A').remove());
+
 // ---- 멤버십 부여(grants) ----
 await ok('PAL 관리자가 멤버십 부여', P('ADM', 'grants/B').set({ ts: TS, by: 'ADM', n: '다라' }));
 await no('일반 사용자가 멤버십 부여', P('C', 'grants/C').set({ ts: TS, by: 'C', n: '박마' }));
