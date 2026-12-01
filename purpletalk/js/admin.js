@@ -4,6 +4,7 @@ import { h, $, icon, avatar, roomIcon, mount, toast, dialog, confirmBox, fmtAgo,
 import { DEFAULT_BADWORDS } from './env.js';
 import { R, TS, get, set, update, remove, newKey, query, limitToLast, orderByChild, startAt, endAt, equalTo, limitToFirst, token, restUrl, shallowKeys, currentUser, login, isPalAdmin, logout } from './db.js';
 import { detect } from './mod.js';
+import { isPurpleTalkPlan } from './plan.js';
 
 const app = $('#app'); let me = null, tab = 'overview'; const cache = {};
 const ago = (t) => (t ? fmtAgo(t) : '-');
@@ -23,14 +24,14 @@ function gate(msg, canLogin) {
   mount(app, h('div', { class: 'gate' }, h('img', { src: '/purpletalk/img/icon.svg', alt: '', width: 64, height: 64 }), h('h1', { text: 'PurpleTalk 관리' }), h('p', { class: 'muted', text: msg }),
     canLogin ? h('button', { type: 'button', class: 'btn pri lg', onclick: async () => { const r = await login(location.href); if (r && r.user) location.reload(); } }, 'PAL 로그인') : h('button', { type: 'button', class: 'btn', onclick: async () => { await logout(); location.reload(); } }, '다른 계정으로 로그인')));
 }
-const TABS = [['overview', 'grid', '개요'], ['reports', 'flag', '신고함'], ['users', 'users', '사용자'], ['spaces', 'hash', '팀 공간'], ['groups', 'chat', '그룹채팅'], ['open', 'globe', '오픈채팅'], ['scan', 'shield', '메시지 점검'], ['cleanup', 'refresh', '데이터 정리'], ['site', 'settings', '공지 · 설정'], ['audit', 'list', '감사 로그']];
+const TABS = [['overview', 'grid', '개요'], ['reports', 'flag', '신고함'], ['users', 'users', '사용자'], ['grants', 'star', '멤버십'], ['spaces', 'hash', '팀 공간'], ['groups', 'chat', '그룹채팅'], ['open', 'globe', '오픈채팅'], ['scan', 'shield', '메시지 점검'], ['cleanup', 'refresh', '데이터 정리'], ['site', 'settings', '공지 · 설정'], ['audit', 'list', '감사 로그']];
 let newReports = 0;
 function draw() {
   const side = h('aside', { class: 'adm-side' }, h('div', { class: 'adm-brand' }, h('img', { src: '/purpletalk/img/icon.svg', alt: '', width: 34, height: 34 }), h('div', null, 'PurpleTalk', h('small', { text: '관리자' }))),
     ...TABS.map(([k, ic, t]) => h('button', { type: 'button', class: 'adm-nav' + (tab === k ? ' on' : ''), onclick: () => { tab = k; draw(); } }, icon(ic, 18), t, k === 'reports' && newReports ? h('span', { class: 'cnt', text: newReports }) : null)),
     h('div', { class: 'grow' }), h('a', { class: 'adm-nav', href: '/console' }, icon('coin', 18), 'PAL 콘솔·분석'), h('a', { class: 'adm-nav', href: '/purpletalk/app/' }, icon('chat', 18), '앱 열기'));
   const main = h('main', { class: 'adm-main' }, h('div', { class: 'stat', style: { visibility: 'hidden', height: 0, padding: 0, border: 0 } })); app.replaceChildren(h('div', { class: 'adm-wrap' }, side, main));
-  ({ overview, reports, users, spaces, groups, open, scan, cleanup, site, audit: auditLog }[tab])(main);
+  ({ overview, reports, users, grants, spaces, groups, open, scan, cleanup, site, audit: auditLog }[tab])(main);
 }
 const head = (t, s) => [h('h1', { text: t }), h('p', { class: 'sub', text: s || '' })];
 
@@ -86,6 +87,46 @@ async function users(el) {
       h('td', { class: 'act' }, h('button', { type: 'button', class: 'btn sm', onclick: async () => { await remove(R('bans/' + id)); await audit('unban', id); showBans(); } }, '해제'))))))) : h('div', { class: 'empty-s', text: '이용 제한 중인 사용자가 없어요' }));
   }
   async function resetProfile(u) { if (!(await confirmBox(u.name + '님의 프로필을 초기화할까요?', '사진·소개·상태 메시지가 지워져요.', '초기화', true))) return; try { await update(R('users/' + u.uid), { photo: '', bio: '', status: '' }); await audit('reset-profile', u.uid); toast('초기화했어요. (본인만 수정할 수 있어 본인 접속 때 되돌릴 수 있어요)'); } catch (_) { toast('초기화하지 못했어요. 사용자 본인만 프로필을 바꿀 수 있어요. 정지를 이용해 주세요.', 'err'); } }
+}
+
+
+// ---------- 멤버십 부여 ----------
+const copy = (t) => { try { navigator.clipboard.writeText(t); toast('UID 를 복사했어요.'); } catch (_) { window.prompt('UID', t); } };
+async function grants(el) {
+  el.replaceChildren(...head('멤버십', '사람을 직접 골라 PurpleTalk 멤버십(유료 요금제와 같은 한도·노랑 테마·별 배지)을 부여해요. UID 와 계정 이름이 함께 보여요.'), h('div', { class: 'empty-s', text: '불러오는 중…' }));
+  const [gs, pl] = await Promise.all([safe(val('grants'), null), safe(fetch(restUrl('plans')).then((r) => r.json()), {})]);
+  const granted = gs || {}, gIds = Object.keys(granted), names = await userMap(gIds);
+  const plans = pl && !pl.error ? pl : {}, okPlans = Object.keys(plans).filter((k) => plans[k] && isPurpleTalkPlan(plans[k])), noPlans = Object.keys(plans).filter((k) => plans[k] && !isPurpleTalkPlan(plans[k]));
+  const picked = new Map(); // uid → 이름
+  const q = h('input', { class: 'inp', type: 'search', placeholder: '이름으로 찾기 (앞부분)', 'aria-label': '이름 검색' }), uidIn = h('input', { class: 'inp', placeholder: 'UID 직접 입력', 'aria-label': 'UID 직접 입력' });
+  const found = h('div', { class: 'tw' }), basket = h('div', { class: 'chips' }), list = h('div', { class: 'tw' });
+  const note = h('input', { class: 'inp', maxlength: 80, placeholder: '메모 (선택)', 'aria-label': '메모' }), dur = h('select', { class: 'inp', 'aria-label': '기간' }, [[0, '기간 없음(해제할 때까지)'], [30, '30일'], [90, '90일'], [180, '180일'], [365, '1년']].map(([v, t]) => h('option', { value: v, text: t })));
+  const go = h('button', { type: 'button', class: 'btn pri', disabled: true }, '선택한 사람에게 멤버십 부여');
+  const paintBasket = () => { basket.replaceChildren(...Array.from(picked, ([uid, n]) => h('button', { type: 'button', class: 'chip', onclick: () => { picked.delete(uid); paintBasket(); } }, n + ' · ' + uid.slice(0, 8) + '…', ' ', icon('x', 12)))); go.disabled = !picked.size; go.textContent = picked.size ? `선택한 ${picked.size}명에게 멤버십 부여` : '선택한 사람에게 멤버십 부여'; };
+  const row = (u) => h('tr', null, h('td', null, h('button', { type: 'button', class: 'btn sm' + (picked.has(u.uid) ? ' pri' : ''), onclick: (e) => { picked.has(u.uid) ? picked.delete(u.uid) : picked.set(u.uid, u.name || '(이름 없음)'); e.currentTarget.classList.toggle('pri', picked.has(u.uid)); paintBasket(); } }, '선택')),
+    h('td', null, h('div', { class: 'nm' }, avatar(u, 32), h('b', { text: u.name || '(이름 없음)' }))), h('td', null, h('code', { class: 'uid', text: u.uid }), ' ', h('button', { type: 'button', class: 'btn sm', onclick: () => copy(u.uid) }, '복사')), h('td', { text: granted[u.uid] ? '부여됨' : (u.plus ? '유료' : '무료') }));
+  const showFound = (arr) => found.replaceChildren(arr.length ? h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['', '계정 이름', 'UID', '현재'].map((t) => h('th', { text: t })))), h('tbody', null, arr.map(row))) : h('div', { class: 'empty-s', text: '결과가 없어요' }));
+  const search = async () => { const k = norm(q.value); if (!k) return; const s2 = await get(query(R('users'), orderByChild('nameKey'), startAt(k), endAt(k + ''), limitToFirst(40))); const arr = []; s2.forEach((c) => { arr.push(Object.assign({ uid: c.key }, c.val())); }); showFound(arr); };
+  const byUid = async () => { const uid = uidIn.value.trim(); if (!/^[A-Za-z0-9_-]{6,128}$/.test(uid)) { toast('UID 형식이 올바르지 않아요.', 'err'); return; } const u = await safe(val('users/' + uid), null); showFound([Object.assign({ uid, name: u ? u.name : '(PurpleTalk 프로필 없음)' }, u || {})]); };
+  go.addEventListener('click', async () => {
+    const until = Number(dur.value) ? Date.now() + Number(dur.value) * 864e5 : 0;
+    if (!(await confirmBox(picked.size + '명에게 멤버십을 부여할까요?', Array.from(picked, ([uid, n]) => n + ' (' + uid + ')').slice(0, 8).join('\n') + (picked.size > 8 ? '\n…' : ''), '부여'))) return;
+    go.disabled = true; let okN = 0;
+    for (const [uid, n] of picked) { try { await set(R('grants/' + uid), Object.assign({ ts: TS(), by: me.uid, n: String(n).slice(0, 30) }, note.value.trim() ? { note: note.value.trim().slice(0, 80) } : {}, until ? { until } : {})); await audit('grant-membership', uid, n); okN++; } catch (_) {} }
+    toast(okN + '명에게 부여했어요.'); grants(el);
+  });
+  const paintGranted = () => list.replaceChildren(gIds.length ? h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['계정 이름', 'UID', '부여일', '기간', '메모', ''].map((t) => h('th', { text: t })))), h('tbody', null, gIds.map((uid) => { const g = granted[uid], nm = (names[uid] && names[uid].name) || g.n || '(알 수 없음)';
+    return h('tr', null, h('td', null, h('b', { text: nm }), g.n && g.n !== nm ? h('div', { class: 'muted small', text: '부여 당시 ' + g.n }) : null), h('td', null, h('code', { class: 'uid', text: uid }), ' ', h('button', { type: 'button', class: 'btn sm', onclick: () => copy(uid) }, '복사')), h('td', { text: ago(g.ts) }), h('td', { text: g.until ? new Date(g.until).toLocaleDateString('ko-KR') + '까지' + (g.until < Date.now() ? ' (만료)' : '') : '무기한' }), h('td', { text: g.note || '' }),
+      h('td', { class: 'act' }, h('button', { type: 'button', class: 'btn sm danger', onclick: async () => { if (!(await confirmBox(nm + ' 님의 멤버십을 해제할까요?', 'UID: ' + uid, '해제', true))) return; await remove(R('grants/' + uid)); await audit('revoke-membership', uid, nm); toast('해제했어요.'); grants(el); } }, '해제'))); }))) : h('div', { class: 'empty-s', text: '직접 부여한 멤버십이 없어요' }));
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); }); uidIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') byUid(); });
+  paintGranted(); paintBasket();
+  el.replaceChildren(...head('멤버십', '사람을 직접 골라 PurpleTalk 멤버십(유료 요금제와 같은 한도·노랑 테마·별 배지)을 부여해요. UID 와 계정 이름이 함께 보여요.'),
+    h('div', { class: 'card' }, h('h2', { text: '1. 사람 고르기' }), h('div', { class: 'toolbar' }, q, h('button', { type: 'button', class: 'btn', onclick: search }, '이름 검색'), uidIn, h('button', { type: 'button', class: 'btn', onclick: byUid }, 'UID 조회')), found, h('div', { class: 'lbl', text: '선택한 사람' }), basket),
+    h('div', { class: 'card' }, h('h2', { text: '2. 부여' }), h('div', { class: 'toolbar' }, dur, note, go)),
+    h('div', { class: 'card' }, h('h2', { text: '부여된 멤버십 ' + gIds.length + '명' }), list),
+    h('div', { class: 'card' }, h('h2', { text: 'PurpleTalk 인정 요금제' }), h('p', { class: 'muted small', text: '요금제의 혜택 문구 중 한 줄에 「PurpleTalk」 과 「혜택」 두 단어가 모두 들어 있어야 PurpleTalk 포함 요금제로 인정돼요. 인정되지 않는 요금제는 PurpleTalk 화면에서 숨겨지고 한도도 늘지 않아요.' }),
+      h('div', { class: 'stack' }, h('b', { text: '인정되는 요금제 ' + okPlans.length + '개' }), ...(okPlans.length ? okPlans.map((k) => h('div', { class: 'srow' }, h('span', null, h('b', { text: plans[k].name || k }), ' ', h('small', { class: 'muted', text: k + (plans[k].visible === false ? ' · 판매 중지(보유자는 인정)' : '') })), h('small', { class: 'muted', text: (plans[k].perks || []).filter((l) => /purpletalk/i.test(l) && l.includes('혜택')).join(' / ') }))) : [h('small', { class: 'muted', text: '아직 없어요. PAL 관리자 > 요금제에서 혜택 문구에 「PurpleTalk 혜택: …」 처럼 넣어 주세요.' })]),
+        h('b', { text: '인정되지 않는 요금제 ' + noPlans.length + '개 (PurpleTalk 에서 숨김)' }), ...noPlans.map((k) => h('div', { class: 'srow' }, h('span', null, h('b', { text: plans[k].name || k }), ' ', h('small', { class: 'muted', text: k })), h('small', { class: 'muted', text: '혜택 문구에 PurpleTalk · 혜택 없음' }))))));
 }
 
 // ---------- 팀 공간 ----------

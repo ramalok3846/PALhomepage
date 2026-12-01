@@ -267,6 +267,42 @@ await ok('감사 로그(관리자)', P('ADM', 'audit/a1').set({ by: 'ADM', act: 
 await no('감사 로그(일반)', P('A', 'audit/a2').set({ by: 'A', act: 'x', ts: TS }));
 await no('알 수 없는 경로', P('A', 'evil/x').set(1));
 
+// ---- 멤버십 부여(grants) ----
+await ok('PAL 관리자가 멤버십 부여', P('ADM', 'grants/B').set({ ts: TS, by: 'ADM', n: '다라' }));
+await no('일반 사용자가 멤버십 부여', P('C', 'grants/C').set({ ts: TS, by: 'C', n: '박마' }));
+await ok('내 부여 기록 읽기', P('B', 'grants/B').get());
+await no('남의 부여 기록 읽기', P('C', 'grants/B').get());
+await ok('PAL 관리자 부여 목록 읽기', P('ADM', 'grants').get());
+await ok('PAL 관리자가 해제', P('ADM', 'grants/B').remove());
+
+// ---- 방 권한(등급·설정) : 공간 ----
+await ok('[권한] 소유자가 등급 만들기', P('A', 'spaces/' + sid + '/roles/r0').set({ n: '진행자', c: '#7C5CFC', p: { notice: true, kick: true, mute: true } }));
+await no('[권한] 멤버가 등급 만들기', P('B', 'spaces/' + sid + '/roles/r1').set({ n: '해킹', p: { manage: true } }));
+await no('[권한] 이상한 등급 번호', P('A', 'spaces/' + sid + '/roles/zz').set({ n: 'x' }));
+await ok('[권한] 소유자가 방 설정', P('A', 'spaces/' + sid + '/cfg').set({ notice: 'mod', poll: 'mod' }));
+await no('[권한] 멤버가 방 설정', P('B', 'spaces/' + sid + '/cfg/poll').set('all'));
+await no('[권한] 이상한 설정값', P('A', 'spaces/' + sid + '/cfg/poll').set('x'));
+await no('[권한] 멤버가 스스로 등급 올리기', P('B', 'members/' + sid + '/B/rid').set('r0'));
+await ok('[권한] 소유자가 B 를 일반으로 되돌리고 등급 부여', P('A', 'members/' + sid + '/B').update({ role: 'member', rid: 'r0' }));
+await ok('[권한] 등급 가진 B 가 공지 쓰기', P('B', 'spaces/' + sid + '/notice').set('등급으로 쓴 공지'));
+await no('[권한] 일반 멤버(E)가 공지 쓰기', P('E', 'spaces/' + sid + '/notice').set('x'));
+await no('[권한] 등급에 없는 권한(manage) 으로 이름 수정', P('B', 'spaces/' + sid + '/name').set('해킹'));
+await ok('[권한] 소유자 이름 수정', P('A', 'spaces/' + sid + '/name').set('테스트 공간'));
+await ok('[권한] 일반 내보내기(kick 권한)', P('B', 'members/' + sid + '/E').remove());
+await no('[권한] 등급 가진 사람 내보내기 불가(소유자만)', P('B', 'members/' + sid + '/B').update({ rid: null }).then(() => P('B', 'members/' + sid + '/A').remove()));
+await no('[권한] 차단 권한 없는 B 가 차단 목록 쓰기', P('B', 'ban/sp/' + sid + '/E').set({ ts: TS, by: 'B' }));
+await ok('[권한] 소유자가 차단 목록 쓰기', P('A', 'ban/sp/' + sid + '/E').set({ ts: TS, by: 'A', n: '이마' }));
+await no('[권한] 소유자 차단 불가', P('A', 'ban/sp/' + sid + '/A').set({ ts: TS, by: 'A' }));
+await no('[권한] 차단된 E 재가입', P('E', 'members/' + sid + '/E').set({ role: 'member', code, ts: TS }));
+await ok('[권한] 차단 확인(본인)', P('E', 'ban/sp/' + sid + '/E').get());
+await ok('[권한] 소유자가 차단 해제', P('A', 'ban/sp/' + sid + '/E').remove());
+await ok('[권한] 채팅 금지(mute 권한)', P('B', 'mute/sp/' + sid + '/C').set({ until: Date.now() + 600000, by: 'B' }));
+await no('[권한] 비멤버 C 가 mute 쓰기', P('C', 'mute/sp/' + sid + '/E').set({ until: Date.now() + 600000, by: 'C' }));
+await no('[권한] 금지된 사람 글쓰기', P('C', 'cm/' + sid + '/general/mm1').set(msg('C', '박마', 'x')));
+await ok('[권한] 활동 기록 쓰기(관리자급)', P('B', 'rlog/sp/' + sid + '/l1').set({ by: 'B', act: 'mute', ts: TS }));
+await no('[권한] 일반 멤버 활동 기록 읽기', P('E', 'rlog/sp/' + sid).get());
+await ok('[권한] 소유자 활동 기록 읽기', P('A', 'rlog/sp/' + sid).get());
+
 // 삭제 흐름
 // 삭제는 최근 15분 안에 다시 인증한 소유자만 (PAL 관리자는 예외)
 await no('오래된 로그인으로 공간 삭제', PS('A', 'spaces/' + sid).remove());

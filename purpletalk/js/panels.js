@@ -2,7 +2,7 @@
 import { h, icon, avatar, sheet, dialog, confirmBox, alertBox, toast, shrinkImage, fmtAgo, num, norm, debounce } from './ui.js';
 import { BASE, VERSION, LIMITS } from './env.js';
 import { S, emit, userOf, nameOf, trackUser, saveProfile, isOnline, presenceText } from './session.js';
-import { R, TS, query, orderByChild, startAt, endAt, limitToFirst, get, set, remove, newKey, plansList, logout, val } from './db.js';
+import { R, TS, query, orderByChild, startAt, endAt, limitToFirst, get, set, remove, newKey, plansList, purpleTalkPlans, logout, val } from './db.js';
 import { D, postableRooms, dmRoom } from './store.js';
 
 export const go = (hash) => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
@@ -192,9 +192,11 @@ export function settingsView() {
     return box;
   }
   function planCard() {
-    const box = sec('요금제 · 크레딧', h('div', { class: 'planbox' }, h('div', { class: 'plan-now' }, h('small', { class: 'muted', text: '내 요금제' }), h('b', { class: 'big', text: S.plus ? (S.planName || S.plan) : '무료' }), S.planUntil ? h('small', { class: 'muted', text: new Date(S.planUntil).toLocaleDateString('ko-KR') + '까지' }) : null), h('div', { class: 'plan-now' }, h('small', { class: 'muted', text: '보유 크레딧' }), h('b', { class: 'big', text: num(S.credits) }))),
-      perkTable(), h('div', { class: 'links' }, h('a', { class: 'btn pri', href: '/billing' }, icon('coin', 16), ' 요금제 보기·변경'), h('a', { class: 'btn', href: '/billing#coupon' }, '쿠폰 등록')));
-    plansList().then((pl) => { if (S.plus && pl[S.plan] && pl[S.plan].name) { S.planName = pl[S.plan].name; const b = box.querySelector('.big'); if (b) b.textContent = S.planName; } }).catch(() => {});
+    const note = S.grant ? h('p', { class: 'muted small', text: '관리자가 부여한 멤버십이에요' + (S.grant.until ? ' (' + new Date(S.grant.until).toLocaleDateString('ko-KR') + '까지)' : '') + (S.grant.note ? ' · ' + S.grant.note : '') }) : (S.planUnrecognized ? h('p', { class: 'muted small', text: '지금 쓰는 PAL 요금제에는 PurpleTalk 혜택이 포함돼 있지 않아요. 아래 요금제에 가입하면 한도가 늘어요.' }) : null);
+    const list = h('div', { class: 'stack' });
+    const box = sec('요금제 · 멤버십', h('div', { class: 'planbox' }, h('div', { class: 'plan-now' }, h('small', { class: 'muted', text: '내 PurpleTalk 요금제' }), h('b', { class: 'big', text: S.plus ? (S.planName || S.plan) : '무료' }), S.planUntil ? h('small', { class: 'muted', text: new Date(S.planUntil).toLocaleDateString('ko-KR') + '까지' }) : null), h('div', { class: 'plan-now' }, h('small', { class: 'muted', text: '보유 크레딧' }), h('b', { class: 'big', text: num(S.credits) }))), note,
+      perkTable(), list, h('div', { class: 'links' }, h('a', { class: 'btn pri', href: '/billing' }, icon('coin', 16), ' 요금제 보기·변경'), h('a', { class: 'btn', href: '/billing#coupon' }, '쿠폰 등록')));
+    plansList().then((pl) => { const ids = purpleTalkPlans(pl); list.replaceChildren(...(ids.length ? [h('b', { text: 'PurpleTalk 혜택이 포함된 요금제' }), ...ids.map((k) => h('div', { class: 'srow' }, h('div', null, h('b', { text: pl[k].name || k }), h('small', { class: 'muted', text: (pl[k].perks || []).filter((l) => /purpletalk/i.test(l) && l.includes('혜택')).join(' · ') })), h('b', { text: pl[k].price ? num(pl[k].price) + '원' : '무료' })))] : [h('small', { class: 'muted', text: '지금 판매 중인 PurpleTalk 포함 요금제가 없어요.' })])); }).catch(() => {});
     return box;
   }
   const un = [() => {}];

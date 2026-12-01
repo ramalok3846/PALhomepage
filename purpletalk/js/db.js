@@ -78,6 +78,7 @@ export async function plansList() {
 }
 export async function isMinor(uid) { try { return (await get(RAW('minors/' + uid))).exists(); } catch (_) { return false; } }
 export async function isPalAdmin(uid) { try { return (await get(RAW('admins/' + uid))).val() === true; } catch (_) { return false; } }
+export { isPurpleTalkPlan, purpleTalkPlans } from './plan.js';
 export const sitePub = async () => (await val('site/pub').catch(() => null)) || {};
 
 /** 경로 아래 키 목록만 가져오기(REST shallow). 실패하면 null */
