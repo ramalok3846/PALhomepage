@@ -8,7 +8,7 @@
 - `/api/download?status=pal_browser` 는 로그인 없이 파일 준비 여부를 알려 줘요(버튼의 "준비 중" 표시용).
 
 ## 해야 할 일
-- Firebase Storage 의 `releases/` 에 `PALbrowserSetup.exe`, `PALbrowser.apk` 업로드 (없으면 "준비 중" 안내가 나와요).
+- Firebase Storage 의 `releases/` 에 `PALbrowserSetup.exe`, `PALbrowserSetup.apk` 업로드 (없으면 "준비 중" 안내가 나와요).
 - 환경변수(Vercel · Cloudflare 둘 다): `FIREBASE_PROJECT_ID` `FIREBASE_CLIENT_EMAIL` `FIREBASE_PRIVATE_KEY` `FIREBASE_STORAGE_BUCKET`
 - 유효시간 변경: 관리자 > 보안 > 다운로드 링크 유효시간 (`downloadConfig/ttlSec`, 10~600초). 규칙(`database.rules.all.json`) 게시 필요.
 - 약관이 바뀌어 다시 동의받으려면 `lib/download-core.js` 의 `CONSENT_VERSION` 과 `pal_browser/download-page.js` 의 `CONSENT_V` 를 같이 올려요.

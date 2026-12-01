@@ -412,10 +412,10 @@ setAt('users/M2/consent', null);
   setAt('downloadConfig/ttlSec', 99999);
   d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'));
   ok(d.body.ttl === 600, '다운로드: 유효시간은 10~600초로 맞춰짐');
-  d = await get('?file=PALbrowser.apk', mintIdToken('DL1'));
+  d = await get('?file=PALbrowserSetup.apk', mintIdToken('DL1'));
   ok(d.status === 404 && d.body.error === 'file_not_found', '다운로드: 저장소에 파일이 없으면 링크 대신 404(준비 중)');
   d = await get('?status=pal_browser');
-  ok(d.status === 200 && d.body.files['PALbrowserSetup.exe'].ready === true && d.body.files['PALbrowser.apk'].ready === false, '다운로드: 상태 조회(로그인 없이) — 있는 파일만 ready');
+  ok(d.status === 200 && d.body.files['PALbrowserSetup.exe'].ready === true && d.body.files['PALbrowserSetup.apk'].ready === false, '다운로드: 상태 조회(로그인 없이) — 있는 파일만 ready');
   d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'), ENV);
   ok(d.status === 500 && d.body.error === 'server_misconfigured', '다운로드: 저장소 이름 환경변수가 없으면 500 안내');
 }
