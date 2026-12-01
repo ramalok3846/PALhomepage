@@ -143,6 +143,7 @@ function renderTabs() {
   mount(ui.tabs, tab('채팅', 'chat', '#/', ['chats', 'dm', 'group'].includes(r), St.unreadChats()), tab('팀', 'users', '#/teams', ['teams', 'space'].includes(r), St.unreadTeams()), tab('오픈채팅', 'globe', '#/open', ['open', 'openroom'].includes(r), St.unreadOpens()),
     tab('내 정보', 'user', '#/me', r === 'me', notifs.some((n) => !n.read)));
 }
+const unum = (n) => (n == null ? h('i', { class: 'ubadge big' }) : (n > 0 ? h('span', { class: 'unum', 'aria-label': '안 읽은 메시지 ' + n + '개', text: n >= 99 ? '99+' : String(n) }) : null));
 const lastOf = (key) => (key.type === 'dm' ? D.dms[key.id] : key.type === 'gr' ? (D.groups[key.id] || {}).last : null);
 function renderSide() {
   const r = route.name; const side = ui.side; if (explorer && r !== 'open' && r !== 'openroom') { explorer.destroy(); explorer = null; }
@@ -165,8 +166,8 @@ function renderChatsSide() {
 function newChatMenu(e) { menu(e.currentTarget, [{ label: '1:1 채팅', icon: 'user', onclick: async () => { const p = await P.pickPeople({ title: '누구와 대화할까요?' }); if (p && p[0]) go('#/dm/' + p[0]); } }, { label: '그룹채팅 만들기', icon: 'users', onclick: () => T.createGroup() }]); }
 function chatList() {
   const k = norm(filterQ); const items = [];
-  Object.keys(D.dms).forEach((uid) => { const l = D.dms[uid]; items.push({ type: 'dm', id: uid, ts: l.ts || 0, last: l, title: nameOf(uid), user: userOf(uid), unread: St.unreadDm(uid), nav: '#/dm/' + uid }); });
-  St.groupList().forEach((g) => items.push({ type: 'gr', id: g.gid, ts: (g.last && g.last.ts) || g.ts || 0, last: g.last, title: g.name, g, unread: St.unreadGroup(g.gid), nav: '#/g/' + g.gid }));
+  Object.keys(D.dms).forEach((uid) => { const l = D.dms[uid]; items.push({ type: 'dm', id: uid, ts: l.ts || 0, last: l, title: nameOf(uid), user: userOf(uid), unread: St.unreadDm(uid), num: St.unreadNum('dm', uid, l), nav: '#/dm/' + uid }); });
+  St.groupList().forEach((g) => items.push({ type: 'gr', id: g.gid, ts: (g.last && g.last.ts) || g.ts || 0, last: g.last, title: g.name, g, unread: St.unreadGroup(g.gid), num: St.unreadNum('gr', g.gid, g.last), nav: '#/g/' + g.gid }));
   const cur = route.name === 'dm' && route.id; if (cur && !D.dms[cur]) items.push({ type: 'dm', id: cur, ts: Date.now(), last: null, title: nameOf(cur), user: userOf(cur), unread: false, nav: '#/dm/' + cur }); // 새 대화
   const list = items.filter((x) => !k || norm(x.title).includes(k)).sort((a, b) => b.ts - a.ts);
   if (!list.length) return [h('div', { class: 'empty-s' }, h('p', { text: k ? '검색 결과가 없어요' : '아직 대화가 없어요' }), !k ? h('button', { type: 'button', class: 'btn pri', onclick: newChatMenu }, '새 대화 시작') : null)];
@@ -175,7 +176,7 @@ function chatList() {
     return h('a', { class: 'li' + (active ? ' on' : '') + (x.unread ? ' unread' : ''), href: x.nav, role: 'listitem' },
       x.type === 'dm' ? avatar(x.user || { name: x.title, uid: x.id }, 46, { dot: isOnline(x.user) }) : roomIcon(x.g, 46),
       h('span', { class: 'li-b' }, h('b', { text: x.title + (x.type === 'gr' ? ' · ' + Object.keys(x.g.members || {}).length : '') }), h('small', { class: 'muted', text: x.last ? ((x.last.u === S.me ? '나: ' : (x.type === 'gr' ? x.last.n + ': ' : '')) + (x.last.t || '')) : '새 대화를 시작해 보세요' })),
-      h('span', { class: 'li-r' }, x.ts ? h('small', { class: 'muted', text: fmtAgo(x.ts) }) : null, x.unread ? h('i', { class: 'ubadge big' }) : null));
+      h('span', { class: 'li-r' }, x.ts ? h('small', { class: 'muted', text: fmtAgo(x.ts) }) : null, x.unread ? unum(x.num) : null));
   });
 }
 let spaceMembersLoaded = false;
@@ -203,7 +204,7 @@ function renderSpaceSide(sid) {
   const sp = D.spaces[sid];
   if (!sp) { mount(ui.side, head('팀', iconBtn('back', '팀 목록', () => go('#/teams'), 'act only-m')), h('div', { class: 'empty-s' }, h('p', { text: '공간을 불러오는 중이에요…' }), h('a', { class: 'btn', href: '#/teams' }, '팀 목록'))); return; }
   const chans = St.channelList(sid), mod = St.isSpaceMod(sid);
-  const row = (c) => h('a', { class: 'li ch' + (route.cid === c.cid ? ' on' : '') + (St.unreadCh(sid, c.cid) ? ' unread' : ''), href: '#/s/' + sid + '/' + c.cid }, h('span', { class: 'ric sm' }, icon(c.kind === 'announce' ? 'megaphone' : 'hash', 18)), h('span', { class: 'li-b' }, h('b', { text: c.name })), St.unreadCh(sid, c.cid) ? h('i', { class: 'ubadge' }) : null);
+  const row = (c) => h('a', { class: 'li ch' + (route.cid === c.cid ? ' on' : '') + (St.unreadCh(sid, c.cid) ? ' unread' : ''), href: '#/s/' + sid + '/' + c.cid }, h('span', { class: 'ric sm' }, icon(c.kind === 'announce' ? 'megaphone' : 'hash', 18)), h('span', { class: 'li-b' }, h('b', { text: c.name })), St.unreadCh(sid, c.cid) ? unum(St.unreadNum('ch', sid + '/' + c.cid, c.last)) : null);
   mount(ui.side, h('div', { class: 'side-h space-h' }, iconBtn('back', '팀 목록', () => go('#/teams'), 'act only-m'), roomIcon(sp, 36), h('h1', { text: sp.name }), h('div', { class: 'side-act' }, iconBtn('userPlus', '초대', () => T.spaceInfo(sid, 'invite'), 'act'), iconBtn('settings', '공간 설정', () => T.spaceInfo(sid, 'members'), 'act'))),
     sp.notice ? h('div', { class: 'space-notice' }, icon('megaphone', 14), ' ', sp.notice) : null,
     h('div', { class: 'list' }, h('div', { class: 'lbl', text: '채널' }), ...chans.map(row), mod ? h('button', { type: 'button', class: 'li add-ch', onclick: () => T.spaceInfo(sid, 'channels') }, h('span', { class: 'ric sm' }, icon('plus', 16)), h('span', { class: 'li-b' }, h('b', { text: '채널 관리' }))) : null,

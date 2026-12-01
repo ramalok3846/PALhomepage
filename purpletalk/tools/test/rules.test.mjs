@@ -186,6 +186,22 @@ await no('DM 게시판(제3자)', P('C', 'bd/dm/' + pair + '/dp2').set({ u: 'C',
 await ok('그룹 게시판 글', P('A', 'bd/gr/g1/gp1').set({ u: 'A', n: '김가나', t: '그룹 글', ts: TS }));
 await ok('오픈채팅 게시판 글(방장 삭제 가능)', P('B', 'bd/op/o1/op1').set({ u: 'B', n: '이다라', t: '글', ts: TS }).then(() => P('A', 'bd/op/o1/op1').remove()));
 
+// 읽음 표시 · 읽은 메시지 키
+await ok('DM 읽음 표시 쓰기', P('A', 'rr/dm/' + pair + '/A').set(TS));
+await no('남의 읽음 표시 쓰기', P('B', 'rr/dm/' + pair + '/A').set(TS));
+await ok('상대 읽음 표시 읽기', P('B', 'rr/dm/' + pair).get());
+await no('제3자 읽음 표시 읽기', P('C', 'rr/dm/' + pair).get());
+await no('제3자 읽음 표시 쓰기', P('C', 'rr/dm/' + pair + '/C').set(TS));
+await ok('채널 읽음 표시(멤버)', P('A', 'rr/ch/' + sid + '/general/A').set(TS));
+await ok('채널 읽음 표시 읽기(멤버)', P('E', 'rr/ch/' + sid + '/general').get());
+await no('채널 읽음 표시 읽기(비회원)', P('C', 'rr/ch/' + sid + '/general').get());
+await ok('그룹 읽음 표시', P('A', 'rr/gr/g1/A').set(TS));
+await no('그룹 읽음 표시(외부)', P('C', 'rr/gr/g1/C').set(TS));
+await no('읽음 표시에 숫자 아닌 값', P('A', 'rr/dm/' + pair + '/A').set('abc'));
+await ok('읽은 메시지 키(본인)', P('A', 'readkeys/A/c~sp1~general').set('-Nabc123'));
+await no('남의 읽은 메시지 키 읽기', P('B', 'readkeys/A').get());
+await ok('읽음 표시 끄기 설정', P('A', 'users/A/rcpt').set(false));
+
 // 통화
 await ok('통화 info(DM)', P('A', 'calls/dm/' + pair + '/info').set({ by: 'A', n: '가나', kind: 'voice', ts: TS, title: '다라' }));
 await ok('통화 참여', P('A', 'calls/dm/' + pair + '/peers/A').set({ ts: TS, n: '가나', mic: true, cam: false }));

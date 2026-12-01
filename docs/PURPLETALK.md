@@ -12,9 +12,9 @@
 | 관리자 | `/purpletalk/admin/` (PAL `admins/{uid}` 필요): 개요 · 신고함 · 사용자(정지) · 팀 공간 · 그룹 · 오픈채팅 · 메시지 점검(유해·도배) · 공지/점검 모드/금칙어/TURN · 감사 로그 |
 
 ## 데이터 (PAL 통합 DB 의 `pt/`)
-`users` `mine` `spaces` `members` `channels` `codes` `cm`(채널 글) `open` `om` `openMembers` `obans` `mineOpen` `dm` `dms` `groups` `gm` `gmsg` `mineG` `calls`(info·peers·au·vi·ev·cap) `ring` `reads` `hid`(나간 1:1 기록) `noinvite`(초대 차단) `bd`(톡게시판) `friends` `blocks` `typing` `bans` `reports` `site/pub` `audit`. 투표는 메시지의 `po`(질문·보기)와 `pv/{uid}`(표), 공지는 방 문서의 `pin` 에 저장돼요.
+`users` `mine` `spaces` `members` `channels` `codes` `cm`(채널 글) `open` `om` `openMembers` `obans` `mineOpen` `dm` `dms` `groups` `gm` `gmsg` `mineG` `calls`(info·peers·au·vi·ev·cap) `ring` `reads` `hid`(나간 1:1 기록) `noinvite`(초대 차단) `bd`(톡게시판) `rr`(읽음 표시) `readkeys`(마지막으로 읽은 메시지 키) `friends` `blocks` `typing` `bans` `reports` `site/pub` `audit`. 투표는 메시지의 `po`(질문·보기)와 `pv/{uid}`(표), 공지는 방 문서의 `pin` 에 저장돼요.
 - **규칙은 `database.rules.all.json` 의 `"pt"` 블록** — 고쳤으면 Firebase 콘솔에 다시 게시해야 해요(배포해도 게시 전에는 앱이 동작하지 않아요).
-- 규칙은 `purpletalk/tools/gen-rules.py` 가 만들어요. `tools/test/` 에 에뮬레이터 테스트(규칙 233개 + 브라우저 종단 109개)가 있어요.
+- 규칙은 `purpletalk/tools/gen-rules.py` 가 만들어요. `tools/test/` 에 에뮬레이터 테스트(규칙 247개 + 브라우저 종단 116개)가 있어요.
 - 사진은 자동으로 줄여 데이터 URL 로 저장해요(채팅 사진 ≤ 약 220KB, 파일 ≤ 1MB). 트래픽이 커지면 Firebase Storage 로 옮기세요.
 
 ## 알아 둘 점 (솔직한 한계)
@@ -28,6 +28,12 @@
 
 ## 대화방 기능
 나가기(1:1·그룹·오픈·공간, 그룹은 「다시 초대받지 않기」 선택 → 설정의 초대 차단 목록에서 해제) · 초대하기(그룹 멤버 누구나, 공간 코드/링크, 오픈채팅 링크, 1:1→그룹 만들기) · 공지(채널·그룹·오픈채팅, 운영자 등록·수정·내리기, 메시지에서 고정) · 투표(복수·익명·마감 시각, 실시간 집계, 투표자 보기) · 톡게시판(글·댓글·상단 고정, 방마다) · 예약 메시지 상세(목록·시간 변경·지금 보내기·취소).
+
+## 안 읽음 숫자 · 읽음 확인
+- **메시지 옆 숫자**: 1:1·그룹·팀 채널에서 아직 안 읽은 사람 수를 카카오톡처럼 메시지 옆에 보여 줘요(나와 보낸 사람은 빼고 세요). 숫자를 누르거나 메시지 메뉴의 「읽음 확인」을 누르면 **읽은 사람(마지막으로 읽은 시각)과 아직 안 읽은 사람**을 볼 수 있어요.
+- **대화 목록 배지**: 안 읽은 메시지 개수를 숫자로 보여 줘요(최대 99+). 마지막으로 읽은 메시지 키(`readkeys`)보다 뒤의 메시지 키만 세서 사진이 있어도 가벼워요.
+- **읽음 표시 끄기**: 설정에서 끌 수 있어요. 끄면 내 읽음이 상대에게 보이지 않고, 상대의 읽음도 볼 수 없어요(끈 사람은 읽어도 「안 읽음」으로 보여요). 오픈채팅은 참여자가 계속 바뀌어 읽음 표시를 지원하지 않아요.
+- 저장: `rr/{dm|gr|ch}/…/{uid}` = 마지막으로 읽은 시각(방 참여자만 읽기, 본인만 쓰기).
 
 ## 방 삭제 보호와 데이터 정리
 - **만든 사람(소유자)만** 공간·그룹·오픈채팅방을 영구 삭제할 수 있어요. 소유자가 아니면 삭제 버튼이 보이지 않아요.

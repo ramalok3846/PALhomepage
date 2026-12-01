@@ -3,7 +3,7 @@
 //       입력 중 표시 · 검색 · 공지 고정 · 신고 · 통화 연결 · 이전 메시지 더 보기 · 붙여넣기/끌어놓기 업로드
 import { h, icon, iconBtn, avatar, toast, menu, sheet, confirmBox, fmtTime, fmtDay, fmtSize, dayKey, richText, maskBad, readFile, shrinkImage, debounce, ding, norm } from './ui.js';
 import { EMOJIS, EMOJI_PICK, DEFAULT_BADWORDS, viewMode } from './env.js';
-import { S, userOf, trackUser, nameOf, on } from './session.js';
+import { S, userOf, trackUser, trackUsers, nameOf, on } from './session.js';
 import { R, TS, watchChildren, query, limitToLast, set, update, remove, now, onValue, onDisconnect } from './db.js';
 import { postMessage, markRead } from './rooms.js';
 import { Calls } from './calls.js';
@@ -19,6 +19,28 @@ export function createChat(room, ctx) {
   let limit = PAGE, unsub = null, destroyed = false, selecting = false, selected = new Set(), reply = null, editing = null, sched = 0, filter = '', loadedOnce = false;
   let stick = true, newCount = 0, typingOff = null, typingT = 0, schedTimer = 0, readT = 0, lastDay = '';
   const offs = [];
+  // ---------- 읽음 표시: 아직 안 읽은 사람 수 · 누가 읽었는지 ----------
+  const rcptOn = () => !!room.rrPath && S.prof.rcpt !== false;
+  let rrMap = {}; const rrRender = debounce(() => scheduleRender(false), 200);
+  const latestKey = () => { let k = ''; for (const m of msgs.values()) { if (m.sched && m.sched > now() && m.u !== S.me) continue; if (m.id > k) k = m.id; } return k; };
+  const markNow = () => markRead(room, latestKey());
+  if (rcptOn()) { offs.push(onValue(R(room.rrPath), (sn) => { rrMap = sn.val() || {}; trackUsers(Object.keys(rrMap)); rrRender(); }, () => {})); if (room.watchMemberList) offs.push(room.watchMemberList(() => rrRender())); }
+  function readState(m) {
+    if (!rcptOn() || m.k || (m.sched && m.sched > now())) return null;
+    const ids = (room.memberUids ? room.memberUids() : []).filter((u) => u !== m.u && u !== S.me); const read = [], unread = [];
+    for (const u of ids) ((rrMap[u] || 0) >= (m.ts || 0) ? read : unread).push(u);
+    return { read, unread };
+  }
+  function readSheet(m) {
+    const rs = readState(m) || { read: [], unread: [] }, who = (u) => (room.nickOf ? room.nickOf(u, nameOf(u)) : nameOf(u));
+    const row = (u, t) => h('div', { class: 'mrow' }, h('button', { type: 'button', class: 'mr-main', onclick: () => ctx.openProfile(u) }, avatar(userOf(u) || { name: who(u) }, 36), h('span', { class: 'grow' }, h('b', { text: who(u) }), t ? h('small', { class: 'muted', text: t }) : null)));
+    const sec = (title, ids, tf) => h('div', null, h('div', { class: 'lbl', text: title + ' ' + ids.length + '명' }), h('div', { class: 'mlist' }, ids.length ? ids.map((u) => row(u, tf ? tf(u) : '')) : [h('div', { class: 'muted small', style: { padding: '4px 14px' }, text: '없어요' })]));
+    const prev = (m.t || (m.img ? '[사진]' : m.file ? '[파일] ' + m.file.name : m.po ? '[투표] ' + m.po.q : '')).slice(0, 80);
+    sheet('읽음 확인', h('div', { class: 'stack' }, h('div', { class: 'notice-box' }, h('div', { class: 'notice-t', text: prev || '메시지' }), h('small', { class: 'muted', text: fmtDay(m.ts || Date.now()) + ' ' + fmtTime(m.ts || Date.now()) })),
+      (!rs.read.length && !rs.unread.length) ? h('p', { class: 'muted', text: '내가 읽지 않았거나, 대화 상대가 나뿐인 메시지예요.' }) : null,
+      rs.read.length || rs.unread.length ? [sec('읽은 사람', rs.read, (u) => '마지막으로 읽은 시각 ' + fmtTime(rrMap[u])), sec('아직 안 읽은 사람', rs.unread)] : null,
+      h('p', { class: 'muted small', text: '읽음 표시를 끈 사람은 읽어도 「안 읽음」으로 보여요. 오픈채팅은 읽음 표시가 없어요.' })));
+  }
 
   // ---------- 뼈대 ----------
   const list = h('div', { class: 'msgs', role: 'log', 'aria-live': 'polite', tabindex: '0' });
@@ -118,7 +140,7 @@ export function createChat(room, ctx) {
   // ---------- 그리기 ----------
   const bad = () => (S.site && Array.isArray(S.site.badwords) ? S.site.badwords : (typeof (S.site && S.site.badwords) === 'string' ? S.site.badwords.split(',') : DEFAULT_BADWORDS));
   function visible(m) { if (room.hiddenTs && m.ts && m.ts <= room.hiddenTs()) return false; if (!m.sched || m.sched <= now()) return true; return m.u === S.me; }
-  function sigOf(m, first, mine) { return [m.t, m.ed, m.img ? m.img.length : 0, m.sched, JSON.stringify(m.rx || 0), m.pv ? JSON.stringify(m.pv) : 0, m.po ? m.po.e : 0, first, selected.has(m.id), selecting, S.blocks[m.u] ? 1 : 0, (userOf(m.u) || {}).photo ? 1 : 0, (userOf(m.u) || {}).name, filter].join('|'); }
+  function sigOf(m, first, rs) { return [rs ? rs.unread.length : -1, m.t, m.ed, m.img ? m.img.length : 0, m.sched, JSON.stringify(m.rx || 0), m.pv ? JSON.stringify(m.pv) : 0, m.po ? m.po.e : 0, first, selected.has(m.id), selecting, S.blocks[m.u] ? 1 : 0, (userOf(m.u) || {}).photo ? 1 : 0, (userOf(m.u) || {}).name, filter].join('|'); }
   function render(isNew, keepH) {
     if (destroyed) return;
     const atBottom = stick;
@@ -129,9 +151,9 @@ export function createChat(room, ctx) {
       const dk = dayKey(m.ts || Date.now());
       if (dk !== prevDay) { frag.push(h('div', { class: 'divider', 'data-d': dk }, h('span', { text: fmtDay(m.ts || Date.now()) }))); prevDay = dk; prev = null; }
       const first = !prev || prev.u !== m.u || (m.ts - prev.ts) > 5 * 60000 || m.k || prev.k;
-      const sig = sigOf(m, first);
+      const rs = readState(m); const sig = sigOf(m, first, rs);
       let n = nodes.get(m.id);
-      if (!n || n.sig !== sig) { n = { el: buildMsg(m, first), sig }; nodes.set(m.id, n); }
+      if (!n || n.sig !== sig) { n = { el: buildMsg(m, first, rs), sig }; nodes.set(m.id, n); }
       frag.push(n.el); prev = m;
     }
     for (const id of Array.from(nodes.keys())) if (!msgs.has(id)) nodes.delete(id);
@@ -144,7 +166,7 @@ export function createChat(room, ctx) {
     // 새 메시지 알림음 / 읽음 처리
     const last = all[all.length - 1];
     if (isNew && last && last.u !== S.me && !document.hidden) { if (S.prof.presence !== 'dnd' && S.sound !== false) ding(); }
-    if (!document.hidden) { clearTimeout(readT); readT = setTimeout(() => markRead(room), 400); }
+    if (!document.hidden) { clearTimeout(readT); readT = setTimeout(markNow, 400); }
     armSched(all);
   }
   function armSched(all) {
@@ -156,7 +178,7 @@ export function createChat(room, ctx) {
   function scrollBottom(smooth) { list.scrollTo({ top: list.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); stick = true; newCount = 0; toBottom.hidden = true; }
   list.addEventListener('scroll', () => { stick = list.scrollHeight - list.scrollTop - list.clientHeight < 80; if (stick) { newCount = 0; toBottom.hidden = true; } }, { passive: true });
 
-  function buildMsg(m, first) {
+  function buildMsg(m, first, rs) {
     const mine = m.u === S.me, u = userOf(m.u) || { uid: m.u, name: m.n };
     if (m.k) return h('div', { class: 'sysmsg', 'data-id': m.id }, h('span', null, icon(m.k === 'call' ? 'phone' : 'info', 14), ' ', m.t || ''), h('small', { text: fmtTime(m.ts || Date.now()) }));
     if (S.blocks[m.u] && !mine) return h('div', { class: 'sysmsg', 'data-id': m.id }, h('span', { class: 'muted', text: '차단한 사용자의 메시지' }));
@@ -171,7 +193,7 @@ export function createChat(room, ctx) {
     const more = h('button', { type: 'button', class: 'm-more', 'aria-label': '메시지 메뉴', onclick: (e) => { e.stopPropagation(); msgMenu(m, e.currentTarget); } }, icon('more', 16));
     const rx = reactions(m);
     const check = h('input', { type: 'checkbox', class: 'm-check', 'aria-label': '선택', checked: selected.has(m.id), disabled: !(mine || room.canModerate), onchange: (e) => { e.target.checked ? selected.add(m.id) : selected.delete(m.id); updSel(); } });
-    const body = h('div', { class: 'm-body' }, (!mine && first) ? h('div', { class: 'm-name' }, room.nickOf ? room.nickOf(m.u, m.n) : (u.name || m.n), u.plus ? h('i', { class: 'plus-b', title: 'PAL 요금제 회원' }, icon('star', 12)) : null) : null, h('div', { class: 'm-row' }, bubble, meta, more), rx);
+    const body = h('div', { class: 'm-body' }, (!mine && first) ? h('div', { class: 'm-name' }, room.nickOf ? room.nickOf(m.u, m.n) : (u.name || m.n), u.plus ? h('i', { class: 'plus-b', title: 'PAL 요금제 회원' }, icon('star', 12)) : null) : null, h('div', { class: 'm-row' }, bubble, (rs && rs.unread.length) ? h('button', { type: 'button', class: 'unread-n', title: '아직 안 읽은 사람 ' + rs.unread.length + '명 · 눌러서 읽음 확인', 'aria-label': '안 읽은 사람 ' + rs.unread.length + '명, 읽음 확인', onclick: (e) => { e.stopPropagation(); readSheet(m); } }, String(rs.unread.length)) : null, meta, more), rx);
     const row = h('div', { class: 'msg ' + (mine ? 'me' : 'other') + (first ? ' first' : '') + (m.sched && m.sched > now() ? ' pending' : ''), 'data-id': m.id },
       selecting ? check : null,
       mine ? null : (first ? h('button', { type: 'button', class: 'm-av', 'aria-label': (u.name || m.n) + ' 프로필', onclick: () => ctx.openProfile(m.u) }, avatar(u, 34)) : h('span', { class: 'm-av ph' })), body);
@@ -208,6 +230,7 @@ export function createChat(room, ctx) {
       room.canPost ? emojiRow : null,
       room.canPost ? { label: '답장', icon: 'reply', onclick: () => setReply(m) } : null,
       canTxt ? { label: '복사', icon: 'copy', onclick: () => navigator.clipboard && navigator.clipboard.writeText(m.t).then(() => toast('복사했어요.')) } : null,
+      (rcptOn() && !m.k) ? { label: '읽음 확인', icon: 'eye', onclick: () => readSheet(m) } : null,
       { label: '다른 방으로 전달', icon: 'forward', onclick: () => forward(m) },
       (m.img || m.file) ? { label: '저장', icon: 'download', onclick: () => { const a = h('a', { href: m.img || m.file.data, download: (m.file && m.file.name) || 'image.jpg' }); document.body.appendChild(a); a.click(); a.remove(); } } : null,
       (mine && canTxt && !m.sched) ? { label: '수정', icon: 'edit', onclick: () => startEdit(m) } : null,
@@ -341,15 +364,15 @@ export function createChat(room, ctx) {
   }
   paintBlock();
   offs.push(on('hid', () => scheduleRender(false)), on('users', () => { head.paint(); scheduleRender(false); }), on('prof', () => scheduleRender(false)), on('blocks', () => { paintBlock(); scheduleRender(false); }));
-  const vis = () => { if (!document.hidden) markRead(room); };
+  const vis = () => { if (!document.hidden) markNow(); };
   document.addEventListener('visibilitychange', vis); offs.push(() => document.removeEventListener('visibilitychange', vis));
 
-  subscribe(false); markRead(room);
+  subscribe(false); markNow();
   paintBars();
   return {
     el, head, repaint() { head.paint(); },
     focus() { if (!viewMode().mobile) ta.focus(); },
-    destroy() { destroyed = true; if (unsub) unsub(); offs.forEach((f) => { try { f(); } catch (_) {} }); clearTimeout(schedTimer); clearTimeout(typingOff); stopTyping(); markRead(room); },
+    destroy() { destroyed = true; markNow(); if (unsub) unsub(); offs.forEach((f) => { try { f(); } catch (_) {} }); clearTimeout(schedTimer); clearTimeout(typingOff); stopTyping(); markRead(room); },
     jumpTo
   };
 }
