@@ -1,6 +1,6 @@
 // PAL PurpleTalk — 세션 상태 (내 정보 · 요금제 · 사용자 캐시 · 이벤트)
 import { LIMITS } from './env.js';
-import { R, RAW, TS, get, set, update, onValue, onDisconnect, billing, isMinor, watch } from './db.js';
+import { R, RAW, TS, get, set, update, onValue, onDisconnect, billing, isMinor, watch, val, plansList, isPurpleTalkPlan } from './db.js';
 import { norm } from './ui.js';
 
 export const S = { user: null, me: null, prof: {}, plan: 'free', plus: false, limits: LIMITS.free, credits: 0, planName: '무료', minor: false, site: {}, blocks: {}, friends: {} };
@@ -64,12 +64,13 @@ export function startPresence() {
 }
 
 // ---------- 요금제 ----------
+/** 요금제 · 멤버십 확인: ① PAL 요금제 중 「PurpleTalk」+「혜택」 문구가 있는 요금제 ② 관리자가 직접 부여한 멤버십 */
 export async function loadPlan() {
-  const b = await billing();
-  if (b) {
-    const live = b.plan && b.plan !== 'free' && (!b.planUntil || b.planUntil > Date.now());
-    S.plan = live ? b.plan : 'free'; S.plus = !!live; S.credits = b.credits || 0; S.planUntil = b.planUntil || 0;
-  } else { S.plan = 'free'; S.plus = false; }
+  const [b, pl, g] = await Promise.all([billing(), plansList(), val('grants/' + S.me).catch(() => null)]);
+  S.plan = 'free'; S.planName = '무료'; S.plus = false; S.credits = (b && b.credits) || 0; S.planUntil = 0; S.grant = null; S.planUnrecognized = false;
+  const live = b && b.plan && b.plan !== 'free' && (!b.planUntil || b.planUntil > Date.now());
+  if (live) { if (isPurpleTalkPlan(pl[b.plan])) { S.plan = b.plan; S.planName = (pl[b.plan] && pl[b.plan].name) || b.plan; S.plus = true; S.planUntil = b.planUntil || 0; } else S.planUnrecognized = true; }
+  if (g && (!g.until || g.until > Date.now())) { S.grant = g; if (!S.plus) { S.plus = true; S.plan = 'grant'; S.planName = '관리자 부여 멤버십'; S.planUntil = g.until || 0; } }
   S.limits = S.plus ? LIMITS.plus : LIMITS.free;
   try { if (S.me) await update(R('users/' + S.me), { plus: S.plus }); } catch (_) {}
   emit('plan');

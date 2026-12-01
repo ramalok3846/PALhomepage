@@ -1,5 +1,6 @@
 // PAL PurpleTalk 소개 페이지 — 테마 · 메뉴 · 로그인 상태 · 설치 · 요금제(PAL 실시간 요금제)
 import { LIMITS, VERSION } from './env.js';
+import { purpleTalkPlans } from './plan.js';
 const $ = (s) => document.querySelector(s);
 const h = (t, a, ...k) => { const e = document.createElement(t); for (const x in a || {}) { if (x === 'text') e.textContent = a[x]; else if (x === 'class') e.className = a[x]; else e.setAttribute(x, a[x]); } k.flat().forEach((c) => c != null && e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c)); return e; };
 $('#yr').textContent = new Date().getFullYear(); $('#ver').textContent = 'v' + VERSION;
@@ -36,8 +37,8 @@ const F = LIMITS.free, P = LIMITS.plus;
   const box = $('#plans');
   try {
     const { DB_URL } = await import('./env.js'); const r = await fetch(DB_URL + '/plans.json', { cache: 'no-store' }); const pl = (await r.json()) || {};
-    const list = Object.keys(pl).filter((k) => pl[k] && pl[k].visible !== false).sort((a, b) => (pl[a].order || 0) - (pl[b].order || 0));
-    if (!list.length) { box.appendChild(h('p', { class: 'note c', text: '지금 판매 중인 유료 요금제가 없어요. 무료로 모든 기능을 쓸 수 있어요.' })); return; }
-    list.forEach((k) => { const p = pl[k]; box.appendChild(h('div', { class: 'plan' }, h('h3', { text: p.name || k }), h('div', { class: 'price' }, p.price ? Number(p.price).toLocaleString('ko-KR') + '원' : '무료', p.periodDays ? h('small', { text: ' / ' + p.periodDays + '일' }) : null), (p.perks || []).length ? h('ul', {}, p.perks.slice(0, 5).map((t) => h('li', { text: t }))) : null)); });
+    const list = purpleTalkPlans(pl); // 혜택 문구에 「PurpleTalk」과 「혜택」이 함께 있는 요금제만
+    if (!list.length) { box.appendChild(h('p', { class: 'note c', text: '지금 판매 중인 PurpleTalk 포함 요금제가 없어요. 무료로 모든 기능을 쓸 수 있어요.' })); return; }
+    list.forEach((k) => { const p = pl[k]; box.appendChild(h('div', { class: 'plan' }, h('h3', { text: p.name || k }), h('div', { class: 'price' }, p.price ? Number(p.price).toLocaleString('ko-KR') + '원' : '무료', p.periodDays ? h('small', { text: ' / ' + p.periodDays + '일' }) : null), (p.perks || []).length ? h('ul', {}, p.perks.filter((t) => /purpletalk/i.test(t)).slice(0, 5).map((t) => h('li', { text: t }))) : null)); });
   } catch (_) { box.appendChild(h('p', { class: 'note c', text: '요금제 정보는 요금제 화면에서 확인해 주세요.' })); }
 })();
