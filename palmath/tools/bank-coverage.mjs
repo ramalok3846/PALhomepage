@@ -6,7 +6,7 @@ for (let i = 0; i < a.length; i++) { if (a[i].startsWith('--')) opt[a[i].slice(2
 import { createRequire } from 'node:module';
 const bank = createRequire(import.meta.url)('./bank-io.js').readBank();
 import path from 'node:path';
-const stateFile = path.join(path.dirname(new URL(import.meta.url).pathname), '../data/bank-state.json');
+const stateFile = path.join(process.env.PALMATH_DATA_DIR || path.join(path.dirname(new URL(import.meta.url).pathname), '../data'), 'bank-state.json');
 const state = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : {}; const FLOOR = Number(opt.floor || 50);
 const KINDS = ['choice', 'short', 'multi', 'essay']; // 정답多 = style multi/many(kind multi)
 const kindOf = (e) => (e[4] === 'multi' ? 'multi' : e[3]);
@@ -17,8 +17,9 @@ chapters.forEach((ch) => [1, 2, 3, 4, 5].forEach((t) => KINDS.forEach((k) => { c
 const need = short.reduce((s, x) => s + (FLOOR - x.n), 0);
 if (!opt['print-floor']) console.log(`단원 ${chapters.length}개 × 난이도 5 × 유형 4 = ${cells}칸 중 ${FLOOR}문제 이상 ${ok}칸 (${(100 * ok / cells).toFixed(1)}%), 부족한 문제 합계 ${need}`);
 // 생성기 한계로 표시된 칸(state.sat)은 "열린 칸"에서 빼요. 다음 목표 = (열린 칸 중 가장 적은 문제 수) + 10, 최소 50
-const open = short.filter((x) => !(state[`${x.ch}#${x.t}#${x.k}`] || {}).sat), satN = short.length - open.length;
-let minOpen = Infinity; chapters.forEach((ch) => [1, 2, 3, 4, 5].forEach((t) => KINDS.forEach((k) => { if ((state[`${ch}#${t}#${k}`] || {}).sat) return; minOpen = Math.min(minOpen, (grid[ch][t] || {})[k] || 0); })));
+const sk = (ch, t, k) => `${ch}#${t <= 3 ? 'B' : t}#${k}`;
+const open = short.filter((x) => !(state[sk(x.ch, x.t, x.k)] || {}).sat), satN = short.length - open.length;
+let minOpen = Infinity; chapters.forEach((ch) => [1, 2, 3, 4, 5].forEach((t) => KINDS.forEach((k) => { if ((state[sk(ch, t, k)] || {}).sat) return; minOpen = Math.min(minOpen, (grid[ch][t] || {})[k] || 0); })));
 const nextFloor = Math.max(50, (minOpen === Infinity ? 50 : minOpen) + 10);
 if (opt['print-floor']) { console.log(nextFloor); process.exit(0); }
 console.log(`생성기 한계로 표시된 칸 ${satN}개 · 가장 적은 열린 칸 ${minOpen === Infinity ? '-' : minOpen}문제 → 다음 목표 ${nextFloor}`);
