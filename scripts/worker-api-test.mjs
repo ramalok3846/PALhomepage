@@ -367,5 +367,19 @@ setAt('users/M2/consent', null);
   c9 = await api('/api/billing', ADM, { action: 'bulkGrant', audience: { type: 'list', emails: ['cw@x.com'] }, planId: 'pro', planDays: 30, reason: '요금제 선물', batchId: 'batch-cw-1' });
   ok(c9.status === 200 && B('CW').plan === 'pro' && B('CW').credits === 500, '일괄 지급: 요금제를 주면 요금제 크레딧도 함께');
 }
+
+// ---- 10) 동의가 끝난 아동이 만 14세가 되면 제한이 풀림 ----
+{
+  addUser('AG', {}); addUser('AY', {});
+  const bd = (yrs) => new Date(Date.now() + 9 * 3600e3 - yrs * 365.25 * 864e5 - 5 * 864e5).toISOString().slice(0, 10);
+  const day = (n) => new Date(Date.now() + 9 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+  setAt('benefitEvents/ageTest', { name: '연령 테스트', enabled: true, from: day(-1), to: day(1), credits: 9, audience: 'all', excludeMinors: true });
+  setAt('minors/AG', { status: 'approved', birth: bd(15), guardian: { email: 'g@x.com' } });
+  setAt('minors/AY', { status: 'approved', birth: bd(10), guardian: { email: 'g@x.com' } });
+  let a10 = await api('/api/billing', mintIdToken('AG'), { action: 'claimBenefit', kind: 'event', id: 'ageTest' });
+  ok(a10.status === 200 && a10.body.credits === 9, '아동 → 만 14세 이상이 되면(동의 완료) 혜택을 받을 수 있음');
+  a10 = await api('/api/billing', mintIdToken('AY'), { action: 'claimBenefit', kind: 'event', id: 'ageTest' });
+  ok(a10.status === 403 && a10.body.error === 'minor_benefit_blocked', '아직 만 14세 미만이면 동의가 끝났어도 혜택 불가');
+}
 console.log(fail ? `\n${fail}건 실패` : '\nWorker API 테스트 모두 통과');
 process.exit(fail ? 1 : 0);
