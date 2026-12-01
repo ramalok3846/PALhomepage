@@ -1707,7 +1707,7 @@ function setSection(sec) {
     legalMod.then((api) => api.show()).catch((err) => { console.error(err); toast('약관 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'billing') {
-    if (!billingMod) billingMod = import('./admin-billing.js?v=20261129d').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
+    if (!billingMod) billingMod = import('./admin-billing.js?v=20261201a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     billingMod.then((api) => api.show()).catch((err) => { console.error(err); toast('요금 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'accounts') {

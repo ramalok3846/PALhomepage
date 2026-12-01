@@ -230,7 +230,8 @@ export function init(ctx) {
     const confirmWord = h('input', { type: 'text', placeholder: '전체지급', 'aria-label': '전체 지급 확인 문구', autocomplete: 'off' });
     const confirmBox = h('label', { class: 'int-f' }, h('span', { text: '전체 지급 확인: "전체지급" 을 입력해 주세요' }), confirmWord);
     const out = h('div', { class: 'ac-note', role: 'status' });
-    const sync = () => { emails.parentElement.hidden = type.value !== 'list'; confirmBox.hidden = type.value !== 'all'; };
+    const emailsWrap = h('div', { class: 'wide' }, h('label', null, h('span', { text: '회원 이메일' }), emails));
+    const sync = () => { emailsWrap.hidden = type.value !== 'list'; confirmBox.hidden = type.value !== 'all'; };
     type.addEventListener('change', sync);
     const payload = () => {
       const base = { audience: type.value === 'all' ? { type: 'all' } : { type: 'list', emails: emails.value.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean) }, credits: Number(credits.value) || 0, planId: plan.value, planDays: Number(days.value) || 0, reason: reason.value.trim(), excludeMinors: minors.checked };
@@ -266,7 +267,7 @@ export function init(ctx) {
     sync();
     return h('section', { class: 'bl-card' }, h('h3', { text: '즉시 지급 (선택한 회원 · 전체 회원)' }),
       h('p', { class: 'ac-note', text: '크레딧이나 요금제를 지금 바로 지급해요. 회원 화면의 크레딧 내역에 사유와 함께 남아요. 전체 지급은 한 번에 200명씩 나눠 처리하고, 같은 지급을 다시 눌러도 두 번 지급되지 않아요.' }),
-      h('div', { class: 'bl-form' }, h('label', null, h('span', { text: '지급 대상' }), type), h('div', { class: 'wide' }, h('label', null, h('span', { text: '회원 이메일' }), emails)),
+      h('div', { class: 'bl-form' }, h('label', null, h('span', { text: '지급 대상' }), type), emailsWrap,
         h('label', null, h('span', { text: '크레딧' }), credits), h('label', null, h('span', { text: '요금제 (선택)' }), plan), h('label', null, h('span', { text: '요금제 기간(일)' }), days),
         h('label', { class: 'wide' }, h('span', { text: '지급 사유' }), reason), confirmBox,
         h('label', { class: 'sw sc-sw wide' }, minors, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: '만 14세 미만 회원 제외' }), h('small', { text: '법정대리인 동의가 필요한 아동 계정에는 혜택을 지급하지 않아요. (기본: 제외)' }))),
@@ -302,7 +303,8 @@ export function init(ctx) {
     const emails = h('textarea', { rows: 3, placeholder: '이메일을 한 줄에 하나씩', 'aria-label': '받을 회원 이메일' }); emails.value = (e.emails || []).join('\n');
     const minors = h('input', { type: 'checkbox' }); minors.checked = e.excludeMinors !== false;
     const enabled = h('input', { type: 'checkbox' }); enabled.checked = e.enabled !== false;
-    const sync = () => { emails.parentElement.hidden = aud.value !== 'selected'; }; aud.addEventListener('change', sync);
+    const emailsWrap = h('div', { class: 'wide' }, h('label', null, h('span', { text: '회원 이메일' }), emails));
+    const sync = () => { emailsWrap.hidden = aud.value !== 'selected'; }; aud.addEventListener('change', sync);
     const save = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: editing ? '이벤트 저장' : '이벤트 만들기' });
     save.addEventListener('click', () => guard(save, async () => {
       if (!name.value.trim()) throw new Error('이벤트 이름을 적어 주세요.');
@@ -328,7 +330,7 @@ export function init(ctx) {
       h('label', null, h('span', { text: '시작 날짜 (한국 시간)' }), from), h('label', null, h('span', { text: '끝 날짜 (포함)' }), to),
       h('label', { class: 'sw sc-sw wide' }, yearly, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: '매년 반복' }), h('small', { text: '켜면 해마다 같은 월·일에 한 번씩 받을 수 있어요. 끄면 이 기간에 딱 한 번이에요.' }))),
       h('label', null, h('span', { text: '크레딧' }), credits), h('label', null, h('span', { text: '요금제 (선택)' }), plan), h('label', null, h('span', { text: '요금제 기간(일)' }), days),
-      h('label', null, h('span', { text: '받을 사람' }), aud), h('div', { class: 'wide' }, h('label', null, h('span', { text: '회원 이메일' }), emails)),
+      h('label', null, h('span', { text: '받을 사람' }), aud), emailsWrap,
       h('label', { class: 'sw sc-sw wide' }, minors, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: '만 14세 미만 회원 제외' }), h('small', { text: '기본은 제외예요.' }))),
       h('label', { class: 'sw sc-sw wide' }, enabled, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: '바로 공개' }))),
       h('div', { class: 'bl-btns' }, save, cancel));
