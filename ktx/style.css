@@ -229,3 +229,5 @@ body.gen-itx #genCls,body.gen-cls #genItx{display:none}
 .stCards b{font-size:clamp(20px,2.6vw,32px)}.stCards small{color:#b9c8f2;font-size:14px;line-height:1.5}
 .stLogo{height:96px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;background:#fff;border-radius:16px;padding:12px 18px;width:100%}
 .stLogo img{height:30px}
+
+#tvChyron{display:none}
