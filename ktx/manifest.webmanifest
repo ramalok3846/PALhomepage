@@ -1,0 +1,16 @@
+{
+ "name": "KTX 도착 안내",
+ "short_name": "KTX 안내",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0f1f5c",
+ "theme_color": "#0f1f5c",
+ "icons": [
+  {
+   "src": "assets/app_icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ]
+}

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KTX 시간표</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6fc;--ink:#0f1a3a;--mute:#6b7899;--line:#dfe6f4;--navy:#0f1f5c;--blue:#2f5bff;--acc:#ffc83d;--card:#fff;--soft:#f7f9ff;--hover:#f4f8ff;--chipbg:#f3f6fc}
+:root[data-theme=dark]{--bg:#0e1424;--ink:#e8eeff;--mute:#93a3cf;--line:#27325a;--navy:#9db4ff;--blue:#2f5bff;--card:#151d33;--soft:#1a2340;--hover:#1c2748;--chipbg:#1a2340}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;display:flex;flex-direction:column;height:100vh}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;color:var(--navy)}
+header .ed{color:var(--mute);font-size:12px}
+.clock{margin-left:auto;text-align:right;font-weight:700}.clock b{font-size:26px;font-variant-numeric:tabular-nums}.clock small{display:block;color:var(--mute);font-weight:500}
+#now{background:var(--card);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;gap:10px;overflow-x:auto}
+.nc{flex:none;background:var(--chipbg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:210px}
+.nc .t{font-weight:900;font-size:15px}.nc .s{color:var(--mute);font-size:12px}
+.nc .st{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:#dff7e6;color:#127a3a;margin-right:6px}.nc .st.w{background:#fff1cf;color:#8a5a00}
+.nc button{margin-top:6px}
+.bar{padding:12px 24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;cursor:pointer;font-weight:700;color:var(--mute)}
+.tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+select,input{font:inherit;border:1px solid var(--line);border-radius:9px;padding:6px 10px;background:var(--card);color:var(--ink)}
+button{font:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700;color:var(--navy)}
+button:hover{background:var(--hover)}button.p{background:var(--blue);border-color:var(--blue);color:#fff}button.l{background:#16a34a;border-color:#16a34a;color:#fff}
+.chip{display:inline-block;padding:1px 8px;border-radius:6px;font-size:11px;font-weight:900;color:#fff}
+.t-KTX{background:#0f1f5c}.t-ITX새마을{background:#b3121d}.t-ITX마음{background:#d6455a}.t-새마을호{background:#0b6b3a}.t-무궁화호{background:#c0532f}.t-누리로{background:#1b5aa8}.t-산천{background:#1f9a92}.t-이음{background:#e8821c}.t-청룡{background:#7a5cff}
+.wrap{flex:1;overflow:auto;margin:0 24px 24px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+table{border-collapse:separate;border-spacing:0;min-width:100%}
+th,td{padding:7px 10px;text-align:center;border-bottom:1px solid #eef2fa;white-space:nowrap;font-variant-numeric:tabular-nums}
+thead th{position:sticky;top:0;background:var(--soft);z-index:3;font-size:13px;border-bottom:2px solid var(--line)}
+thead th small{display:block;color:var(--mute);font-weight:500;font-size:10.5px}
+td.fx,th.fx{position:sticky;background:var(--card);z-index:2;text-align:left}
+thead th.fx{background:var(--soft);z-index:4}
+.c1{left:0;min-width:68px}.c2{left:68px;min-width:92px}.c3{left:160px;min-width:84px;box-shadow:2px 0 4px #0001}
+tr:hover td{background:var(--hover)}tr:hover td.fx{background:var(--hover)}
+tr.run td{background:#ecfbf0}tr.run td.fx{background:#ecfbf0}
+tr.soon td{background:#fff9e8}tr.soon td.fx{background:#fff9e8}
+td.no{color:#c3cbe0}td.st{font-weight:700}td.org{font-weight:900;color:var(--navy)}td.dst{font-weight:900;color:#c2171f}
+td.nx{outline:2px solid #2f5bff;outline-offset:-2px;border-radius:4px;background:#eaf0ff!important}
+.num{font-weight:900;font-size:15px}.rem{color:var(--mute);font-size:11px}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+ <h1>🚄 열차 시간표 (고속·일반)</h1><span class="ed" id="ed"></span>
+ <div class="clock"><b id="clk">--:--:--</b><small id="clkS"></small></div>
+</header>
+<div id="now"></div>
+<div class="bar">
+ <div class="tabs"><button class="tab on" data-c="ktx">고속열차</button><button class="tab" data-c="gen">일반열차</button></div>
+ <div class="tabs" id="tabs"></div>
+ <select id="dir"></select>
+ <label>운행일 <input type="date" id="date"></label>
+ <label><input type="checkbox" id="dayf" checked> 선택한 날 운행 열차만</label>
+ <label><input type="checkbox" id="onlyStop" > 정차 없는 역 열 숨기기</label>
+ <select id="type"><option value="">모든 열차 종류</option><option value="KTX">KTX</option><option value="산천">KTX-산천</option><option value="이음">KTX-이음</option><option value="청룡">KTX-청룡</option><option value="ITX새마을">ITX-새마을</option><option value="ITX마음">ITX-마음</option><option value="새마을호">새마을호</option><option value="무궁화호">무궁화호</option><option value="누리로">누리로</option></select>
+ <input id="q" placeholder="열차번호 · 역 이름 검색" style="width:200px">
+ <button id="jump">지금 시각으로 이동</button>
+ <label>열 때 <select id="mode"><option value="overwrite">열려 있는 앱 창에 덮어쓰기</option><option value="tab">새 탭</option><option value="window">새 창</option></select></label>
+</div>
+<div class="wrap" id="wrap"><table id="tb"></table></div>
+<script src="data/stations.js?v=202612022047"></script>
+<script src="common.js?v=202612022047"></script>
+<script>KS.applyUiTheme();</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+let D, CFG = KS.get(), li = 0, di = 0;
+const toSec = h => { const [a, b] = h.split(':').map(Number); return a * 3600 + b * 60; };
+const nowSec = () => { const d = new Date(); return (d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + (CFG.live.offset || 0) + 86400) % 86400; };
+const hms = s => [Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, Math.floor(s) % 60].map(n => String(n).padStart(2, '0')).join(':');
+const norm = t => { let off = 0, prev = -1; return t.s.map(([i, h]) => { let v = toSec(h) + off; if (v < prev) { off += 86400; v += 86400; } prev = v; return v; }); };   // 자정 넘김 보정
+const kind = t => { t = (t || '').replace('_', '-'); if (t.startsWith('ITX')) return t.replace('-', ''); if (t === '무궁화호' || t === '새마을호' || t === '누리로') return t; return t.includes('산천') ? '산천' : t.includes('이음') ? '이음' : t.includes('청룡') ? '청룡' : 'KTX'; };
+const label = k => /^ITX/.test(k) ? 'ITX-' + k.slice(3) : (k === '무궁화호' || k === '새마을호' || k === '누리로' || k === 'KTX') ? k : 'KTX-' + k;
+let cat = 'ktx';
+const dayCh = ds => '일월화수목금토'[new Date(ds + 'T00:00:00').getDay()];
+const runsOn = (t, ds) => { const d = t.d || ''; if (!d || d.includes('매일')) return true; if (/^[월화수목금토일]+$/.test(d)) return d.includes(dayCh(ds)); return true; };
+const en = k => (D.names[k] && D.names[k].en) || '';
+function launch(li_, di_, ti_, live) {
+  const mode = $('#mode').value, alive = Date.now() - (+localStorage.getItem('ktxMainAlive') || 0) < 6000, p = { li: li_, di: di_, ti: ti_, live, t: Date.now() };
+  if (mode === 'overwrite' && alive) { localStorage.setItem('ktxLaunch', JSON.stringify({ ...p, target: 'existing' })); return; }   // 열려 있는 앱 창이 받아서 바로 바꿈
+  localStorage.setItem('ktxLaunch', JSON.stringify({ ...p, target: 'new' }));
+  if (mode === 'tab') window.open('index.html', '_blank'); else window.open('index.html', '_blank', 'popup=yes,width=1440,height=860');
+}
+function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+
+function nowCards() {
+  const now = nowSec(), ds = $('#date').value || today(), items = [];
+  D.lines.forEach((l, a) => (l.cat || 'ktx') === cat && l.dirs.forEach((d, b) => d.trains.forEach((t, c) => {
+    if (!runsOn(t, ds)) return; const ns = norm(t), s0 = ns[0], s1 = ns[ns.length - 1], nw = (s1 >= 86400 && now < s0 - 3600) ? now + 86400 : now; let st, r;
+    if (s0 <= nw && nw <= s1) { st = ['운행 중', ''], r = 0; } else if (s0 > nw && s0 - nw <= 2400) { st = [Math.round((s0 - nw) / 60) + '분 뒤 출발', 'w'], r = s0; } else return;
+    const kx = ns.findIndex(v => v > nw), nx = kx >= 0 ? t.s[kx] : null; items.push({ a, b, c, t, d, st, r: r + (st[1] ? 100000 : 0), nx: nx ? d.stations[nx[0]] + ' ' + nx[1] : '' });
+  })));
+  items.sort((x, y) => x.r - y.r); const box = $('#now'); box.innerHTML = '';
+  if (!items.length) { box.innerHTML = '<div class="rem" style="padding:8px">지금 시각 근처에 운행하는 열차가 없습니다. 오른쪽 위 시각은 PC 시각입니다. (설정에서 가상 현재시각을 지정할 수 있습니다)</div>'; return; }
+  items.forEach(x => {
+    const e = document.createElement('div'); e.className = 'nc'; const k = kind(x.t.t);
+    e.innerHTML = `<div><span class="st ${x.st[1]}">${x.st[0]}</span><span class="chip t-${k}">${label(k)}</span> <b class="t">${x.t.n}</b></div><div class="s">${x.d.stations[x.t.s[0][0]]} ${x.t.s[0][1]} → ${x.d.stations[x.t.s[x.t.s.length - 1][0]]} ${x.t.s[x.t.s.length - 1][1]}</div><div class="s">${x.nx ? '다음: ' + x.nx : ''}</div>`;
+    const b = document.createElement('button'); b.className = 'l'; b.textContent = '● 실시간 운행'; b.onclick = () => launch(x.a, x.b, x.c, true); e.append(b); box.append(e);
+  });
+}
+function render() {
+  const l = D.lines[li], d = l.dirs[di], ds = $('#date').value || today(), q = $('#q').value.trim(), ty = $('#type').value, now = nowSec();
+  let cols = d.stations.map((s, i) => i);
+  let rows = d.trains.map((t, i) => ({ t, i })).filter(x => (!$('#dayf').checked || runsOn(x.t, ds)) && (!ty || kind(x.t.t) === ty) && (!q || x.t.n.includes(q) || x.t.s.some(([i]) => d.stations[i].includes(q))));
+  rows.sort((a, b) => toSec(a.t.s[0][1]) - toSec(b.t.s[0][1]));
+  if ($('#onlyStop').checked) { const used = new Set(); rows.forEach(r => r.t.s.forEach(([i]) => used.add(i))); cols = cols.filter(i => used.has(i)); }
+  if (!rows.length) { $('#tb').innerHTML = '<tr><td class="empty">조건에 맞는 열차가 없습니다.</td></tr>'; return; }
+  let h = `<thead><tr><th class="fx c1">열차</th><th class="fx c2">종류</th><th class="fx c3">운행</th>${cols.map(i => `<th>${d.stations[i]}<small>${en(d.stations[i])}</small></th>`).join('')}<th>동작</th></tr></thead><tbody>`;
+  rows.forEach(({ t, i }) => {
+    const map = {}; t.s.forEach(([k, hh]) => map[k] = hh); const ns = norm(t), s0 = ns[0], s1 = ns[ns.length - 1], first = t.s[0][0], last = t.s[t.s.length - 1][0], nw = (s1 >= 86400 && now < s0 - 3600) ? now + 86400 : now;
+    const run = ds === today() && s0 <= nw && nw <= s1, soon = ds === today() && s0 > nw && s0 - nw <= 2400, nk = run ? ns.findIndex(v => v > nw) : -1, nxt = nk >= 0 ? t.s[nk] : null, k = kind(t.t);
+    h += `<tr class="${run ? 'run' : soon ? 'soon' : ''}" data-i="${i}"><td class="fx c1 num">${t.n}</td><td class="fx c2"><span class="chip t-${k}">${label(k)}</span></td><td class="fx c3 rem">${t.d || ''}</td>`;
+    cols.forEach(c => { const v = map[c]; h += v ? `<td class="st ${c === first ? 'org' : c === last ? 'dst' : ''} ${nxt && nxt[0] === c ? 'nx' : ''}">${v}</td>` : '<td class="no">·</td>'; });
+    h += `<td><button class="p" data-sim="${i}">▶ 시뮬레이션</button> <button class="l" data-live="${i}">● 실시간</button></td></tr>`;
+  });
+  $('#tb').innerHTML = h + '</tbody>';
+  $('#tb').querySelectorAll('[data-sim]').forEach(b => b.onclick = () => launch(li, di, +b.dataset.sim, false));
+  $('#tb').querySelectorAll('[data-live]').forEach(b => b.onclick = () => launch(li, di, +b.dataset.live, true));
+}
+function jumpNow() { const r = $('#tb').querySelector('tr.run, tr.soon') || [...$('#tb').querySelectorAll('tbody tr')].find(tr => { const t = D.lines[li].dirs[di].trains[+tr.dataset.i]; return toSec(t.s[0][1]) > nowSec(); }); if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+function fillDir() { const l = D.lines[li], s = $('#dir'); s.innerHTML = ''; l.dirs.forEach((d, i) => { const k = KS.dirInfo(d, window.ST); s.add(new Option(`${k.kind} (${k.from}→${k.to}) · ${d.trains.length}편`, i)); }); s.value = di; }   // 상/하행은 서울과의 거리 변화로 보정
+(async function () {
+  D = await (await fetch('data/timetable.json')).json(); $('#ed').textContent = `코레일 열차시간표 ${D.edition} 기준 · ${D.lines.reduce((a, l) => a + l.dirs.reduce((b, d) => b + d.trains.length, 0), 0)}편`;
+  try { const g = await (await fetch('data/geo.json')).json(); Object.entries(g.stations || {}).forEach(([k, v]) => { const n = D.names[k] || (D.names[k] = {}); if (!n.en && v.en) n.en = v.en; }); } catch (e) { }   // 일반열차 역 영문명(© OpenStreetMap contributors)
+  $('#date').value = today(); $('#clkS').textContent = (CFG.live.offset ? `가상 시각(보정 ${CFG.live.offset}초)` : 'PC 현재 시각');
+  const tabs = $('#tabs');
+  function buildTabs() { tabs.innerHTML = ''; D.lines.forEach((l, i) => { if ((l.cat || 'ktx') !== cat) return; const b = document.createElement('div'); b.className = 'tab' + (i === li ? ' on' : ''); b.textContent = l.name; b.onclick = () => { li = i; di = 0; tabs.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); fillDir(); render(); }; tabs.append(b); }); }
+  document.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { cat = x.dataset.c; document.querySelectorAll('[data-c]').forEach(y => y.classList.toggle('on', y === x)); li = D.lines.findIndex(l => (l.cat || 'ktx') === cat); di = 0; $('#type').value = ''; buildTabs(); fillDir(); render(); nowCards(); });
+  buildTabs();
+  fillDir(); $('#dir').onchange = () => { di = +$('#dir').value; render(); };
+  ['date', 'dayf', 'onlyStop', 'type', 'q'].forEach(id => $('#' + id).oninput = () => { render(); nowCards(); });
+  $('#mode').value = CFG.launch.mode; $('#mode').onchange = () => { const s = KS.get(); s.launch.mode = $('#mode').value; KS.set(s); };
+  $('#jump').onclick = jumpNow; render(); nowCards();
+  setInterval(() => { $('#clk').textContent = hms(nowSec()); }, 500); setInterval(() => { nowCards(); }, 30000);
+})();
+</script>
+<div style="position:fixed;left:0;right:0;bottom:0;z-index:5;padding:5px 10px;text-align:center;font-size:11px;line-height:1.4;color:#c8d2f0;background:#050b1fcc">비공식 개인 제작 시뮬레이션이며 한국철도공사(코레일)와 관련이 없습니다. 실제 운행 정보는 코레일에서 확인하세요. · 지도 © OpenStreetMap contributors · 날씨 Open-Meteo</div>
+</body>
+</html>

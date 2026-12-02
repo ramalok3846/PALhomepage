@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KTX 도착 안내</title>
+<link id="appIcon" rel="icon" type="image/svg+xml" href="assets/app_icon.svg">
+<link rel="apple-touch-icon" href="assets/app_icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1f5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=202612022047">
+</head>
+<body class="v-new">
+<div id="viewport">
+ <div id="stage">
+  <div id="left">
+   <div id="linePast"></div><div id="lineFut"></div>
+   <div id="arrow"></div>
+   <div class="row" id="rPrev"><span class="t"></span><span class="d"></span><span class="n"></span></div>
+   <div class="row" id="rCur"><span class="t"></span><span class="d"></span><span class="n"></span></div>
+   <div class="row" id="rNext"><span class="t"></span><span class="d"></span><span class="n"></span></div>
+   <div id="arr"><div id="arrLogo"><span id="arrLogoT">KORAIL</span><img id="arrLogoImg" alt="" hidden></div><div id="arrLbl">이번역</div><div id="arrName"></div><div id="arrSub"></div><div id="arrAlt"></div></div>
+   <div id="mapPanel"><svg id="miniMap"></svg></div>
+   <div id="tv">
+    <div id="tvBg"></div><div id="tvTag">KTX · 객실 모니터</div>
+    <div id="tvCard"><div id="tvCat"></div><div id="tvIco"></div><div id="tvMain"></div><div id="tvSub"></div></div>
+    <div id="tvChyron"><span id="tvChyronTag">다음 뉴스</span><span id="tvChyronText"></span></div>
+   </div>
+   <div id="bar">
+    <div id="barNames">
+     <div class="bn"><small>전역</small><b id="bPrev"></b><em id="bPrevT"></em></div>
+     <div class="bn cur"><small id="bCurL">현재역</small><b id="bCur"></b><em id="bCurT"></em></div>
+     <div class="bn"><small>다음역</small><b id="bNext"></b><em id="bNextT"></em></div>
+    </div>
+    <div id="barLine"><div id="barChev"></div><span class="nd" style="left:16.66%"></span><span class="nd cur" style="left:50%"></span><span class="nd" style="left:83.33%"></span></div>
+   </div>
+   <div id="dep">
+    <div id="depHead"><div id="depTitle"></div><div id="depSub"></div><div id="depLines"></div></div>
+    <div id="depBody"><div id="depMapBox"><svg id="depSvg"></svg></div><div id="depTimes"><div id="depList"></div></div></div>
+    <div id="depSafe"><div id="depIcon">!</div><div id="depText"></div><div id="depDots"></div></div>
+   </div>
+  </div>
+  <div id="gen">
+   <div id="genItx"><div id="gTime"></div><div id="gMid"><div id="gCat"></div><div id="gHead"></div><div id="gSub"></div></div><div id="gBot"></div></div>
+   <div id="genCls"><div id="cSpeed"><b></b><small>현재 속도</small></div><div id="cDate"></div><div id="cMain"><div id="c1"></div><div id="c2"></div><div id="c3"></div></div></div>
+  </div>
+  <div id="right">
+   <div id="kt"><span id="ktLogo"></span><b id="num"></b></div>
+   <div id="dest"></div>
+   <div id="clockBox"><svg id="analog" viewBox="-105 -105 210 210"></svg></div>
+   <div id="digital">--:--</div>
+   <div id="wxrow"><span id="wxi"></span><span id="wxt">--°</span></div>
+  </div>
+ </div>
+</div>
+<div id="start" hidden>
+ <div style="position:fixed;left:0;right:0;bottom:0;z-index:5;padding:5px 10px;text-align:center;font-size:11px;line-height:1.4;color:#c8d2f0;background:#050b1fcc">비공식 개인 제작 시뮬레이션이며 한국철도공사(코레일)와 관련이 없습니다. 실제 운행 정보는 코레일에서 확인하세요. · 지도 © OpenStreetMap contributors · 날씨 Open-Meteo</div>
+ <div class="stBox">
+  <h2>어떤 열차를 보시겠습니까?</h2>
+  <div class="stCards">
+   <button data-cat="ktx"><div class="stLogo" id="stLogoK"></div><b>고속열차</b><small>KTX · KTX-산천 · KTX-이음 · KTX-청룡</small></button>
+   <button data-cat="gen"><div class="stLogo" id="stLogoG"></div><b>일반열차</b><small>ITX-새마을 · ITX-마음 · 새마을 · 무궁화 · 누리로</small></button>
+  </div>
+ </div>
+</div>
+<div id="tools"><button id="btnFs" title="전체화면 (F)">⛶</button><button id="gear" title="빠른 제어 (C)">▤</button><button id="btnSettings2" title="상세 설정 (S)">⚙</button><button id="btnTable2" title="시간표 (T)">📋</button></div>
+<div id="drawer">
+ <label>열차 등급<select id="selCat"><option value="ktx">고속열차</option><option value="gen">일반열차</option></select></label>
+ <label>노선<select id="selLine"></select></label>
+ <label>방향<select id="selDir"></select></label>
+ <label>운행일<input type="date" id="inDate"></label>
+ <label>열차<select id="selTrain"></select></label>
+ <label>정차역 이동<select id="selJump"></select></label>
+ <label>시뮬레이션 배속<select id="selSpeed"><option value="1">1배</option><option value="10">10배</option><option value="30">30배</option><option value="60">60배</option><option value="120">120배</option></select></label>
+ <label style="grid-column:span 2">현재 시각 근처 열차 (실시간 운행) · <b id="nearCount"></b><select id="selNear"></select></label>
+ <div class="row2">
+  <button class="pri" id="btnPlay">▶ 재생</button><button id="btnReset">■ 처음으로</button><button id="btnSkip">⏭ 다음 안내로</button><button id="btnLive">● 선택한 열차를 실시간으로 운행</button><button id="btnTable">📋 시간표 보기</button><button id="btnSettings">⚙ 상세 설정</button>
+ </div>
+ <div class="note" id="statusNote"></div>
+</div>
+<script src="data/stations.js?v=202612022047"></script>
+<script src="common.js?v=202612022047"></script>
+<script src="texts.js?v=202612022047"></script>
+<script src="logos.js?v=202612022047"></script>
+<script src="app.js?v=202612022047"></script>
+<script src="extras.js?v=202612022047"></script>
+</body>
+</html>

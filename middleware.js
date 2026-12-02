@@ -118,7 +118,8 @@ const SITE = {
     "/jjedu-ms-canva/",
     "/pal-console/",
     "/palmath/",
-    "/purpletalk/"
+    "/purpletalk/",
+    "/ktx/"
   ],
   "rootFiles": [
     "/favicon.png",
@@ -136,7 +137,8 @@ const SITE = {
     "/birye-sikdang",
     "/jjedu-ms-canva",
     "/palmath",
-    "/purpletalk"
+    "/purpletalk",
+    "/ktx"
   ],
   "proxies": {
     "/putreceipt": {
