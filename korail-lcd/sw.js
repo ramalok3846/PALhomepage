@@ -1,6 +1,6 @@
-/* 온라인판 서비스 워커: 앱 설치와 오프라인 실행. tools/build_web.py 가 202612031955 · ["app.js", "app.js?v=202612031955", "assets/app_icon.ico", "assets/app_icon_1024.png", "assets/app_icon_192.png", "assets/app_icon_256.png", "assets/app_icon_256.png?v=6", "assets/app_icon_512.png", "assets/app_icon_apple.png", "assets/app_icon_apple.png?v=6", "assets/app_icon_maskable.png", "assets/ci/itx-cheongchun-white.svg", "assets/ci/itx-cheongchun.svg", "assets/ci/itx-maum-white.svg", "assets/ci/itx-maum.svg", "assets/ci/itx-saemaeul-white.svg", "assets/ci/itx-saemaeul.svg", "assets/ci/korail-white.svg", "assets/ci/korail.svg", "assets/ci/ktx-cheongryong-white.svg", "assets/ci/ktx-cheongryong.svg", "assets/ci/ktx-eum-white.svg", "assets/ci/ktx-eum.svg", "assets/ci/ktx-sancheon-white.svg", "assets/ci/ktx-sancheon.svg", "assets/ci/ktx-white.svg", "assets/ci/ktx.svg", "assets/ci/mugunghwa-white.svg", "assets/ci/mugunghwa.svg", "assets/ci/nuriro-white.svg", "assets/ci/nuriro.svg", "assets/ci/saemaeul-white.svg", "assets/ci/saemaeul.svg", "check.js", "check.js?v=202612031955", "clock.js", "clock.js?v=202612031955", "common.js", "common.js?v=202612031955", "data/geo.json", "data/lines.json", "data/stations.js", "data/stations.js?v=202612031955", "data/timetable.json", "data/tracks.json", "data/voicepack/manifest.json", "extras.js", "extras.js?v=202612031955", "favicon.ico", "favicon.ico?v=6", "fonts.css", "fonts.css?v=202612031955", "icons.js", "icons.js?v=202612031955", "index.html", "install.js", "install.js?v=202612031955", "localmusic.js", "localmusic.js?v=202612031955", "logos.js", "logos.js?v=202612031955", "manifest.webmanifest", "settings.html", "style.css", "style.css?v=202612031955", "texts.js", "texts.js?v=202612031955", "timetable.html"] 를 채웁니다. */
-const VER = '202612031955', CACHE = 'korail-lcd-' + VER, DATA = 'korail-lcd-data';
-const FILES = ["app.js", "app.js?v=202612031955", "assets/app_icon.ico", "assets/app_icon_1024.png", "assets/app_icon_192.png", "assets/app_icon_256.png", "assets/app_icon_256.png?v=6", "assets/app_icon_512.png", "assets/app_icon_apple.png", "assets/app_icon_apple.png?v=6", "assets/app_icon_maskable.png", "assets/ci/itx-cheongchun-white.svg", "assets/ci/itx-cheongchun.svg", "assets/ci/itx-maum-white.svg", "assets/ci/itx-maum.svg", "assets/ci/itx-saemaeul-white.svg", "assets/ci/itx-saemaeul.svg", "assets/ci/korail-white.svg", "assets/ci/korail.svg", "assets/ci/ktx-cheongryong-white.svg", "assets/ci/ktx-cheongryong.svg", "assets/ci/ktx-eum-white.svg", "assets/ci/ktx-eum.svg", "assets/ci/ktx-sancheon-white.svg", "assets/ci/ktx-sancheon.svg", "assets/ci/ktx-white.svg", "assets/ci/ktx.svg", "assets/ci/mugunghwa-white.svg", "assets/ci/mugunghwa.svg", "assets/ci/nuriro-white.svg", "assets/ci/nuriro.svg", "assets/ci/saemaeul-white.svg", "assets/ci/saemaeul.svg", "check.js", "check.js?v=202612031955", "clock.js", "clock.js?v=202612031955", "common.js", "common.js?v=202612031955", "data/geo.json", "data/lines.json", "data/stations.js", "data/stations.js?v=202612031955", "data/timetable.json", "data/tracks.json", "data/voicepack/manifest.json", "extras.js", "extras.js?v=202612031955", "favicon.ico", "favicon.ico?v=6", "fonts.css", "fonts.css?v=202612031955", "icons.js", "icons.js?v=202612031955", "index.html", "install.js", "install.js?v=202612031955", "localmusic.js", "localmusic.js?v=202612031955", "logos.js", "logos.js?v=202612031955", "manifest.webmanifest", "settings.html", "style.css", "style.css?v=202612031955", "texts.js", "texts.js?v=202612031955", "timetable.html"];
+/* 온라인판 서비스 워커: 앱 설치와 오프라인 실행. tools/build_web.py 가 202612032244 · ["app.js", "app.js?v=202612032244", "assets/app_icon.ico", "assets/app_icon_1024.png", "assets/app_icon_192.png", "assets/app_icon_256.png", "assets/app_icon_256.png?v=6", "assets/app_icon_512.png", "assets/app_icon_apple.png", "assets/app_icon_apple.png?v=6", "assets/app_icon_maskable.png", "assets/ci/itx-cheongchun-white.svg", "assets/ci/itx-cheongchun.svg", "assets/ci/itx-maum-white.svg", "assets/ci/itx-maum.svg", "assets/ci/itx-saemaeul-white.svg", "assets/ci/itx-saemaeul.svg", "assets/ci/korail-white.svg", "assets/ci/korail.svg", "assets/ci/ktx-cheongryong-white.svg", "assets/ci/ktx-cheongryong.svg", "assets/ci/ktx-eum-white.svg", "assets/ci/ktx-eum.svg", "assets/ci/ktx-sancheon-white.svg", "assets/ci/ktx-sancheon.svg", "assets/ci/ktx-white.svg", "assets/ci/ktx.svg", "assets/ci/mugunghwa-white.svg", "assets/ci/mugunghwa.svg", "assets/ci/nuriro-white.svg", "assets/ci/nuriro.svg", "assets/ci/saemaeul-white.svg", "assets/ci/saemaeul.svg", "check.js", "check.js?v=202612032244", "clock.js", "clock.js?v=202612032244", "common.js", "common.js?v=202612032244", "data/geo.json", "data/lines.json", "data/stations.js", "data/stations.js?v=202612032244", "data/timetable.json", "data/tracks.json", "data/voicepack/manifest.json", "extras.js", "extras.js?v=202612032244", "favicon.ico", "favicon.ico?v=6", "fonts.css", "fonts.css?v=202612032244", "icons.js", "icons.js?v=202612032244", "index.html", "install.js", "install.js?v=202612032244", "localmusic.js", "localmusic.js?v=202612032244", "logos.js", "logos.js?v=202612032244", "manifest.webmanifest", "settings.html", "style.css", "style.css?v=202612032244", "texts.js", "texts.js?v=202612032244", "timetable.html"] 를 채웁니다. */
+const VER = '202612032244', CACHE = 'korail-lcd-' + VER, DATA = 'korail-lcd-data', MUSIC = 'korail-lcd-music';
+const FILES = ["app.js", "app.js?v=202612032244", "assets/app_icon.ico", "assets/app_icon_1024.png", "assets/app_icon_192.png", "assets/app_icon_256.png", "assets/app_icon_256.png?v=6", "assets/app_icon_512.png", "assets/app_icon_apple.png", "assets/app_icon_apple.png?v=6", "assets/app_icon_maskable.png", "assets/ci/itx-cheongchun-white.svg", "assets/ci/itx-cheongchun.svg", "assets/ci/itx-maum-white.svg", "assets/ci/itx-maum.svg", "assets/ci/itx-saemaeul-white.svg", "assets/ci/itx-saemaeul.svg", "assets/ci/korail-white.svg", "assets/ci/korail.svg", "assets/ci/ktx-cheongryong-white.svg", "assets/ci/ktx-cheongryong.svg", "assets/ci/ktx-eum-white.svg", "assets/ci/ktx-eum.svg", "assets/ci/ktx-sancheon-white.svg", "assets/ci/ktx-sancheon.svg", "assets/ci/ktx-white.svg", "assets/ci/ktx.svg", "assets/ci/mugunghwa-white.svg", "assets/ci/mugunghwa.svg", "assets/ci/nuriro-white.svg", "assets/ci/nuriro.svg", "assets/ci/saemaeul-white.svg", "assets/ci/saemaeul.svg", "check.js", "check.js?v=202612032244", "clock.js", "clock.js?v=202612032244", "common.js", "common.js?v=202612032244", "data/geo.json", "data/lines.json", "data/stations.js", "data/stations.js?v=202612032244", "data/timetable.json", "data/tracks.json", "data/voicepack/manifest.json", "extras.js", "extras.js?v=202612032244", "favicon.ico", "favicon.ico?v=6", "fonts.css", "fonts.css?v=202612032244", "icons.js", "icons.js?v=202612032244", "index.html", "install.js", "install.js?v=202612032244", "localmusic.js", "localmusic.js?v=202612032244", "logos.js", "logos.js?v=202612032244", "manifest.webmanifest", "settings.html", "style.css", "style.css?v=202612032244", "texts.js", "texts.js?v=202612032244", "timetable.html"];
 const abs = u => new URL(u, self.registration.scope).href;
 // 주소 정리(.html 이 없는 주소로 이동)를 거친 응답은 화면 이동에 그대로 쓸 수 없어서 새 응답으로 감쌈
 const plain = async r => r.redirected ? new Response(await r.blob(), { status: r.status, headers: r.headers }) : r;
@@ -14,7 +14,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('korail-lcd-') && k !== CACHE && k !== DATA) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith('korail-lcd-') && k !== CACHE && k !== DATA && k !== MUSIC) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -23,6 +23,24 @@ async function networkFirst(req, key) {
   const c = await caches.open(DATA);
   try { const r = await fetch(req); if (r.ok) c.put(key, r.clone()); return r; }
   catch (e) { const hit = await c.match(key); if (hit) return hit; throw e; }
+}
+
+const filling = new Set();
+async function keepMusic(url, etag) {   // 전체 파일을 한 번 받아 둠(바뀌었으면 다시)
+  const c = await caches.open(MUSIC), old = await c.match(url);
+  if ((old && (!etag || old.headers.get('etag') === etag)) || filling.has(url)) return;
+  filling.add(url);
+  try { const r = await fetch(url); if (r.status === 200) await c.put(url, r); } catch (e) { } finally { filling.delete(url); }
+}
+async function slice(req, full) {
+  const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || ''); if (!m) return full;
+  const b = await full.blob(), start = m[1] ? +m[1] : Math.max(0, b.size - +m[2]), end = m[1] && m[2] ? Math.min(+m[2], b.size - 1) : b.size - 1;
+  return new Response(b.slice(start, end + 1), { status: 206, headers: { 'Content-Type': full.headers.get('content-type') || 'audio/mpeg', 'Content-Range': `bytes ${start}-${end}/${b.size}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+}
+function music(e) {
+  const req = e.request, net = fetch(req);
+  e.waitUntil(net.then(r => r.ok ? keepMusic(req.url, r.headers.get('etag')) : null).catch(() => { }));
+  e.respondWith(net.then(r => r.clone()).catch(async err => { const hit = await (await caches.open(MUSIC)).match(req.url); if (hit) return slice(req, hit); throw err; }));
 }
 
 self.addEventListener('fetch', e => {
@@ -34,6 +52,7 @@ self.addEventListener('fetch', e => {
   }
   if (url.pathname === '/api/rail-news') { e.respondWith(networkFirst(req, req.url)); return; }
   if (!url.pathname.startsWith(scope.pathname)) return;
+  if (url.pathname.startsWith(scope.pathname + 'audio/') && /\.(mp3|m4a)$/i.test(url.pathname)) { music(e); return; }
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
       try { return await fetch(req); } catch (err) {

@@ -26,7 +26,7 @@
         '새마을호': { suffix: '', accent: '#0b6b3a', custom: '' }, '무궁화호': { suffix: '', accent: '#c0132f', custom: '' }, '누리로': { suffix: '', accent: '#1b5aa8', custom: '' }
       }
     },
-    map: { legend: true, lineNames: 'route', routeColorMode: 'line', trackStyle: 'solid', panel: 'off', size: 380, theme: 'dark', outline: true, spines: true, spineOpacity: 0.6, bgStations: true, labels: 'key', labelSize: 15, routeColor: '#ffffff', passedColor: '#6f84c4', markerColor: '#ffc83d', routeWidth: 5.5, pad: 40, glow: true, showTimes: false, rounded: true },
+    map: { legend: true, lineNames: 'route', routeColorMode: 'line', trackStyle: 'solid', panel: 'off', size: 380, theme: 'dark', outline: true, spines: true, spineOpacity: 0.6, bgStations: true, labels: 'key', labelSize: 15, routeColor: '#ffffff', passedColor: '#ffffff', markerColor: '#ffc83d', routeWidth: 5.5, pad: 40, glow: true, showTimes: false, rounded: true },
     depart: { enabled: true, duration: 36, showMap: true, showTimes: true, showSafety: true, safetySec: 6, title: '안전하고 편안한 여행 되시기 바랍니다', slides: [
       '출입문 주변에서는 기대거나 짐을 두지 마시고, 열차가 완전히 멈춘 뒤 이동해 주세요.',
       '위급한 상황이 생기면 객실 출입구의 비상 장치를 이용하거나 승무원에게 즉시 알려 주세요.',
@@ -37,7 +37,7 @@
       '내리실 역이 가까워지면 안내방송을 확인하시고 소지품을 챙겨 주세요.'
     ] },
     audio: {
-      ktxKoVoice: 'male',   // 고속열차 한국어 안내 목소리: male / female
+      ktxKoVoice: 'Brian',   // 고속열차 한국어 안내 목소리: Brian / Hyunsu / InJoon / Andrew / female
       engine: 'auto',   // auto(성우 파일 → 음성 팩 → 브라우저) / actor / pack / browser
       musicVer: 'new', allLangs: false, musicVol: 1, duck: 0.25, ttsRate: 0.96, afterFade: 0,
       trimIntro: true, introFade: 0.8, fadeSec: 4, maxAll: 90, maxSec: { wait: 80, start: 50, mid: 75, term: 80, after: 150 },
@@ -70,7 +70,7 @@
     { id: 'pk:genall', name: '[일반 통합본 전체] 3곡 이어듣기', file: 'audio/pack/gen_all.m4a' }
   ];
   const builtin = id => BUILTIN.find(b => b.id === id);
-  const VER = 11;
+  const VER = 13;
   // 시간표의 여러 시트에 나뉘어 실린 열차(t.f = 전체 구간)를 전체 구간으로 펼친다. 표에 없던 역은 그 방향의 역 목록 뒤에 덧붙임(d.base = 원래 개수)
   function expandThrough(D) {
     D.lines.forEach(l => l.dirs.forEach(d => {
@@ -91,6 +91,8 @@
       if ((raw._v || 0) < 9 && raw.screen) delete raw.screen.arrowLen;   // v9: 화살표 기본 길이를 길게
       if ((raw._v || 0) < 10 && raw.screen) { if (raw.screen.panelColor === '#005bac') delete raw.screen.panelColor; if (raw.screen.lineColor === '#00366e' || raw.screen.lineColor === '#005bac') delete raw.screen.lineColor; }   // v10: 원래 LCD 파란색으로 복원
       if ((raw._v || 0) < 11 && raw.ui && raw.ui.title === 'KTX 도착 안내') delete raw.ui.title;   // v11: 예전 창 제목 정리
+      if (raw.audio && raw.audio.ktxKoVoice === 'male') delete raw.audio.ktxKoVoice;   // 예전 '남성' 설정은 기본 남성 음성으로
+      if ((raw._v || 0) < 13 && raw.map && raw.map.passedColor === '#6f84c4') delete raw.map.passedColor;   // v13: 지나온 구간은 가는 흰 줄
       if (!raw._web2) { if (raw.news) delete raw.news.enabled; raw._web2 = 1; }
       raw._v = VER;   // v3: 안내 시점(2~3분 전)·정차 시간·음악 페이드 기본값 변경
       return merge(clone(DEF), raw);

@@ -36,7 +36,7 @@
       L.push(['음성 팩 (저장 현황)', async () => {
         const v = await json('api/check', 60000), p = v.voice, st = v.status;
         const per = Object.entries(p.byLang).map(([k, x]) => `${LANG[k]} ${x[0]}/${x[1]}`).join(' · ');
-        const text = `${p.saved}/${p.total} 문장 저장 (${p.mb}MB) · ${per} · 고속열차 한국어 남성 ${p.male[0]}/${p.male[1]} · 여성 ${p.female[0]}/${p.female[1]}` + (st.running ? ` · 지금 생성 중 (${st.done}/${st.todo})` : '');
+        const text = `${p.saved}/${p.total} 문장 저장 (${p.mb}MB) · ${per} · 고속열차 한국어 남성 ${Object.entries(p.males).map(([n, x]) => `${n} ${x[0]}/${x[1]}`).join(', ')} · 여성 ${p.female[0]}/${p.female[1]}` + (st.running ? ` · 지금 생성 중 (${st.done}/${st.todo})` : '');
         return [p.saved === p.total ? 'ok' : 'warn', text, p.saved < p.total && !st.running ? ['모자란 음성 만들기', () => fetch('api/voicepack?action=start', { method: 'POST' })] : null];
       }]);
       L.push(['음성 팩 오프라인 재생', async () => {

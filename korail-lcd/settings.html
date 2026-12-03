@@ -46,8 +46,8 @@ td input[type=number]{width:90px}
 .logoPrev{background:#1b2dbb;border-radius:10px;padding:10px 14px;display:inline-flex;align-items:center;gap:10px;color:#fff;margin-top:6px}
 .logoPrev img{height:36px}.logoPrev .suf{padding:3px 10px;border-radius:7px;font-weight:900}
 </style>
-<link rel="stylesheet" href="fonts.css?v=202612031955">
-<script src="install.js?v=202612031955"></script>
+<link rel="stylesheet" href="fonts.css?v=202612032244">
+<script src="install.js?v=202612032244"></script>
 </head>
 <body>
 <nav>
@@ -69,13 +69,13 @@ td input[type=number]{width:90px}
 </nav>
 <main id="main"></main>
 <div id="saved">저장됨 <i data-ic="check"></i></div>
-<script src="data/stations.js?v=202612031955"></script>
-<script src="icons.js?v=202612031955"></script>
-<script src="clock.js?v=202612031955"></script>
-<script src="localmusic.js?v=202612031955"></script>
-<script src="common.js?v=202612031955"></script>
-<script src="logos.js?v=202612031955"></script>
-<script src="check.js?v=202612031955"></script>
+<script src="data/stations.js?v=202612032244"></script>
+<script src="icons.js?v=202612032244"></script>
+<script src="clock.js?v=202612032244"></script>
+<script src="localmusic.js?v=202612032244"></script>
+<script src="common.js?v=202612032244"></script>
+<script src="logos.js?v=202612032244"></script>
+<script src="check.js?v=202612032244"></script>
 <script>KS.applyUiTheme();</script>
 <script>
 'use strict';
@@ -156,7 +156,7 @@ const SPEC = {
    ['map.outline', '남한 윤곽', 'chk'], ['map.spines', '전체 노선 배경선', 'chk'], ['map.spineOpacity', '배경선 불투명도', 'num', { min: 0, max: 1, step: 0.05 }], ['map.bgStations', '모든 역 작은 점', 'chk'], ['map.glow', '노선 빛 번짐', 'chk'],
    ['map.labels', '역 이름 표시', 'sel', [['key', '주요 역만(출발·도착·현재)'], ['all', '모두'], ['none', '없음']]], ['map.labelSize', '글자 크기', 'num', { min: 8, max: 30, step: 1 }], ['map.showTimes', '이름에 시각 포함', 'chk']]],
   ['색·굵기', [
-   ['map.routeColor', '노선 색', 'color'], ['map.passedColor', '지나온 구간 색', 'color'], ['map.markerColor', '열차 표시 색', 'color'], ['map.routeWidth', '노선 굵기', 'num', { min: 2, max: 14, step: 0.5 }], ['map.pad', '여백', 'num', { min: 0, max: 120, step: 5 }]]]
+   ['map.routeColor', '노선 색', 'color'], ['map.passedColor', '지나온 구간 표시 색(노선 색 위의 가는 줄)', 'color'], ['map.markerColor', '열차 표시 색', 'color'], ['map.routeWidth', '노선 굵기', 'num', { min: 2, max: 14, step: 0.5 }], ['map.pad', '여백', 'num', { min: 0, max: 120, step: 5 }]]]
  ] },
  depart: { title: '출발 · 안전요령', sub: '기점 출발 음악이 나오는 동안 열차가 출발해 각 역에 몇 시에 도착하는지 보여 주고, 안전요령을 순환합니다. (안전요령 문구는 예시이며 공식 문구가 아닙니다)', groups: [
   ['출발 애니메이션', [
@@ -270,7 +270,7 @@ async function renderAudio() {
   // 안내방송 목소리 선택
   { const bx = document.createElement('div'); bx.className = 'box'; bx.innerHTML = '<h3>안내방송 목소리 선택</h3>';
     const g = document.createElement('div'); g.className = 'grid';
-    g.append(field(['audio.engine', '사용할 목소리', 'sel', [['auto', '자동: 성우 파일(지정한 상황) → 음성 팩 → 브라우저 음성'], ['actor', '성우 파일 우선(없는 구간은 음성 팩)'], ['pack', '음성 팩만(성우 파일 사용 안 함)'], ['browser', '브라우저 음성(TTS)만']]]), field(['audio.ktxKoVoice', '고속열차 한국어 안내 목소리 (음성 팩·브라우저 음성)', 'sel', [['male', '남성'], ['female', '여성']]]), field(['audio.gen.useActor', '일반열차에도 아래 ③의 성우 파일 사용(끄면 일반열차는 음성 팩)', 'chk']));
+    g.append(field(['audio.engine', '사용할 목소리', 'sel', [['auto', '자동: 성우 파일(지정한 상황) → 음성 팩 → 브라우저 음성'], ['actor', '성우 파일 우선(없는 구간은 음성 팩)'], ['pack', '음성 팩만(성우 파일 사용 안 함)'], ['browser', '브라우저 음성(TTS)만']]]), field(['audio.ktxKoVoice', '고속열차 한국어 안내 목소리 (음성 팩·브라우저 음성)', 'sel', [['Brian', '남성 · Brian (기본)'], ['Hyunsu', '남성 · Hyunsu'], ['InJoon', '남성 · InJoon'], ['Andrew', '남성 · Andrew'], ['female', '여성']]]), field(['audio.gen.useActor', '일반열차에도 아래 ③의 성우 파일 사용(끄면 일반열차는 음성 팩)', 'chk']));
     bx.append(g); m.insertBefore(bx, vb); }
   // 음성 팩: 실시간 생성 현황
   const pk = document.createElement('div'); pk.className = 'box'; pk.innerHTML = `<h3>④ 목소리 로컬 저장 (음성 팩) · 실시간 생성 현황</h3>

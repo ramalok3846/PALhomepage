@@ -172,7 +172,8 @@ function pickVoice(lang, male) {
 let VOICEPACK = {};
 async function loadVoicePack() { return; try { const r = await fetch('data/voicepack/manifest.json', { cache: 'no-cache' }); if (r.ok) VOICEPACK = await r.json(); } catch (e) { VOICEPACK = {}; } }
 const ktxFemale = lang => lang === 'ko-KR' && !isGen() && CFG.audio.ktxKoVoice === 'female';
-const packOf = (text, lang) => CFG.audio.engine === 'browser' ? null : VOICEPACK[(ktxFemale(lang) ? 'ko-KR-F' : lang) + '|' + text];
+const ktxKey = lang => lang !== 'ko-KR' || isGen() ? lang : ktxFemale(lang) ? 'ko-KR-F' : 'ko-KR-M-' + CFG.audio.ktxKoVoice;   // 고속열차 한국어는 고른 목소리의 음성 팩
+const packOf = (text, lang) => CFG.audio.engine === 'browser' ? null : VOICEPACK[ktxKey(lang) + '|' + text];
 // 상황별 성우 파일을 쓸 수 있는지(설정의 음성 방식에 따름)
 function actorUrl(kind) { const e = CFG.audio.engine, v = CFG.audio.voice[kind]; if (e === 'pack' || e === 'browser' || v.src === 'tts' || (isGen() && !CFG.audio.gen.useActor)) return null; return URLS[v.src] || null; }
    // 음성 팩이 만들어지는 동안에도 새 파일을 바로 사용
@@ -285,11 +286,20 @@ function pointAt(p, f) {
   for (let i = 1; i < p.length; i++) { const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc + d >= L || i === p.length - 1) { const k = d ? Math.min(1, (L - acc) / d) : 0; return { pt: [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k], idx: i }; } acc += d; }
   return { pt: p[p.length - 1], idx: p.length - 1 };
 }
-function routeLines(stops) { const km = new Map(); stops.forEach((s, i) => { if (!i) return; pathBetween(stops[i - 1].ko, s.ko).parts.forEach(x => { if (x.n) km.set(x.n, (km.get(x.n) || 0) + x.km); }); }); return [...km].filter(([, v]) => v >= 3).map(([n]) => n); }
+// 시내 구간·연결선처럼 짧게 스치는 선로(예: 서울~청량리의 경원선)는 이어지는 본선의 이름·색으로 합쳐 보여 줌
+const SHORT_LINES = { '경원선': 20, '경의선': 20, '용산선': 20, '망우선': 20, '가야선': 20, '부전선': 20, '미전선': 20, '영일만항선': 20, '경부선': 5 };
+function routeParts(stops) {
+  const segs = stops.map((s, i) => i ? pathBetween(stops[i - 1].ko, s.ko) : { pts: [pos(s.ko)], parts: [] }), all = segs.flatMap(g => g.parts);
+  const runs = []; all.forEach(x => { const r = runs[runs.length - 1]; if (r && r.n === x.n) { r.km += x.km; r.items.push(x); } else runs.push({ n: x.n, km: x.km, items: [x] }); });
+  const short = r => r.n in SHORT_LINES && r.km < SHORT_LINES[r.n];
+  runs.forEach((r, i) => { if (!short(r)) return; const main = q => q.n && !short(q), to = runs.slice(i + 1).find(main) || runs.slice(0, i).reverse().find(main); if (to) r.items.forEach(x => { x.n = to.n; }); });
+  return segs;
+}
+function routeLines(stops) { const km = new Map(); routeParts(stops).forEach(g => { g.parts.forEach(x => { if (x.n) km.set(x.n, (km.get(x.n) || 0) + x.km); }); }); return [...km].filter(([, v]) => v >= 3).map(([n]) => n); }
 const lineLabel = n => n === '경강선' ? '경강선(강릉선)' : n;
 function MapView(svg, w, h, stops, o) {
   const id = 'm' + Math.random().toString(36).slice(2, 6), dark = o.theme !== 'light';
-  const segs = stops.map((s, i) => i ? pathBetween(stops[i - 1].ko, s.ko) : { pts: [pos(s.ko)], parts: [] }), all = segs.flatMap(g => g.pts), pts = stops.map(s => pos(s.ko));
+  const segs = routeParts(stops), all = segs.flatMap(g => g.pts), pts = stops.map(s => pos(s.ko));
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; all.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
   const pad = o.pad, vw = Math.max(x1 - x0 + pad * 2, (y1 - y0 + pad * 2) * w / h, 150), vh = vw * h / w, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, u = vw / w;
   svg.setAttribute('viewBox', `${cx - vw / 2} ${cy - vh / 2} ${vw} ${vh}`);
@@ -302,10 +312,11 @@ function MapView(svg, w, h, stops, o) {
   if (o.bgStations) Object.keys(ST).forEach(k => { const [x, y] = pos(k); h_ += `<circle cx="${x}" cy="${y}" r="${2.3 * u}" fill="${C.dot}" fill-opacity="${C.dotO}"/>`; });
   const rw = o.routeWidth * u, cap = o.rounded ? 'round' : 'butt', byLine = o.routeColorMode === 'line', style = o.trackStyle || 'solid';
   const dash = style === 'dashed' ? ` stroke-dasharray="${16 * u} ${10 * u}"` : '';
-  if (o.glow) h_ += `<polyline points="${P(all)}" fill="none" stroke="${o.markerColor}" stroke-opacity=".5" stroke-width="${rw * 2}" stroke-linecap="${cap}" stroke-linejoin="round" filter="url(#${id}g)"/>`;
+  if (o.glow) h_ += `<polyline points="${P(all)}" fill="none" stroke="${o.markerColor}" stroke-opacity="${byLine ? .22 : .5}" stroke-width="${rw * 2}" stroke-linecap="${cap}" stroke-linejoin="round" filter="url(#${id}g)"/>`;
   const draw1 = (pp, col) => `<polyline points="${P(pp)}" fill="none" stroke="${col}" stroke-width="${style === 'rail' ? rw * 1.7 : rw}" stroke-linecap="${cap}" stroke-linejoin="round"${dash}/>` + (style === 'rail' ? `<polyline points="${P(pp)}" fill="none" stroke="${C.bg}" stroke-width="${rw * .7}" stroke-dasharray="${9 * u} ${9 * u}" stroke-linejoin="round"/>` : '');
   if (byLine) segs.forEach(g => g.parts.forEach(x => { if (x.pts.length > 1) h_ += draw1(x.pts, x.n ? colorOf(x.n) : o.routeColor); })); else h_ += draw1(all, o.routeColor);
-  h_ += `<polyline id="${id}p" points="" fill="none" stroke="${o.passedColor}" stroke-width="${rw}" stroke-linecap="${cap}" stroke-linejoin="round"/>`;
+  const passedFixed = o.passedColor.toLowerCase() === '#ffffff' ? '#6f84c4' : o.passedColor;
+  h_ += `<polyline id="${id}p" points="" fill="none" stroke="${byLine ? o.passedColor : passedFixed}" stroke-width="${byLine ? rw * .3 : rw}" stroke-linecap="${cap}" stroke-linejoin="round"/>`;
   // 노선 이름(선 위에 직접 표기)
   const used = routeLines(stops), all_ = segs.flatMap(g => g.parts), longest = n => all_.filter(x => x.n === n).sort((a, b) => b.km - a.km)[0];
   const names = o.lineNames === 'all' ? [...new Set(LINES.net.map(x => x[0]))] : o.lineNames === 'route' ? used : [];
@@ -512,7 +523,7 @@ function paintGen() {
       title = true; enMode = S.lang === 1 || (!talking && Math.floor(S.gI / 1) % 2 === 1);
       l1 = enMode ? `${tyE} train No. ${T.no}` : `${T.type} 제 ${T.no} 열차`; l2 = enMode ? `${sp(en(org.ko))} » ${sp(en(dest.ko))}` : `${sp(org.ko)} » ${sp(dest.ko)}`; l3 = '';
     }
-    else if ((talking || arrived) && S.lang === 1) { enMode = true; l1 = arrived ? 'This stop is' : 'We will soon arrive at'; l2 = sp(en(st.ko)); l3 = 'Station'; }
+    else if ((talking || arrived) && S.lang === 1) { enMode = true; l1 = arrived ? 'This stop is' : 'We will soon be arriving at'; l2 = sp(en(st.ko)); l3 = 'Station'; }
     else if ((talking || arrived) && S.lang === 2) { l1 = arrived ? '本站是' : '即将到达'; l2 = sp(nameIn(st.ko, 2)) + '站'; l3 = ''; }
     else if ((talking || arrived) && S.lang === 3) { l1 = arrived ? 'この駅は' : 'まもなく'; l2 = sp(nameIn(st.ko, 3)) + '駅'; l3 = arrived ? 'です' : '到着します'; }
     else if (arrived) { l1 = '이번 역은'; l2 = sp(st.ko) + '역'; l3 = '입니다'; }
