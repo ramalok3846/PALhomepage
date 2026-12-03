@@ -14,13 +14,10 @@ html,body{height:100%;background:#0a0d14;overflow:hidden;font-family:"Pretendard
 #arrow{position:absolute;top:0;opacity:0;pointer-events:none}
 #arrow svg{display:block;overflow:visible}
 .going #arrow{animation:arr var(--arrowSpeed) linear infinite}
-/* 영상처럼 부드럽게 미끄러지지 않고: 위에서 잠깐 멈춤 → 빠르게 '탁' 내려옴 → 아래에서 멈춤 → 다시 올라감 → 반복 */
+/* 위에서 잠깐 멈춤 → 빠르게 '탁' 내려옴 → 아래에서 멈춤 → 다음 주기에 처음 위치로 순간이동(올라가는 동작 없음) */
 @keyframes arr{
- 0%,22%{transform:translateY(40px);opacity:1;animation-timing-function:cubic-bezier(.7,0,.95,.55)}
- 38%{transform:translateY(var(--arrowTravel,300px));opacity:1;animation-timing-function:ease-out}
- 42%{transform:translateY(calc(var(--arrowTravel,300px) - 16px));animation-timing-function:ease-in}
- 46%,70%{transform:translateY(var(--arrowTravel,300px));opacity:1;animation-timing-function:cubic-bezier(.45,0,.3,1)}
- 100%{transform:translateY(40px);opacity:1}}
+ 0%,30%{transform:translateY(0);opacity:1;animation-timing-function:cubic-bezier(.7,0,.9,.6)}
+ 52%,100%{transform:translateY(var(--arrowTravel,300px));opacity:1}}
 /* ---- 3역 ---- */
 .row{position:absolute;left:0;width:1920px;height:0;transition:opacity .4s}
 .row.off{opacity:0}
@@ -64,8 +61,8 @@ body.departing .row,body.departing #linePast,body.departing #lineFut,body.depart
 #depHead{display:flex;flex-direction:column;gap:8px}
 #depTitle{font-size:64px;font-weight:900;color:var(--navy)}
 #depSub{font-size:38px;font-weight:500;color:#445}
-#depBody{display:flex;gap:32px;margin-top:16px;height:640px}
-#depMapBox{flex:0 0 640px;height:640px;border-radius:32px;overflow:hidden;background:#0b1f55;border:2px solid #d7def0}
+#depBody{display:flex;gap:32px;margin-top:16px;height:596px}
+#depMapBox{flex:0 0 640px;height:596px;border-radius:32px;overflow:hidden;background:#0b1f55;border:2px solid #d7def0}
 #depSvg{width:100%;height:100%;display:block}
 #depTimes{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;overflow:hidden}
 .dt{display:flex;align-items:center;gap:18px;font-size:42px;color:#c3c9d8;opacity:.55;transition:all .5s;padding:6px 16px;border-radius:16px}
@@ -208,11 +205,8 @@ body.gen-itx #genCls,body.gen-cls #genItx{display:none}
 #gHead.out{opacity:0}
 #gBot{position:absolute;left:0;right:0;bottom:0;height:196px;display:flex;align-items:center;justify-content:center;gap:34px;font-size:120px;font-weight:900;white-space:nowrap;color:#43f263}
 #gBot .y{color:#ffd83d}
-/* 무궁화·새마을·누리로 (2023 영상 기준): 파란 화면, 좌상단 빨간 속도, 가운데 흰 안내 */
+/* 무궁화·새마을·누리로 (2023 영상 기준): 파란 화면, 가운데 흰 안내 */
 #genCls{position:absolute;inset:0;background:#2424cf;color:#fff}
-#cSpeed{position:absolute;left:78px;top:54px;color:#ff3b30}
-#cSpeed b{display:block;font-size:78px;font-weight:900;font-variant-numeric:tabular-nums}
-#cSpeed small{font-size:28px;color:#ff8d86}
 #cDate{position:absolute;right:78px;top:64px;text-align:right;font-size:46px;font-weight:700;line-height:1.35;white-space:pre-line}
 #cMain{position:absolute;left:0;right:0;top:200px;bottom:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;font-weight:700}
 #c1{font-size:112px}#c2{font-size:232px;font-weight:900;line-height:1.12;white-space:nowrap}#c3{font-size:112px}
@@ -230,4 +224,34 @@ body.gen-itx #genCls,body.gen-cls #genItx{display:none}
 .stLogo{height:96px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;background:#fff;border-radius:16px;padding:12px 18px;width:100%}
 .stLogo img{height:30px}
 
-#tvChyron{display:none}
+/* ---- 글자 잘림 방지: 말줄임 대신 자동 크기 맞춤(app.js fitCard/fitChyron) ---- */
+#tvMain{display:block;-webkit-line-clamp:unset;overflow:visible;overflow-wrap:anywhere}
+#tvChyronText{flex:1;min-width:0;text-overflow:clip}
+.bn{min-width:0;padding:0 8px}
+
+/* ---- 선택: 코레일 CI 색 ---- */
+body.pal-korail #tvChyron,body.pal-korail #barLine{background:#005bac}
+body.pal-korail #bar{border-top-color:#005bac}
+body.pal-korail .bn.cur b{color:#005bac}
+body.pal-korail #tvTag{color:#00b2e3}
+
+/* ---- 가림 방지 배치 ---- */
+#tools{position:fixed;left:14px;top:14px;right:auto;gap:8px;z-index:20;padding:6px;border-radius:18px;transition:opacity .9s ease}
+#tools button{width:48px;height:48px;border-radius:13px;font-size:23px;background:#2b3350c7;border:1.5px solid #ffffffb0;color:#fff;box-shadow:0 2px 10px #0006;backdrop-filter:blur(6px)}
+#tools button:hover{background:#2b3350f2}
+#tvTag{transition:opacity .6s}body.ui-show #tvTag{opacity:0}   /* 버튼이 보이는 동안에는 겹치는 제목을 잠시 숨김 */
+body.ui-show #tools,#tools:hover,#tools:focus-within{opacity:1;pointer-events:auto;transition-duration:.25s}
+/* 객실 모니터: 지도가 있으면 뉴스·날씨 글자는 지도 옆에서 끝난다 */
+body.tv #stage.map-right #tvCard{right:calc(var(--mapW) + 60px)}
+body.tv #stage.map-left #tvCard,body.tv #stage.map-left #tvTag{left:calc(var(--mapW) + 74px)}
+body.tv #stage.map-bottom #mapPanel{top:30px;bottom:auto!important}
+#stage:has(#bar.show) #mapPanel{top:30px;bottom:auto!important}
+/* 노선 화면에서는 노선 선을 가리지 않도록 지도를 오른쪽에 둔다 */
+body:not(.tv) #stage.map-left #mapPanel{left:auto!important;right:540px}
+.row .n{transform-origin:0 50%}
+/* 하단 전역·현재역·다음역: 위아래 여백을 고르게 */
+#barNames{height:172px;padding-top:10px}
+#barLine{bottom:22px}
+.bn small,.bn em{line-height:1.2}
+/* 하단 띠가 올라오면 그 뒤에 반쯤 가리는 다음 역 줄은 숨김(띠에 다음역이 표시됨) */
+#stage:has(#bar.show) #rNext{opacity:0}

@@ -3,16 +3,16 @@
 (function () {
   const KEY = 'ktxSettings2';
   const DEF = {
-    screen: { ver: 'new', theme: 'original', korailLogo: '', scale: 1, lineWidth: 44, dotSize: 70, arrowShow: true, arrowColor: '#f9b900', arrowWidth: 36, arrowLen: 200, arrowSpeed: 1.5, panelColor: '#1b2dbb', dotColor: '#f5a21a', lineColor: '#0f1f5c', lineFutColor: '#b9bec8', curSize: 100, sideSize: 100, langGap: 8, arrivalScreen: true, korailText: 'KTX', arrLabel: '이번역', clockStyle: 'both', langMode: 'rotate', clockSource: 'train', enhanced: false },
+    screen: { palette: 'original', genStyle: 'original', ver: 'new', theme: 'original', korailLogo: 'assets/ci/korail.svg', scale: 1, lineWidth: 44, dotSize: 70, arrowShow: true, arrowColor: '#f9b900', arrowWidth: 46, arrowLen: 290, arrowSpeed: 1.5, panelColor: '#1b2dbb', dotColor: '#f5a21a', lineColor: '#0f1f5c', lineFutColor: '#b9bec8', curSize: 100, sideSize: 100, langGap: 8, arrivalScreen: true, korailText: 'KORAIL', arrLabel: '이번역', clockStyle: 'both', langMode: 'rotate', clockSource: 'train', enhanced: false },
     // lead: 도착 몇 초 전에 안내방송을 시작할지(실제 KTX는 도착 2~3분 전). dwell*: 정차 시간(시뮬레이션 시각 기준, 실제와 비슷하게).
     timing: { lead: 150, ann: 6, speed: 30, speeds: '1,2,5,10,30,60,120,300', ffAnnounce: true, dwellMid: 120, dwellMajor: 120, dwellTerm: 180, minShow: 10 },
     // 안내방송이 아닐 때 화면(실제 KTX 객실 모니터처럼 뉴스·날씨가 계속 돈다)과 하단 파란 줄(전역/현재/다음역)
     tv: { enabled: true, itemSec: 9, chyronSec: 6, weatherCard: true, progressCard: true, blueBar: true, barEvery: 25, barShow: 9, theme: 'dark' },
-    news: { enabled: false, source: 'yonhap', url: '', refreshMin: 10, count: 12 },
+    news: { enabled: true, source: 'yonhap', url: '', refreshMin: 10, count: 12 },
     live: { offset: 0, delay: 0, auto: true },   // auto: 시발~종착 시각 사이 열차는 실시간 운행
     end: { mode: 'next', delay: 30 },   // 종착 후: next(반대 방향 다음 열차로 이어서 운행) / tv(객실 모니터) / loop(같은 열차 반복) / stop
     launch: { mode: 'overwrite' },       // 시간표에서 열차를 열 때: overwrite(열려 있는 앱 창에 덮어쓰기) / tab(새 탭) / window(새 창)
-    ui: { askClass: true, theme: 'system', autoHide: true, hideSec: 3, icon: '', title: 'KTX 도착 안내' },
+    ui: { askClass: true, theme: 'system', autoHide: true, hideSec: 3, icon: '', title: '코레일 열차 안내' },
     keys: { play: 'Space', skip: 'ArrowRight', reset: 'r', live: 'l', drawer: 'c', settings: 's', table: 't', fullscreen: 'f', hideUI: 'h' },
     weather: { enabled: true, mode: 'next', fixedStation: '서울', lat: 37.55, lon: 126.97, unit: 'C', refreshMin: 30, icons: 'outline', dayNight: true, override: '', showDegree: true },
     logo: {
@@ -26,7 +26,7 @@
         '새마을호': { suffix: '', accent: '#0b6b3a', custom: '' }, '무궁화호': { suffix: '', accent: '#c0132f', custom: '' }, '누리로': { suffix: '', accent: '#1b5aa8', custom: '' }
       }
     },
-    map: { speed: true, legend: true, lineNames: 'route', routeColorMode: 'line', trackStyle: 'solid', panel: 'off', size: 380, theme: 'dark', outline: true, spines: true, spineOpacity: 0.6, bgStations: true, labels: 'key', labelSize: 15, routeColor: '#ffffff', passedColor: '#6f84c4', markerColor: '#ffc83d', routeWidth: 5.5, pad: 40, glow: true, showTimes: false, rounded: true },
+    map: { legend: true, lineNames: 'route', routeColorMode: 'line', trackStyle: 'solid', panel: 'off', size: 380, theme: 'dark', outline: true, spines: true, spineOpacity: 0.6, bgStations: true, labels: 'key', labelSize: 15, routeColor: '#ffffff', passedColor: '#6f84c4', markerColor: '#ffc83d', routeWidth: 5.5, pad: 40, glow: true, showTimes: false, rounded: true },
     depart: { enabled: true, duration: 36, showMap: true, showTimes: true, showSafety: true, safetySec: 6, title: '안전하고 편안한 여행 되시기 바랍니다', slides: [
       '출입문 주변에서는 기대거나 짐을 두지 마시고, 열차가 완전히 멈춘 뒤 이동해 주세요.',
       '위급한 상황이 생기면 객실 출입구의 비상 장치를 이용하거나 승무원에게 즉시 알려 주세요.',
@@ -41,7 +41,7 @@
       musicVer: 'new', allLangs: false, musicVol: 1, duck: 0.25, ttsRate: 0.96, afterFade: 0,
       trimIntro: true, introFade: 0.8, fadeSec: 4, maxAll: 90, maxSec: { wait: 80, start: 50, mid: 75, term: 80, after: 150 },
       music: { wait: 'default', start: 'default', mid: 'default', term: 'default', after: 'default' },
-      gen: { useActor: false, musicVer: 'new', music: { wait: 'default', start: 'default', mid: 'default', term: 'default' } },   // 일반열차 전용 음악
+      gen: { useActor: false, lang: 'original', musicVer: 'new', music: { wait: 'default', start: 'default', mid: 'default', term: 'default' } },   // 일반열차 전용 음악
       lib: [],     // [{id,name,size}]
       voice: {     // 상황별 성우 파일 + 언어 구간(초). src 가 'tts' 이면 브라우저 음성 사용
         origin: { src: 'tts', seg: { ko: [0, 0], en: [0, 0], zh: [0, 0], tw: [0, 0], ja: [0, 0] } },
@@ -57,7 +57,27 @@
     if (over && typeof over === 'object') for (const k of Object.keys(over)) if (!(k in base)) out[k] = over[k];
     return out;
   }
-  const VER = 6;   // 기본값이 바뀌어 예전 저장값을 버려야 할 때 올림
+  // 기본 수록곡: KORAIL 플레이리스트 통합본을 챕터별로 나눈 것 (보관함에 올리지 않아도 음악 선택에 나옴)
+  const BUILTIN = [
+    { id: 'pk:ktx1', name: '[KTX 통합본 1] 몽금포 타령 (가야금) · 감성밴드 나봄', file: 'audio/pack/ktx_1.m4a' },
+    { id: 'pk:ktx2', name: '[KTX 통합본 2] California Vibes · Steve Barakatt', file: 'audio/pack/ktx_2.m4a' },
+    { id: 'pk:ktx3', name: '[KTX 통합본 3] HAPPINESS · 이랑', file: 'audio/pack/ktx_3.m4a' },
+    { id: 'pk:ktxall', name: '[KTX 통합본 전체] 3곡 이어듣기', file: 'audio/pack/ktx_all.m4a' },
+    { id: 'pk:gen1', name: '[일반 통합본 1] 봄 소나기', file: 'audio/pack/gen_1.m4a' },
+    { id: 'pk:gen2', name: '[일반 통합본 2] 어린달', file: 'audio/pack/gen_2.m4a' },
+    { id: 'pk:gen3', name: '[일반 통합본 3] 날자꾸나', file: 'audio/pack/gen_3.m4a' },
+    { id: 'pk:genall', name: '[일반 통합본 전체] 3곡 이어듣기', file: 'audio/pack/gen_all.m4a' }
+  ];
+  const builtin = id => BUILTIN.find(b => b.id === id);
+  const VER = 11;
+  // 시간표의 여러 시트에 나뉘어 실린 열차(t.f = 전체 구간)를 전체 구간으로 펼친다. 표에 없던 역은 그 방향의 역 목록 뒤에 덧붙임(d.base = 원래 개수)
+  function expandThrough(D) {
+    D.lines.forEach(l => l.dirs.forEach(d => {
+      d.base = d.base || d.stations.length;
+      d.trains.forEach(t => { if (t.f) t.s = t.f.map(([name, ...r]) => { let i = d.stations.indexOf(name, 0); if (i < 0) i = d.stations.push(name) - 1; return [i, ...r]; }); });
+    }));
+    return D;
+  }   // 기본값이 바뀌어 예전 저장값을 버려야 할 때 올림
   function get() {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -65,11 +85,17 @@
       if ((raw._v || 0) < 4) { if (raw.timing) { delete raw.timing.dwellMid; delete raw.timing.dwellMajor; } if (raw.screen) delete raw.screen.arrowSpeed; }   // v4: 기본 정차 2분, 화살표 움직임 변경
       if ((raw._v || 0) < 5 && raw.screen && !raw.screen.korailLogo) delete raw.screen.korailLogo;   // v5: 코레일 로고 기본 적용
       if ((raw._v || 0) < 6 && raw.map) delete raw.map.routeColorMode;   // v6: 실제 노선별 색 기본
+      if ((raw._v || 0) < 7 && raw.screen) delete raw.screen.arrowWidth;   // v7: 화살표 기본 두께를 굵게
+      if ((raw._v || 0) < 8) { if (raw.screen) { for (const k of ['panelColor', 'lineColor']) delete raw.screen[k]; if (!raw.screen.korailLogo || raw.screen.korailLogo === 'assets/korail_logo.png') delete raw.screen.korailLogo; } if (raw.ui && raw.ui.title === '코레일 열차 안내') delete raw.ui.title; }   // v8: 코레일 색상·CI·새 이름
+      if ((raw._v || 0) < 9 && raw.screen) delete raw.screen.arrowLen;   // v9: 화살표 기본 길이를 길게
+      if ((raw._v || 0) < 10 && raw.screen) { if (raw.screen.panelColor === '#005bac') delete raw.screen.panelColor; if (raw.screen.lineColor === '#00366e' || raw.screen.lineColor === '#005bac') delete raw.screen.lineColor; }   // v10: 원래 LCD 파란색으로 복원
+      if ((raw._v || 0) < 11 && raw.ui && raw.ui.title === 'KTX 도착 안내') delete raw.ui.title;   // v11: 예전 창 제목 정리
+      if (!raw._web2) { if (raw.news) delete raw.news.enabled; raw._web2 = 1; }
       raw._v = VER;   // v3: 안내 시점(2~3분 전)·정차 시간·음악 페이드 기본값 변경
       return merge(clone(DEF), raw);
     } catch (e) { return clone(DEF); }
   }
-  function set(s) { try { s._v = VER; localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
+  function set(s) { try { s._v = VER; s._web2 = 1; localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
   // ---- 파일 보관함 ----
   const idb = () => new Promise((ok, no) => { const r = indexedDB.open('ktx2', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = no; });
   const put = async (k, v) => { const d = await idb(); return new Promise(ok => { const q = d.transaction('f', 'readwrite').objectStore('f').put(v, k); q.onsuccess = () => ok(true); q.onerror = () => ok(false); }); };
@@ -83,7 +109,7 @@
   async function libUrl(id) { const f = await getF('lib:' + id); return f ? URL.createObjectURL(f) : null; }
   // 상행/하행 보정: 엑셀 표기가 아니라 서울과의 거리 변화로 판정(서울에 가까워지면 상행)
   function dirInfo(dir, ST) {
-    const a = dir.stations[0], b = dir.stations[dir.stations.length - 1], Z = ST && ST['서울'], A = ST && ST[a], B = ST && ST[b];
+    const a = dir.stations[0], b = dir.stations[(dir.base || dir.stations.length) - 1], Z = ST && ST['서울'], A = ST && ST[a], B = ST && ST[b];
     let kind = /상행/.test(dir.label) ? '상행' : '하행';
     if (Z && A && B) { const d = p => Math.hypot((p[0] - Z[0]) * 0.8, p[1] - Z[1]); kind = d(B) < d(A) ? '상행' : '하행'; }
     return { kind, from: a, to: b, text: `${kind} · ${a}→${b}` };
@@ -95,5 +121,5 @@
   }
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyUiTheme());
   window.addEventListener('storage', e => { if (e.key === KEY) applyUiTheme(); });
-  window.KS = { dirInfo, applyUiTheme, KEY, DEF, get, set, clone, merge, libAdd, libRemove, libUrl, reset: () => { localStorage.removeItem(KEY); } };
+  window.KS = { expandThrough, dirInfo, applyUiTheme, KEY, DEF, get, set, clone, merge, libAdd, libRemove, libUrl, BUILTIN, builtin, reset: () => { localStorage.removeItem(KEY); } };
 })();

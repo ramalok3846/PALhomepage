@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KTX 도착 안내</title>
-<link id="appIcon" rel="icon" type="image/svg+xml" href="assets/app_icon.svg">
-<link rel="apple-touch-icon" href="assets/app_icon.svg">
+<title>코레일 열차 안내</title>
+<link id="appIcon" rel="icon" type="image/png" href="assets/app_icon_256.png?v=3">
+<link rel="apple-touch-icon" href="assets/app_icon_192.png?v=3">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f1f5c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612022056">
+<link rel="stylesheet" href="style.css?v=202612031930">
+<link rel="stylesheet" href="fonts.css?v=202612031930">
 </head>
 <body class="v-new">
 <div id="viewport">
@@ -44,7 +44,7 @@
   </div>
   <div id="gen">
    <div id="genItx"><div id="gTime"></div><div id="gMid"><div id="gCat"></div><div id="gHead"></div><div id="gSub"></div></div><div id="gBot"></div></div>
-   <div id="genCls"><div id="cSpeed"><b></b><small>현재 속도</small></div><div id="cDate"></div><div id="cMain"><div id="c1"></div><div id="c2"></div><div id="c3"></div></div></div>
+   <div id="genCls"><div id="cDate"></div><div id="cMain"><div id="c1"></div><div id="c2"></div><div id="c3"></div></div></div>
   </div>
   <div id="right">
    <div id="kt"><span id="ktLogo"></span><b id="num"></b></div>
@@ -65,7 +65,7 @@
   </div>
  </div>
 </div>
-<div id="tools"><button id="btnFs" title="전체화면 (F)">⛶</button><button id="gear" title="빠른 제어 (C)">▤</button><button id="btnSettings2" title="상세 설정 (S)">⚙</button><button id="btnTable2" title="시간표 (T)">📋</button></div>
+<div id="tools"><button id="btnFs" title="전체화면 (F)"><i data-ic="expand"></i></button><button id="gear" title="빠른 제어 (C)"><i data-ic="sliders"></i></button><button id="btnSettings2" title="상세 설정 (S)"><i data-ic="gear"></i></button><button id="btnTable2" title="시간표 (T)"><i data-ic="table"></i></button></div>
 <div id="drawer">
  <label>열차 등급<select id="selCat"><option value="ktx">고속열차</option><option value="gen">일반열차</option></select></label>
  <label>노선<select id="selLine"></select></label>
@@ -76,15 +76,18 @@
  <label>시뮬레이션 배속<select id="selSpeed"><option value="1">1배</option><option value="10">10배</option><option value="30">30배</option><option value="60">60배</option><option value="120">120배</option></select></label>
  <label style="grid-column:span 2">현재 시각 근처 열차 (실시간 운행) · <b id="nearCount"></b><select id="selNear"></select></label>
  <div class="row2">
-  <button class="pri" id="btnPlay">▶ 재생</button><button id="btnReset">■ 처음으로</button><button id="btnSkip">⏭ 다음 안내로</button><button id="btnLive">● 선택한 열차를 실시간으로 운행</button><button id="btnTable">📋 시간표 보기</button><button id="btnSettings">⚙ 상세 설정</button>
+  <button class="pri" id="btnPlay"><i data-ic="play"></i> 재생</button><button id="btnReset"><i data-ic="stop"></i> 처음으로</button><button id="btnSkip"><i data-ic="next"></i> 다음 안내로</button><button id="btnLive"><i data-ic="live"></i> 선택한 열차를 실시간으로 운행</button><button id="btnTable"><i data-ic="table"></i> 시간표 보기</button><button id="btnSettings"><i data-ic="gear"></i> 상세 설정</button>
  </div>
  <div class="note" id="statusNote"></div>
 </div>
-<script src="data/stations.js?v=202612022056"></script>
-<script src="common.js?v=202612022056"></script>
-<script src="texts.js?v=202612022056"></script>
-<script src="logos.js?v=202612022056"></script>
-<script src="app.js?v=202612022056"></script>
-<script src="extras.js?v=202612022056"></script>
+<script src="data/stations.js?v=202612031930"></script>
+<script src="icons.js?v=202612031930"></script>
+<script src="clock.js?v=202612031930"></script>
+<script src="ytmusic.js?v=202612031930"></script>
+<script src="common.js?v=202612031930"></script>
+<script src="texts.js?v=202612031930"></script>
+<script src="logos.js?v=202612031930"></script>
+<script src="app.js?v=202612031930"></script>
+<script src="extras.js?v=202612031930"></script>
 </body>
 </html>

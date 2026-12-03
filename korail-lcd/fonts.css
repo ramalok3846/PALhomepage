@@ -1,0 +1,8 @@
+/* 코레일체 (L · M · B). 서체 © 한국철도공사 — 무료 사용 가능, 판매·유상양도·무단배포 금지 */
+@font-face{font-family:'Korail';font-weight:100 400;font-display:swap;ascent-override:92%;descent-override:25%;line-gap-override:0%;src:local('Korail L')}
+@font-face{font-family:'Korail';font-weight:500 600;font-display:swap;ascent-override:92%;descent-override:25%;line-gap-override:0%;src:local('Korail M')}
+@font-face{font-family:'Korail';font-weight:700 900;font-display:swap;ascent-override:92%;descent-override:25%;line-gap-override:0%;src:local('Korail B')}
+/* 코레일 색상 시스템 */
+:root{--korail-blue:#005bac;--korail-light-blue:#00b2e3;--korail-gray:#77777a;--korail-deep:#00366e;--korail-gold:#b0923f;--korail-silver:#c9cacc}
+/* 앱의 모든 글자에 코레일체 (한자·가나 등 없는 글자는 뒤 글꼴로) */
+body,body *,body *::before,body *::after{font-family:'Korail','Noto Sans KR','Malgun Gothic','Microsoft YaHei','Yu Gothic UI',system-ui,sans-serif!important}

@@ -97,7 +97,12 @@
     "/unify": "/integration",
     "/unify.html": "/integration",
     "/notice/": "/notice",
-    "/integration/": "/integration"
+    "/integration/": "/integration",
+    "/ktx": "/korail-lcd/",
+    "/ktx/": "/korail-lcd/",
+    "/ktx/index.html": "/korail-lcd/",
+    "/ktx/settings.html": "/korail-lcd/settings.html",
+    "/ktx/timetable.html": "/korail-lcd/timetable.html"
   },
   "assetPrefixes": [
     "/css/",
@@ -112,7 +117,7 @@
     "/pal-console/",
     "/palmath/",
     "/purpletalk/",
-    "/ktx/",
+    "/korail-lcd/",
     "/dronegame/"
   ],
   "rootFiles": [
@@ -132,7 +137,7 @@
     "/jjedu-ms-canva",
     "/palmath",
     "/purpletalk",
-    "/ktx",
+    "/korail-lcd",
     "/dronegame"
   ],
   "proxies": {

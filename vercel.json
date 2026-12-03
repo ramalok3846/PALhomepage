@@ -218,6 +218,31 @@
       "permanent": true
     },
     {
+      "source": "/ktx",
+      "destination": "/korail-lcd/",
+      "permanent": true
+    },
+    {
+      "source": "/ktx/",
+      "destination": "/korail-lcd/",
+      "permanent": true
+    },
+    {
+      "source": "/ktx/index.html",
+      "destination": "/korail-lcd/",
+      "permanent": true
+    },
+    {
+      "source": "/ktx/settings.html",
+      "destination": "/korail-lcd/settings.html",
+      "permanent": true
+    },
+    {
+      "source": "/ktx/timetable.html",
+      "destination": "/korail-lcd/timetable.html",
+      "permanent": true
+    },
+    {
       "source": "/login.html",
       "destination": "/login",
       "permanent": true

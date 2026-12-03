@@ -7,6 +7,7 @@ const S = { cat: 'ktx', gT: 0, gI: -1, endT: 0, chT: 0, chI: 0, leadP: -1, leadV
 const trainClock = () => { const c = clockNow(); return (T && T.stops[T.stops.length - 1].sec >= 86400 && c < T.stops[0].sec - 3600) ? c + 86400 : c; };
 const clockNow = () => (nowSec() + (CFG.live.offset || 0) + 86400) % 86400;
 let MAJOR = new Set();
+const GEN_MAJOR = new Set(['영등포', '수원', '천안', '조치원', '밀양', '구포', '광주송정', '순천', '원주', '강릉', '포항', '홍성']);   // 일반열차 주요역(고속열차 주요역에 더함)
 const URLS = {};   // 보관함 파일 id -> objectURL
 
 // ---------- 유틸 ----------
@@ -15,7 +16,7 @@ const toSec = h => { const [a, b] = h.split(':').map(Number); return a * 3600 + 
 const hm = sec => pad(Math.floor(sec / 3600) % 24) + ':' + pad(Math.floor(sec / 60) % 60);
 // 자정을 넘기는 열차(예: 마산 23:52 → 진주 00:16)는 시각이 줄어들면 하루를 더해 항상 증가하게 만든다
 function normSecs(t) { let off = 0, prev = -1; return t.s.map(([i, h]) => { let v = toSec(h) + off; if (v < prev) { off += 86400; v += 86400; } prev = v; return v; }); }
-const nowSec = () => { const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000; };
+const nowSec = () => KClock.seconds();   // 인터넷이 되면 서버 시각, 아니면 PC 시각
 const en = k => (D.names[k] && D.names[k].en) || k;
 const zh = k => (D.names[k] && D.names[k].zh) || k;
 const ja = k => (ST[k] && ST[k][2]) || KTXTexts.hangulKana(k);
@@ -44,7 +45,7 @@ function buildLineOptions() { const sel = $('selLine'); sel.innerHTML = ''; D.li
 function ensureCat(li) { const c = catOf(D.lines[li]); if (c !== S.cat) { S.cat = c; $('selCat').value = c; buildLineOptions(); } }
 function fillLines() { buildLineOptions(); $('selLine').selectedIndex = 0; fillDirs(); }
 function isRunningNow(t) { const ns = normSecs(t), now = clockNow(), nw = (ns[ns.length - 1] >= 86400 && now < ns[0] - 3600) ? now + 86400 : now; return ns[0] <= nw && nw <= ns[ns.length - 1]; }
-const todayStr = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const todayStr = () => KClock.today();
 // 등급을 고르면 지금 운행 중인(시발~종착 시각 사이) 열차가 있으면 바로 실시간으로 운행
 function setCat(c, autoLive) {
   S.cat = c; $('selCat').value = c; stopAll(); endDeparture(); fillLines(); refreshNear();
@@ -61,7 +62,7 @@ function fillDirs() {
 function fillTrains(pick) {
   const d = D.lines[+$('selLine').value].dirs[+$('selDir').value], ds = $('inDate').value, sel = $('selTrain'); sel.innerHTML = '';
   const list = optList(d, ds);
-  list.forEach(({ t, i }) => sel.add(new Option(`${ds === todayStr() && isRunningNow(t) ? '● ' : ''}${t.s[0][1]} ${t.t.replace('_', '-')} ${t.n}  ${d.stations[t.s[0][0]]}→${d.stations[t.s[t.s.length - 1][0]]}${t.d && t.d !== '매일' ? ' (' + t.d + ')' : ''}`, i)));
+  list.forEach(({ t, i }) => sel.add(new Option(`${ds === todayStr() && isRunningNow(t) ? '[운행 중] ' : ''}${t.s[0][1]} ${t.t.replace('_', '-')} ${t.n}  ${d.stations[t.s[0][0]]}→${d.stations[t.s[t.s.length - 1][0]]}${t.d && t.d !== '매일' ? ' (' + t.d + ')' : ''}`, i)));
   if (!list.length) { sel.add(new Option('해당 요일 운행 열차 없음', -1)); return; }
   sel.value = pick != null ? pick : list[0].i; loadTrain();
 }
@@ -70,10 +71,10 @@ function loadTrain() {
   if (!t) return;
   stopAll(); endDeparture();
   const dly = (+CFG.live.delay || 0) * 60;   // 설정에서 직접 입력한 지연(분)을 모든 정차 시각에 반영
-  T = { li: +$('selLine').value, di: +$('selDir').value, ti: +$('selTrain').value, no: t.n, type: (t.t || 'KTX').replace('_', '-'), line: D.lines[+$('selLine').value].name, cat: catOf(D.lines[+$('selLine').value]), delay: dly, stops: (() => { const ns = normSecs(t); return t.s.map(([i], k) => ({ ko: d.stations[i], sec: ns[k] + dly })); })() };
+  T = { li: +$('selLine').value, di: +$('selDir').value, ti: +$('selTrain').value, no: t.n, type: (t.t || 'KTX').replace('_', '-'), line: D.lines[+$('selLine').value].name, cat: catOf(D.lines[+$('selLine').value]), delay: dly, stops: (() => { const ns = normSecs(t); return t.s.map(([i, arr, dep], k) => ({ ko: d.stations[i], sec: ns[k] + dly, dwell: dep && dep !== arr ? (toSec(dep) - toSec(arr) + 86400) % 86400 : null })); })() };
   const j = $('selJump'); j.innerHTML = ''; T.stops.forEach((s, i) => j.add(new Option(`${s.ko} ${hm(s.sec)}`, i)));
   S.live = false; S.running = false; S.p = 0; S.leadP = -1; S.phase = 'travel'; S.vt = T.stops[0].sec - 200; S.el = 0; S.hold = 0; S.lang = 0; S.afterDone = false;
-  $('btnPlay').textContent = '▶ 재생'; applyGen(); paintLogo(); buildMini(); lastKey = ''; draw(true);
+  KI.set($('btnPlay'), 'play', '재생'); applyGen(); paintLogo(); buildMini(); lastKey = ''; draw(true);
 }
 
 // ---------- 안내방송 계획 (나무위키 4차 개정 규칙) ----------
@@ -86,7 +87,9 @@ function texts(p) {   // 대본은 texts.js 의 공용 템플릿 사용(음성 �
 function planFor(p) {
   const k = kindOf(p), s = T.stops[p].ko, tx = texts(p);
   const all = [['ko', 'ko-KR', tx.ko, 0], ['en', 'en-US', tx.en, 1], ['zh', 'zh-CN', tx.zh, 2], ['ja', 'ja-JP', tx.ja, 3]];   // 한 → 영 → 중(간체) → 일
-  if (T.cat === 'gen') return all.slice(0, 2);   // 일반열차 객실 방송: 한국어·영어
+  if (T.cat === 'gen') {   // 일반열차: 원본은 한국어·영어, 설정에 따라 주요역/모든 역에서 중·일 추가
+    const m = CFG.audio.gen.lang; return m === 'all' || (m === 'major' && (k !== 'mid' || MAJOR.has(s) || GEN_MAJOR.has(s))) ? all : all.slice(0, 2);
+  }
   if (k === 'mid') {
     if ((s === '서울' || s === '용산') && !(T.stops[0].ko === '행신' || T.stops[T.stops.length - 1].ko === '행신')) return [];
     return (MAJOR.has(s) || CFG.audio.allLangs) ? all : all.slice(0, 2);
@@ -100,14 +103,14 @@ function clearLang() { if (S.lang !== 0) { S.lang = 0; paintNames(true); } }
 const DEFAULT_FILES = { wait: () => CFG.audio.musicVer === 'old' ? 'audio/2_wait_old.mp3' : 'audio/1_wait.mp3', start: () => 'audio/3_start.mp3', mid: () => 'audio/4_mid.mp3', term: () => 'audio/5_term.mp3', after: () => CFG.audio.musicVer === 'old' ? 'audio/7_after_old.mp3' : 'audio/6_after.mp3' };
 const DEFOK = {};
 let AC = null, master = null, musicNode = null, musicEl = null, voiceEl = null, startTimer = null, fadeTimer = null;
-function blocked() { S.blocked = true; $('statusNote').textContent = '⚠ 브라우저가 소리 재생을 막았습니다. 화면을 한 번 클릭하면 재생됩니다.'; $('drawer').classList.add('open'); }
+function blocked() { S.blocked = true; KI.set($('statusNote'), 'warn', '브라우저가 소리 재생을 막았습니다. 화면을 한 번 클릭하면 재생됩니다.'); $('drawer').classList.add('open'); }
 function ac() { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.connect(AC.destination); } if (AC.state === 'suspended') AC.resume(); return AC; }
 // 일반열차 음악: 시작역 대기(봄 소나기) · 기점 출발 뒤 안전사고 예방(Off to the Beach) · 정차(어린 달 / 구 브란덴부르크) · 종착(날자꾸나 / 구 Let it Be)
 const GEN_FILES = { wait: () => 'audio/gen/1_wait.m4a', start: () => 'audio/gen/6_safety.m4a', mid: () => CFG.audio.gen.musicVer === 'old' ? 'audio/gen/3_mid_old.m4a' : 'audio/gen/2_mid.m4a', term: () => CFG.audio.gen.musicVer === 'old' ? 'audio/gen/5_term_old.m4a' : 'audio/gen/4_term.m4a' };
 const isGen = () => !!(T && T.cat === 'gen');
 const slotChoice = slot => (isGen() ? CFG.audio.gen.music : CFG.audio.music)[slot];
 const defFile = slot => (isGen() ? GEN_FILES : DEFAULT_FILES)[slot]();
-function musicSrc(slot) { const c = slotChoice(slot); if (c && c !== 'default' && URLS[c]) return URLS[c]; const f = defFile(slot); return null; }
+function musicSrc(slot) { const c = slotChoice(slot); if (c && c !== 'default') { if (KS.builtin(c)) return WEB_MUSIC.pk[c]; if (URLS[c]) return URLS[c]; } const f = defFile(slot); return WEB_MUSIC[isGen() ? 'gen' : 'ktx'][slot] || null; }
 const SC = { wait: [0, 2, 4, 7, 9, 12, 9, 7, 4, 2], start: [0, 4, 7, 12, 11, 7, 4, 7, 9, 12], mid: [0, 4, 6, 7, 11, 12, 11, 7, 6, 4], term: [0, 3, 7, 10, 12, 10, 7, 3, 5, 8], after: [0, 4, 7, 9, 12, 9, 7, 4] };
 const BS = { wait: 261.63, start: 196, mid: 349.23, term: 220, after: 293.66 };
 function synth(slot) {
@@ -131,7 +134,7 @@ function startMusic(slot) {
   let maxSec = (CFG.audio.maxSec && CFG.audio.maxSec[slot]) || 0; const cap = +CFG.audio.maxAll || 0;
   if (cap > 0 && slot !== 'after') maxSec = maxSec > 0 ? Math.min(maxSec, cap) : cap;   // 전체 재생 제한: 다음 역까지 음악이 이어지지 않도록
   if (src) {
-    const el = new Audio(src); musicEl = el; el.volume = 0;
+    const el = String(src).startsWith('yt:') ? YTMusic(src) : new Audio(src); musicEl = el; el.volume = 0;
     const go = () => { if (musicEl !== el) return; if (off > 0) el.currentTime = off; el.play().catch(blocked); rampVolume(el, vol, Math.max(0.1, CFG.audio.introFade || 0.5)); };
     if (el.readyState >= 1) go(); else el.addEventListener('loadedmetadata', go, { once: true });
   } else musicNode = synth(slot);
@@ -157,10 +160,11 @@ function stopMusic() {
 }
 function stopVoice() { S.vtoken++; S.voiceBusy = 0; if (voiceEl) { voiceEl.pause(); voiceEl = null; } if (window.speechSynthesis) speechSynthesis.cancel(); }
 function stopAll() { stopMusic(); clearTimeout(startTimer); stopVoice(); S.paintId++; S.afterDone = false; }
-function pickVoice(lang) {
+const MALE_VOICE = /injoon|인준|hyunsu|현수|bongjin|봉진|gookmin|국민|(^|[^e])male|남성/i;
+function pickVoice(lang, male) {
   const vs = window.speechSynthesis ? speechSynthesis.getVoices() : []; const L = lang.toLowerCase();
   let c = vs.filter(v => v.lang.replace('_', '-').toLowerCase() === L); if (!c.length) c = vs.filter(v => v.lang.toLowerCase().startsWith(L.slice(0, 2)));
-  const score = v => (/natural/i.test(v.name) ? 8 : 0) + (/online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
+  const score = v => (male && MALE_VOICE.test(v.name) ? 100 : 0) + (/natural/i.test(v.name) ? 8 : 0) + (/online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
   return c.sort((a, b) => score(b) - score(a))[0];
 }
 // 음성 팩(data/voicepack): "언어|문장" -> [파일, 길이(초)]. 있으면 온라인/브라우저 음성 대신 이 파일로 재생(오프라인 가능)
@@ -182,13 +186,14 @@ const CPS = { 'ko-KR': 6.0, 'en-US': 13, 'zh-CN': 4.2, 'zh-TW': 4.2, 'ja-JP': 7.
 const estSec = (text, lang) => (packOf(text, lang) ? packOf(text, lang)[1] : 0) || text.length / (CPS[lang] || 7) / Math.max(0.5, CFG.audio.ttsRate || 1);
 async function speakTTS(text, lang, tok) {
   const pk = packOf(text, lang); if (pk) { await playPackFile(pk[0], tok); return; }   // 로컬 음성 팩 우선
-  const v = window.speechSynthesis ? pickVoice(lang) : null, t0 = Date.now();
+  const male = lang === 'ko-KR' && !isGen();   // 고속열차 한국어 안내만 남성 음성
+  const v = window.speechSynthesis ? pickVoice(lang, male) : null, t0 = Date.now();
   if (!v) { await sleep(estSec(text, lang) * 1000 + 400, tok); return; }   // 이 언어 음성이 없으면 자막만 충분히 보여 준 뒤 다음으로
   const parts = text.split(/(?<=[.!?。！？])\s*/).filter(Boolean);   // 문장 단위로 나눠 읽어 중간 끊김 방지
   for (const part of parts) {
     if (tok !== S.vtoken) return;
     await new Promise(ok => {
-      const u = new SpeechSynthesisUtterance(part); u.lang = lang; u.rate = CFG.audio.ttsRate; u.voice = v;
+      const u = new SpeechSynthesisUtterance(part); u.lang = lang; u.rate = CFG.audio.ttsRate; u.voice = v; if (male && !MALE_VOICE.test(v.name)) u.pitch = 0.7;   // 남성 음성이 없는 브라우저는 음높이를 낮춤
       let done = false, ka = null, to = null; const fin = () => { if (!done) { done = true; clearInterval(ka); clearTimeout(to); ok(); } };
       u.onend = fin; u.onerror = fin; to = setTimeout(fin, estSec(part, lang) * 2000 + 5000);
       if (/google/i.test(v.name)) ka = setInterval(() => { if (speechSynthesis.speaking) { speechSynthesis.pause(); speechSynthesis.resume(); } }, 9000);   // Google 음성의 15초 끊김 우회
@@ -309,34 +314,56 @@ function MapView(svg, w, h, stops, o) {
     h_ += `<text data-i="${i}" x="${x + (right ? -9 : 9) * u}" y="${y - 7 * u}" font-size="${o.labelSize * u}" font-weight="700" fill="${C.txt}" text-anchor="${right ? 'end' : 'start'}" stroke="${C.halo}" stroke-width="${3.6 * u}" paint-order="stroke" stroke-linejoin="round" opacity="${o.labels === 'all' ? 1 : 0}">${esc(lab)}</text>`;
   });
   if (o.legend && used.length) {   // 범례: 이 열차가 지나는 노선 이름과 색
-    const lh = 19 * u, lw = 190 * u, bx = cx - vw / 2 + 10 * u, by = cy + vh / 2 - 10 * u - lh * used.length - 8 * u;
-    h_ += `<rect x="${bx}" y="${by}" width="${lw}" height="${lh * used.length + 12 * u}" rx="${8 * u}" fill="${C.lg}"/>`;
+    const lh = 19 * u, lw = 150 * u, bh = lh * used.length + 12 * u, L = cx - vw / 2 + 10 * u, R_ = cx + vw / 2 - 10 * u - lw, Tp = cy - vh / 2 + 10 * u, Bt = cy + vh / 2 - 10 * u - bh;
+    const inside = (p, x, y) => p[0] > x - 8 * u && p[0] < x + lw + 8 * u && p[1] > y - 8 * u && p[1] < y + bh + 8 * u;
+    const cost = ([x, y]) => all.filter(p => inside(p, x, y)).length + pts.filter(p => inside(p, x, y)).length * 50;
+    const [bx, by] = [[L, Bt], [L, Tp], [R_, Tp], [R_, Bt - 18 * u]].sort((a, b) => cost(a) - cost(b))[0];
+    h_ += `<rect class="lgd" x="${bx}" y="${by}" width="${lw}" height="${lh * used.length + 12 * u}" rx="${8 * u}" fill="${C.lg}"/>`;
     used.forEach((n, i) => { const yy = by + 6 * u + lh * i + lh / 2; h_ += `<line x1="${bx + 10 * u}" y1="${yy}" x2="${bx + 32 * u}" y2="${yy}" stroke="${colorOf(n)}" stroke-width="${4 * u}" stroke-linecap="round"/><text x="${bx + 40 * u}" y="${yy + 4.5 * u}" font-size="${13 * u}" font-weight="700" fill="${C.txt}">${esc(lineLabel(n))}</text>`; });
   }
-  if (Object.keys(TRACKS).length) h_ += `<text x="${cx + vw / 2 - 5 * u}" y="${cy + vh / 2 - 5 * u}" font-size="${10 * u}" text-anchor="end" fill="${C.txt}" fill-opacity=".6">© OpenStreetMap contributors</text>`;
-  h_ += `<g id="${id}m"><circle r="${18 * u}" fill="${o.markerColor}" opacity=".35"><animate attributeName="r" values="${9 * u};${26 * u};${9 * u}" dur="1.6s" repeatCount="indefinite"/></circle><circle r="${9 * u}" fill="${o.markerColor}" stroke="#fff" stroke-width="${3 * u}"/><g class="spd" style="display:none"><rect x="${14 * u}" y="${6 * u}" width="${124 * u}" height="${24 * u}" rx="${12 * u}" fill="#06102ee6" stroke="${o.markerColor}" stroke-width="${1.2 * u}"/><text x="${76 * u}" y="${22.5 * u}" font-size="${13 * u}" font-weight="800" fill="#fff" text-anchor="middle"></text></g></g>`;
+  if (Object.keys(TRACKS).length) h_ += `<text x="${cx + vw / 2 - 16 * u}" y="${cy + vh / 2 - 9 * u}" font-size="${10 * u}" text-anchor="end" fill="${C.txt}" fill-opacity=".6">© OpenStreetMap contributors</text>`;
+  h_ += `<g id="${id}m"><circle r="${18 * u}" fill="${o.markerColor}" opacity=".35"><animate attributeName="r" values="${9 * u};${26 * u};${9 * u}" dur="1.6s" repeatCount="indefinite"/></circle><circle r="${9 * u}" fill="${o.markerColor}" stroke="#fff" stroke-width="${3 * u}"/></g>`;
   svg.innerHTML = h_;
   const mk = svg.querySelector('#' + id + 'm'), ps = svg.querySelector('#' + id + 'p');
+  // 보이는 역 이름이 서로(또는 범례와) 겹치지 않게 네 방향 중 빈 곳에 놓고, 자리가 없으면 숨김
+  const declutter = cur => {
+    if (!svg.querySelector('#' + id + 'm')) return;   // 그새 다시 그려진 지도
+    const view = { x0: cx - vw / 2, x1: cx + vw / 2, y0: cy - vh / 2, y1: cy + vh / 2 }, taken = [], lg = svg.querySelector('rect.lgd');
+    if (lg) taken.push(lg.getBBox());
+    pts.forEach(([x, y]) => taken.push({ x: x - 6 * u, y: y - 6 * u, width: 12 * u, height: 12 * u }));
+    const rank = i => i === cur ? 0 : i === pts.length - 1 ? 1 : i === 0 ? 2 : i === cur - 1 ? 3 : 4;
+    [...svg.querySelectorAll('text[data-i]')].filter(t => t.getAttribute('opacity') !== '0').sort((a, b) => rank(+a.dataset.i) - rank(+b.dataset.i)).forEach(t => {
+      const [x, y] = pts[+t.dataset.i], first = x > cx + vw * .18 ? 'end' : 'start', other = first === 'end' ? 'start' : 'end';
+      const ok = [[first, -9], [other, -9], [first, 19], [other, 19], [first, -26], [other, 34]].some(([anchor, dy]) => {
+        t.setAttribute('text-anchor', anchor); t.setAttribute('x', x + (anchor === 'end' ? -10 : 10) * u); t.setAttribute('y', y + dy * u);
+        const q = t.getBBox(); if (!q.width) return true;
+        if (q.x < view.x0 || q.x + q.width > view.x1 || q.y < view.y0 || q.y + q.height > view.y1) return false;
+        if (taken.some(o2 => q.x < o2.x + o2.width && q.x + q.width > o2.x && q.y < o2.y + o2.height && q.y + q.height > o2.y)) return false;
+        taken.push(q); return true;
+      });
+      if (!ok) t.setAttribute('opacity', 0);
+    });
+  };
   return {
     // seg: 다음 정차역 인덱스, f: 0~1 (실제 경로 길이 기준으로 진행)
-    at(seg, f, kmh) {
-      const tag = svg.querySelector('#' + id + 'm .spd'); if (tag) { const show = o.speed !== false && kmh != null; tag.style.display = show ? '' : 'none'; if (show) { const t = tag.querySelector('text'), v = `예측 ${Math.round(kmh)} km/h`; if (t.textContent !== v) t.textContent = v; } }
+    at(seg, f) {
       let cur = segs[0].pts[0], passed = [];
       if (seg >= 1) { const g = segs[Math.min(seg, segs.length - 1)], r = pointAt(g.pts, f); cur = r.pt; passed = [segs[0].pts[0]]; for (let k = 1; k < seg; k++) passed.push(...segs[k].pts); passed.push(...g.pts.slice(0, r.idx), r.pt); }
       ps.setAttribute('points', passed.map(q => q.join(',')).join(' ')); mk.setAttribute('transform', `translate(${cur[0]},${cur[1]})`);
     },
     labels(cur, reached) {
       svg.querySelectorAll('text[data-i]').forEach(t => { const i = +t.dataset.i, key = i === 0 || i === pts.length - 1 || i === cur || i === cur - 1; t.setAttribute('opacity', o.labels === 'all' ? 1 : (reached != null ? (i <= reached || i === pts.length - 1 ? 1 : 0) : (key ? 1 : 0))); });
+      requestAnimationFrame(() => declutter(cur));
     }
   };
 }
 let mini = null;
 function buildMini() {
-  const m = CFG.map, box = $('mapPanel'); if (!T || m.panel === 'off' || m.panel === 'depart') { box.style.display = 'none'; mini = null; return; }
-  const sz = m.size, h = Math.round(sz * 1.05); box.style.cssText = 'display:block;width:' + sz + 'px;height:' + h + 'px;' + ({ tl: 'left:30px;top:30px', tr: 'right:540px;top:30px', bl: 'left:30px;bottom:30px', br: 'right:540px;bottom:30px' }[m.panel] || 'left:30px;top:30px') + (m.rounded ? '' : ';border-radius:0');
+  const m = CFG.map, box = $('mapPanel'); if (!T || m.panel === 'off' || m.panel === 'depart') { box.style.display = 'none'; mini = null; $('stage').classList.remove('map-left', 'map-right', 'map-bottom'); return; }
+  const sz = m.size, h = Math.round(sz * 1.05), st = $('stage').classList; $('stage').style.setProperty('--mapW', sz + 'px'); st.toggle('map-left', /l$/.test(m.panel)); st.toggle('map-right', /r$/.test(m.panel)); st.toggle('map-bottom', /^b/.test(m.panel)); box.style.cssText = 'display:block;width:' + sz + 'px;height:' + h + 'px;' + ({ tl: 'left:30px;top:30px', tr: 'right:540px;top:30px', bl: 'left:30px;bottom:30px', br: 'right:540px;bottom:30px' }[m.panel] || 'left:30px;top:30px') + (m.rounded ? '' : ';border-radius:0');
   mini = MapView($('miniMap'), sz, h, T.stops, m); mini.labels(S.p); updateMini();
 }
-function updateMini() { if (!mini) return; const m = motion(); mini.at(S.p, m.f, S.p > 0 ? m.kmh : null); }
+function updateMini() { if (!mini) return; const m = motion(); mini.at(S.p, m); }
 
 // ---------- 출발 애니메이션 + 안전요령 ----------
 let depMap = null;
@@ -362,7 +389,7 @@ function updateDeparture(dt) {
   let seg = 1; while (seg < n - 1 && u > tf[seg]) seg++;
   const f = Math.min(1, Math.max(0, (u - tf[seg - 1]) / Math.max(1e-6, tf[seg] - tf[seg - 1])));
   let reached = 0; for (let i = 0; i < n; i++) if (u >= tf[i] - 1e-6) reached = i;
-  if (depMap) { const gap = Math.max(60, T.stops[seg].sec - T.stops[seg - 1].sec), m = profile(segLength(T.stops[seg - 1].ko, T.stops[seg].ko), gap, f * gap); depMap.at(seg, m.f, m.kmh); if (reached !== d.idx) depMap.labels(seg, reached); }
+  if (depMap) { const gap = Math.max(60, T.stops[seg].sec - T.stops[seg - 1].sec), m = progress(segLength(T.stops[seg - 1].ko, T.stops[seg].ko), gap, f * gap); depMap.at(seg, m); if (reached !== d.idx) depMap.labels(seg, reached); }
   if (reached !== d.idx) {
     d.idx = reached; document.querySelectorAll('#depList .dt').forEach(r => { const i = +r.dataset.i; r.classList.toggle('on', i <= reached); r.classList.toggle('cur', i === reached); });
     const list = $('depList'), box = $('depTimes'), row = list.children[reached];   // 현재 역이 화면 중앙 부근에 오도록 목록을 자동 스크롤
@@ -410,8 +437,8 @@ function draw(force) {
   }
   $('num').textContent = T.no; $('dest').textContent = sp(T.stops[T.stops.length - 1].ko) + '행';
   const ck = CFG.screen.clockSource === 'real' && !S.live ? nowSec() : S.vt; $('digital').textContent = hm(ck); analog(ck); updateMini();
-  if (T.cat === 'gen') { paintGen(); if (!S.running && S.gI < 0) { S.gI = 0; genCard(); } }
-  setTv(!!(T.cat !== 'gen' && CFG.tv.enabled && S.running && ((S.phase === 'travel' && !S.dep) || (S.phase === 'end' && CFG.end.mode === 'tv'))));
+  if (genOrig()) { paintGen(); if (!S.running && S.gI < 0) { S.gI = 0; genCard(); } }
+  setTv(!!(!genOrig() && CFG.tv.enabled && S.running && ((S.phase === 'travel' && !S.dep) || (S.phase === 'end' && CFG.end.mode === 'tv'))));
 }
 function analog(sec) {
   if (!CFG.screen.enhanced) {   // 원본 LCD 그대로: 흰 원판 + 12개 눈금 + 시침·분침 (초침 없음)
@@ -433,28 +460,28 @@ function analog(sec) {
   $('analog').innerHTML = g;
 }
 // ---------- 일반열차 객실 화면 (KTX 와 다른 원본 화면) ----------
+const genOrig = () => !!(T && T.cat === 'gen' && CFG.screen.genStyle !== 'tv');   // 원본 일반열차 화면을 쓰는지
 const genKind = () => /ITX/.test(T.type) ? 'itx' : 'cls';   // ITX-마음·새마을: 검은 화면 / 새마을·무궁화·누리로: 파란 화면
 function applyGen() {
-  const g = T && T.cat === 'gen'; document.body.classList.toggle('gen-itx', !!g && genKind() === 'itx'); document.body.classList.toggle('gen-cls', !!g && genKind() === 'cls');
+  const g = genOrig(); if (T) $('tvTag').textContent = `${T.type} · 객실 모니터`; document.body.classList.toggle('gen-itx', !!g && genKind() === 'itx'); document.body.classList.toggle('gen-cls', !!g && genKind() === 'cls');
   S.gT = 1e9; S.gI = -1;
 }
 function haversine(a, b) { const R = 6371, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r, h = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
-// 예측 운동 모형: 앞 역 정차가 끝나는 시각에 출발해 가속 → 정속 → 감속 후 도착(사다리꼴 속도). 지도 원의 위치와 속도가 항상 일치함
+// 지도 위 열차 위치: 앞 역 정차가 끝나는 시각에 출발해 가속 → 정속 → 감속 후 도착하는 모양으로 진행률(0~1)을 구함
 const segKm = new Map();
 function segLength(a, b) { const k = (T.cat === 'gen' ? 'g' : '') + a + '>' + b; if (!segKm.has(k)) { const tr = trackOf(a, b); segKm.set(k, tr ? geoKm(tr.pts) : ST[a] && ST[b] ? haversine(ST[a], ST[b]) * 1.12 : 0); } return segKm.get(k); }
-function profile(L, total, t) {   // L km 를 total 초에 달릴 때 t 초 시점의 {진행률, km/h}
+function progress(L, total, t) {
   const ta = Math.min(150, total * .3), td = Math.min(120, total * .3), v = L / (total - (ta + td) / 2);
-  if (t <= 0) return { f: 0, kmh: 0 }; if (t >= total) return { f: 1, kmh: 0 };
-  let d, s; if (t < ta) { s = v * t / ta; d = s * t / 2; } else if (t <= total - td) { s = v; d = v * (t - ta / 2); } else { const r = total - t; s = v * r / td; d = L - s * r / 2; }
-  return { f: L ? d / L : t / total, kmh: Math.min(T.cat === 'gen' ? 160 : 305, s * 3600) };
+  if (t <= 0) return 0; if (t >= total) return 1; if (!L) return t / total;
+  let d; if (t < ta) d = v * t * t / ta / 2; else if (t <= total - td) d = v * (t - ta / 2); else { const r = total - t; d = L - v * r * r / td / 2; }
+  return d / L;
 }
 function motion() {
-  if (S.p < 1) return { f: 0, kmh: 0 };
-  if (S.phase === 'arrived' || S.phase === 'end') return { f: 1, kmh: 0 };
+  if (S.p < 1) return 0;
+  if (S.phase === 'arrived' || S.phase === 'end') return 1;
   const A = T.stops[S.p - 1], B = T.stops[S.p], gap = Math.max(60, B.sec - A.sec), wait = S.p > 1 ? Math.min(dwellSim(S.p - 1), gap * .35) : 0;
-  return profile(segLength(A.ko, B.ko), gap - wait, S.vt - A.sec - wait);
+  return progress(segLength(A.ko, B.ko), gap - wait, S.vt - A.sec - wait);
 }
-const speedNowKmh = () => Math.round(motion().kmh);   // 시간표와 선로 길이로 계산한 예측값(실측 아님)
 const setText = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
 function genCard() {   // ITX 화면 가운데 영역: 뉴스·날씨·다음 정차역이 돌아감
   const cards = [], next = T.stops[S.p];
@@ -475,20 +502,21 @@ function paintGen() {
     else html = `<span>${esc(sp(dest.ko))}행</span>`;
     const bot = $('gBot'); if (bot.dataset.h !== html) { bot.dataset.h = html; bot.innerHTML = html; }
   } else {
-    $('cSpeed').querySelector('b').textContent = speedNowKmh() + ' km/h';
     const d = $('inDate').value ? new Date($('inDate').value + 'T00:00:00') : new Date();
     setText('cDate', `${d.getMonth() + 1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})\n${hm(clk)}`);
     let l1, l2, l3, enMode = false, title = false;
     const org = T.stops[0], tyE = KTXTexts.TYPE_EN[T.type] || T.type;
     if (S.p === 0 || (!arrived && S.phase !== 'announce')) {   // 시발역·주행 중: 열차 번호와 구간 안내 화면
       title = true; enMode = S.lang === 1 || (!talking && Math.floor(S.gI / 1) % 2 === 1);
-      l1 = enMode ? `${tyE} train No. ${T.no}` : `${T.type} 제 ${T.no} 열차`; l2 = enMode ? `${sp(en(org.ko))} ▶▶ ${sp(en(dest.ko))}` : `${sp(org.ko)} ▶▶ ${sp(dest.ko)}`; l3 = '';
+      l1 = enMode ? `${tyE} train No. ${T.no}` : `${T.type} 제 ${T.no} 열차`; l2 = enMode ? `${sp(en(org.ko))} » ${sp(en(dest.ko))}` : `${sp(org.ko)} » ${sp(dest.ko)}`; l3 = '';
     }
     else if ((talking || arrived) && S.lang === 1) { enMode = true; l1 = arrived ? 'This stop is' : 'We will soon arrive at'; l2 = sp(en(st.ko)); l3 = 'Station'; }
+    else if ((talking || arrived) && S.lang === 2) { l1 = arrived ? '本站是' : '即将到达'; l2 = sp(nameIn(st.ko, 2)) + '站'; l3 = ''; }
+    else if ((talking || arrived) && S.lang === 3) { l1 = arrived ? 'この駅は' : 'まもなく'; l2 = sp(nameIn(st.ko, 3)) + '駅'; l3 = arrived ? 'です' : '到着します'; }
     else if (arrived) { l1 = '이번 역은'; l2 = sp(st.ko) + '역'; l3 = '입니다'; }
     else { l1 = '잠시후'; l2 = sp(st.ko) + '역에'; l3 = '도착하겠습니다'; }
     const key = l1 + '|' + l2 + '|' + l3; const m = $('cMain');
-    if (m.dataset.k !== key) { m.dataset.k = key; m.classList.toggle('en', enMode); m.classList.toggle('title', title); $('c1').textContent = l1; $('c3').textContent = l3; const c2 = $('c2'); c2.textContent = l2; c2.style.fontSize = ''; let f = title ? 170 : enMode ? 190 : 232; c2.style.fontSize = f + 'px'; while (c2.scrollWidth > 1760 && f > 80) { f -= 8; c2.style.fontSize = f + 'px'; } }
+    if (m.dataset.k !== key) { m.dataset.k = key; m.classList.toggle('en', enMode); m.classList.toggle('title', title); $('c1').textContent = l1; $('c3').textContent = l3; const c2 = $('c2'); c2.innerHTML = esc(l2).replace(' » ', `<span class="kiArrows">${KI('forward')}</span>`); c2.classList.toggle('kiArrows', title); c2.style.fontSize = ''; let f = title ? 170 : enMode ? 190 : 232; c2.style.fontSize = f + 'px'; while (c2.scrollWidth > 1760 && f > 80) { f -= 8; c2.style.fontSize = f + 'px'; } }
   }
 }
 function genTick(dt) { S.gT += dt; if (S.gT >= CFG.tv.itemSec) { S.gT = 0; S.gI++; if (genKind() === 'itx') genCard(); else paintGen(); } }
@@ -496,8 +524,8 @@ function genTick(dt) { S.gT += dt; if (S.gT >= CFG.tv.itemSec) { S.gT = 0; S.gI+
 // ---------- 열차 종류별 로고 ----------
 function paintLogo() {
   const full = typeKey(T && T.type), key = !CFG.logo.showSuffix && full.startsWith('KTX') ? 'KTX' : full, c = CFG.logo.types[full] || {}, h = CFG.logo.height;
-  const src = c.custom || (key === 'KTX' ? (S.ver === 'new' ? 'assets/ktx_logo_white.svg' : 'assets/ktx_logo.svg') : window.KTXLogos.uri(key, S.ver === 'new'));
-  $('ktLogo').innerHTML = `<img src="${src}" style="height:${h}px">`; $('num').style.fontSize = CFG.logo.numberSize + 'px';
+  const src = c.custom || window.KTXLogos.uri(key, S.ver === 'new');
+  $('ktLogo').innerHTML = `<img src="${src}" style="height:${h}px;max-width:330px;object-fit:contain">`; $('num').style.fontSize = CFG.logo.numberSize + 'px';
 }
 // ---------- 날씨 ----------
 const wxCache = {};
@@ -533,16 +561,50 @@ async function weatherFor(ko) {
 }
 
 // ---------- 안내방송이 아닐 때: 뉴스·날씨가 계속 도는 객실 모니터 + 하단 파란 줄(전역/현재/다음역) ----------
-let NEWS = [], newsAt = 0, newsSrc = '';
+let NEWS = [], newsAt = 0, newsSrc = '', newsRetry = 0, newsFail = 0;
 async function loadNews(force) {
   const n = CFG.news; if (!n.enabled) { NEWS = []; return; }
   const key = n.source + '|' + n.url; if (!force && key === newsSrc && Date.now() - newsAt < n.refreshMin * 60000) return;
-  newsSrc = key; newsAt = Date.now();
+  newsSrc = key; newsAt = Date.now(); clearTimeout(newsRetry);
+  let why = '';
   try {
-    const j = await (await fetch(`/api/news?src=${encodeURIComponent(n.source)}&url=${encodeURIComponent(n.url)}`)).json();
-    if (j.items && j.items.length) NEWS = j.items.slice(0, n.count).map(x => ({ title: x.title, source: j.source, pub: x.pub }));
-    else NEWS = [{ title: '뉴스를 불러오지 못했습니다. 인터넷 연결과 설정의 뉴스 소스를 확인하세요.', source: '', pub: '' }];
-  } catch (e) { NEWS = [{ title: '뉴스를 불러오지 못했습니다. (서버가 실행 중인지 확인하세요)', source: '', pub: '' }]; }
+    const r = await fetch(`/api/rail-news?src=${encodeURIComponent(n.source)}&url=${encodeURIComponent(n.url)}`, { signal: AbortSignal.timeout(25000) }), j = await r.json();
+    if (j.items && j.items.length) {
+      NEWS = j.items.slice(0, n.count).map(x => ({ title: x.title, source: j.source, pub: x.pub })); newsFail = 0;
+      try { localStorage.setItem('ktxNews', JSON.stringify({ key, items: NEWS })); } catch (e) { }
+      return;
+    }
+    why = '뉴스를 불러오지 못했습니다. 인터넷 연결과 설정의 뉴스 소스를 확인하세요.';
+  } catch (e) { why = '뉴스 서버에 다시 연결하는 중입니다…'; }
+  // 실패: 저장해 둔 직전 기사를 보여 주고 5초 → 최대 60초 간격으로 자동 재시도
+  let old = null; try { old = JSON.parse(localStorage.getItem('ktxNews') || 'null'); } catch (e) { }
+  if (old && old.key === key && old.items.length) NEWS = old.items; else if (!NEWS.length || !NEWS[0].source) NEWS = [{ title: why, source: '', pub: '' }];
+  newsRetry = setTimeout(() => loadNews(true).then(() => { if (S.tv) chyronSet(true); }), Math.min(60000, 5000 * ++newsFail));
+}
+// 글자가 상자를 넘어 잘리지 않도록 크기를 줄여 맞춤(뉴스 카드 · 하단 뉴스 띠 · 파란 줄 역 이름)
+function fitRows() {
+  const map = $('mapPanel'), shown = map.style.display !== 'none' && map.offsetWidth;
+  document.querySelectorAll('#left .row .n').forEach(n => {
+    n.style.scale = ''; if (!n.offsetParent) return;
+    const row = n.parentElement.offsetTop, h = n.offsetHeight, hit = shown && map.offsetLeft > 700 && row + h / 2 > map.offsetTop && row - h / 2 < map.offsetTop + map.offsetHeight;
+    const avail = (hit ? map.offsetLeft - 24 : 1400) - n.offsetLeft, w = n.offsetWidth; if (w > avail) n.style.scale = String(Math.max(.4, avail / w));
+  });
+}
+setInterval(fitRows, 500);
+function fitCard() {
+  const card = $('tvCard'), m = $('tvMain'); m.style.fontSize = ''; if (!card.offsetParent) return;
+  let s = parseFloat(getComputedStyle(m).fontSize); while ((card.scrollHeight > card.clientHeight + 2 || m.scrollWidth > m.clientWidth + 2) && s > 34) { s -= 4; m.style.fontSize = s + 'px'; }
+}
+function fitLine(el, min) {
+  el.style.fontSize = ''; if (!el.offsetParent) return true;
+  let s = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > el.clientWidth + 1 && s > min) { s -= 2; el.style.fontSize = s + 'px'; }
+  return el.scrollWidth <= el.clientWidth + 1;
+}
+function fitChyron() {   // 그래도 긴 제목은 옆으로 흘려서 끝까지 보여 줌
+  const el = $('tvChyronText'); el.getAnimations().forEach(a => a.cancel()); el.style.textIndent = '';
+  if (fitLine(el, 30)) return;
+  const over = el.scrollWidth - el.clientWidth + 8, dur = Math.max(2000, (+CFG.tv.chyronSec || 6) * 1000 - 700);
+  el.animate([{ textIndent: '0px', offset: 0 }, { textIndent: '0px', offset: .15 }, { textIndent: -over + 'px', offset: .85 }, { textIndent: -over + 'px', offset: 1 }], { duration: dur, fill: 'forwards' });
 }
 function tvCards() {
   const c = CFG.tv, out = []; const wc = T && Object.values(wxCache).slice(-1)[0];
@@ -558,12 +620,12 @@ function tvRender() {
   else if (cd.kind === 'wx') { const w = wxLast; cat = '날씨'; main = w ? `${sp(next.ko)} ${w.t}°${CFG.weather.unit}` : sp(next.ko) + ' 날씨'; sub = w ? '현재 기온 · 실시간(Open-Meteo)' : '불러오는 중…'; ico = w ? wxIcon(w.c, w.day) : ''; }
   else { cat = '운행 정보'; const rest = T.stops.length - 1 - S.p; main = `${sp(next.ko)}역 ${hm(next.sec)} 도착 예정`; sub = `${T.type.replace('KTX-', 'KTX ')} ${T.no}열차 · ${sp(T.stops[T.stops.length - 1].ko)}행 · 남은 정차역 ${Math.max(0, rest)}개`; }
   el.classList.add('out');
-  setTimeout(() => { $('tvCat').textContent = cat; $('tvMain').textContent = main; $('tvSub').textContent = sub; $('tvIco').innerHTML = ico; el.classList.remove('out'); }, 350);
+  setTimeout(() => { $('tvCat').textContent = cat; $('tvMain').textContent = main; $('tvSub').textContent = sub; $('tvIco').innerHTML = ico; fitCard(); el.classList.remove('out'); }, 350);
 }
 let wxLast = null;
 function chyronSet(first) {
   const el = $('tvChyronText'); if (!NEWS.length) { el.textContent = ''; return; }
-  const apply = () => { el.textContent = NEWS[S.chI % NEWS.length].title; el.classList.remove('out'); };
+  const apply = () => { el.textContent = NEWS[S.chI % NEWS.length].title; fitChyron(); el.classList.remove('out'); };
   if (first) apply(); else { el.classList.add('out'); setTimeout(apply, 350); }
 }
 function tvTick(dt) {
@@ -580,6 +642,7 @@ function paintBar() {   // 전역 / 현재(현재역 또는 가는 중인 역) /
   $('bPrev').textContent = prev ? sp(prev.ko) : '-'; $('bCur').textContent = sp(cur.ko); $('bNext').textContent = nxt ? sp(nxt.ko) : '종착';
   $('bCurL').textContent = moving ? '현재 · 가는 중' : '현재역';
   $('bCurT').textContent = hm(cur.sec) + ' 도착'; $('bPrevT').textContent = prev ? hm(prev.sec) + ' 출발' : ''; $('bNextT').textContent = nxt ? hm(nxt.sec) + ' 도착' : '';
+  for (const id of ['bPrev', 'bCur', 'bNext']) { const b = $(id); b.style.maxWidth = '100%'; b.style.whiteSpace = 'nowrap'; fitLine(b, 28); }
   const ch = $('barChev'); if (!ch.children.length) { let h = ''; for (let i = 0; i < 20; i++) h += `<i style="--i:${i}"></i>`; ch.innerHTML = h; }
 }
 function setTv(on) {
@@ -592,7 +655,7 @@ function buildArrow() {
   const s = CFG.screen, w = s.arrowWidth, L = s.arrowLen, b = L * .5, W = Math.round(b + w * 1.2), x = W - w / 2, H = L + w;
   const box = $('arrow'); box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${x - b},${L - b} ${x},${L} ${x},0" fill="none" stroke="${s.arrowColor}" stroke-width="${w}" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="butt"/></svg>`;
   box.style.left = (304 - s.lineWidth / 2 - W) + 'px'; box.style.display = s.arrowShow ? '' : 'none';
-  document.documentElement.style.setProperty('--arrowTravel', (540 - H - 70) + 'px');
+  document.documentElement.style.setProperty('--arrowTravel', Math.max(0, 540 - H - 36) + 'px');
 }
 function refreshSpeeds() {
   const sel = $('selSpeed'), cur = sel.value, list = [...new Set(String(CFG.timing.speeds).split(/[\s,]+/).map(Number).filter(n => n > 0))].sort((a, b) => a - b);
@@ -608,6 +671,7 @@ function applyCfg() {
   r.setProperty('--lineW', s.lineWidth + 'px'); r.setProperty('--dotS', s.dotSize + 'px'); r.setProperty('--arrowC', s.arrowColor); r.setProperty('--arrowSpeed', s.arrowSpeed + 's');
   document.body.classList.toggle('arrScr', !!s.arrivalScreen); document.body.classList.toggle('enh', !!s.enhanced); $('arrLogoT').textContent = s.korailText; $('arrLbl').textContent = s.arrLabel;
   { const im = $('arrLogoImg'); if (s.korailLogo) { im.src = s.korailLogo; im.hidden = false; $('arrLogoT').hidden = true; } else { im.hidden = true; $('arrLogoT').hidden = false; } }
+  const kr = s.palette === 'korail'; document.body.classList.toggle('pal-korail', kr); if (kr) { r.setProperty('--panel', '#005bac'); r.setProperty('--line', '#00366e'); }
   applyLcdTheme(); refreshSpeeds();
   $('clockBox').style.display = s.clockStyle === 'digital' ? 'none' : ''; $('digital').style.display = s.clockStyle === 'analog' ? 'none' : '';
   S.ver = s.ver; document.body.classList.remove('v-new', 'v-old'); document.body.classList.add('v-' + s.ver);
@@ -622,15 +686,16 @@ async function probeDefaults() { return; try { Object.assign(OFFS, await (await 
 // ---------- 엔진 ----------
 let last = performance.now();
 function loop(ts) { const dt = Math.min(1, (ts - last) / 1000); last = ts; if (S.running && T) step(dt); }
-function step(dt) { try { stepInner(dt); } catch (e) { console.error(e); $('statusNote').textContent = '⚠ 오류: ' + e.message; } }
+function step(dt) { try { stepInner(dt); } catch (e) { console.error(e); KI.set($('statusNote'), 'warn', '오류: ' + e.message); } }
 // 정차 시간(시뮬레이션 시각 기준): 종착 > 주요역 > 일반역. 시간표에는 정차 시각이 하나뿐이라 실제 운행과 비슷한 값으로 추정
-function dwellSim(p) { const t = CFG.timing, ko = T.stops[p].ko; return p === T.stops.length - 1 ? t.dwellTerm : (MAJOR.has(ko) ? t.dwellMajor : t.dwellMid); }
+function dwellSim(p) { const t = CFG.timing, ko = T.stops[p].ko; if (T.stops[p].dwell != null && p > 0 && p < T.stops.length - 1) return T.stops[p].dwell;   // 시간표의 도착·출발 시각이 설정값보다 우선
+  return p === T.stops.length - 1 ? t.dwellTerm : (MAJOR.has(ko) ? t.dwellMajor : t.dwellMid); }
 const speedNow = () => Math.max(0.1, +$('selSpeed').value || 1);
 function stepInner(dt) {
   const st = T.stops[S.p];
   if (S.dep) updateDeparture(dt);
   if (S.tv) tvTick(dt);
-  if (T.cat === 'gen') genTick(dt);
+  if (genOrig()) genTick(dt);
   if (S.phase === 'travel') {
     let k = speedNow(); if (S.hold > 0) { S.hold -= dt; k = 1; }
     S.vt += S.live ? Math.max(0, trainClock() - S.vt) : dt * k;
@@ -645,7 +710,7 @@ function stepInner(dt) {
     const ds = dwellSim(S.p), real = S.live ? ds : Math.max(CFG.timing.minShow, ds / speedNow());   // 시뮬레이션에서는 정차 시간을 배속으로 줄이되 최소 minShow초는 보여 줌
     S.vt += dt * (ds / real); S.el += dt;
     if (S.el >= real && (!S.voiceBusy || S.el >= real + 120)) {
-      if (S.p >= T.stops.length - 1) { S.phase = 'end'; S.endT = 0; onEnd(); if (CFG.end.mode === 'stop') { S.running = false; $('btnPlay').textContent = '▶ 다시 재생'; } }
+      if (S.p >= T.stops.length - 1) { S.phase = 'end'; S.endT = 0; onEnd(); if (CFG.end.mode === 'stop') { S.running = false; KI.set($('btnPlay'), 'play', '다시 재생'); } }
       else { S.p++; S.phase = 'travel'; onDepart(); }
     }
   } else if (S.phase === 'end') {   // 종착 후: 그대로 멈춰 있지 않고 설정에 따라 이어서 진행
@@ -665,14 +730,14 @@ function pickNextTrain() {   // 이 열차가 종착한 역에서 출발하는 �
 }
 function setSelection(li, di, ti) { stopAll(); endDeparture(); ensureCat(li); $('selLine').value = li; fillDirSelect(D.lines[li], $('selDir')); $('selDir').value = di; fillTrains(ti); }
 function autoNext() {
-  const n = pickNextTrain(); if (!n) { S.running = false; $('btnPlay').textContent = '▶ 다시 재생'; return; }
+  const n = pickNextTrain(); if (!n) { S.running = false; KI.set($('btnPlay'), 'play', '다시 재생'); return; }
   const live = S.live; setSelection(n.li, n.di, n.ti); if (live) goLive(n); else { S.running = false; playPause(); }
 }
 
 // ---------- 제어 ----------
 function playPause() {
   if (!T) return; ac(); if (S.phase === 'end') loadTrain();
-  S.running = !S.running; $('btnPlay').textContent = S.running ? '❚❚ 일시정지' : '▶ 재생';
+  S.running = !S.running; KI.set($('btnPlay'), S.running ? 'pause' : 'play', S.running ? '일시정지' : '재생');
   const m = musicEl, v = voiceEl;
   if (!S.running) { if (window.speechSynthesis) speechSynthesis.pause(); if (m) m.pause(); if (v) v.pause(); } else { if (window.speechSynthesis) speechSynthesis.resume(); if (m) m.play().catch(() => { }); if (v) v.play().catch(() => { }); }
 }
@@ -684,9 +749,9 @@ function skip() {
 function jump() { stopAll(); clearLang(); endDeparture(); S.live = false; S.p = +$('selJump').value; S.phase = 'travel'; S.hold = 0; S.vt = Math.max(S.p ? T.stops[S.p - 1].sec : -1e9, T.stops[S.p].sec - leadFor(S.p) - 4); lastKey = ''; draw(true); }
 // 현재(또는 가상 현재) 시각 기준 가까운 열차 목록: 운행 중 → 곧 출발 순
 function nearby(limit = 2000) {
-  const d0 = new Date(), ds = new Date(d0 - d0.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), now = clockNow(), out = [];
+  const ds = todayStr(), now = clockNow(), out = [], seen = new Set();
   D.lines.forEach((l, li) => catOf(l) === S.cat && l.dirs.forEach((d, di) => d.trains.forEach((t, ti) => {
-    if (!runsOn(t, ds)) return; const ns = normSecs(t), a = ns[0], b = ns[ns.length - 1], nw = (b >= 86400 && now < a - 3600) ? now + 86400 : now;
+    if (!runsOn(t, ds)) return; if (t.f) { const id = t.n + t.t; if (seen.has(id)) return; seen.add(id); } const ns = normSecs(t), a = ns[0], b = ns[ns.length - 1], nw = (b >= 86400 && now < a - 3600) ? now + 86400 : now;
     let state, rank; if (a <= nw && nw <= b) { state = '운행 중'; rank = 0; } else if (a > nw && a - nw <= 3600) { state = Math.round((a - nw) / 60) + '분 뒤 출발'; rank = 1000 + (a - nw); } else return;
     const k = ns.findIndex(v => v > nw), nxtName = k >= 0 ? d.stations[t.s[k][0]] : '';
     out.push({ li, di, ti, rank, label: `${state} · ${t.s[0][1]} ${(t.t || 'KTX').replace('_', '-')} ${t.n} ${d.stations[t.s[0][0]]}→${d.stations[t.s[t.s.length - 1][0]]}${state === '운행 중' && nxtName ? ' (다음 ' + nxtName + ')' : ''}`, a, b, dest: d.stations[t.s[t.s.length - 1][0]] }); })));
@@ -719,7 +784,7 @@ function openSettings() { window.open('settings.html', 'ktxSettings', 'width=118
 (async function init() {
   fitStage(); addEventListener('resize', fitStage);
   addEventListener('pointerdown', () => { try { ac(); } catch (e) { } if (S.blocked) { S.blocked = false; if (musicEl) musicEl.play().catch(() => { }); } });
-  D = await (await fetch('data/timetable.json')).json();
+  D = KS.expandThrough(await (await fetch('data/timetable.json')).json());
   try {   // data/geo.json: OpenStreetMap 역 좌표와 다국어 이름(© OpenStreetMap contributors)
     const g = await (await fetch('data/geo.json')).json();
     Object.entries(g.stations || {}).forEach(([k, v]) => { ST[k] = [v.lon, v.lat, (ST[k] && ST[k][2]) || v.ja || KTXTexts.hangulKana(k)]; const n = D.names[k] || (D.names[k] = {}); if (!n.en && v.en) n.en = v.en; if (!n.zh && v.zh) n.zh = v.zh; });
