@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const ST = window.ST;
 let D = null, T = null, CFG = KS.get();
-const S = { cat: 'ktx', gT: 0, gI: -1, endT: 0, chT: 0, chI: 0, leadP: -1, leadV: 45, blocked: false, voiceBusy: 0, vt: 0, p: 0, phase: 'idle', running: false, live: false, el: 0, voiced: false, hold: 0, lang: 0, ver: 'new', plan: [], vtoken: 0, afterDone: false, dep: null, paintId: 0, tv: false, tvT: 0, tvI: 0, barT: 0 };
+const S = { cat: 'ktx', theme: '', gT: 0, gI: -1, endT: 0, chT: 0, chI: 0, leadP: -1, leadV: 45, blocked: false, voiceBusy: 0, vt: 0, p: 0, phase: 'idle', running: false, live: false, el: 0, voiced: false, hold: 0, lang: 0, ver: 'new', plan: [], vtoken: 0, afterDone: false, dep: null, paintId: 0, tv: false, tvT: 0, tvI: 0, barT: 0 };
 // 가상 현재시각: 설정의 offset(초)을 더해 "지금" 대신 원하는 시각으로 실제와 같은 속도로 운행 가능
 const trainClock = () => { const c = clockNow(); return (T && T.stops[T.stops.length - 1].sec >= 86400 && c < T.stops[0].sec - 3600) ? c + 86400 : c; };
 const clockNow = () => (nowSec() + (CFG.live.offset || 0) + 86400) % 86400;
@@ -27,7 +27,7 @@ const nameIn = (ko, li) => li === 0 ? ko : li === 1 ? en(ko) : li === 2 ? zh(ko)
 const typeKey = t => { t = (t || 'KTX').replace('_', '-'); if (window.KTXLogos && window.KTXLogos.types.includes(t)) return t; return t.includes('산천') ? 'KTX-산천' : t.includes('이음') ? 'KTX-이음' : t.includes('청룡') ? 'KTX-청룡' : 'KTX'; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const LEAD = () => CFG.timing.lead, ANN = () => CFG.timing.ann;
-function voiceEst(plan, kind) { const cfg = CFG.audio.voice[kind], url = actorUrl(kind); let t = 0; for (const [key, lang, text] of plan) { const seg = cfg.seg[key] || [0, 0]; t += (url && seg[1] > seg[0]) ? (seg[1] - seg[0]) : estSec(text, lang) + 0.6; } return t; }
+function voiceEst(plan, kind) { let t = 0; for (const [key, lang, text] of plan) { const c = actorClip(kind, key); t += c ? clipSec(c) : estSec(text, lang) + 0.6; } return t; }
 function leadFor(p) {   // 안내 시작이 도착 N초 전: 설정값과 (음성 시작 + 방송 길이 + 여유) 중 큰 값
   if (S.leadP === p) return S.leadV; const plan = planFor(p); let v = LEAD();
   if (plan.length) v = Math.max(v, Math.ceil(ANN() + voiceEst(plan, kindOf(p)) + 5));
@@ -42,13 +42,13 @@ function fillDirSelect(l, sel) { sel.innerHTML = ''; l.dirs.forEach((d, i) => se
 const optList = (d, ds) => d.trains.map((t, i) => ({ t, i })).filter(x => runsOn(x.t, ds)).sort((a, b) => toSec(a.t.s[0][1]) - toSec(b.t.s[0][1]));
 const catOf = l => (l && l.cat) || 'ktx';
 function buildLineOptions() { const sel = $('selLine'); sel.innerHTML = ''; D.lines.forEach((l, i) => { if (catOf(l) === S.cat) sel.add(new Option(l.name, i)); }); }
-function ensureCat(li) { const c = catOf(D.lines[li]); if (c !== S.cat) { S.cat = c; $('selCat').value = c; buildLineOptions(); } }
+function ensureCat(li) { const c = catOf(D.lines[li]); if (c !== S.cat) { S.cat = c; $('selCat').value = c; $('themeRow').hidden = c !== 'gen'; buildLineOptions(); } }
 function fillLines() { buildLineOptions(); $('selLine').selectedIndex = 0; fillDirs(); }
 function isRunningNow(t) { const ns = normSecs(t), now = clockNow(), nw = (ns[ns.length - 1] >= 86400 && now < ns[0] - 3600) ? now + 86400 : now; return ns[0] <= nw && nw <= ns[ns.length - 1]; }
 const todayStr = () => KClock.today();
 // 등급을 고르면 지금 운행 중인(시발~종착 시각 사이) 열차가 있으면 바로 실시간으로 운행
 function setCat(c, autoLive) {
-  S.cat = c; $('selCat').value = c; stopAll(); endDeparture(); fillLines(); refreshNear();
+  S.cat = c; $('selCat').value = c; $('themeRow').hidden = c !== 'gen'; stopAll(); endDeparture(); fillLines(); refreshNear();
   if (autoLive && CFG.live.auto) { const list = nearby().filter(x => x.rank === 0); if (list.length) goLive(list[0]); }
 }
 function pickTrain() {   // 사용자가 열차를 고른 경우: 지금 운행 시간이면 실시간 운행
@@ -71,7 +71,7 @@ function loadTrain() {
   if (!t) return;
   stopAll(); endDeparture();
   const dly = (+CFG.live.delay || 0) * 60;   // 설정에서 직접 입력한 지연(분)을 모든 정차 시각에 반영
-  T = { li: +$('selLine').value, di: +$('selDir').value, ti: +$('selTrain').value, no: t.n, type: (t.t || 'KTX').replace('_', '-'), line: D.lines[+$('selLine').value].name, cat: catOf(D.lines[+$('selLine').value]), delay: dly, stops: (() => { const ns = normSecs(t); return t.s.map(([i, arr, dep], k) => ({ ko: d.stations[i], sec: ns[k] + dly, dwell: dep && dep !== arr ? (toSec(dep) - toSec(arr) + 86400) % 86400 : null })); })() };
+  T = { li: +$('selLine').value, di: +$('selDir').value, ti: +$('selTrain').value, no: t.n, type: (catOf(D.lines[+$('selLine').value]) === 'gen' && S.theme) || (t.t || 'KTX').replace('_', '-'), line: D.lines[+$('selLine').value].name, cat: catOf(D.lines[+$('selLine').value]), delay: dly, stops: (() => { const ns = normSecs(t); return t.s.map(([i, arr, dep], k) => ({ ko: d.stations[i], sec: ns[k] + dly, dwell: dep && dep !== arr ? (toSec(dep) - toSec(arr) + 86400) % 86400 : null })); })() };
   const j = $('selJump'); j.innerHTML = ''; T.stops.forEach((s, i) => j.add(new Option(`${s.ko} ${hm(s.sec)}`, i)));
   S.live = false; S.running = false; S.p = 0; S.leadP = -1; S.phase = 'travel'; S.vt = T.stops[0].sec - 200; S.el = 0; S.hold = 0; S.lang = 0; S.afterDone = false;
   KI.set($('btnPlay'), 'play', '재생'); applyGen(); paintLogo(); buildMini(); lastKey = ''; draw(true);
@@ -175,7 +175,18 @@ const ktxFemale = lang => lang === 'ko-KR' && !isGen() && CFG.audio.ktxKoVoice =
 const ktxKey = lang => lang !== 'ko-KR' || isGen() ? lang : ktxFemale(lang) ? 'ko-KR-F' : 'ko-KR-M-' + CFG.audio.ktxKoVoice;   // 고속열차 한국어는 고른 목소리의 음성 팩
 const packOf = (text, lang) => CFG.audio.engine === 'browser' ? null : VOICEPACK[ktxKey(lang) + '|' + text];
 // 상황별 성우 파일을 쓸 수 있는지(설정의 음성 방식에 따름)
-function actorUrl(kind) { const e = CFG.audio.engine, v = CFG.audio.voice[kind]; if (e === 'pack' || e === 'browser' || v.src === 'tts' || (isGen() && !CFG.audio.gen.useActor)) return null; return URLS[v.src] || null; }
+function actorClip(kind, lang) { const e = CFG.audio.engine; if (e === 'pack' || e === 'browser' || (isGen() && !CFG.audio.gen.useActor)) return null; const c = KS.actorClip(CFG.audio, kind, lang); return c && URLS[c.id] ? { ...c, url: URLS[c.id] } : null; }
+const DUR = {};   // 보관함 파일 길이(초)
+const clipSec = c => c.end ? c.end - c.start : Math.max(0, (DUR[c.id] || 8) - c.start);
+// 성우 음원 한 구간(또는 파일 끝까지) 재생
+async function playClip(c, tok) {
+  const el = new Audio(c.url); voiceEl = el; el.currentTime = c.start; let done = false;
+  el.onended = el.onerror = () => { done = true; };
+  try { await el.play(); } catch (e) { blocked(); return; }
+  const t0 = Date.now(), max = (clipSec(c) + (c.end ? 0 : 600)) * 1000;
+  while (!done && tok === S.vtoken && Date.now() - t0 < max) await sleep(80, tok);
+  el.pause();
+}
    // 음성 팩이 만들어지는 동안에도 새 파일을 바로 사용
 function playPackFile(file, tok) {
   return new Promise(ok => {
@@ -211,18 +222,14 @@ const sleep = (ms, tok) => new Promise(r => { const t0 = Date.now(), iv = setInt
 // 성우 파일(구간 지정) 또는 TTS 로 5개 언어를 순서대로 재생. 토큰이 바뀌면(열차·설정 변경 등) 즉시 중단되어 소리·화면이 겹치지 않음
 async function playVoice(p) { try { await playVoiceInner(p); } catch (e) { console.error(e); S.voiceBusy = 0; duck(false); } }
 async function playVoiceInner(p) {
-  const plan = S.plan, kind = kindOf(p), cfg = CFG.audio.voice[kind], tok = ++S.vtoken; if (!plan.length) return;
+  const plan = S.plan, kind = kindOf(p), tok = ++S.vtoken; if (!plan.length) return;
   S.voiceBusy = tok;
   if (voiceEl) { voiceEl.pause(); voiceEl = null; } if (window.speechSynthesis) speechSynthesis.cancel();
   duck(true);
-  const url = actorUrl(kind); let el = null;
   for (const [key, lang, text, disp] of plan) {
-    if (tok !== S.vtoken) { if (el) el.pause(); return; } showLang(disp);
-    const seg = cfg.seg[key] || [0, 0];
-    if (url && seg[1] > seg[0]) {
-      if (!el) { el = new Audio(url); voiceEl = el; }
-      el.currentTime = seg[0]; await el.play().catch(() => { }); await sleep((seg[1] - seg[0]) * 1000, tok); el.pause();
-    } else await speakTTS(text, lang, tok);
+    if (tok !== S.vtoken) return; showLang(disp);
+    const c = actorClip(kind, key);
+    if (c) await playClip(c, tok); else await speakTTS(text, lang, tok);
   }
   if (tok !== S.vtoken) return; await sleep(500, tok); if (tok !== S.vtoken) return;
   S.voiceBusy = 0; showLang(0); duck(false);
@@ -481,6 +488,7 @@ const genOrig = () => !!(T && T.cat === 'gen' && CFG.screen.genStyle !== 'tv'); 
 const genKind = () => /ITX/.test(T.type) ? 'itx' : 'cls';   // ITX-마음·새마을: 검은 화면 / 새마을·무궁화·누리로: 파란 화면
 function applyGen() {
   const g = genOrig(); if (T) $('tvTag').textContent = `${T.type} · 객실 모니터`; document.body.classList.toggle('gen-itx', !!g && genKind() === 'itx'); document.body.classList.toggle('gen-cls', !!g && genKind() === 'cls');
+  const th = T && KTXTexts.THEMES.some(x => x.type === T.type), im = $('cLogo'); im.hidden = !th; if (th) { im.src = (CFG.logo.types[T.type] || {}).custom || window.KTXLogos.uri(T.type, true); im.alt = T.type; }   // 테마열차는 화면 아래에 로고 표시
   S.gT = 1e9; S.gI = -1;
 }
 function haversine(a, b) { const R = 6371, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r, h = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
@@ -538,9 +546,33 @@ function paintGen() {
 }
 function genTick(dt) { S.gT += dt; if (S.gT >= CFG.tv.itemSec) { S.gT = 0; S.gI++; if (genKind() === 'itx') genCard(); else paintGen(); } }
 
+// ---------- 테마·관광열차 ----------
+// 별도 시간표가 없어 어울리는 일반열차 노선의 시간표를 빌려, 로고·열차 이름·출발 안내만 테마열차로 바꿈
+function setTheme(type, move) {
+  S.theme = type; try { sessionStorage.ktxTheme = type; } catch (e) { }
+  $('selTheme').value = type;
+  const th = KTXTexts.THEMES.find(x => x.type === type);
+  if (!move) { if (T) loadTrain(); return; }
+  setCat('gen', false);
+  const li = th ? D.lines.findIndex(l => catOf(l) === 'gen' && l.name === th.line) : -1;
+  if (li < 0) return;
+  $('selLine').value = li; fillDirs();
+  const now = nearby().find(x => x.rank === 0 && x.li === li); if (now && CFG.live.auto) goLive(now);
+}
+function buildThemeUi() {
+  const themes = KTXTexts.THEMES, sel = $('selTheme');
+  sel.add(new Option('사용 안 함 (시간표의 열차 종류)', '')); themes.forEach(t => sel.add(new Option(t.type, t.type)));
+  sel.onchange = () => setTheme(sel.value, !!sel.value);
+  $('stLogoT').innerHTML = themes.slice(0, 4).map(t => `<img src="${window.KTXLogos.uri(t.type, false)}" alt="${t.type}">`).join('');
+  $('stThemeList').innerHTML = themes.map(t => `<button data-theme-train="${t.type}"><div class="stLogo"><img src="${window.KTXLogos.uri(t.type, false)}" alt=""></div><b>${t.type}</b></button>`).join('');
+  const show = on => { $('stMain').hidden = on; $('stThemes').hidden = !on; };
+  $('stThemeBtn').onclick = () => show(true); $('stBack').onclick = () => show(false);
+  document.querySelectorAll('#start [data-theme-train]').forEach(b => b.onclick = () => { $('start').hidden = true; show(false); try { ac(); } catch (e) { } setTheme(b.dataset.themeTrain, true); });
+}
+
 // ---------- 열차 종류별 로고 ----------
 function paintLogo() {
-  const full = typeKey(T && T.type), key = !CFG.logo.showSuffix && full.startsWith('KTX') ? 'KTX' : full, c = CFG.logo.types[full] || {}, h = CFG.logo.height;
+  const full = typeKey(T && T.type), key = !CFG.logo.showSuffix && full.startsWith('KTX') ? 'KTX' : full, c = CFG.logo.types[full] || {}, h = KTXTexts.THEMES.some(t => t.type === full) ? Math.round(CFG.logo.height * 2) : CFG.logo.height;
   const src = c.custom || window.KTXLogos.uri(key, S.ver === 'new');
   $('ktLogo').innerHTML = `<img src="${src}" style="height:${h}px;max-width:330px;object-fit:contain">`; $('num').style.fontSize = CFG.logo.numberSize + 'px';
 }
@@ -696,7 +728,7 @@ function applyCfg() {
 }
 async function refreshLib() {
   Object.keys(URLS).forEach(k => { try { URL.revokeObjectURL(URLS[k]); } catch (e) { } delete URLS[k]; });
-  for (const f of CFG.audio.lib) { const u = await KS.libUrl(f.id); if (u) URLS[f.id] = u; }
+  for (const f of CFG.audio.lib) { const u = await KS.libUrl(f.id); if (!u) continue; URLS[f.id] = u; const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { if (isFinite(a.duration)) { DUR[f.id] = a.duration; S.leadP = -1; } }; a.src = u; }
 }
 async function probeDefaults() { await WebMusic.ready; Object.assign(OFFS, {"1_wait.mp3": 0.13, "2_wait_old.mp3": 2.35, "3_start.mp3": 3.6, "4_mid.mp3": 0.45, "5_term.mp3": 0.09, "6_after.mp3": 0.55, "7_after_old.mp3": 1.92}); for (const p of WebMusic.paths()) DEFOK[p] = !!WebMusic.url(p); return; try { Object.assign(OFFS, await (await fetch('audio/offsets.json')).json()); } catch (e) { } for (const f of ['1_wait', '2_wait_old', '3_start', '4_mid', '5_term', '6_after', '7_after_old']) { try { DEFOK[`audio/${f}.mp3`] = (await fetch(`audio/${f}.mp3`, { method: 'HEAD' })).ok; } catch (e) { DEFOK[`audio/${f}.mp3`] = false; } } }
 
@@ -824,12 +856,14 @@ function openSettings() { window.open('settings.html', 'ktxSettings', 'width=118
   });
   $('btnLive').onclick = () => goLive(); $('selNear').onfocus = refreshNear; setInterval(refreshNear, 60000);
   await probeDefaults(); await refreshLib(); await loadVoicePack(); await loadTracks();
+  try { S.theme = sessionStorage.ktxTheme || ''; } catch (e) { S.theme = ''; }
   fillLines(); applyCfg(); refreshNear(); loadNews();
   const pending = localStorage.getItem('ktxLaunch'); handleLaunch(pending, 'init');
   // 시작 화면: 고속열차 / 일반열차 선택
   $('stLogoK').innerHTML = ['KTX', 'KTX-산천', 'KTX-이음', 'KTX-청룡'].map(t => `<img src="${window.KTXLogos.uri(t, false)}" alt="${t}">`).join('');
   $('stLogoG').innerHTML = ['ITX-새마을', 'ITX-마음', '새마을호', '무궁화호', '누리로'].map(t => `<img src="${window.KTXLogos.uri(t, false)}" alt="${t}">`).join('');
-  document.querySelectorAll('#start [data-cat]').forEach(b => b.onclick = () => { $('start').hidden = true; try { ac(); } catch (e) { } setCat(b.dataset.cat, true); });
+  document.querySelectorAll('#start [data-cat]').forEach(b => b.onclick = () => { $('start').hidden = true; try { ac(); } catch (e) { } S.theme = ''; $('selTheme').value = ''; try { sessionStorage.ktxTheme = ''; } catch (e) { } setCat(b.dataset.cat, true); });
+  buildThemeUi();
   if (CFG.ui.askClass && !pending) $('start').hidden = false;
   setInterval(() => { try { localStorage.setItem('ktxMainAlive', String(Date.now())); } catch (e) { } }, 2000);   // 시간표 페이지가 '열려 있는 앱 창'을 찾을 수 있게 알림
   setInterval(() => loop(performance.now()), 50);

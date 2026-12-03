@@ -23,7 +23,9 @@
         'KTX-이음': { suffix: '이음', accent: '#f08a1c', custom: '' },
         'KTX-청룡': { suffix: '청룡', accent: '#7a5cff', custom: '' },
         'ITX-새마을': { suffix: '', accent: '#d7121f', custom: '' }, 'ITX-마음': { suffix: '', accent: '#d7121f', custom: '' }, 'ITX-청춘': { suffix: '', accent: '#0a8f4e', custom: '' },
-        '새마을호': { suffix: '', accent: '#0b6b3a', custom: '' }, '무궁화호': { suffix: '', accent: '#c0132f', custom: '' }, '누리로': { suffix: '', accent: '#1b5aa8', custom: '' }
+        '새마을호': { suffix: '', accent: '#0b6b3a', custom: '' }, '무궁화호': { suffix: '', accent: '#c0132f', custom: '' }, '누리로': { suffix: '', accent: '#1b5aa8', custom: '' },
+        '서해금빛열차': { suffix: '', accent: '#25447f', custom: '' }, '정선아리랑열차': { suffix: '', accent: '#4a2c0f', custom: '' }, '남도해양열차': { suffix: '', accent: '#1d2a4f', custom: '' }, '백두대간협곡열차': { suffix: '', accent: '#038fd0', custom: '' }, '동해산타열차': { suffix: '', accent: '#03a5af', custom: '' },
+        '국악와인열차': { suffix: '', accent: '#005bac', custom: '' }, '팔도장터열차': { suffix: '', accent: '#005bac', custom: '' }, '에코레일': { suffix: '', accent: '#005bac', custom: '' }, '교육열차': { suffix: '', accent: '#005bac', custom: '' }
       }
     },
     map: { legend: true, lineNames: 'route', routeColorMode: 'line', trackStyle: 'solid', panel: 'off', size: 380, theme: 'dark', outline: true, spines: true, spineOpacity: 0.6, bgStations: true, labels: 'key', labelSize: 15, routeColor: '#ffffff', passedColor: '#ffffff', markerColor: '#ffc83d', routeWidth: 5.5, pad: 40, glow: true, showTimes: false, rounded: true },
@@ -44,10 +46,11 @@
       music: { wait: 'default', start: 'default', mid: 'default', term: 'default', after: 'default' },
       gen: { useActor: false, lang: 'original', musicVer: 'new', music: { wait: 'default', start: 'default', mid: 'default', term: 'default' } },   // 일반열차 전용 음악
       lib: [],     // [{id,name,size}]
-      voice: {     // 상황별 성우 파일 + 언어 구간(초). src 가 'tts' 이면 브라우저 음성 사용
-        origin: { src: 'tts', seg: { ko: [0, 0], en: [0, 0], zh: [0, 0], tw: [0, 0], ja: [0, 0] } },
-        mid: { src: 'tts', seg: { ko: [0, 0], en: [0, 0], zh: [0, 0], tw: [0, 0], ja: [0, 0] } },
-        terminal: { src: 'tts', seg: { ko: [0, 0], en: [0, 0], zh: [0, 0], tw: [0, 0], ja: [0, 0] } }
+      actorLangs: { mode: 'all', ko: true, en: false, zh: false, ja: false },   // 성우 적용 범위: all(파일이 있는 모든 언어) / pick(고른 언어만)
+      voice: {     // 상황별 성우 파일. src = 한국어(주) 파일, files = 다른 언어의 별도 파일(비우면 주 파일의 구간 사용)
+        origin: { src: 'tts', files: { en: '', zh: '', ja: '' }, seg: { ko: [0, 0], en: [0, 0], zh: [0, 0], tw: [0, 0], ja: [0, 0] } },
+        mid: { src: 'tts', files: { en: '', zh: '', ja: '' }, seg: { ko: [0, 0], en: [0, 0], zh: [0, 0], tw: [0, 0], ja: [0, 0] } },
+        terminal: { src: 'tts', files: { en: '', zh: '', ja: '' }, seg: { ko: [0, 0], en: [0, 0], zh: [0, 0], tw: [0, 0], ja: [0, 0] } }
       }
     }
   };
@@ -108,8 +111,21 @@
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); await put('lib:' + id, file);
     const s = get(); s.audio.lib.push({ id, name: file.name, size: file.size }); set(s); return id;
   }
-  async function libRemove(id) { await del('lib:' + id); const s = get(); s.audio.lib = s.audio.lib.filter(x => x.id !== id); for (const m of [s.audio.music, s.audio.gen.music]) for (const k of Object.keys(m)) if (m[k] === id) m[k] = 'default'; for (const k of Object.keys(s.audio.voice)) if (s.audio.voice[k].src === id) s.audio.voice[k].src = 'tts'; set(s); }
+  async function libRemove(id) { await del('lib:' + id); const s = get(); s.audio.lib = s.audio.lib.filter(x => x.id !== id); for (const m of [s.audio.music, s.audio.gen.music]) for (const k of Object.keys(m)) if (m[k] === id) m[k] = 'default'; for (const k of Object.keys(s.audio.voice)) if (s.audio.voice[k].src === id) s.audio.voice[k].src = 'tts'; for (const k of Object.keys(s.audio.voice)) for (const l of Object.keys(s.audio.voice[k].files || {})) if (s.audio.voice[k].files[l] === id) s.audio.voice[k].files[l] = ''; set(s); }
   async function libUrl(id) { const f = await getF('lib:' + id); return f ? URL.createObjectURL(f) : null; }
+  // 이 상황·언어에 쓸 성우 음원. {id, start, end(0=끝까지)} 또는 null(음성 팩·브라우저 음성)
+  function actorClip(audio, kind, lang) {
+    const scope = audio.actorLangs || { mode: 'all' }, v = audio.voice[kind];
+    if (!v || (scope.mode === 'pick' && !scope[lang])) return null;
+    const main = v.src && v.src !== 'tts' ? v.src : '', own = lang === 'ko' ? main : (v.files || {})[lang], seg = (v.seg || {})[lang] || [0, 0], cut = seg[1] > seg[0];
+    if (own) {
+      if (cut) return { id: own, start: seg[0], end: seg[1] };
+      // 한 파일에 여러 언어를 담아 다른 언어 구간만 지정한 경우, 구간 없는 한국어는 파일 전체로 읽지 않음
+      if (lang === 'ko' && ['en', 'zh', 'ja'].some(l => !(v.files || {})[l] && v.seg[l] && v.seg[l][1] > v.seg[l][0])) return null;
+      return { id: own, start: seg[0] || 0, end: 0 };
+    }
+    return main && cut ? { id: main, start: seg[0], end: seg[1] } : null;
+  }
   // 상행/하행 보정: 엑셀 표기가 아니라 서울과의 거리 변화로 판정(서울에 가까워지면 상행)
   function dirInfo(dir, ST) {
     const a = dir.stations[0], b = dir.stations[(dir.base || dir.stations.length) - 1], Z = ST && ST['서울'], A = ST && ST[a], B = ST && ST[b];
@@ -124,5 +140,5 @@
   }
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyUiTheme());
   window.addEventListener('storage', e => { if (e.key === KEY) applyUiTheme(); });
-  window.KS = { expandThrough, dirInfo, applyUiTheme, KEY, DEF, get, set, clone, merge, libAdd, libRemove, libUrl, BUILTIN, builtin, reset: () => { localStorage.removeItem(KEY); } };
+  window.KS = { expandThrough, dirInfo, applyUiTheme, KEY, DEF, get, set, clone, merge, libAdd, libRemove, libUrl, actorClip, BUILTIN, builtin, reset: () => { localStorage.removeItem(KEY); } };
 })();

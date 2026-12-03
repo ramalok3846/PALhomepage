@@ -33,8 +33,8 @@ input[type=range]{width:100%}
 .chk{flex-direction:row;align-items:center;gap:9px}.chk input{width:18px;height:18px}.chk label{color:var(--ink);font-size:14px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 16px}
 .box h3{margin:0 0 12px;font-size:15px}
-button.b{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
-button.b:hover{background:var(--line)}button.b.pri{background:var(--acc);color:#111;border-color:var(--acc)}button.b.red{background:#5b1d2a;border-color:#a33}
+label.b{display:inline-block}button.b,label.b{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
+button.b:hover{background:var(--line)}button.b.pri,label.b.pri{background:var(--acc);color:#111;border-color:var(--acc)}button.b.red{background:#5b1d2a;border-color:#a33}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .lib{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
 .lib audio{height:34px;max-width:300px}.lib{flex-wrap:wrap}.lib .nm{flex:1;min-width:220px;overflow-wrap:anywhere}
@@ -46,8 +46,8 @@ td input[type=number]{width:90px}
 .logoPrev{background:#1b2dbb;border-radius:10px;padding:10px 14px;display:inline-flex;align-items:center;gap:10px;color:#fff;margin-top:6px}
 .logoPrev img{height:36px}.logoPrev .suf{padding:3px 10px;border-radius:7px;font-weight:900}
 </style>
-<link rel="stylesheet" href="fonts.css?v=202612032336">
-<script src="install.js?v=202612032336"></script>
+<link rel="stylesheet" href="fonts.css?v=202612040023">
+<script src="install.js?v=202612040023"></script>
 </head>
 <body>
 <nav>
@@ -69,13 +69,13 @@ td input[type=number]{width:90px}
 </nav>
 <main id="main"></main>
 <div id="saved">저장됨 <i data-ic="check"></i></div>
-<script src="data/stations.js?v=202612032336"></script>
-<script src="icons.js?v=202612032336"></script>
-<script src="clock.js?v=202612032336"></script>
-<script src="localmusic.js?v=202612032336"></script>
-<script src="common.js?v=202612032336"></script>
-<script src="logos.js?v=202612032336"></script>
-<script src="check.js?v=202612032336"></script>
+<script src="data/stations.js?v=202612040023"></script>
+<script src="icons.js?v=202612040023"></script>
+<script src="clock.js?v=202612040023"></script>
+<script src="localmusic.js?v=202612040023"></script>
+<script src="common.js?v=202612040023"></script>
+<script src="logos.js?v=202612040023"></script>
+<script src="check.js?v=202612040023"></script>
 <script>KS.applyUiTheme();</script>
 <script>
 'use strict';
@@ -245,25 +245,33 @@ async function renderAudio() {
   { const pb = document.createElement('div'); pb.className = 'box'; pb.innerHTML = '<h3>기본 수록곡 (통합본 · 챕터별)</h3><div class="sub" style="margin-bottom:8px">위 음악 선택 목록에서 고르면 해당 상황에 재생됩니다. 여기서는 미리 들어볼 수 있습니다.</div>';
     KS.BUILTIN.forEach(b => { const r = document.createElement('div'); r.className = 'lib'; r.innerHTML = `<span class="nm">${b.name}</span><audio controls preload="none" src="${WebMusic.url(b.file) || ''}"></audio>`; pb.append(r); });
     m.append(pb); }
-  // 성우
-  const vb = document.createElement('div'); vb.className = 'box'; vb.innerHTML = '<h3>③ 성우 안내방송 (상황별 파일 + 언어 구간)</h3><div class="sub" style="margin-bottom:10px">파일을 고른 뒤 플레이어에서 원하는 위치로 옮기고 [시작=현재]/[끝=현재]를 누르면 구간이 채워집니다. 구간이 비어 있는 언어는 합성 음성(TTS)으로 대신 읽습니다. 하나의 파일을 여러 상황에 공유해도 됩니다.</div>';
+  // 성우: 한국어(주) 파일 + 언어별 별도 파일, 적용 범위 선택
+  const vb = document.createElement('div'); vb.className = 'box'; vb.innerHTML = '<h3>③ 성우 안내방송 (상황별 · 언어별 파일)</h3><div class="sub" style="margin-bottom:10px"><b>한국어가 주 음원</b>입니다. 다른 언어는 언어별 파일을 따로 올리거나, 비워 두고 한국어 파일 안의 구간(시작·끝 초)을 지정해 쓸 수 있습니다. 구간을 비우면 그 파일 전체를 재생합니다. 파일도 구간도 없는 언어는 음성 팩·브라우저 음성으로 읽습니다.</div>';
+  { const sc = cfg.audio.actorLangs, row = document.createElement('div'); row.className = 'row'; row.style.marginBottom = '10px';
+    const t = document.createElement('b'); t.textContent = '성우 적용 범위';
+    const md = document.createElement('select'); md.id = 'actorMode'; md.add(new Option('모든 언어에 적용 (파일·구간이 있는 언어)', 'all')); md.add(new Option('고른 언어에만 적용', 'pick')); md.value = sc.mode; md.onchange = () => { sc.mode = md.value; save(); renderAudio(); }; row.append(t, md);
+    if (sc.mode === 'pick') Object.keys(LANGN).forEach(lk => { const l = document.createElement('label'), x = document.createElement('input'); x.type = 'checkbox'; x.checked = !!sc[lk]; x.dataset.actorLang = lk; x.onchange = () => { sc[lk] = x.checked; save(); }; l.append(x, ' ' + LANGN[lk]); row.append(l); });
+    vb.append(row); }
   Object.keys(SITN).forEach(k => {
     const v = cfg.audio.voice[k], bx = document.createElement('div'); bx.className = 'box'; bx.style.background = 'var(--box2)'; bx.innerHTML = `<h3>${SITN[k]}</h3>`;
-    const s = document.createElement('select'); s.add(new Option('합성 음성(TTS) 사용', 'tts')); cfg.audio.lib.forEach(f => s.add(new Option(f.name, f.id))); s.value = v.src; s.onchange = () => { v.src = s.value; save(); renderAudio(); }; bx.append(s);
-    if (v.src !== 'tts' && urls[v.src]) {
-      const au = document.createElement('audio'); au.controls = true; au.src = urls[v.src]; au.style.cssText = 'width:100%;margin:10px 0'; bx.append(au);
-      const t = document.createElement('table'); t.innerHTML = '<tr><th>언어</th><th>시작(초)</th><th>끝(초)</th><th></th></tr>';
-      Object.keys(LANGN).forEach(lk => {
-        const seg = v.seg[lk], tr = document.createElement('tr'); tr.innerHTML = `<td>${LANGN[lk]}</td><td><input type="number" step="0.1" min="0" value="${seg[0]}"></td><td><input type="number" step="0.1" min="0" value="${seg[1]}"></td><td></td>`;
-        const [i0, i1] = tr.querySelectorAll('input'), cell = tr.lastElementChild;
-        i0.onchange = () => { seg[0] = +i0.value; save(); }; i1.onchange = () => { seg[1] = +i1.value; save(); };
-        const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = txt; if (txt === '구간 듣기') KI.set(b, 'play', txt); b.style.marginRight = '6px'; b.onclick = fn; cell.append(b); };
-        mk('시작=현재', () => { seg[0] = +au.currentTime.toFixed(1); i0.value = seg[0]; save(); }); mk('끝=현재', () => { seg[1] = +au.currentTime.toFixed(1); i1.value = seg[1]; save(); });
-        mk('구간 듣기', () => { au.currentTime = seg[0]; au.play(); setTimeout(() => au.pause(), Math.max(0, (seg[1] - seg[0]) * 1000)); });
-        t.append(tr);
-      });
-      bx.append(t);
-    }
+    Object.keys(LANGN).forEach(lk => {
+      const ko = lk === 'ko', seg = v.seg[lk], own = ko ? (v.src === 'tts' ? '' : v.src) : v.files[lk], eff = own || (v.src === 'tts' ? '' : v.src);
+      const assign = id => { const t = KS.get(), vv = t.audio.voice[k]; if (ko) vv.src = id || 'tts'; else vv.files[lk] = id; vv.seg[lk] = [0, 0]; KS.set(t); cfg = KS.get(); save(); renderAudio(); };
+      const line = document.createElement('div'); line.className = 'row'; line.dataset.actorRow = k + ':' + lk; line.style.cssText = 'margin-top:12px';
+      const name = document.createElement('b'); name.style.width = '120px'; name.textContent = LANGN[lk] + (ko ? ' (주)' : '');
+      const s = document.createElement('select'); s.style.width = '300px'; s.add(new Option(ko ? '합성 음성(음성 팩·TTS) 사용' : '별도 파일 없음 (한국어 파일의 구간 또는 합성 음성)', '')); cfg.audio.lib.forEach(f => s.add(new Option(f.name, f.id))); s.value = own; s.onchange = () => assign(s.value);
+      const lab = document.createElement('label'); lab.className = 'b pri'; lab.textContent = '파일 올리기'; const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'audio/*,.m4a'; fi.hidden = true; fi.onchange = async () => { if (fi.files[0]) assign(await KS.libAdd(fi.files[0])); }; lab.append(fi);
+      line.append(name, s, lab); bx.append(line);
+      if (!eff || !urls[eff]) return;
+      const sub = document.createElement('div'); sub.className = 'row'; sub.style.cssText = 'margin:6px 0 0 132px';
+      const au = document.createElement('audio'); au.controls = true; au.preload = 'metadata'; au.src = urls[eff]; au.style.width = '260px';
+      const num = (i, title) => { const l = document.createElement('label'), n = document.createElement('input'); n.type = 'number'; n.step = '0.1'; n.min = '0'; n.value = seg[i]; n.style.width = '80px'; n.onchange = () => { seg[i] = +n.value; save(); }; l.append(title + ' ', n); return [l, n]; };
+      const [l0, i0] = num(0, '시작(초)'), [l1, i1] = num(1, '끝(초)');
+      const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = txt; if (txt === '구간 듣기') KI.set(b, 'play', txt); b.onclick = fn; return b; };
+      sub.append(au, l0, l1, mk('시작=현재', () => { seg[0] = +au.currentTime.toFixed(1); i0.value = seg[0]; save(); }), mk('끝=현재', () => { seg[1] = +au.currentTime.toFixed(1); i1.value = seg[1]; save(); }),
+        mk('구간 듣기', () => { au.currentTime = seg[0]; au.play(); if (seg[1] > seg[0]) setTimeout(() => au.pause(), (seg[1] - seg[0]) * 1000); }));
+      bx.append(sub);
+    });
     vb.append(bx);
   });
   m.append(vb);

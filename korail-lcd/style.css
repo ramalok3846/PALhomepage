@@ -221,8 +221,14 @@ body.gen-itx #genCls,body.gen-cls #genItx{display:none}
 .stCards button{cursor:pointer;border:1px solid #ffffff2e;background:#ffffff12;color:#fff;border-radius:26px;padding:30px 22px;font:inherit;display:flex;flex-direction:column;align-items:center;gap:14px;transition:transform .2s,background .2s}
 .stCards button:hover,.stCards button:focus-visible{background:#ffffff26;transform:translateY(-4px)}
 .stCards b{font-size:clamp(20px,2.6vw,32px)}.stCards small{color:#b9c8f2;font-size:14px;line-height:1.5}
-.stLogo{height:96px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;background:#fff;border-radius:16px;padding:12px 18px;width:100%}
-.stLogo img{height:30px}
+.stLogo{height:148px;overflow:hidden;align-content:center;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;background:#fff;border-radius:16px;padding:12px 18px;width:100%}
+.stLogo img{height:30px;max-width:46%;object-fit:contain}
+#stThemeBtn .stLogo img{height:38px}
+#start{overflow:auto}#start .stBox{margin:auto}
+.stSmall{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important}.stSmall button{padding:16px 14px!important;gap:8px!important}.stSmall .stLogo{height:92px}.stSmall .stLogo img{height:68px;max-width:100%}.stSmall b{font-size:18px!important}
+#stBack{display:block;margin:20px auto 0;cursor:pointer;border:1px solid #ffffff66;background:#ffffff1f;color:#fff;border-radius:99px;padding:9px 26px;font:inherit}
+.stBox[hidden],#themeRow[hidden]{display:none}
+#cLogo{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);height:150px;max-width:760px;object-fit:contain;z-index:2}#cLogo[hidden]{display:none}
 
 /* ---- 글자 잘림 방지: 말줄임 대신 자동 크기 맞춤(app.js fitCard/fitChyron) ---- */
 #tvMain{display:block;-webkit-line-clamp:unset;overflow:visible;overflow-wrap:anywhere}
