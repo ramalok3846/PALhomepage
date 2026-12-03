@@ -8,14 +8,16 @@
  "theme_color": "#0f1f5c",
  "icons": [
   {
-   "src": "assets/app_icon_192.png?v=3",
+   "src": "assets/app_icon_192.png?v=4",
    "sizes": "192x192",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any"
   },
   {
-   "src": "assets/app_icon_512.png?v=3",
+   "src": "assets/app_icon_512.png?v=4",
    "sizes": "512x512",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any maskable"
   }
  ]
 }

@@ -45,7 +45,7 @@
 
   // ---- 앱 아이콘 / 창 제목 (작업 표시줄 아이콘은 페이지 아이콘을 따라감) ----
   function applyIcon() {
-    const u = K().ui, link = $('appIcon'); if (u.icon) link.href = u.icon; else link.href = 'assets/app_icon_256.png?v=3';
+    const u = K().ui, link = $('appIcon'); if (u.icon) link.href = u.icon; else link.href = 'assets/app_icon_256.png?v=4';
     document.title = u.title || '코레일 열차 안내';
   }
   addEventListener('storage', e => { if (e.key === KS.KEY) { applyIcon(); applyUi(); } });
