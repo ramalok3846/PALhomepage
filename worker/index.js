@@ -225,6 +225,8 @@ const SITE = {
     "/ktx": "/korail-lcd/",
     "/ktx/": "/korail-lcd/",
     "/ktx/index.html": "/korail-lcd/",
+    "/ktx/settings": "/korail-lcd/settings",
+    "/ktx/timetable": "/korail-lcd/timetable",
     "/ktx/settings.html": "/korail-lcd/settings.html",
     "/ktx/timetable.html": "/korail-lcd/timetable.html"
   },

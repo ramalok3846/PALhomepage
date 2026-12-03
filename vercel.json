@@ -233,6 +233,16 @@
       "permanent": true
     },
     {
+      "source": "/ktx/settings",
+      "destination": "/korail-lcd/settings",
+      "permanent": true
+    },
+    {
+      "source": "/ktx/timetable",
+      "destination": "/korail-lcd/timetable",
+      "permanent": true
+    },
+    {
       "source": "/ktx/settings.html",
       "destination": "/korail-lcd/settings.html",
       "permanent": true
