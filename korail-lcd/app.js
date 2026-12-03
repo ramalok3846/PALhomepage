@@ -252,7 +252,7 @@ const pos = ko => { const s = ST[ko]; return s ? [X(s[0]), Y(s[1])] : [0, 0]; };
 let TRACKS = {};   // data/tracks.json(선택): {"A>B":[[경도,위도],...]} 가 있으면 그 선로 좌표를 우선 사용
 let LINES = { seg: {}, net: [] };   // data/lines.json: 구간별 실제 선로 이름(OpenStreetMap)과 배경 노선망
 async function loadTracks() { try { const r = await fetch('data/tracks.json'); if (r.ok) TRACKS = await r.json(); } catch (e) { TRACKS = {}; } try { const r = await fetch('data/lines.json'); const j = r.ok ? await r.json() : {}; if (j.net) LINES = j; } catch (e) { } }
-const LINE_COLORS = { '경부고속선': '#4c8dff', '경부선': '#5ad1ff', '호남고속선': '#22c55e', '호남선': '#a3e635', '수서평택고속선': '#f472b6', '전라선': '#b46cff', '경전선': '#14c8b0', '동해선': '#ff9f43', '중앙선': '#f2c20c', '경강선': '#ff5470', '장항선': '#ff8fa3', '충북선': '#f97316', '영동선': '#8b93ff', '태백선': '#d59bff', '경북선': '#c0d860', '대구선': '#ffd166', '서해선': '#3ee6d0', '목포보성선': '#6ee7a0', '중부내륙선': '#b8c4d8', '경원선': '#7dd3fc', '경의선': '#c4b5fd', '교외선': '#fca5a5' };
+const LINE_COLORS = { '경부고속선': '#4c8dff', '경부선': '#5ad1ff', '호남고속선': '#22c55e', '호남선': '#a3e635', '수서평택고속선': '#f472b6', '전라선': '#b46cff', '경전선': '#14c8b0', '동해선': '#ff9f43', '중앙선': '#f2c20c', '경강선': '#ff5470', '장항선': '#ff8fa3', '충북선': '#f97316', '영동선': '#8b93ff', '태백선': '#d59bff', '경북선': '#c0d860', '서해선': '#3ee6d0', '목포보성선': '#6ee7a0', '중부내륙선': '#b8c4d8', '경원선': '#4ade80', '경의선': '#c4b5fd', '교외선': '#fca5a5', '용산선': '#e879f9', '망우선': '#fb7185', '가야선': '#a78bfa', '부전선': '#f9a8d4', '미전선': '#fde047', '영일만항선': '#2dd4bf', '평택선': '#facc15', '삼척선': '#818cf8', '광주선': '#86efac', '대구선': '#ffd166' };
 const colorOf = n => LINE_COLORS[n] || '#9aa7c7';
 // 선로 좌표 조회: 일반열차는 일반선 우선 경로(g:)를, 고속열차는 고속선 우선 경로를 사용. 반대 방향은 뒤집어 사용
 function trackOf(a, b) {
@@ -286,20 +286,12 @@ function pointAt(p, f) {
   for (let i = 1; i < p.length; i++) { const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc + d >= L || i === p.length - 1) { const k = d ? Math.min(1, (L - acc) / d) : 0; return { pt: [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k], idx: i }; } acc += d; }
   return { pt: p[p.length - 1], idx: p.length - 1 };
 }
-// 시내 구간·연결선처럼 짧게 스치는 선로(예: 서울~청량리의 경원선)는 이어지는 본선의 이름·색으로 합쳐 보여 줌
-const SHORT_LINES = { '경원선': 20, '경의선': 20, '용산선': 20, '망우선': 20, '가야선': 20, '부전선': 20, '미전선': 20, '영일만항선': 20, '경부선': 5 };
-function routeParts(stops) {
-  const segs = stops.map((s, i) => i ? pathBetween(stops[i - 1].ko, s.ko) : { pts: [pos(s.ko)], parts: [] }), all = segs.flatMap(g => g.parts);
-  const runs = []; all.forEach(x => { const r = runs[runs.length - 1]; if (r && r.n === x.n) { r.km += x.km; r.items.push(x); } else runs.push({ n: x.n, km: x.km, items: [x] }); });
-  const short = r => r.n in SHORT_LINES && r.km < SHORT_LINES[r.n];
-  runs.forEach((r, i) => { if (!short(r)) return; const main = q => q.n && !short(q), to = runs.slice(i + 1).find(main) || runs.slice(0, i).reverse().find(main); if (to) r.items.forEach(x => { x.n = to.n; }); });
-  return segs;
-}
-function routeLines(stops) { const km = new Map(); routeParts(stops).forEach(g => { g.parts.forEach(x => { if (x.n) km.set(x.n, (km.get(x.n) || 0) + x.km); }); }); return [...km].filter(([, v]) => v >= 3).map(([n]) => n); }
+// 이 열차가 실제로 지나는 노선(짧게 스치는 시내 구간·연결선도 모두 표시)
+function routeLines(stops) { const km = new Map(); stops.forEach((s, i) => { if (!i) return; pathBetween(stops[i - 1].ko, s.ko).parts.forEach(x => { if (x.n) km.set(x.n, (km.get(x.n) || 0) + x.km); }); }); return [...km].filter(([, v]) => v >= 0.5).map(([n]) => n); }
 const lineLabel = n => n === '경강선' ? '경강선(강릉선)' : n;
 function MapView(svg, w, h, stops, o) {
   const id = 'm' + Math.random().toString(36).slice(2, 6), dark = o.theme !== 'light';
-  const segs = routeParts(stops), all = segs.flatMap(g => g.pts), pts = stops.map(s => pos(s.ko));
+  const segs = stops.map((s, i) => i ? pathBetween(stops[i - 1].ko, s.ko) : { pts: [pos(s.ko)], parts: [] }), all = segs.flatMap(g => g.pts), pts = stops.map(s => pos(s.ko));
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; all.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
   const pad = o.pad, vw = Math.max(x1 - x0 + pad * 2, (y1 - y0 + pad * 2) * w / h, 150), vh = vw * h / w, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, u = vw / w;
   svg.setAttribute('viewBox', `${cx - vw / 2} ${cy - vh / 2} ${vw} ${vh}`);
@@ -320,7 +312,7 @@ function MapView(svg, w, h, stops, o) {
   // 노선 이름(선 위에 직접 표기)
   const used = routeLines(stops), all_ = segs.flatMap(g => g.parts), longest = n => all_.filter(x => x.n === n).sort((a, b) => b.km - a.km)[0];
   const names = o.lineNames === 'all' ? [...new Set(LINES.net.map(x => x[0]))] : o.lineNames === 'route' ? used : [];
-  names.forEach(n => { const own = longest(n), other = !own && LINES.net.filter(x => x[0] === n).sort((a, b) => b[1].length - a[1].length)[0], q = own ? own.pts : other && other[1].map(([lo, la]) => [X(lo), Y(la)]); if (!q) return; const mp = pointAt(q, .5).pt; if (mp[0] < cx - vw / 2 || mp[0] > cx + vw / 2 || mp[1] < cy - vh / 2 || mp[1] > cy + vh / 2) return; h_ += `<text x="${mp[0] + 6 * u}" y="${mp[1] - 6 * u}" font-size="${12 * u}" font-weight="900" fill="${colorOf(n)}" stroke="${C.halo}" stroke-width="${3 * u}" paint-order="stroke" opacity=".95">${esc(lineLabel(n))}</text>`; });
+  names.forEach(n => { const own = longest(n), other = !own && LINES.net.filter(x => x[0] === n).sort((a, b) => b[1].length - a[1].length)[0], q = own ? own.pts : other && other[1].map(([lo, la]) => [X(lo), Y(la)]); if (!q) return; const mp = pointAt(q, .5).pt; if (mp[0] < cx - vw / 2 || mp[0] > cx + vw / 2 || mp[1] < cy - vh / 2 || mp[1] > cy + vh / 2) return; h_ += `<text class="ln" data-x="${mp[0]}" data-y="${mp[1]}" x="${mp[0] + 6 * u}" y="${mp[1] - 6 * u}" font-size="${12 * u}" font-weight="900" fill="${colorOf(n)}" stroke="${C.halo}" stroke-width="${3 * u}" paint-order="stroke" opacity=".95">${esc(lineLabel(n))}</text>`; });
   pts.forEach(([x, y]) => { h_ += `<circle cx="${x}" cy="${y}" r="${rw * .95}" fill="${C.stop}" stroke="${C.stopS}" stroke-width="${rw * .45}"/>`; });
   if (o.labels !== 'none') pts.forEach(([x, y], i) => {
     const right = x > cx + vw * .18, lab = o.showTimes ? `${stops[i].ko} ${hm(stops[i].sec)}` : stops[i].ko;
@@ -349,6 +341,18 @@ function MapView(svg, w, h, stops, o) {
       const [x, y] = pts[+t.dataset.i], first = x > cx + vw * .18 ? 'end' : 'start', other = first === 'end' ? 'start' : 'end';
       const ok = [[first, -9], [other, -9], [first, 19], [other, 19], [first, -26], [other, 34]].some(([anchor, dy]) => {
         t.setAttribute('text-anchor', anchor); t.setAttribute('x', x + (anchor === 'end' ? -10 : 10) * u); t.setAttribute('y', y + dy * u);
+        const q = t.getBBox(); if (!q.width) return true;
+        if (q.x < view.x0 || q.x + q.width > view.x1 || q.y < view.y0 || q.y + q.height > view.y1) return false;
+        if (taken.some(o2 => q.x < o2.x + o2.width && q.x + q.width > o2.x && q.y < o2.y + o2.height && q.y + q.height > o2.y)) return false;
+        taken.push(q); return true;
+      });
+      if (!ok) t.setAttribute('opacity', 0);
+    });
+    // 노선 이름도 역 이름·서로와 겹치지 않는 자리로 옮김(자리가 없으면 숨기고 범례로 확인)
+    svg.querySelectorAll('text.ln').forEach(t => {
+      const x = +t.dataset.x, y = +t.dataset.y;
+      const ok = [['start', 7, -7], ['end', -7, -7], ['start', 7, 17], ['end', -7, 17], ['middle', 0, -22], ['middle', 0, 30], ['start', 26, 5], ['end', -26, 5]].some(([anchor, dx, dy]) => {
+        t.setAttribute('opacity', .95); t.setAttribute('text-anchor', anchor); t.setAttribute('x', x + dx * u); t.setAttribute('y', y + dy * u);
         const q = t.getBBox(); if (!q.width) return true;
         if (q.x < view.x0 || q.x + q.width > view.x1 || q.y < view.y0 || q.y + q.height > view.y1) return false;
         if (taken.some(o2 => q.x < o2.x + o2.width && q.x + q.width > o2.x && q.y < o2.y + o2.height && q.y + q.height > o2.y)) return false;
