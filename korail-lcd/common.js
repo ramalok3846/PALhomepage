@@ -37,6 +37,7 @@
       '내리실 역이 가까워지면 안내방송을 확인하시고 소지품을 챙겨 주세요.'
     ] },
     audio: {
+      ktxKoVoice: 'male',   // 고속열차 한국어 안내 목소리: male / female
       engine: 'auto',   // auto(성우 파일 → 음성 팩 → 브라우저) / actor / pack / browser
       musicVer: 'new', allLangs: false, musicVol: 1, duck: 0.25, ttsRate: 0.96, afterFade: 0,
       trimIntro: true, introFade: 0.8, fadeSec: 4, maxAll: 90, maxSec: { wait: 80, start: 50, mid: 75, term: 80, after: 150 },

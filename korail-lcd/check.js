@@ -36,7 +36,7 @@
       L.push(['음성 팩 (저장 현황)', async () => {
         const v = await json('api/check', 60000), p = v.voice, st = v.status;
         const per = Object.entries(p.byLang).map(([k, x]) => `${LANG[k]} ${x[0]}/${x[1]}`).join(' · ');
-        const text = `${p.saved}/${p.total} 문장 저장 (${p.mb}MB) · ${per} · 고속열차 한국어(남성) ${p.male[0]}/${p.male[1]}` + (st.running ? ` · 지금 생성 중 (${st.done}/${st.todo})` : '');
+        const text = `${p.saved}/${p.total} 문장 저장 (${p.mb}MB) · ${per} · 고속열차 한국어 남성 ${p.male[0]}/${p.male[1]} · 여성 ${p.female[0]}/${p.female[1]}` + (st.running ? ` · 지금 생성 중 (${st.done}/${st.todo})` : '');
         return [p.saved === p.total ? 'ok' : 'warn', text, p.saved < p.total && !st.running ? ['모자란 음성 만들기', () => fetch('api/voicepack?action=start', { method: 'POST' })] : null];
       }]);
       L.push(['음성 팩 오프라인 재생', async () => {
@@ -49,7 +49,7 @@
     }
     L.push(['배경 음악 파일', async () => {
       const base = ['audio/1_wait.mp3', 'audio/3_start.mp3', 'audio/4_mid.mp3', 'audio/5_term.mp3', 'audio/6_after.mp3', 'audio/gen/1_wait.m4a', 'audio/gen/2_mid.m4a', 'audio/gen/4_term.m4a', 'audio/gen/6_safety.m4a'].concat(KS.BUILTIN.map(b => b.file));
-      if (!local) return ['info', '온라인 버전은 코레일TV 공식 YouTube 영상으로 음악을 재생합니다'];
+      if (!local) { await WebMusic.ready; const n = WebMusic.have().length; return [n ? 'ok' : 'info', n ? `이 브라우저에 저장한 곡 파일 ${n}개로 재생합니다` : '아직 넣은 음악이 없어 합성 멜로디가 나옵니다', ['음악 넣기', () => { location.hash = 'audio'; }]]; }
       const m = await missingFiles(base); return m.length ? ['bad', '없는 파일: ' + m.join(', ')] : ['ok', `기본 음악과 통합본 ${base.length}개 모두 있음`];
     }]);
     L.push(['서체 (코레일체)', async () => { await document.fonts.load('700 16px Korail', '가'); const ok = [...document.fonts].some(f => f.family.replace(/"/g, '') === 'Korail' && f.status === 'loaded'); return ok ? ['ok', '코레일체 적용 중'] : ['warn', '이 기기에 코레일체가 없어 기본 글꼴을 사용합니다']; }]);

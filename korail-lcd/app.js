@@ -110,7 +110,8 @@ const GEN_FILES = { wait: () => 'audio/gen/1_wait.m4a', start: () => 'audio/gen/
 const isGen = () => !!(T && T.cat === 'gen');
 const slotChoice = slot => (isGen() ? CFG.audio.gen.music : CFG.audio.music)[slot];
 const defFile = slot => (isGen() ? GEN_FILES : DEFAULT_FILES)[slot]();
-function musicSrc(slot) { const c = slotChoice(slot); if (c && c !== 'default') { if (KS.builtin(c)) return WEB_MUSIC.pk[c]; if (URLS[c]) return URLS[c]; } const f = defFile(slot); return WEB_MUSIC[isGen() ? 'gen' : 'ktx'][slot] || null; }
+function musicSrc(slot) { const f = musicFile(slot); return f && f.startsWith('audio/') ? WebMusic.url(f) : f; }
+function musicFile(slot) { const c = slotChoice(slot); if (c && c !== 'default') { const b = KS.builtin(c); if (b) return b.file; if (URLS[c]) return URLS[c]; } const f = defFile(slot); return DEFOK[f] || isGen() ? f : null; }
 const SC = { wait: [0, 2, 4, 7, 9, 12, 9, 7, 4, 2], start: [0, 4, 7, 12, 11, 7, 4, 7, 9, 12], mid: [0, 4, 6, 7, 11, 12, 11, 7, 6, 4], term: [0, 3, 7, 10, 12, 10, 7, 3, 5, 8], after: [0, 4, 7, 9, 12, 9, 7, 4] };
 const BS = { wait: 261.63, start: 196, mid: 349.23, term: 220, after: 293.66 };
 function synth(slot) {
@@ -134,7 +135,7 @@ function startMusic(slot) {
   let maxSec = (CFG.audio.maxSec && CFG.audio.maxSec[slot]) || 0; const cap = +CFG.audio.maxAll || 0;
   if (cap > 0 && slot !== 'after') maxSec = maxSec > 0 ? Math.min(maxSec, cap) : cap;   // 전체 재생 제한: 다음 역까지 음악이 이어지지 않도록
   if (src) {
-    const el = String(src).startsWith('yt:') ? YTMusic(src) : new Audio(src); musicEl = el; el.volume = 0;
+    const el = new Audio(src); musicEl = el; el.volume = 0;
     const go = () => { if (musicEl !== el) return; if (off > 0) el.currentTime = off; el.play().catch(blocked); rampVolume(el, vol, Math.max(0.1, CFG.audio.introFade || 0.5)); };
     if (el.readyState >= 1) go(); else el.addEventListener('loadedmetadata', go, { once: true });
   } else musicNode = synth(slot);
@@ -170,7 +171,8 @@ function pickVoice(lang, male) {
 // 음성 팩(data/voicepack): "언어|문장" -> [파일, 길이(초)]. 있으면 온라인/브라우저 음성 대신 이 파일로 재생(오프라인 가능)
 let VOICEPACK = {};
 async function loadVoicePack() { return; try { const r = await fetch('data/voicepack/manifest.json', { cache: 'no-cache' }); if (r.ok) VOICEPACK = await r.json(); } catch (e) { VOICEPACK = {}; } }
-const packOf = (text, lang) => CFG.audio.engine === 'browser' ? null : VOICEPACK[lang + '|' + text];
+const ktxFemale = lang => lang === 'ko-KR' && !isGen() && CFG.audio.ktxKoVoice === 'female';
+const packOf = (text, lang) => CFG.audio.engine === 'browser' ? null : VOICEPACK[(ktxFemale(lang) ? 'ko-KR-F' : lang) + '|' + text];
 // 상황별 성우 파일을 쓸 수 있는지(설정의 음성 방식에 따름)
 function actorUrl(kind) { const e = CFG.audio.engine, v = CFG.audio.voice[kind]; if (e === 'pack' || e === 'browser' || v.src === 'tts' || (isGen() && !CFG.audio.gen.useActor)) return null; return URLS[v.src] || null; }
    // 음성 팩이 만들어지는 동안에도 새 파일을 바로 사용
@@ -186,14 +188,14 @@ const CPS = { 'ko-KR': 6.0, 'en-US': 13, 'zh-CN': 4.2, 'zh-TW': 4.2, 'ja-JP': 7.
 const estSec = (text, lang) => (packOf(text, lang) ? packOf(text, lang)[1] : 0) || text.length / (CPS[lang] || 7) / Math.max(0.5, CFG.audio.ttsRate || 1);
 async function speakTTS(text, lang, tok) {
   const pk = packOf(text, lang); if (pk) { await playPackFile(pk[0], tok); return; }   // 로컬 음성 팩 우선
-  const male = lang === 'ko-KR' && !isGen();   // 고속열차 한국어 안내만 남성 음성
+  const male = lang === 'ko-KR' && !isGen() && !ktxFemale(lang);   // 고속열차 한국어 안내만 남성 음성(설정에서 여성 선택 가능)
   const v = window.speechSynthesis ? pickVoice(lang, male) : null, t0 = Date.now();
   if (!v) { await sleep(estSec(text, lang) * 1000 + 400, tok); return; }   // 이 언어 음성이 없으면 자막만 충분히 보여 준 뒤 다음으로
   const parts = text.split(/(?<=[.!?。！？])\s*/).filter(Boolean);   // 문장 단위로 나눠 읽어 중간 끊김 방지
   for (const part of parts) {
     if (tok !== S.vtoken) return;
     await new Promise(ok => {
-      const u = new SpeechSynthesisUtterance(part); u.lang = lang; u.rate = CFG.audio.ttsRate; u.voice = v; if (male && !MALE_VOICE.test(v.name)) u.pitch = 0.7;   // 남성 음성이 없는 브라우저는 음높이를 낮춤
+      const u = new SpeechSynthesisUtterance(part); u.lang = lang; u.rate = CFG.audio.ttsRate; u.voice = v;   // 남성 음성이 없는 브라우저는 그대로 읽음(음높이를 낮추면 기계음이 됨)
       let done = false, ka = null, to = null; const fin = () => { if (!done) { done = true; clearInterval(ka); clearTimeout(to); ok(); } };
       u.onend = fin; u.onerror = fin; to = setTimeout(fin, estSec(part, lang) * 2000 + 5000);
       if (/google/i.test(v.name)) ka = setInterval(() => { if (speechSynthesis.speaking) { speechSynthesis.pause(); speechSynthesis.resume(); } }, 9000);   // Google 음성의 15초 끊김 우회
@@ -681,7 +683,7 @@ async function refreshLib() {
   Object.keys(URLS).forEach(k => { try { URL.revokeObjectURL(URLS[k]); } catch (e) { } delete URLS[k]; });
   for (const f of CFG.audio.lib) { const u = await KS.libUrl(f.id); if (u) URLS[f.id] = u; }
 }
-async function probeDefaults() { return; try { Object.assign(OFFS, await (await fetch('audio/offsets.json')).json()); } catch (e) { } for (const f of ['1_wait', '2_wait_old', '3_start', '4_mid', '5_term', '6_after', '7_after_old']) { try { DEFOK[`audio/${f}.mp3`] = (await fetch(`audio/${f}.mp3`, { method: 'HEAD' })).ok; } catch (e) { DEFOK[`audio/${f}.mp3`] = false; } } }
+async function probeDefaults() { await WebMusic.ready; Object.assign(OFFS, {"1_wait.mp3": 0.13, "2_wait_old.mp3": 2.35, "3_start.mp3": 3.6, "4_mid.mp3": 0.45, "5_term.mp3": 0.09, "6_after.mp3": 0.55, "7_after_old.mp3": 1.92}); for (const p of WebMusic.paths()) DEFOK[p] = !!WebMusic.url(p); return; try { Object.assign(OFFS, await (await fetch('audio/offsets.json')).json()); } catch (e) { } for (const f of ['1_wait', '2_wait_old', '3_start', '4_mid', '5_term', '6_after', '7_after_old']) { try { DEFOK[`audio/${f}.mp3`] = (await fetch(`audio/${f}.mp3`, { method: 'HEAD' })).ok; } catch (e) { DEFOK[`audio/${f}.mp3`] = false; } } }
 
 // ---------- 엔진 ----------
 let last = performance.now();
