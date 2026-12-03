@@ -18,7 +18,7 @@
     let old = {}; try { old = JSON.parse(localStorage.korailSiteMusic || '{}'); } catch (e) { }
     await Promise.all(PATHS.map(async p => {
       for (const u of [...new Set([p, 'audio/' + p.split('/').pop()])]) {
-        try { if ((await fetch(u, { method: 'HEAD', cache: 'no-cache' })).ok) { site[p] = u; return; } }
+        try { const r = await fetch(u, { method: 'HEAD', cache: 'no-cache' }); if (r.ok && !/text\/html/.test(r.headers.get('content-type') || '')) { site[p] = u; return; } }
         catch (e) { if (old[p]) site[p] = old[p]; return; }   // 연결이 없으면 지난번에 확인한 목록
       }
     }));
