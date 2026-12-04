@@ -46,8 +46,8 @@ td input[type=number]{width:90px}
 .logoPrev{background:#1b2dbb;border-radius:10px;padding:10px 14px;display:inline-flex;align-items:center;gap:10px;color:#fff;margin-top:6px}
 .logoPrev img{height:36px}.logoPrev .suf{padding:3px 10px;border-radius:7px;font-weight:900}
 </style>
-<link rel="stylesheet" href="fonts.css?v=202612040023">
-<script src="install.js?v=202612040023"></script>
+<link rel="stylesheet" href="fonts.css?v=202612041619">
+<script src="install.js?v=202612041619"></script>
 </head>
 <body>
 <nav>
@@ -69,13 +69,13 @@ td input[type=number]{width:90px}
 </nav>
 <main id="main"></main>
 <div id="saved">저장됨 <i data-ic="check"></i></div>
-<script src="data/stations.js?v=202612040023"></script>
-<script src="icons.js?v=202612040023"></script>
-<script src="clock.js?v=202612040023"></script>
-<script src="localmusic.js?v=202612040023"></script>
-<script src="common.js?v=202612040023"></script>
-<script src="logos.js?v=202612040023"></script>
-<script src="check.js?v=202612040023"></script>
+<script src="data/stations.js?v=202612041619"></script>
+<script src="icons.js?v=202612041619"></script>
+<script src="clock.js?v=202612041619"></script>
+<script src="localmusic.js?v=202612041619"></script>
+<script src="common.js?v=202612041619"></script>
+<script src="logos.js?v=202612041619"></script>
+<script src="check.js?v=202612041619"></script>
 <script>KS.applyUiTheme();</script>
 <script>
 'use strict';
@@ -213,8 +213,8 @@ async function introOffset(file) {
   } catch (e) { }
   return 0;
 }
-const DEFLIST = { wait: '몽금포 타령', start: 'HAPPINESS', mid: 'California Vibes', term: 'California Vibes', after: 'HAPPINESS' };
-const SLOTN = { wait: '출발역 대기', start: '기점 출발', mid: '중간 정차역', term: '종착역 진입', after: '종착 안내 후' };
+const DEFLIST = { wait: '몽금포 타령 (구: Kiss the Rain)', start: "Jesu, Joy of Man's Desiring · Depapepe", mid: 'California Vibes', term: 'Same Road, Same Reason', after: 'Happiness' };
+const SLOTN = { wait: '출발역 대기', start: '시발역 출발 직후', mid: '중간 정차역', term: '종착역 진입', after: '종착 안내 후' };
 const SITN = { origin: '출발(기점) 안내', mid: '정차역 안내', terminal: '종착역 안내' };
 const LANGN = { ko: '한국어', en: 'English', zh: '中文(간체)', ja: '日本語' };
 async function renderAudio() {
@@ -227,7 +227,7 @@ async function renderAudio() {
   cfg.audio.lib.forEach(f => { const r = document.createElement('div'); r.className = 'lib'; r.innerHTML = `<span class="nm">${f.name} <small style="color:var(--sub)">(${(f.size / 1048576).toFixed(1)}MB)</small></span><audio controls preload="none" src="${urls[f.id] || ''}"></audio>`; const rm = document.createElement('button'); rm.className = 'b red'; rm.textContent = '삭제'; rm.onclick = async () => { if (confirm('이 파일을 삭제할까요?')) { await KS.libRemove(f.id); cfg = KS.get(); save(); renderAudio(); } }; r.append(rm); lb.append(r); });
   m.append(lb);
   // 음악
-  const mb = document.createElement('div'); mb.className = 'box'; mb.innerHTML = '<h3>② 배경 음악</h3>'; const mg = document.createElement('div'); mg.className = 'grid';
+  const mb = document.createElement('div'); mb.className = 'box'; mb.innerHTML = '<h3>② 배경 음악 — 고속열차(KTX)</h3>'; const mg = document.createElement('div'); mg.className = 'grid';
   mg.append(field(['audio.musicVer', '기본 음악 버전', 'sel', [['new', '신 (몽금포 타령 / Happiness)'], ['old', '구 (Kiss the Rain / 구 Happiness)']]]), field(['audio.musicVol', '음악 볼륨(0~1)', 'num', { min: 0, max: 1, step: 0.05 }]), field(['audio.duck', '안내방송 중 음악 볼륨 비율', 'num', { min: 0, max: 1, step: 0.05 }]), field(['audio.allLangs', '고속열차: 모든 정차역에서 한·영·중·일 안내(원본은 주요 정차역만 중·일)', 'chk']), field(['audio.afterFade', '종착 후 음악 페이드아웃(초, 0=끝까지)', 'num', { min: 0, max: 120, step: 1 }]), field(['audio.ttsRate', '합성 음성 속도', 'num', { min: 0.6, max: 1.4, step: 0.02 }]));
   [['audio.maxAll', '전체 음악 재생 제한(초, 지나면 페이드아웃 · 0=제한 없음 · 종착 후 음악 제외)', 'num', { min: 0, max: 900, step: 5 }], ['audio.trimIntro', '시작 부분의 조용한 도입부 자동 건너뛰기', 'chk'], ['audio.introFade', '시작 페이드인(초)', 'num', { min: 0.1, max: 5, step: 0.1 }], ['audio.fadeSec', '자동 페이드아웃 길이(초)', 'num', { min: 0.5, max: 15, step: 0.5 }],
    ['audio.maxSec.wait', '출발역 대기 음악 최대 재생(초, 이후 페이드아웃)', 'num', { min: 10, max: 900, step: 5 }], ['audio.maxSec.start', '기점 출발 음악 최대 재생(초)', 'num', { min: 10, max: 900, step: 5 }],
