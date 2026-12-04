@@ -49,8 +49,8 @@ nav .grp{font-size:11px;font-weight:900;opacity:.55;letter-spacing:.06em;margin:
 .pick{display:grid;grid-template-columns:150px minmax(220px,420px);gap:8px 12px;align-items:center;margin-top:10px}.pick b{font-size:14px}
 @media (max-width:640px){.pick{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="fonts.css?v=202612041648">
-<script src="install.js?v=202612041648"></script>
+<link rel="stylesheet" href="fonts.css?v=202612041744">
+<script src="install.js?v=202612041744"></script>
 </head>
 <body>
 <nav>
@@ -77,13 +77,13 @@ nav .grp{font-size:11px;font-weight:900;opacity:.55;letter-spacing:.06em;margin:
 </nav>
 <main id="main"></main>
 <div id="saved">저장됨 <i data-ic="check"></i></div>
-<script src="data/stations.js?v=202612041648"></script>
-<script src="icons.js?v=202612041648"></script>
-<script src="clock.js?v=202612041648"></script>
-<script src="localmusic.js?v=202612041648"></script>
-<script src="common.js?v=202612041648"></script>
-<script src="logos.js?v=202612041648"></script>
-<script src="check.js?v=202612041648"></script>
+<script src="data/stations.js?v=202612041744"></script>
+<script src="icons.js?v=202612041744"></script>
+<script src="clock.js?v=202612041744"></script>
+<script src="localmusic.js?v=202612041744"></script>
+<script src="common.js?v=202612041744"></script>
+<script src="logos.js?v=202612041744"></script>
+<script src="check.js?v=202612041744"></script>
 <script>KS.applyUiTheme();</script>
 <script>
 'use strict';
@@ -112,9 +112,9 @@ const SPEC = {
    ['screen.enhanced', '향상된 시계·날씨 SVG(원본과 다름: 초침·숫자·애니메이션)', 'chk']]],
   ['노선·화살표', [
    ['screen.lineWidth', '선 굵기(px)', 'num', { min: 12, max: 90, step: 1 }], ['screen.lineColor', '지나온 선 색', 'color'], ['screen.lineFutColor', '앞으로 갈 선 색', 'color'],
-   ['screen.dotSize', '현재 역 점 크기(px)', 'num', { min: 30, max: 120, step: 2 }], ['screen.dotColor', '현재 역 점 색', 'color'],
+   ['screen.dotSize', '현재 역 점 크기(px)', 'num', { min: 40, max: 180, step: 2 }], ['screen.dotColor', '현재 역 점 색', 'color'],
    ['screen.arrowShow', '화살표 표시', 'chk'], ['screen.arrowColor', '화살표 색', 'color'],
-   ['screen.arrowWidth', '화살표 굵기(px, 전 구간 동일)', 'num', { min: 8, max: 60, step: 1 }], ['screen.arrowLen', '화살표 길이(px)', 'num', { min: 60, max: 380, step: 5 }],
+   ['screen.arrowWidth', '화살표 몸통 굵기(px, 촉도 함께 커짐)', 'num', { min: 12, max: 64, step: 1 }], ['screen.arrowLen', '화살표 길이(px, 위쪽은 옅어짐)', 'num', { min: 160, max: 560, step: 10 }],
    ['screen.arrowSpeed', '화살표 한 번 내려오는 시간(초)', 'num', { min: 0.8, max: 8, step: 0.2 }]]],
   ['글자·패널', [
    ['screen.curSize', '현재 역 글자 크기(%)', 'num', { min: 50, max: 140, step: 5 }], ['screen.sideSize', '이전/다음 역 글자 크기(%)', 'num', { min: 50, max: 140, step: 5 }],

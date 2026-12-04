@@ -702,10 +702,13 @@ function setTv(on) {
 
 // ---------- 설정 적용 ----------
 function buildArrow() {
-  const s = CFG.screen, w = s.arrowWidth, L = s.arrowLen, b = L * .5, W = Math.round(b + w * 1.2), x = W - w / 2, H = L + w;
-  const box = $('arrow'); box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${x - b},${L - b} ${x},${L} ${x},0" fill="none" stroke="${s.arrowColor}" stroke-width="${w}" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="butt"/></svg>`;
-  box.style.left = (304 - s.lineWidth / 2 - W) + 'px'; box.style.display = s.arrowShow ? '' : 'none';
-  document.documentElement.style.setProperty('--arrowTravel', Math.max(0, 540 - H - 36) + 'px');
+  // 모양 비율은 실차 사진에서 잰 값(몸통 굵기 38px 기준): 촉은 몸통 왼쪽으로 55px, 바깥 모서리 52px, 끝은 몸통 오른쪽 아래의 뾰족점
+  const s = CFG.screen, w = s.arrowWidth, k = w / 38, b = 56 * k, W = Math.ceil(b + w), L = Math.max(s.arrowLen, 150 * k);
+  const pts = [[b, 0], [W, 0], [W, L], [W - 3 * k, L], [0, L - 81 * k], [0, L - 133 * k], [b, L - 89 * k]].map(p => p.map(v => +v.toFixed(1)).join(',')).join(' ');
+  const box = $('arrow'); box.innerHTML = `<svg width="${W}" height="${L}" viewBox="0 0 ${W} ${L}"><defs><linearGradient id="arrFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${L}"><stop offset="0" stop-color="${s.arrowColor}" stop-opacity="0"/><stop offset=".62" stop-color="${s.arrowColor}" stop-opacity="1"/></linearGradient></defs><polygon points="${pts}" fill="url(#arrFade)"/></svg>`;
+  box.style.left = (304 - s.lineWidth / 2 - 4 - W) + 'px'; box.style.display = s.arrowShow ? '' : 'none';
+  const r = document.documentElement.style;
+  r.setProperty('--arrowFrom', Math.round(300 - L) + 'px'); r.setProperty('--arrowTravel', Math.round(470 - L) + 'px');   // 촉 끝이 300px → 470px 로 '탁' 내려옴
 }
 function refreshSpeeds() {
   const sel = $('selSpeed'), cur = sel.value, list = [...new Set(String(CFG.timing.speeds).split(/[\s,]+/).map(Number).filter(n => n > 0))].sort((a, b) => a - b);

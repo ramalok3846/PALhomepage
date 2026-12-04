@@ -1,6 +1,6 @@
 /* KTX 차내 안내 LCD — 개정 LCD(2026.4~) 기본, 기존 LCD 2(2025.5~2026.4) 선택 가능. 값은 설정 페이지에서 변경(JS가 CSS 변수로 주입) */
 :root{--bgL:#fff;--ink2:#1a1a2a;--ink3:#333;--lbl:#8a8a8a;--logoC:#9aa0ab;--ring:#c9ced8;--navy:#0f1f5c;--navy2:#3b5ec2;--yellow:#f2b705;--ink:#111;--gray:#8d8d8d;--lg:#b8b8b8;
- --panel:#1b2dbb;--dot:#f5a21a;--line:#0f1f5c;--lineF:#b9bec8;--lineW:38px;--dotS:70px;--curK:1;--sideK:1;--arrowC:#f9b900;--arrowSpeed:2.4s}
+ --panel:#1b2dbb;--dot:#f5a21a;--line:#0f1f5c;--lineF:#b9bec8;--lineW:66px;--dotS:124px;--curK:1;--sideK:1;--arrowC:#f9b900;--arrowSpeed:2.4s}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#0a0d14;overflow:hidden;font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 #viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
@@ -8,28 +8,28 @@ html,body{height:100%;background:#0a0d14;overflow:hidden;font-family:"Pretendard
 #left{position:absolute;left:0;top:0;width:1920px;height:1080px;background:var(--bgL)}
 /* ---- 노선 선 ---- */
 #linePast,#lineFut{position:absolute;left:calc(304px - var(--lineW)/2);width:var(--lineW)}
-#linePast{top:0;height:540px;background:var(--line)}
-#lineFut{top:540px;height:540px;background:var(--lineF)}
-/* ---- 화살표: 굵기가 일정한 노란 화살표(반쪽 갈매기) ---- */
+#linePast{top:0;height:540px;background:linear-gradient(180deg,color-mix(in srgb,var(--line) 45%,transparent) 0,var(--line) 190px)}
+#lineFut{top:540px;height:540px;background:linear-gradient(180deg,var(--lineF) 0,var(--lineF) 70%,color-mix(in srgb,var(--lineF) 20%,transparent) 100%)}
+/* ---- 화살표: 실차 사진과 같은 모양(위로 갈수록 옅어지는 곧은 몸통 + 왼쪽으로 꺾인 반쪽 촉) ---- */
 #arrow{position:absolute;top:0;opacity:0;pointer-events:none}
 #arrow svg{display:block;overflow:visible}
 .going #arrow{animation:arr var(--arrowSpeed) linear infinite}
 /* 위에서 잠깐 멈춤 → 빠르게 '탁' 내려옴 → 아래에서 멈춤 → 다음 주기에 처음 위치로 순간이동(올라가는 동작 없음) */
 @keyframes arr{
- 0%,30%{transform:translateY(0);opacity:1;animation-timing-function:cubic-bezier(.7,0,.9,.6)}
- 52%,100%{transform:translateY(var(--arrowTravel,300px));opacity:1}}
+ 0%,30%{transform:translateY(var(--arrowFrom,-150px));opacity:1;animation-timing-function:cubic-bezier(.7,0,.9,.6)}
+ 52%,100%{transform:translateY(var(--arrowTravel,60px));opacity:1}}
 /* ---- 3역 ---- */
 .row{position:absolute;left:0;width:1920px;height:0;transition:opacity .4s}
 .row.off{opacity:0}
 .row .t{position:absolute;right:1640px;transform:translateY(-50%);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;display:none}
-.row .d{position:absolute;left:304px;transform:translate(-50%,-50%);border-radius:50%;background:var(--bgL);border:9px solid var(--line)}
+.row .d{position:absolute;left:304px;transform:translate(-50%,-50%);border-radius:50%;background:var(--bgL);border:11px solid var(--line)}
 .row .n{position:absolute;left:442px;transform:translateY(-50%);white-space:nowrap;transition:opacity .22s}
 .row .n.fade{opacity:0}
 #rPrev{top:235px}#rCur{top:540px}#rNext{top:850px}
 #rPrev .n,#rNext .n{color:var(--gray);font-weight:500}
-#rPrev .d{width:38px;height:38px}
-#rNext .d{width:38px;height:38px;border-color:var(--lineF)}
-#rCur .d{width:var(--dotS);height:var(--dotS);background:var(--dot);border:8px solid var(--bgL);box-shadow:0 0 0 4px var(--ring)}
+#rPrev .d{width:82px;height:82px}
+#rNext .d{width:82px;height:82px;border-color:var(--lineF)}
+#rCur .d{width:var(--dotS);height:var(--dotS);background:var(--dot);border:calc(var(--dotS) * .115) solid var(--line);box-shadow:0 0 34px 16px color-mix(in srgb,var(--dot) 40%,transparent),0 0 70px 24px color-mix(in srgb,var(--dot) 16%,transparent)}
 #rCur .n{color:var(--ink);font-weight:700}
 /* ---- 정차(도착) 화면 ---- */
 #arr{position:absolute;left:0;top:0;width:1400px;height:1080px;background:var(--bgL);display:none;text-align:center}
@@ -164,6 +164,7 @@ body.v-old #clockBox{order:4;margin-top:50px!important}
 body.v-old #digital{order:5}
 body.v-old .row .t{right:1706px}
 body.v-old #arrow{transform-origin:100% 0;scale:.42}
+body.v-old{--lineW:44px!important;--dotS:70px!important}body.v-old #rPrev .d,body.v-old #rNext .d{width:38px;height:38px;border-width:9px}
 
 /* ---- 한 화면에 모든 언어 동시 표시(stack) ---- */
 #rCur .n small{display:block;font-size:.32em;color:#6a7288;font-weight:500;margin-top:.1em;letter-spacing:.02em}
