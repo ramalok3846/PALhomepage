@@ -48,10 +48,11 @@ td.st small{display:block;font-size:10.5px;font-weight:500;color:var(--mute)}
 tr.here td{box-shadow:inset 0 2px 0 #00b2e3}
 :root[data-theme=dark] tr.run td{background:#12301f}:root[data-theme=dark] tr.soon td{background:#33290f}
 .t-ITX청춘{background:#0a8f4e}
+.ci{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;background:#fff;border:1px solid #dbe2f2;border-radius:7px;padding:3px 7px;height:28px;min-width:84px;margin-right:4px}.ci img{height:18px;max-width:96px;object-fit:contain}
 .empty{padding:40px;text-align:center;color:var(--mute)}
 </style>
-<link rel="stylesheet" href="fonts.css?v=202612041619">
-<script src="install.js?v=202612041619"></script>
+<link rel="stylesheet" href="fonts.css?v=202612041648">
+<script src="install.js?v=202612041648"></script>
 </head>
 <body>
 <header>
@@ -72,10 +73,11 @@ tr.here td{box-shadow:inset 0 2px 0 #00b2e3}
  <label>열 때 <select id="mode"><option value="overwrite">열려 있는 앱 창에 덮어쓰기</option><option value="tab">새 탭</option><option value="window">새 창</option></select></label>
 </div>
 <div class="wrap" id="wrap"><table id="tb"></table></div>
-<script src="data/stations.js?v=202612041619"></script>
-<script src="icons.js?v=202612041619"></script>
-<script src="clock.js?v=202612041619"></script>
-<script src="common.js?v=202612041619"></script>
+<script src="data/stations.js?v=202612041648"></script>
+<script src="icons.js?v=202612041648"></script>
+<script src="clock.js?v=202612041648"></script>
+<script src="common.js?v=202612041648"></script>
+<script src="logos.js?v=202612041648"></script>
 <script>KS.applyUiTheme();</script>
 <script>
 'use strict';
@@ -87,6 +89,8 @@ const hms = s => [Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, Math.floor
 const depOf = e => e[2] || e[1];   // 열차 정차 항목: [역, 도착] 또는 [역, 도착, 출발]
 const norm = t => { let off = 0, prev = -1; return t.s.map(([i, h]) => { let v = toSec(h) + off; if (v < prev) { off += 86400; v += 86400; } prev = v; return v; }); };   // 자정 넘김 보정
 const kind = t => { t = (t || '').replace('_', '-'); if (t.startsWith('ITX')) return t.replace('-', ''); if (t === '무궁화호' || t === '새마을호' || t === '누리로') return t; return t.includes('산천') ? '산천' : t.includes('이음') ? '이음' : t.includes('청룡') ? '청룡' : 'KTX'; };
+// 열차 종류는 CI 로고로 표시(그림을 못 읽으면 이름 글자)
+const chip = k => { const n = label(k), saved = (KS.get().logo.types[n] || {}).custom; return `<span class="ci" title="${n}"><img src="${saved || KTXLogos.uri(n, false)}" alt="${n}"></span>`; };
 const label = k => /^ITX/.test(k) ? 'ITX-' + k.slice(3) : (k === '무궁화호' || k === '새마을호' || k === '누리로' || k === 'KTX') ? k : 'KTX-' + k;
 let cat = ['ktx', 'gen', 'all'].includes(localStorage.getItem('ktxTtCat')) ? localStorage.getItem('ktxTtCat') : 'ktx';
 let V = [];   // 화면에 보이는 노선 목록 [{name, dirs:[{label, stations, trains:[{t, ref:[li,di,ti]}]}]}]
@@ -139,7 +143,8 @@ function buildView() {
 
 function nowCards() {
   const now = nowSec(), ds = $('#date').value || today(), items = [], seen = new Set();
-  D.lines.forEach((l, a) => (cat === 'all' || catOf(l) === cat) && l.dirs.forEach((d, b) => d.trains.forEach((t, c) => {
+  D.lines.forEach((l, a) => (cat === 'all' || catOf(l) === cat) && l.dirs.forEach((dir, b) => dir.trains.forEach((t, c) => {
+    let d = dir;   // 전체 구간 열차는 이 열차에만 다른 역 목록을 씀
     if (!runsOn(t, ds)) return; if (t.f) { const id = t.n + t.t; if (seen.has(id)) return; seen.add(id); const names = t.f.map(e => e[0]); t = { ...t, s: t.f.map(([, ...r], i) => [i, ...r]) }; d = { ...d, stations: names }; }   // 전체 구간
     const ns = norm(t), s0 = ns[0], s1 = ns[ns.length - 1], nw = (s1 >= 86400 && now < s0 - 3600) ? now + 86400 : now; let st, r;
     if (s0 <= nw && nw <= s1) { st = ['운행 중', ''], r = 0; } else if (s0 > nw && s0 - nw <= 2400) { st = [Math.round((s0 - nw) / 60) + '분 뒤 출발', 'w'], r = s0; } else return;
@@ -149,7 +154,7 @@ function nowCards() {
   if (!items.length) { box.innerHTML = '<div class="rem" style="padding:8px">지금 시각 근처에 운행하는 열차가 없습니다. (설정에서 가상 현재시각을 지정할 수 있습니다)</div>'; return; }
   items.forEach(x => {
     const e = document.createElement('div'); e.className = 'nc'; const k = kind(x.t.t), first = x.t.s[0], last = x.t.s[x.t.s.length - 1];
-    e.innerHTML = `<div><span class="st ${x.st[1]}">${x.st[0]}</span><span class="chip t-${k}">${label(k)}</span> <b class="t">${x.t.n}</b></div><div class="s">${x.d.stations[first[0]]} ${depOf(first)} → ${x.d.stations[last[0]]} ${last[1]}</div><div class="s">${x.nx ? '다음: ' + x.nx : ''}</div>`;
+    e.innerHTML = `<div><span class="st ${x.st[1]}">${x.st[0]}</span>${chip(k)} <b class="t">${x.t.n}</b></div><div class="s">${x.d.stations[first[0]]} ${depOf(first)} → ${x.d.stations[last[0]]} ${last[1]}</div><div class="s">${x.nx ? '다음: ' + x.nx : ''}</div>`;
     const b = document.createElement('button'); b.className = 'l'; KI.set(b, 'live', '실시간 운행'); b.onclick = () => launch(x.ref, true); e.append(b); box.append(e);
   });
 }
@@ -164,7 +169,7 @@ function render() {
   rows.forEach(({ t }, n) => {
     const map = {}; t.s.forEach(e => map[e[0]] = e); const ns = norm(t), s0 = ns[0], s1 = ns[ns.length - 1], first = t.s[0][0], last = t.s[t.s.length - 1][0], nw = (s1 >= 86400 && now < s0 - 3600) ? now + 86400 : now;
     const run = ds === today() && s0 <= nw && nw <= s1, soon = ds === today() && s0 > nw && s0 - nw <= 2400, nk = run ? ns.findIndex(v => v > nw) : -1, nxt = nk >= 0 ? t.s[nk] : null, k = kind(t.t);
-    h += `<tr class="${run ? 'run' : soon ? 'soon' : ''}" data-i="${n}" data-dep="${s0}"${nxt ? ` data-next="${nxt[0]}"` : ''}><td class="fx c1 num">${t.n}</td><td class="fx c2"><span class="chip t-${k}">${label(k)}</span></td><td class="fx c3 rem">${t.d || ''}</td>`;
+    h += `<tr class="${run ? 'run' : soon ? 'soon' : ''}" data-i="${n}" data-dep="${s0}"${nxt ? ` data-next="${nxt[0]}"` : ''}><td class="fx c1 num">${t.n}</td><td class="fx c2">${chip(k)}</td><td class="fx c3 rem">${t.d || ''}</td>`;
     cols.forEach(c => {
       const v = map[c]; if (!v) { h += '<td class="no">·</td>'; return; }
       const time = v[2] && v[2] !== v[1] ? `<small>${v[1]} 착</small>${v[2]}` : v[1];

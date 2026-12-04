@@ -45,21 +45,29 @@ td input[type=number]{width:90px}
 .note{background:#2a2411;border:1px solid #6b5a1c;color:#ffe9a3;border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:13px}
 .logoPrev{background:#1b2dbb;border-radius:10px;padding:10px 14px;display:inline-flex;align-items:center;gap:10px;color:#fff;margin-top:6px}
 .logoPrev img{height:36px}.logoPrev .suf{padding:3px 10px;border-radius:7px;font-weight:900}
+nav .grp{font-size:11px;font-weight:900;opacity:.55;letter-spacing:.06em;margin:14px 12px 4px}nav{overflow-y:auto}
+.pick{display:grid;grid-template-columns:150px minmax(220px,420px);gap:8px 12px;align-items:center;margin-top:10px}.pick b{font-size:14px}
+@media (max-width:640px){.pick{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="fonts.css?v=202612041619">
-<script src="install.js?v=202612041619"></script>
+<link rel="stylesheet" href="fonts.css?v=202612041648">
+<script src="install.js?v=202612041648"></script>
 </head>
 <body>
 <nav>
  <h1><i data-ic="gear"></i> 열차 안내 상세 설정</h1>
- <button data-t="screen" class="on">화면</button>
- <button data-t="timing">타이밍 · 실시간 운행</button>
+ <div class="grp">화면 꾸미기</div>
+ <button data-t="screen" class="on">안내 화면</button>
+ <button data-t="logo">열차 CI · 로고</button>
+ <button data-t="map">지도</button>
+ <button data-t="depart">출발 애니메이션 · 안전요령</button>
  <button data-t="tv">객실 모니터 · 뉴스</button>
  <button data-t="weather">날씨</button>
- <button data-t="logo">로고 · 열차 종류</button>
- <button data-t="map">지도</button>
- <button data-t="depart">출발 · 안전요령</button>
- <button data-t="audio">음악 · 안내방송 파일</button>
+ <div class="grp">소리</div>
+ <button data-t="music">배경 음악</button>
+ <button data-t="voice">안내방송 목소리</button>
+ <button data-t="actor">성우 파일</button>
+ <div class="grp">운행 · 프로그램</div>
+ <button data-t="timing">타이밍 · 실시간 운행</button>
  <button data-t="app">앱 · 단축키 · 실행</button>
  <button data-t="check">종합 점검</button>
  <button data-t="data">백업 · 초기화</button>
@@ -69,13 +77,13 @@ td input[type=number]{width:90px}
 </nav>
 <main id="main"></main>
 <div id="saved">저장됨 <i data-ic="check"></i></div>
-<script src="data/stations.js?v=202612041619"></script>
-<script src="icons.js?v=202612041619"></script>
-<script src="clock.js?v=202612041619"></script>
-<script src="localmusic.js?v=202612041619"></script>
-<script src="common.js?v=202612041619"></script>
-<script src="logos.js?v=202612041619"></script>
-<script src="check.js?v=202612041619"></script>
+<script src="data/stations.js?v=202612041648"></script>
+<script src="icons.js?v=202612041648"></script>
+<script src="clock.js?v=202612041648"></script>
+<script src="localmusic.js?v=202612041648"></script>
+<script src="common.js?v=202612041648"></script>
+<script src="logos.js?v=202612041648"></script>
+<script src="check.js?v=202612041648"></script>
 <script>KS.applyUiTheme();</script>
 <script>
 'use strict';
@@ -90,7 +98,7 @@ const esc0 = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 // 필드 정의: [경로, 라벨, 타입, 옵션, 설명]
 const SPEC = {
- screen: { title: '화면', sub: '개정 LCD(2026.4~)를 기본으로, 색·굵기·크기·화살표를 세부 조정합니다. 정차 화면과 도착 안내방송 화면의 기본 모양은 원본(영상)을 따릅니다.', groups: [
+ screen: { title: '안내 화면', sub: '개정 LCD(2026.4~)를 기본으로, 색·굵기·크기·화살표를 세부 조정합니다. 정차 화면과 도착 안내방송 화면의 기본 모양은 원본(영상)을 따릅니다.', groups: [
   ['표시 버전', [
    ['screen.ver', '화면 버전', 'sel', [['new', '개정 LCD (2026.4~)'], ['old', '기존 LCD 2 (2025.5~2026.4) — 도착 예정 시각 표시']]],
    ['screen.palette', '화면 파란색', 'sel', [['original', '원래 LCD 파란색'], ['korail', '코레일 CI 색 (Korail Blue)']]],
@@ -179,6 +187,7 @@ function field(spec) {
 function renderSpec(key) {
   const sp = SPEC[key], m = $('#main'); m.innerHTML = `<h2>${sp.title}</h2><div class="sub">${sp.sub}</div>`;
   (sp.notes || []).forEach(n => { const e = document.createElement('div'); e.className = 'note'; e.textContent = n; m.append(e); });
+  sp.groups.forEach(([title, fields]) => { const b = document.createElement('div'); b.className = 'box'; b.innerHTML = `<h3>${title}</h3>`; const g = document.createElement('div'); g.className = 'grid'; fields.forEach(f => g.append(field(f))); b.append(g); m.append(b); });
   if (key === 'screen') {
     const b = document.createElement('div'); b.className = 'box'; b.innerHTML = '<h3>정차(도착) 화면의 코레일 로고</h3><div class="sub" style="margin-bottom:10px">왼쪽 위에 표시됩니다. PNG/SVG 파일을 올리면 글자 대신 그 로고가 나옵니다.</div>';
     const row = document.createElement('div'); row.className = 'row'; const pv = document.createElement('div'); pv.style.cssText = 'min-width:160px;min-height:50px;padding:8px 14px;background:#fff;border-radius:10px;display:flex;align-items:center;color:#9aa0ab;font-weight:900;font-style:italic;font-size:26px';
@@ -187,11 +196,10 @@ function renderSpec(key) {
     if (cfg.screen.korailLogo) { const rb = document.createElement('button'); rb.className = 'b red'; rb.textContent = '올린 로고 제거'; rb.onclick = () => { cfg.screen.korailLogo = ''; save(); renderSpec(key); }; row.append(rb); }
     b.append(row); m.append(b);
   }
-  sp.groups.forEach(([title, fields]) => { const b = document.createElement('div'); b.className = 'box'; b.innerHTML = `<h3>${title}</h3>`; const g = document.createElement('div'); g.className = 'grid'; fields.forEach(f => g.append(field(f))); b.append(g); m.append(b); });
 }
 // ---- 로고 ----
 function renderLogo() {
-  const m = $('#main'); m.innerHTML = `<h2>로고 · 열차 종류</h2><div class="sub">오른쪽 패널 위에 보이는 KTX 로고는 열차 종류(KTX / KTX-산천 / KTX-이음 / KTX-청룡)에 따라 자동으로 바뀝니다. 공식 SVG/PNG가 있으면 종류별로 직접 올려 대체할 수 있습니다.</div><div class="note">기본 로고는 위키미디어 공용의 KTX 로고 SVG에 종류 표시(산천·이음·청룡)를 덧붙인 것입니다. 산천·이음·청룡의 공식 로고 파일은 구하지 못해 근사 표현이므로, 갖고 계신 공식 파일을 올리는 것을 권장합니다.</div>`;
+  const m = $('#main'); m.innerHTML = `<h2>열차 CI · 로고</h2><div class="sub">오른쪽 패널 위에 보이는 KTX 로고는 열차 종류(KTX / KTX-산천 / KTX-이음 / KTX-청룡)에 따라 자동으로 바뀝니다. 공식 SVG/PNG가 있으면 종류별로 직접 올려 대체할 수 있습니다.</div><div class="note">기본 로고는 위키미디어 공용의 KTX 로고 SVG에 종류 표시(산천·이음·청룡)를 덧붙인 것입니다. 산천·이음·청룡의 공식 로고 파일은 구하지 못해 근사 표현이므로, 갖고 계신 공식 파일을 올리는 것을 권장합니다.</div>`;
   const b0 = document.createElement('div'); b0.className = 'box'; b0.innerHTML = '<h3>공통</h3>'; const g0 = document.createElement('div'); g0.className = 'grid';
   [['logo.height', '로고 높이(px)', 'num', { min: 20, max: 90, step: 1 }], ['logo.numberSize', '열차 번호 글자(px)', 'num', { min: 24, max: 90, step: 1 }], ['logo.showSuffix', '종류 표시(산천·이음…) 사용', 'chk']].forEach(f => g0.append(field(f))); b0.append(g0); m.append(b0);
   Object.keys(cfg.logo.types).forEach(k => {
@@ -214,49 +222,56 @@ async function introOffset(file) {
   return 0;
 }
 const DEFLIST = { wait: '몽금포 타령 (구: Kiss the Rain)', start: "Jesu, Joy of Man's Desiring · Depapepe", mid: 'California Vibes', term: 'Same Road, Same Reason', after: 'Happiness' };
-const SLOTN = { wait: '출발역 대기', start: '시발역 출발 직후', mid: '중간 정차역', term: '종착역 진입', after: '종착 안내 후' };
+const SLOTN = { wait: '시발역 대기', start: '시발역 출발 직후', mid: '중간 정차역', term: '종착역 진입', after: '종착 안내 후' };
+const GENN = { wait: ['시발역 대기', '봄 소나기'], start: ['출발 후 안전 안내', 'Off to the Beach'], mid: ['중간 정차역', '어린 달'], term: ['종착역 진입', '날자꾸나'] };
 const SITN = { origin: '출발(기점) 안내', mid: '정차역 안내', terminal: '종착역 안내' };
 const LANGN = { ko: '한국어', en: 'English', zh: '中文(간체)', ja: '日本語' };
-async function renderAudio() {
-  const m = $('#main'); m.innerHTML = '<h2>음악 · 안내방송 파일</h2><div class="sub">파일은 이 PC의 브라우저에만 저장됩니다. 한 파일에 여러 언어가 이어져 있어도, 상황별로 언어 구간(시작·끝 초)을 지정해 그대로 사용할 수 있습니다.</div>';
-  const urls = {}; for (const f of cfg.audio.lib) urls[f.id] = await KS.libUrl(f.id);
-  await WebMusic.ready; m.append(WebMusic.panel(() => renderAudio()));
+function page(title, sub) { const m = $('#main'); m.innerHTML = `<h2>${title}</h2><div class="sub">${sub}</div>`; return m; }
+function box(m, title, sub) { const b = document.createElement('div'); b.className = 'box'; b.innerHTML = `<h3>${title}</h3>` + (sub ? `<div class="sub" style="margin-bottom:10px">${sub}</div>` : ''); if (m) m.append(b); return b; }
+function gridBox(m, title, fields, sub) { const b = box(m, title, sub), g = document.createElement('div'); g.className = 'grid'; fields.forEach(f => g.append(field(f))); b.append(g); return b; }
+const libUrls = async () => { const u = {}; for (const f of cfg.audio.lib) u[f.id] = await KS.libUrl(f.id); return u; };
+function libraryBox(m, urls, again) {
+  const lb = box(m, '내 음악·음성 파일 (보관함)', '올린 파일은 이 브라우저에만 저장되며, 배경 음악과 성우 파일 목록에서 고를 수 있습니다.');
+  const up = document.createElement('input'); up.type = 'file'; up.accept = 'audio/*'; up.multiple = true; up.onchange = async () => { for (const f of up.files) { const id = await KS.libAdd(f); const off = await introOffset(f); const c2 = KS.get(); const m = c2.audio.lib.find(x => x.id === id); if (m) { m.off = off; KS.set(c2); } } cfg = KS.get(); save(); again(); }; lb.append(up);
+  cfg.audio.lib.forEach(f => { const r = document.createElement('div'); r.className = 'lib'; r.innerHTML = `<span class="nm">${f.name} <small style="color:var(--sub)">(${(f.size / 1048576).toFixed(1)}MB)</small></span><audio controls preload="none" src="${urls[f.id] || ''}"></audio>`; const rm = document.createElement('button'); rm.className = 'b red'; rm.textContent = '삭제'; rm.onclick = async () => { if (confirm('이 파일을 삭제할까요?')) { await KS.libRemove(f.id); cfg = KS.get(); save(); again(); } }; r.append(rm); lb.append(r); });
+}
+// 상황 이름 + 곡 선택 상자
+function picker(b, rows, target) {
+  const g = document.createElement('div'); g.className = 'pick';
+  rows.forEach(([k, name, def]) => { const l = document.createElement('b'); l.textContent = name; const s = document.createElement('select'); s.dataset.slot = k; s.add(new Option('기본: ' + def, 'default')); KS.BUILTIN.forEach(x => s.add(new Option(x.name, x.id))); cfg.audio.lib.forEach(f => s.add(new Option(f.name, f.id))); s.value = target()[k]; s.onchange = () => { target()[k] = s.value; save(); }; g.append(l, s); });
+  b.append(g);
+}
+// ---- 배경 음악 ----
+async function renderMusic() {
+  const m = page('배경 음악', '열차 종류와 상황별로 재생할 음악, 음량과 길이를 정합니다.');
+  const urls = await libUrls();
+  await WebMusic.ready; m.append(WebMusic.panel(() => renderMusic()));
   // 보관함
-  const lb = document.createElement('div'); lb.className = 'box'; lb.innerHTML = '<h3>① 파일 보관함</h3>';
-  const up = document.createElement('input'); up.type = 'file'; up.accept = 'audio/*'; up.multiple = true; up.onchange = async () => { for (const f of up.files) { const id = await KS.libAdd(f); const off = await introOffset(f); const c2 = KS.get(); const m = c2.audio.lib.find(x => x.id === id); if (m) { m.off = off; KS.set(c2); } } cfg = KS.get(); save(); renderAudio(); }; lb.append(up);
-  cfg.audio.lib.forEach(f => { const r = document.createElement('div'); r.className = 'lib'; r.innerHTML = `<span class="nm">${f.name} <small style="color:var(--sub)">(${(f.size / 1048576).toFixed(1)}MB)</small></span><audio controls preload="none" src="${urls[f.id] || ''}"></audio>`; const rm = document.createElement('button'); rm.className = 'b red'; rm.textContent = '삭제'; rm.onclick = async () => { if (confirm('이 파일을 삭제할까요?')) { await KS.libRemove(f.id); cfg = KS.get(); save(); renderAudio(); } }; r.append(rm); lb.append(r); });
-  m.append(lb);
-  // 음악
-  const mb = document.createElement('div'); mb.className = 'box'; mb.innerHTML = '<h3>② 배경 음악 — 고속열차(KTX)</h3>'; const mg = document.createElement('div'); mg.className = 'grid';
-  mg.append(field(['audio.musicVer', '기본 음악 버전', 'sel', [['new', '신 (몽금포 타령 / Happiness)'], ['old', '구 (Kiss the Rain / 구 Happiness)']]]), field(['audio.musicVol', '음악 볼륨(0~1)', 'num', { min: 0, max: 1, step: 0.05 }]), field(['audio.duck', '안내방송 중 음악 볼륨 비율', 'num', { min: 0, max: 1, step: 0.05 }]), field(['audio.allLangs', '고속열차: 모든 정차역에서 한·영·중·일 안내(원본은 주요 정차역만 중·일)', 'chk']), field(['audio.afterFade', '종착 후 음악 페이드아웃(초, 0=끝까지)', 'num', { min: 0, max: 120, step: 1 }]), field(['audio.ttsRate', '합성 음성 속도', 'num', { min: 0.6, max: 1.4, step: 0.02 }]));
-  [['audio.maxAll', '전체 음악 재생 제한(초, 지나면 페이드아웃 · 0=제한 없음 · 종착 후 음악 제외)', 'num', { min: 0, max: 900, step: 5 }], ['audio.trimIntro', '시작 부분의 조용한 도입부 자동 건너뛰기', 'chk'], ['audio.introFade', '시작 페이드인(초)', 'num', { min: 0.1, max: 5, step: 0.1 }], ['audio.fadeSec', '자동 페이드아웃 길이(초)', 'num', { min: 0.5, max: 15, step: 0.5 }],
-   ['audio.maxSec.wait', '출발역 대기 음악 최대 재생(초, 이후 페이드아웃)', 'num', { min: 10, max: 900, step: 5 }], ['audio.maxSec.start', '기점 출발 음악 최대 재생(초)', 'num', { min: 10, max: 900, step: 5 }],
-   ['audio.maxSec.mid', '중간 정차 음악 최대 재생(초)', 'num', { min: 10, max: 900, step: 5 }], ['audio.maxSec.term', '종착 진입 음악 최대 재생(초)', 'num', { min: 10, max: 900, step: 5 }],
-   ['audio.maxSec.after', '종착 후 음악 최대 재생(초)', 'num', { min: 10, max: 900, step: 5 }]].forEach(f => mg.append(field(f)));
-  mb.append(mg);
-  m.append(mb);
-  // 일반열차 전용 음악
-  { const gb = document.createElement('div'); gb.className = 'box'; gb.innerHTML = '<h3>일반열차(ITX·새마을·무궁화·누리로) 음악</h3><div class="sub" style="margin-bottom:8px">기본: 대기 "봄 소나기" · 출발 후 안전사고 예방 "Off to the Beach" · 정차 "어린 달" · 종착 "날자꾸나"</div>';
-    gb.append(field(['audio.gen.lang', '일반열차 다국어 안내', 'sel', [['original', '원본 (한국어·영어)'], ['major', '주요 정차역·출발·종착은 한·영·중·일'], ['all', '모든 정차역 한·영·중·일']]]));
-    gb.append(field(['audio.gen.musicVer', '정차·종착 음악 버전', 'sel', [['new', '신 (어린 달 / 날자꾸나)'], ['old', '구 (브란덴부르크 협주곡 4번 / Let it Be 가야금)']]]));
-    [['wait', '출발역 대기'], ['start', '기점 출발(안전 안내)'], ['mid', '중간 정차역'], ['term', '종착역 진입']].forEach(([k, n]) => { const d = document.createElement('div'); d.className = 'row'; d.style.marginTop = '10px'; const s = document.createElement('select'); s.style.width = '320px'; s.add(new Option('기본', 'default')); KS.BUILTIN.forEach(b => s.add(new Option(b.name, b.id))); cfg.audio.lib.forEach(f => s.add(new Option(f.name, f.id))); s.value = cfg.audio.gen.music[k]; s.onchange = () => { cfg.audio.gen.music[k] = s.value; save(); }; const l = document.createElement('b'); l.style.width = '150px'; l.textContent = n; d.append(l, s); gb.append(d); });
-    m.append(gb); }
-  Object.keys(SLOTN).forEach(k => { const d = document.createElement('div'); d.className = 'row'; d.style.marginTop = '10px'; const s = document.createElement('select'); s.style.width = '320px'; s.add(new Option('기본: ' + DEFLIST[k], 'default')); KS.BUILTIN.forEach(b => s.add(new Option(b.name, b.id))); cfg.audio.lib.forEach(f => s.add(new Option(f.name, f.id))); s.value = cfg.audio.music[k]; s.onchange = () => { cfg.audio.music[k] = s.value; save(); }; const l = document.createElement('b'); l.style.width = '110px'; l.textContent = SLOTN[k]; d.append(l, s); mb.append(d); });
-  { const pb = document.createElement('div'); pb.className = 'box'; pb.innerHTML = '<h3>기본 수록곡 (통합본 · 챕터별)</h3><div class="sub" style="margin-bottom:8px">위 음악 선택 목록에서 고르면 해당 상황에 재생됩니다. 여기서는 미리 들어볼 수 있습니다.</div>';
-    KS.BUILTIN.forEach(b => { const r = document.createElement('div'); r.className = 'lib'; r.innerHTML = `<span class="nm">${b.name}</span><audio controls preload="none" src="${WebMusic.url(b.file) || ''}"></audio>`; pb.append(r); });
-    m.append(pb); }
-  // 성우: 한국어(주) 파일 + 언어별 별도 파일, 적용 범위 선택
-  const vb = document.createElement('div'); vb.className = 'box'; vb.innerHTML = '<h3>③ 성우 안내방송 (상황별 · 언어별 파일)</h3><div class="sub" style="margin-bottom:10px"><b>한국어가 주 음원</b>입니다. 다른 언어는 언어별 파일을 따로 올리거나, 비워 두고 한국어 파일 안의 구간(시작·끝 초)을 지정해 쓸 수 있습니다. 구간을 비우면 그 파일 전체를 재생합니다. 파일도 구간도 없는 언어는 음성 팩·브라우저 음성으로 읽습니다.</div>';
-  { const sc = cfg.audio.actorLangs, row = document.createElement('div'); row.className = 'row'; row.style.marginBottom = '10px';
+  const k = gridBox(m, '고속열차(KTX) 상황별 음악', [['audio.musicVer', '기본 음악 버전', 'sel', [['new', '신 (몽금포 타령 / Happiness)'], ['old', '구 (Kiss the Rain / 구 Happiness)']]]], '기본 음원 폴더: <code>audio/고속열차_KTX</code>');
+  picker(k, Object.keys(SLOTN).map(x => [x, SLOTN[x], DEFLIST[x]]), () => cfg.audio.music);
+  const g = gridBox(m, '일반·테마열차 상황별 음악', [['audio.gen.musicVer', '정차·종착 음악 버전', 'sel', [['new', '신 (어린 달 / 날자꾸나)'], ['old', '구 (브란덴부르크 협주곡 4번 / Let it Be 가야금)']]]], '기본 음원 폴더: <code>audio/일반열차</code> · 일반열차는 시발역 출발 음악 대신 안전 안내 음악이 나옵니다.');
+  picker(g, Object.keys(GENN).map(x => [x, GENN[x][0], GENN[x][1]]), () => cfg.audio.gen.music);
+  gridBox(m, '음량 · 페이드', [['audio.musicVol', '음악 볼륨(0~1)', 'num', { min: 0, max: 1, step: 0.05 }], ['audio.duck', '안내방송 중 음악 볼륨 비율', 'num', { min: 0, max: 1, step: 0.05 }], ['audio.introFade', '시작 페이드인(초)', 'num', { min: 0.1, max: 5, step: 0.1 }], ['audio.fadeSec', '자동 페이드아웃 길이(초)', 'num', { min: 0.5, max: 15, step: 0.5 }], ['audio.afterFade', '종착 후 음악 페이드아웃(초, 0=끝까지)', 'num', { min: 0, max: 120, step: 1 }], ['audio.trimIntro', '시작 부분의 조용한 도입부 자동 건너뛰기', 'chk']]);
+  gridBox(m, '최대 재생 시간(초, 지나면 서서히 꺼짐)', [['audio.maxAll', '전체 제한(0=없음, 종착 후 음악 제외)', 'num', { min: 0, max: 900, step: 5 }], ['audio.maxSec.wait', '시발역 대기', 'num', { min: 10, max: 900, step: 5 }], ['audio.maxSec.start', '시발역 출발 직후', 'num', { min: 10, max: 900, step: 5 }], ['audio.maxSec.mid', '중간 정차역', 'num', { min: 10, max: 900, step: 5 }], ['audio.maxSec.term', '종착역 진입', 'num', { min: 10, max: 900, step: 5 }], ['audio.maxSec.after', '종착 안내 후', 'num', { min: 10, max: 900, step: 5 }]]);
+  libraryBox(m, urls, renderMusic);
+  { const pb = box(m, '기본 수록곡 미리 듣기 (통합본)', '위 곡 선택 목록에서 고를 수 있습니다.');
+    KS.BUILTIN.forEach(b => { const r = document.createElement('div'); r.className = 'lib'; r.innerHTML = `<span class="nm">${b.name}</span><audio controls preload="none" src="${WebMusic.url(b.file) || ''}"></audio>`; pb.append(r); }); }
+}
+// ---- 성우 파일: 한국어(주) + 언어별 별도 파일, 적용 범위 ----
+async function renderActor() {
+  const m = page('성우 파일', '직접 가진 안내방송 녹음을 상황별·언어별로 넣습니다. <b>한국어가 주 음원</b>입니다.');
+  const urls = await libUrls();
+  { const b = gridBox(m, '적용 방식', [['audio.gen.useActor', '일반·테마열차에도 성우 파일 사용', 'chk'], ['screen.langGap', '언어 전환 간격(초, 성우 파일 모드)', 'num', { min: 2, max: 30, step: 1 }]], '다른 언어는 별도 파일을 올리거나, 비워 두고 한국어 파일 안의 구간(시작·끝 초)을 지정할 수 있습니다. 구간을 비우면 파일 전체를 재생합니다. 파일도 구간도 없는 언어는 안내방송 목소리로 읽습니다.');
+    const sc = cfg.audio.actorLangs, row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '12px';
     const t = document.createElement('b'); t.textContent = '성우 적용 범위';
-    const md = document.createElement('select'); md.id = 'actorMode'; md.add(new Option('모든 언어에 적용 (파일·구간이 있는 언어)', 'all')); md.add(new Option('고른 언어에만 적용', 'pick')); md.value = sc.mode; md.onchange = () => { sc.mode = md.value; save(); renderAudio(); }; row.append(t, md);
+    const md = document.createElement('select'); md.id = 'actorMode'; md.add(new Option('모든 언어에 적용 (파일·구간이 있는 언어)', 'all')); md.add(new Option('고른 언어에만 적용', 'pick')); md.value = sc.mode; md.onchange = () => { sc.mode = md.value; save(); renderActor(); }; row.append(t, md);
     if (sc.mode === 'pick') Object.keys(LANGN).forEach(lk => { const l = document.createElement('label'), x = document.createElement('input'); x.type = 'checkbox'; x.checked = !!sc[lk]; x.dataset.actorLang = lk; x.onchange = () => { sc[lk] = x.checked; save(); }; l.append(x, ' ' + LANGN[lk]); row.append(l); });
-    vb.append(row); }
+    b.append(row); }
   Object.keys(SITN).forEach(k => {
-    const v = cfg.audio.voice[k], bx = document.createElement('div'); bx.className = 'box'; bx.style.background = 'var(--box2)'; bx.innerHTML = `<h3>${SITN[k]}</h3>`;
+    const v = cfg.audio.voice[k], bx = box(m, SITN[k]);
     Object.keys(LANGN).forEach(lk => {
       const ko = lk === 'ko', seg = v.seg[lk], own = ko ? (v.src === 'tts' ? '' : v.src) : v.files[lk], eff = own || (v.src === 'tts' ? '' : v.src);
-      const assign = id => { const t = KS.get(), vv = t.audio.voice[k]; if (ko) vv.src = id || 'tts'; else vv.files[lk] = id; vv.seg[lk] = [0, 0]; KS.set(t); cfg = KS.get(); save(); renderAudio(); };
+      const assign = id => { const t = KS.get(), vv = t.audio.voice[k]; if (ko) vv.src = id || 'tts'; else vv.files[lk] = id; vv.seg[lk] = [0, 0]; KS.set(t); cfg = KS.get(); save(); renderActor(); };
       const line = document.createElement('div'); line.className = 'row'; line.dataset.actorRow = k + ':' + lk; line.style.cssText = 'margin-top:12px';
       const name = document.createElement('b'); name.style.width = '120px'; name.textContent = LANGN[lk] + (ko ? ' (주)' : '');
       const s = document.createElement('select'); s.style.width = '300px'; s.add(new Option(ko ? '합성 음성(음성 팩·TTS) 사용' : '별도 파일 없음 (한국어 파일의 구간 또는 합성 음성)', '')); cfg.audio.lib.forEach(f => s.add(new Option(f.name, f.id))); s.value = own; s.onchange = () => assign(s.value);
@@ -272,22 +287,22 @@ async function renderAudio() {
         mk('구간 듣기', () => { au.currentTime = seg[0]; au.play(); if (seg[1] > seg[0]) setTimeout(() => au.pause(), (seg[1] - seg[0]) * 1000); }));
       bx.append(sub);
     });
-    vb.append(bx);
   });
-  m.append(vb);
-  // 안내방송 목소리 선택
-  { const bx = document.createElement('div'); bx.className = 'box'; bx.innerHTML = '<h3>안내방송 목소리 선택</h3>';
-    const g = document.createElement('div'); g.className = 'grid';
-    g.append(field(['audio.engine', '사용할 목소리', 'sel', [['auto', '자동: 성우 파일(지정한 상황) → 음성 팩 → 브라우저 음성'], ['actor', '성우 파일 우선(없는 구간은 음성 팩)'], ['pack', '음성 팩만(성우 파일 사용 안 함)'], ['browser', '브라우저 음성(TTS)만']]]), field(['audio.ktxKoVoice', '고속열차 한국어 안내 목소리 (음성 팩·브라우저 음성)', 'sel', [['Brian', '남성 · Brian (기본)'], ['Hyunsu', '남성 · Hyunsu'], ['InJoon', '남성 · InJoon'], ['Andrew', '남성 · Andrew'], ['female', '여성']]]), field(['audio.gen.useActor', '일반열차에도 아래 ③의 성우 파일 사용(끄면 일반열차는 음성 팩)', 'chk']));
-    bx.append(g); m.insertBefore(bx, vb); }
+  libraryBox(m, urls, renderActor);
+}
+// ---- 안내방송 목소리 ----
+function renderVoice() {
+  const m = page('안내방송 목소리', '성우 파일이 없는 안내방송을 어떤 목소리로 읽을지 정합니다.');
+  gridBox(m, '목소리 고르기', [['audio.ktxKoVoice', '고속열차 한국어 목소리', 'sel', [['Brian', '남성 · Brian (기본)'], ['Hyunsu', '남성 · Hyunsu'], ['InJoon', '남성 · InJoon'], ['Andrew', '남성 · Andrew'], ['female', '여성']]], ['audio.engine', '재생 방식', 'sel', [['auto', '자동: 성우 파일 → 음성 팩 → 브라우저 음성'], ['actor', '성우 파일 우선(없는 구간은 음성 팩)'], ['pack', '음성 팩만(성우 파일 사용 안 함)'], ['browser', '브라우저 음성(TTS)만']]], ['audio.ttsRate', '브라우저 음성 속도', 'num', { min: 0.6, max: 1.4, step: 0.02 }]], '고속열차 한국어는 남성이 기본이고, 다른 언어와 일반열차는 여성입니다.');
+  gridBox(m, '안내하는 언어', [['audio.allLangs', '고속열차: 모든 정차역에서 한·영·중·일 안내(원본은 주요 정차역만 중·일)', 'chk'], ['audio.gen.lang', '일반열차 다국어 안내', 'sel', [['original', '원본 (한국어·영어)'], ['major', '주요 정차역·출발·종착은 한·영·중·일'], ['all', '모든 정차역 한·영·중·일']]]]);
   // 음성 팩: 실시간 생성 현황
-  const pk = document.createElement('div'); pk.className = 'box'; pk.innerHTML = `<h3>④ 목소리 로컬 저장 (음성 팩) · 실시간 생성 현황</h3>
+  const pk = document.createElement('div'); pk.className = 'box'; pk.innerHTML = `<h3>목소리 저장 (음성 팩) · 생성 현황</h3>
    <div class="sub" style="margin-bottom:10px">모든 안내 문장을 미리 음성 파일로 만들어 <code>data/voicepack/</code>에 저장해 두면 인터넷 없이도 같은 목소리로 재생됩니다. 만들고 있는 동안 플레이어는 30초마다 새 파일을 불러옵니다.</div>
    <div id="vpStatus" style="margin-bottom:8px;font-weight:700"></div>
    <div style="height:12px;background:var(--box2);border-radius:99px;overflow:hidden;margin-bottom:6px"><div id="vpBar" style="height:100%;width:0;background:#2563eb;transition:width .4s"></div></div>
    <div id="vpNow" class="sub" style="margin-bottom:10px;min-height:18px"></div>
    <div class="row" style="margin-bottom:10px"><button class="b" id="vpRedo">전부 다시 만들기</button><button class="b pri" id="vpStart">만들기 / 이어서 만들기</button><button class="b" id="vpStop">중지</button></div>
-   <h3 style="margin-top:14px">성우 톤 맞춤 (한국어)</h3>
+   <h3 style="margin-top:18px">성우 톤 맞춤 (고속열차 남성 음성)</h3>
    <div class="sub" style="margin-bottom:8px">말소리가 또렷한 성우 안내방송 녹음(20초 이상, 음악이 적을수록 정확)을 올리면 목소리 높이·말 빠르기·음색(EQ)을 재서 음성 팩을 그에 가깝게 다시 만듭니다. 성우의 목소리 자체를 복제하는 기능은 아닙니다. 올린 파일은 분석 직후 지웁니다.</div>
    <div class="row"><input type="file" id="vrFile" accept="audio/*,video/mp4"><button class="b" id="vrOff">맞춤 해제</button></div><div id="vrInfo" class="sub" style="margin-top:8px"></div>
    <div class="note" style="margin-top:10px">※ 음성 팩은 edge-tts(Microsoft Edge "소리내어 읽기"의 비공식 클라이언트)를 사용합니다. 만드는 동안만 인터넷이 필요합니다.</div>`;
@@ -351,12 +366,13 @@ function renderApp() {
   const g2 = document.createElement('div'); g2.className = 'grid'; g2.style.marginTop = '12px'; g2.append(field(['ui.title', '창 제목', 'text'])); ib.append(g2); m.append(ib);
 }
 function show(t) {
+  if (t === 'audio') t = 'music';   // 예전 주소
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  cfg = KS.get(); if (SPEC[t]) renderSpec(t); else if (t === 'logo') renderLogo(); else if (t === 'audio') renderAudio(); else if (t === 'app') renderApp(); else if (t === 'check') renderCheck(cfg); else renderData(); location.hash = t;
+  cfg = KS.get(); if (SPEC[t]) renderSpec(t); else if (t === 'logo') renderLogo(); else if (t === 'music') renderMusic(); else if (t === 'voice') renderVoice(); else if (t === 'actor') renderActor(); else if (t === 'app') renderApp(); else if (t === 'check') renderCheck(cfg); else renderData(); location.hash = t;
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.t));
 show(location.hash.slice(1) || 'screen');
-addEventListener('hashchange', () => { const t = location.hash.slice(1), b = document.querySelector(`nav button[data-t="${t}"]`); if (b && !b.classList.contains('on')) show(t); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1), t = h === 'audio' ? 'music' : h, b = document.querySelector(`nav button[data-t="${t}"]`); if (b && !b.classList.contains('on')) show(t); });
 </script>
 </body>
 </html>

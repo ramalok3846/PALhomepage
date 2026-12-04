@@ -100,13 +100,14 @@ function showLang(i) { if (CFG.screen.langMode === 'stack') i = 0; S.lang = i; p
 function clearLang() { if (S.lang !== 0) { S.lang = 0; paintNames(true); } }
 
 // ---------- 오디오 ----------
-const DEFAULT_FILES = { wait: () => CFG.audio.musicVer === 'old' ? 'audio/2_wait_old.mp3' : 'audio/1_wait.mp3', start: () => 'audio/3_start.mp3', mid: () => 'audio/4_mid.mp3', term: () => 'audio/5_term.mp3', after: () => CFG.audio.musicVer === 'old' ? 'audio/7_after_old.mp3' : 'audio/6_after.mp3' };
+const DEFAULT_FILES = { wait: () => CFG.audio.musicVer === 'old' ? 'audio/고속열차_KTX/KTX2_시발역대기_구버전_Kiss_the_Rain.mp3' : 'audio/고속열차_KTX/KTX1_시발역대기_몽금포타령_가야금.mp3', start: () => 'audio/고속열차_KTX/KTX3_시발역출발_Jesu_Joy_of_Mans_Desiring.mp3', mid: () => 'audio/고속열차_KTX/KTX4_정차역_California_Vibes.mp3', term: () => 'audio/고속열차_KTX/KTX5_종착역진입_Same_Road_Same_Reason.mp3', after: () => CFG.audio.musicVer === 'old' ? 'audio/고속열차_KTX/KTX7_종착후_구버전_Happiness.mp3' : 'audio/고속열차_KTX/KTX6_종착후_Happiness.mp3' };
 const DEFOK = {};
+const DEFAULT_ALL = ['audio/고속열차_KTX/KTX1_시발역대기_몽금포타령_가야금.mp3', 'audio/고속열차_KTX/KTX2_시발역대기_구버전_Kiss_the_Rain.mp3', 'audio/고속열차_KTX/KTX3_시발역출발_Jesu_Joy_of_Mans_Desiring.mp3', 'audio/고속열차_KTX/KTX4_정차역_California_Vibes.mp3', 'audio/고속열차_KTX/KTX5_종착역진입_Same_Road_Same_Reason.mp3', 'audio/고속열차_KTX/KTX6_종착후_Happiness.mp3', 'audio/고속열차_KTX/KTX7_종착후_구버전_Happiness.mp3'];   // 고속열차 기본 음원
 let AC = null, master = null, musicNode = null, musicEl = null, voiceEl = null, startTimer = null, fadeTimer = null;
 function blocked() { S.blocked = true; KI.set($('statusNote'), 'warn', '브라우저가 소리 재생을 막았습니다. 화면을 한 번 클릭하면 재생됩니다.'); $('drawer').classList.add('open'); }
 function ac() { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.connect(AC.destination); } if (AC.state === 'suspended') AC.resume(); return AC; }
 // 일반열차 음악: 시작역 대기(봄 소나기) · 기점 출발 뒤 안전사고 예방(Off to the Beach) · 정차(어린 달 / 구 브란덴부르크) · 종착(날자꾸나 / 구 Let it Be)
-const GEN_FILES = { wait: () => 'audio/gen/1_wait.m4a', start: () => 'audio/gen/6_safety.m4a', mid: () => CFG.audio.gen.musicVer === 'old' ? 'audio/gen/3_mid_old.m4a' : 'audio/gen/2_mid.m4a', term: () => CFG.audio.gen.musicVer === 'old' ? 'audio/gen/5_term_old.m4a' : 'audio/gen/4_term.m4a' };
+const GEN_FILES = { wait: () => 'audio/일반열차/일반1_시발역대기_봄소나기.m4a', start: () => 'audio/일반열차/일반6_출발안전안내_Off_to_the_Beach.m4a', mid: () => CFG.audio.gen.musicVer === 'old' ? 'audio/일반열차/일반3_정차역_구버전_브란덴부르크협주곡4번.m4a' : 'audio/일반열차/일반2_정차역_어린달.m4a', term: () => CFG.audio.gen.musicVer === 'old' ? 'audio/일반열차/일반5_종착역진입_구버전_Let_it_Be_가야금.m4a' : 'audio/일반열차/일반4_종착역진입_날자꾸나.m4a' };
 const isGen = () => !!(T && T.cat === 'gen');
 const slotChoice = slot => (isGen() ? CFG.audio.gen.music : CFG.audio.music)[slot];
 const defFile = slot => (isGen() ? GEN_FILES : DEFAULT_FILES)[slot]();
@@ -170,7 +171,7 @@ function pickVoice(lang, male) {
 }
 // 음성 팩(data/voicepack): "언어|문장" -> [파일, 길이(초)]. 있으면 온라인/브라우저 음성 대신 이 파일로 재생(오프라인 가능)
 let VOICEPACK = {};
-async function loadVoicePack() { return; try { const r = await fetch('data/voicepack/manifest.json', { cache: 'no-cache' }); if (r.ok) VOICEPACK = await r.json(); } catch (e) { VOICEPACK = {}; } }
+async function loadVoicePack() { try { const r = await fetch('data/voicepack/manifest.json', { cache: 'no-cache' }); if (r.ok) VOICEPACK = await r.json(); } catch (e) { VOICEPACK = {}; } }
 const ktxFemale = lang => lang === 'ko-KR' && !isGen() && CFG.audio.ktxKoVoice === 'female';
 const ktxKey = lang => lang !== 'ko-KR' || isGen() ? lang : ktxFemale(lang) ? 'ko-KR-F' : 'ko-KR-M-' + CFG.audio.ktxKoVoice;   // 고속열차 한국어는 고른 목소리의 음성 팩
 const packOf = (text, lang) => CFG.audio.engine === 'browser' ? null : VOICEPACK[ktxKey(lang) + '|' + text];
@@ -488,7 +489,7 @@ const genOrig = () => !!(T && T.cat === 'gen' && CFG.screen.genStyle !== 'tv'); 
 const genKind = () => /ITX/.test(T.type) ? 'itx' : 'cls';   // ITX-마음·새마을: 검은 화면 / 새마을·무궁화·누리로: 파란 화면
 function applyGen() {
   const g = genOrig(); if (T) $('tvTag').textContent = `${T.type} · 객실 모니터`; document.body.classList.toggle('gen-itx', !!g && genKind() === 'itx'); document.body.classList.toggle('gen-cls', !!g && genKind() === 'cls');
-  const th = T && KTXTexts.THEMES.some(x => x.type === T.type), im = $('cLogo'); im.hidden = !th; if (th) { im.src = (CFG.logo.types[T.type] || {}).custom || window.KTXLogos.uri(T.type, true); im.alt = T.type; }   // 테마열차는 화면 아래에 로고 표시
+  const im = $('cLogo'); im.hidden = !g; if (g) { const k = typeKey(T.type); im.src = (CFG.logo.types[k] || {}).custom || window.KTXLogos.uri(k, true); im.alt = T.type; im.classList.toggle('theme', KTXTexts.THEMES.some(x => x.type === k)); }   // 일반·테마열차 화면에 열차 CI 표시
   S.gT = 1e9; S.gI = -1;
 }
 function haversine(a, b) { const R = 6371, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r, h = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
@@ -730,7 +731,7 @@ async function refreshLib() {
   Object.keys(URLS).forEach(k => { try { URL.revokeObjectURL(URLS[k]); } catch (e) { } delete URLS[k]; });
   for (const f of CFG.audio.lib) { const u = await KS.libUrl(f.id); if (!u) continue; URLS[f.id] = u; const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { if (isFinite(a.duration)) { DUR[f.id] = a.duration; S.leadP = -1; } }; a.src = u; }
 }
-async function probeDefaults() { await WebMusic.ready; Object.assign(OFFS, {"1_wait.mp3": 0.13, "2_wait_old.mp3": 2.35, "3_start.mp3": 3.6, "4_mid.mp3": 0.45, "5_term.mp3": 0.09, "6_after.mp3": 0.55, "7_after_old.mp3": 1.92}); for (const p of WebMusic.paths()) DEFOK[p] = !!WebMusic.url(p); return; try { Object.assign(OFFS, await (await fetch('audio/offsets.json')).json()); } catch (e) { } for (const f of ['1_wait', '2_wait_old', '3_start', '4_mid', '5_term', '6_after', '7_after_old']) { try { DEFOK[`audio/${f}.mp3`] = (await fetch(`audio/${f}.mp3`, { method: 'HEAD' })).ok; } catch (e) { DEFOK[`audio/${f}.mp3`] = false; } } }
+async function probeDefaults() { await WebMusic.ready; Object.assign(OFFS, {"KTX1_\uc2dc\ubc1c\uc5ed\ub300\uae30_\ubabd\uae08\ud3ec\ud0c0\ub839_\uac00\uc57c\uae08.mp3": 0.13, "KTX2_\uc2dc\ubc1c\uc5ed\ub300\uae30_\uad6c\ubc84\uc804_Kiss_the_Rain.mp3": 2.35, "KTX3_\uc2dc\ubc1c\uc5ed\ucd9c\ubc1c_Jesu_Joy_of_Mans_Desiring.mp3": 3.6, "KTX4_\uc815\ucc28\uc5ed_California_Vibes.mp3": 0.45, "KTX5_\uc885\ucc29\uc5ed\uc9c4\uc785_Same_Road_Same_Reason.mp3": 0.09, "KTX6_\uc885\ucc29\ud6c4_Happiness.mp3": 0.55, "KTX7_\uc885\ucc29\ud6c4_\uad6c\ubc84\uc804_Happiness.mp3": 1.92}); for (const p of WebMusic.paths()) DEFOK[p] = !!WebMusic.url(p); return; try { Object.assign(OFFS, await (await fetch('audio/offsets.json')).json()); } catch (e) { } for (const f of Object.values(DEFAULT_ALL)) { try { DEFOK[f] = (await fetch(f, { method: 'HEAD' })).ok; } catch (e) { DEFOK[f] = false; } } }
 
 // ---------- 엔진 ----------
 let last = performance.now();

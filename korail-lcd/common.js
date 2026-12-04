@@ -63,14 +63,14 @@
   }
   // 기본 수록곡: KORAIL 플레이리스트 통합본을 챕터별로 나눈 것 (보관함에 올리지 않아도 음악 선택에 나옴)
   const BUILTIN = [
-    { id: 'pk:ktx1', name: '[KTX 통합본 1] 몽금포 타령 (가야금) · 감성밴드 나봄', file: 'audio/pack/ktx_1.m4a' },
-    { id: 'pk:ktx2', name: '[KTX 통합본 2] California Vibes · Steve Barakatt', file: 'audio/pack/ktx_2.m4a' },
-    { id: 'pk:ktx3', name: '[KTX 통합본 3] HAPPINESS · 이랑', file: 'audio/pack/ktx_3.m4a' },
-    { id: 'pk:ktxall', name: '[KTX 통합본 전체] 3곡 이어듣기', file: 'audio/pack/ktx_all.m4a' },
-    { id: 'pk:gen1', name: '[일반 통합본 1] 봄 소나기', file: 'audio/pack/gen_1.m4a' },
-    { id: 'pk:gen2', name: '[일반 통합본 2] 어린달', file: 'audio/pack/gen_2.m4a' },
-    { id: 'pk:gen3', name: '[일반 통합본 3] 날자꾸나', file: 'audio/pack/gen_3.m4a' },
-    { id: 'pk:genall', name: '[일반 통합본 전체] 3곡 이어듣기', file: 'audio/pack/gen_all.m4a' }
+    { id: 'pk:ktx1', name: '[KTX 통합본 1] 몽금포 타령 (가야금) · 감성밴드 나봄', file: 'audio/고속열차_KTX/통합본/KTX통합본1_몽금포타령.m4a' },
+    { id: 'pk:ktx2', name: '[KTX 통합본 2] California Vibes · Steve Barakatt', file: 'audio/고속열차_KTX/통합본/KTX통합본2_California_Vibes.m4a' },
+    { id: 'pk:ktx3', name: '[KTX 통합본 3] HAPPINESS · 이랑', file: 'audio/고속열차_KTX/통합본/KTX통합본3_Happiness.m4a' },
+    { id: 'pk:ktxall', name: '[KTX 통합본 전체] 3곡 이어듣기', file: 'audio/고속열차_KTX/통합본/KTX통합본_전체_3곡.m4a' },
+    { id: 'pk:gen1', name: '[일반 통합본 1] 봄 소나기', file: 'audio/일반열차/통합본/일반통합본1_봄소나기.m4a' },
+    { id: 'pk:gen2', name: '[일반 통합본 2] 어린달', file: 'audio/일반열차/통합본/일반통합본2_어린달.m4a' },
+    { id: 'pk:gen3', name: '[일반 통합본 3] 날자꾸나', file: 'audio/일반열차/통합본/일반통합본3_날자꾸나.m4a' },
+    { id: 'pk:genall', name: '[일반 통합본 전체] 3곡 이어듣기', file: 'audio/일반열차/통합본/일반통합본_전체_3곡.m4a' }
   ];
   const builtin = id => BUILTIN.find(b => b.id === id);
   const VER = 13;

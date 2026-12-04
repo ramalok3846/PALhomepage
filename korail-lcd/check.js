@@ -48,8 +48,8 @@
       }]);
     }
     L.push(['배경 음악 파일', async () => {
-      const base = ['audio/1_wait.mp3', 'audio/3_start.mp3', 'audio/4_mid.mp3', 'audio/5_term.mp3', 'audio/6_after.mp3', 'audio/gen/1_wait.m4a', 'audio/gen/2_mid.m4a', 'audio/gen/4_term.m4a', 'audio/gen/6_safety.m4a'].concat(KS.BUILTIN.map(b => b.file));
-      if (!local) { await WebMusic.ready; const n = WebMusic.have().length; return [n ? 'ok' : 'info', n ? `이 브라우저에 저장한 곡 파일 ${n}개로 재생합니다` : '아직 넣은 음악이 없어 합성 멜로디가 나옵니다', ['음악 넣기', () => { location.hash = 'audio'; }]]; }
+      const base = ['audio/고속열차_KTX/KTX1_시발역대기_몽금포타령_가야금.mp3', 'audio/고속열차_KTX/KTX3_시발역출발_Jesu_Joy_of_Mans_Desiring.mp3', 'audio/고속열차_KTX/KTX4_정차역_California_Vibes.mp3', 'audio/고속열차_KTX/KTX5_종착역진입_Same_Road_Same_Reason.mp3', 'audio/고속열차_KTX/KTX6_종착후_Happiness.mp3', 'audio/일반열차/일반1_시발역대기_봄소나기.m4a', 'audio/일반열차/일반2_정차역_어린달.m4a', 'audio/일반열차/일반4_종착역진입_날자꾸나.m4a', 'audio/일반열차/일반6_출발안전안내_Off_to_the_Beach.m4a'].concat(KS.BUILTIN.map(b => b.file));
+      if (!local) { await WebMusic.ready; const n = WebMusic.have().length; return [n ? 'ok' : 'info', n ? `이 브라우저에 저장한 곡 파일 ${n}개로 재생합니다` : '아직 넣은 음악이 없어 합성 멜로디가 나옵니다', ['음악 넣기', () => { location.hash = 'music'; }]]; }
       const m = await missingFiles(base); return m.length ? ['bad', '없는 파일: ' + m.join(', ')] : ['ok', `기본 음악과 통합본 ${base.length}개 모두 있음`];
     }]);
     L.push(['서체 (코레일체)', async () => { await document.fonts.load('700 16px Korail', '가'); const ok = [...document.fonts].some(f => f.family.replace(/"/g, '') === 'Korail' && f.status === 'loaded'); return ok ? ['ok', '코레일체 적용 중'] : ['warn', '이 기기에 코레일체가 없어 기본 글꼴을 사용합니다']; }]);

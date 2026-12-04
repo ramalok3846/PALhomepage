@@ -6,7 +6,8 @@
     '서해금빛열차': 'west-gold', '정선아리랑열차': 'jeongseon', '남도해양열차': 'south-coast', '백두대간협곡열차': 'v-train', '동해산타열차': 'santa',
     '국악와인열차': 'korail', '팔도장터열차': 'korail', '에코레일': 'korail', '교육열차': 'korail' };   // 마지막 4종은 독립 BI 없이 코레일 CI 사용
   // onDark: 어두운 바탕(파란 패널)에서는 흰색 버전
-  const uri = (type, onDark) => `assets/ci/${FILES[type] || 'ktx'}${onDark ? '-white' : ''}.svg`;
+  const REV = 3;   // 로고 파일을 바꾸면 올림(브라우저·CDN 에 남은 예전 그림을 쓰지 않게)
+  const uri = (type, onDark) => `assets/ci/${FILES[type] || 'ktx'}${onDark ? '-white' : ''}.svg?v=${REV}`;
   const svg = (type, onDark) => `<img src="${uri(type, onDark)}" alt="${type}" style="height:100%">`;
   window.KTXLogos = { svg, uri, types: Object.keys(FILES), korail: onDark => `assets/ci/korail${onDark ? '-white' : ''}.svg` };
 })();

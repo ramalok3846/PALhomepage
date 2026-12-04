@@ -228,7 +228,9 @@ body.gen-itx #genCls,body.gen-cls #genItx{display:none}
 .stSmall{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important}.stSmall button{padding:16px 14px!important;gap:8px!important}.stSmall .stLogo{height:92px}.stSmall .stLogo img{height:68px;max-width:100%}.stSmall b{font-size:18px!important}
 #stBack{display:block;margin:20px auto 0;cursor:pointer;border:1px solid #ffffff66;background:#ffffff1f;color:#fff;border-radius:99px;padding:9px 26px;font:inherit}
 .stBox[hidden],#themeRow[hidden]{display:none}
-#cLogo{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);height:150px;max-width:760px;object-fit:contain;z-index:2}#cLogo[hidden]{display:none}
+#cLogo{position:absolute;z-index:2;object-fit:contain;pointer-events:none}#cLogo[hidden]{display:none}
+body.gen-cls #cLogo{left:50%;bottom:52px;transform:translateX(-50%);height:104px;max-width:760px}body.gen-cls #cLogo.theme{height:150px;bottom:44px}
+body.gen-itx #cLogo{left:56px;top:26px;height:70px;max-width:470px}body.gen-itx #cLogo.theme{top:10px;height:102px}
 
 /* ---- 글자 잘림 방지: 말줄임 대신 자동 크기 맞춤(app.js fitCard/fitChyron) ---- */
 #tvMain{display:block;-webkit-line-clamp:unset;overflow:visible;overflow-wrap:anywhere}
