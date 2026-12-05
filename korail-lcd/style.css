@@ -372,3 +372,6 @@ body.m .stCards{grid-template-columns:1fr;gap:12px}body.m .stSmall{grid-template
 body.m .stCards button{padding:14px}body.m .stLogo{height:auto;min-height:92px}
 body.m #start:not([hidden]) ~ #mbar{display:none}
 @media (max-width:420px){#tools button{width:42px;height:42px}}
+
+/* 아직 지나지 않은 역도 읽히게 */
+.dt:not(.on){opacity:.9;color:#77839d}body.th-dark .dt:not(.on){color:#8c99bd}
