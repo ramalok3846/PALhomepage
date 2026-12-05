@@ -49,9 +49,8 @@ nav .grp{font-size:11px;font-weight:900;opacity:.55;letter-spacing:.06em;margin:
 .pick{display:grid;grid-template-columns:150px minmax(220px,420px);gap:8px 12px;align-items:center;margin-top:10px}.pick b{font-size:14px}
 @media (max-width:640px){.pick{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="fonts.css?v=202612051748">
-<script src="install.js?v=202612051748"></script>
-<script src="localfont.js?v=202612051748"></script>
+<link rel="stylesheet" href="fonts.css?v=202612051903">
+<script src="install.js?v=202612051903"></script>
 </head>
 <body>
 <nav>
@@ -78,13 +77,13 @@ nav .grp{font-size:11px;font-weight:900;opacity:.55;letter-spacing:.06em;margin:
 </nav>
 <main id="main"></main>
 <div id="saved">저장됨 <i data-ic="check"></i></div>
-<script src="data/stations.js?v=202612051748"></script>
-<script src="icons.js?v=202612051748"></script>
-<script src="clock.js?v=202612051748"></script>
-<script src="localmusic.js?v=202612051748"></script>
-<script src="common.js?v=202612051748"></script>
-<script src="logos.js?v=202612051748"></script>
-<script src="check.js?v=202612051748"></script>
+<script src="data/stations.js?v=202612051903"></script>
+<script src="icons.js?v=202612051903"></script>
+<script src="clock.js?v=202612051903"></script>
+<script src="localmusic.js?v=202612051903"></script>
+<script src="common.js?v=202612051903"></script>
+<script src="logos.js?v=202612051903"></script>
+<script src="check.js?v=202612051903"></script>
 <script>KS.applyUiTheme();</script>
 <script>
 'use strict';
@@ -370,7 +369,7 @@ function renderApp() {
 function show(t) {
   if (t === 'audio') t = 'music';   // 예전 주소
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  cfg = KS.get(); if (SPEC[t]) { renderSpec(t); if (t === 'screen') $('#main').append(WebFont.panel()); } else if (t === 'logo') renderLogo(); else if (t === 'music') renderMusic(); else if (t === 'voice') renderVoice(); else if (t === 'actor') renderActor(); else if (t === 'app') renderApp(); else if (t === 'check') renderCheck(cfg); else renderData(); location.hash = t;
+  cfg = KS.get(); if (SPEC[t]) renderSpec(t); else if (t === 'logo') renderLogo(); else if (t === 'music') renderMusic(); else if (t === 'voice') renderVoice(); else if (t === 'actor') renderActor(); else if (t === 'app') renderApp(); else if (t === 'check') renderCheck(cfg); else renderData(); location.hash = t;
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.t));
 show(location.hash.slice(1) || 'screen');

@@ -10,8 +10,8 @@ html,body{height:100%;background:#0a0d14;overflow:hidden;font-family:"Pretendard
 #linePast,#lineFut{position:absolute;left:calc(var(--lx) - var(--lineW)/2);width:var(--lineW)}
 #linePast{top:0;height:540px;background:linear-gradient(180deg,color-mix(in srgb,var(--line) 30%,transparent) 0,color-mix(in srgb,var(--line) 70%,transparent) 90px,var(--line) 178px)}
 #lineFut{top:540px;height:540px;background:linear-gradient(180deg,var(--lineF) 0,var(--lineF) 372px,color-mix(in srgb,var(--lineF) 8%,transparent) 532px)}
-/* 화살표 몸통이 앞 역 동그라미에 닿는 부분은 가려서, 동그라미 안으로 들어가 보이지 않게 함 */
-#arrowClip{position:absolute;left:0;top:0;width:1446px;height:1080px;pointer-events:none;-webkit-mask-image:radial-gradient(circle at var(--lx) 172px,transparent 46px,#000 47px);mask-image:radial-gradient(circle at var(--lx) 172px,transparent 46px,#000 47px)}
+/* 화살표 몸통은 노선에 붙어 있고, 앞 역 동그라미(화살표보다 위에 그려짐)가 겹치는 부분만 가림 */
+#arrowClip{position:absolute;left:0;top:0;width:1446px;height:1080px;pointer-events:none}
 /* ---- 화살표: 실차 사진과 같은 모양(위로 갈수록 옅어지는 곧은 몸통 + 왼쪽으로 꺾인 반쪽 촉) ---- */
 #arrow{position:absolute;top:0;opacity:0;pointer-events:none}
 #arrow svg{display:block;overflow:visible}
@@ -277,5 +277,13 @@ body:not(.tv) #stage.map-left #mapPanel{left:auto!important;right:540px}
 #barNames{height:172px;padding-top:10px}
 #barLine{bottom:22px}
 .bn small,.bn em{line-height:1.2}
+/* 시발역: 전역 이름·화살표·막대 없음 / 종착역: 다음역 이름·화살표·막대 없음 */
+#bar.no-prev .bn:first-child,#bar.no-next .bn:last-child{visibility:hidden}
+#bar.no-prev #barLine,#bar.no-next #barLine{background:transparent}
+#bar.no-prev #barLine::before,#bar.no-next #barLine::before{content:'';position:absolute;top:0;bottom:0;background:#1f4fe0}
+#bar.no-prev #barLine::before{left:50%;right:0}#bar.no-next #barLine::before{left:0;right:50%}
+body.pal-korail #bar #barLine::before{background:#005bac}
+#bar.no-prev #barChev{clip-path:inset(0 0 0 50%)}#bar.no-next #barChev{clip-path:inset(0 50% 0 0)}
+#bar.no-prev #barLine .nd:first-of-type,#bar.no-next #barLine .nd:last-of-type{display:none}
 /* 하단 띠가 올라오면 그 뒤에 반쯤 가리는 다음 역 줄은 숨김(띠에 다음역이 표시됨) */
 #stage:has(#bar.show) #rNext{opacity:0}

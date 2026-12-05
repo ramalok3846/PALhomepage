@@ -691,7 +691,8 @@ function tvTick(dt) {
 }
 function paintBar() {   // 전역 / 현재(현재역 또는 가는 중인 역) / 다음역 + 오른쪽으로 번지는 흰 화살표
   const st = T.stops, p = S.p, moving = S.phase !== 'arrived', prev = st[p - 1], cur = st[p], nxt = st[p + 1];
-  $('bPrev').textContent = prev ? sp(prev.ko) : '-'; $('bCur').textContent = sp(cur.ko); $('bNext').textContent = nxt ? sp(nxt.ko) : '종착';
+  $('bPrev').textContent = prev ? sp(prev.ko) : '-'; $('bCur').textContent = sp(cur.ko); $('bNext').textContent = nxt ? sp(nxt.ko) : '';
+  $('bar').classList.toggle('no-prev', !prev); $('bar').classList.toggle('no-next', !nxt);
   $('bCurL').textContent = moving ? '현재 · 가는 중' : '현재역';
   $('bCurT').textContent = hm(cur.sec) + ' 도착'; $('bPrevT').textContent = prev ? hm(prev.sec) + ' 출발' : ''; $('bNextT').textContent = nxt ? hm(nxt.sec) + ' 도착' : '';
   for (const id of ['bPrev', 'bCur', 'bNext']) { const b = $(id); b.style.maxWidth = '100%'; b.style.whiteSpace = 'nowrap'; fitLine(b, 28); }
@@ -708,7 +709,7 @@ function buildArrow() {
   const s = CFG.screen, w = s.arrowWidth, k = w / 38, b = 56 * k, W = Math.ceil(b + w), L = Math.max(s.arrowLen, 150 * k);
   const pts = [[b, 0], [W, 0], [W, L], [W - 3 * k, L], [0, L - 81 * k], [0, L - 133 * k], [b, L - 89 * k]].map(p => p.map(v => +v.toFixed(1)).join(',')).join(' ');
   const box = $('arrow'); box.innerHTML = `<svg width="${W}" height="${L}" viewBox="0 0 ${W} ${L}"><defs><linearGradient id="arrFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${L}"><stop offset="0" stop-color="${s.arrowColor}" stop-opacity="0"/><stop offset=".34" stop-color="${s.arrowColor}" stop-opacity=".45"/><stop offset=".64" stop-color="${s.arrowColor}" stop-opacity="1"/></linearGradient></defs><polygon points="${pts}" fill="url(#arrFade)"/></svg>`;
-  box.style.left = ((S.ver === 'old' ? 304 : 282) - s.lineWidth / 2 - 1 - W) + 'px'; box.style.display = s.arrowShow ? '' : 'none';
+  box.style.left = ((S.ver === 'old' ? 304 : 282) - s.lineWidth / 2 + 2 - W) + 'px';   // 노선과 2px 겹쳐 틈이 보이지 않게 box.style.display = s.arrowShow ? '' : 'none';
   const r = document.documentElement.style;
   const old = S.ver === 'old';   // 기존 LCD 는 위에서부터 내려오던 움직임 그대로
   r.setProperty('--arrowFrom', (old ? 0 : Math.round(300 - L)) + 'px'); r.setProperty('--arrowTravel', (old ? Math.max(0, Math.round(540 - L * .42 - 36)) : Math.round(470 - L)) + 'px');   // 촉 끝이 300px → 470px 로 '탁' 내려옴
