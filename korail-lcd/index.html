@@ -10,16 +10,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f1f5c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="style.css?v=202612041744">
-<link rel="stylesheet" href="fonts.css?v=202612041744">
-<script src="install.js?v=202612041744"></script>
+<link rel="stylesheet" href="style.css?v=202612051748">
+<link rel="stylesheet" href="fonts.css?v=202612051748">
+<script src="install.js?v=202612051748"></script>
+<script src="localfont.js?v=202612051748"></script>
 </head>
 <body class="v-new">
 <div id="viewport">
  <div id="stage">
   <div id="left">
    <div id="linePast"></div><div id="lineFut"></div>
-   <div id="arrow"></div>
+   <div id="arrowClip"><div id="arrow"></div></div>
    <div class="row" id="rPrev"><span class="t"></span><span class="d"></span><span class="n"></span></div>
    <div class="row" id="rCur"><span class="t"></span><span class="d"></span><span class="n"></span></div>
    <div class="row" id="rNext"><span class="t"></span><span class="d"></span><span class="n"></span></div>
@@ -50,7 +51,7 @@
    <div id="genCls"><div id="cDate"></div><div id="cMain"><div id="c1"></div><div id="c2"></div><div id="c3"></div></div></div>
   </div>
   <div id="right">
-   <div id="kt"><span id="ktLogo"></span><b id="num"></b></div>
+   <div id="kt"><span id="ktLogo"></span><b id="num"></b><span id="numSuf">열차</span></div>
    <div id="dest"></div>
    <div id="clockBox"><svg id="analog" viewBox="-105 -105 210 210"></svg></div>
    <div id="digital">--:--</div>
@@ -90,14 +91,14 @@
  </div>
  <div class="note" id="statusNote"></div>
 </div>
-<script src="data/stations.js?v=202612041744"></script>
-<script src="icons.js?v=202612041744"></script>
-<script src="clock.js?v=202612041744"></script>
-<script src="localmusic.js?v=202612041744"></script>
-<script src="common.js?v=202612041744"></script>
-<script src="texts.js?v=202612041744"></script>
-<script src="logos.js?v=202612041744"></script>
-<script src="app.js?v=202612041744"></script>
-<script src="extras.js?v=202612041744"></script>
+<script src="data/stations.js?v=202612051748"></script>
+<script src="icons.js?v=202612051748"></script>
+<script src="clock.js?v=202612051748"></script>
+<script src="localmusic.js?v=202612051748"></script>
+<script src="common.js?v=202612051748"></script>
+<script src="texts.js?v=202612051748"></script>
+<script src="logos.js?v=202612051748"></script>
+<script src="app.js?v=202612051748"></script>
+<script src="extras.js?v=202612051748"></script>
 </body>
 </html>

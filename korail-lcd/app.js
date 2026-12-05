@@ -431,17 +431,18 @@ function fit(el, base, max) {   // 내용 폭(max-content) 기준으로만 줄�
   let s = base, guard = 40; while (el.scrollWidth > max && s > 28 && guard--) { s -= 4; el.style.fontSize = s + 'px'; }
 }
 let lastKey = '';
+const LCD_EN = { '광주송정': 'GwangjuSongjeong' };   // 화면 표기(실차 사진). 안내방송 문장은 그대로
 function paintNames(animate) {
   if (!T) return;
   const pid = ++S.paintId;   // 오래된 지연 갱신(언어 전환 애니메이션)이 새 화면을 덮어쓰지 않도록
-  const p = S.p, li = S.lang, ck = CFG.screen.curSize / 100, sk = CFG.screen.sideSize / 100, SZ = { cur: [180, 112, 176, 128], side: [88, 56, 84, 68] };
+  const p = S.p, li = S.lang, ck = CFG.screen.curSize / 100, sk = CFG.screen.sideSize / 100, SZ = S.ver === 'old' ? { cur: [180, 112, 176, 128], side: [88, 56, 84, 68] } : { cur: [210, 188, 204, 156], side: [128, 117, 124, 102] };
   [['rPrev', p - 1, 'side', sk], ['rCur', p, 'cur', ck], ['rNext', p + 1, 'side', sk]].forEach(([id, i, kind, k]) => {
     const row = $(id), n = row.querySelector('.n'), t = row.querySelector('.t');
     const ok = i >= 0 && i < T.stops.length; row.classList.toggle('off', !ok); if (!ok) return;
     const apply = () => {
       if (pid !== S.paintId || !T || !T.stops[i]) return; const ko = T.stops[i].ko, stack = CFG.screen.langMode === 'stack';
-      if (stack && kind === 'cur') n.innerHTML = esc(ko) + `<small>${esc(sp(en(ko)))} · ${esc(sp(zh(ko)))} · ${esc(sp(ja(ko)))}</small>`; else n.textContent = nameIn(ko, stack ? 0 : li);
-      t.textContent = hm(T.stops[i].sec); fit(n, SZ[kind][stack ? 0 : li] * k, 880); n.classList.remove('fade');
+      if (stack && kind === 'cur') n.innerHTML = esc(ko) + `<small>${esc(sp(en(ko)))} · ${esc(sp(zh(ko)))} · ${esc(sp(ja(ko)))}</small>`; else n.textContent = (!stack && li === 1 && LCD_EN[ko]) || nameIn(ko, stack ? 0 : li);
+      t.textContent = hm(T.stops[i].sec); fit(n, SZ[kind][stack ? 0 : li] * k, 940); n.classList.remove('fade');
     };
     if (animate) { n.classList.add('fade'); setTimeout(apply, 200); } else apply();
   });
@@ -467,10 +468,10 @@ function draw(force) {
 }
 function analog(sec) {
   if (!CFG.screen.enhanced) {   // 원본 LCD 그대로: 흰 원판 + 12개 눈금 + 시침·분침 (초침 없음)
-    const h = (sec / 3600) % 12, m = (sec / 60) % 60, nw = S.ver === 'new', ink = nw ? '#1a1a2a' : '#223';
+    const h = (sec / 3600) % 12, m = (sec / 60) % 60, nw = S.ver === 'new', ink = nw ? '#211c8c' : '#223';
     let g = nw ? `<circle r="102" fill="#fff"/>` : `<circle r="100" fill="#fff" stroke="#c4d0e0" stroke-width="5"/>`;
-    for (let i = 0; i < 12; i++) g += `<line x1="0" y1="-88" x2="0" y2="${i % 3 ? -80 : -72}" stroke="${ink}" stroke-width="${i % 3 ? 3 : 5}" transform="rotate(${i * 30})"/>`;
-    g += `<line x1="0" y1="8" x2="0" y2="-50" stroke="${ink}" stroke-width="8" stroke-linecap="round" transform="rotate(${h * 30})"/><line x1="0" y1="10" x2="0" y2="-76" stroke="${ink}" stroke-width="5" stroke-linecap="round" transform="rotate(${m * 6})"/><circle r="6" fill="${ink}"/>`;
+    for (let i = 0; i < 12; i++) g += `<line x1="0" y1="-90" x2="0" y2="${i % 3 ? -78 : -72}" stroke="${ink}" stroke-width="${nw ? (i % 3 ? 2.6 : 3.4) : (i % 3 ? 3 : 5)}" transform="rotate(${i * 30})"/>`;
+    g += `<line x1="0" y1="3" x2="0" y2="-60" stroke="${ink}" stroke-width="${nw ? 7 : 8}" stroke-linecap="${nw ? 'butt' : 'round'}" transform="rotate(${h * 30})"/><line x1="0" y1="3" x2="0" y2="-77" stroke="${ink}" stroke-width="${nw ? 5.4 : 5}" stroke-linecap="${nw ? 'butt' : 'round'}" transform="rotate(${m * 6})"/><circle r="${nw ? 3.6 : 6}" fill="${ink}"/>`;
     $('analog').innerHTML = g; return;
   }
   // 실시간 아날로그 시계: 분·초침이 부드럽게 움직이고 눈금/숫자/그림자까지 그림
@@ -573,6 +574,7 @@ function buildThemeUi() {
 
 // ---------- 열차 종류별 로고 ----------
 function paintLogo() {
+  document.body.classList.toggle('head-text', CFG.screen.headStyle !== 'logo' && !(T && T.cat === 'gen'));   // 실차처럼 '413 열차' 글자(설정에서 CI 로고로 변경 가능)
   const full = typeKey(T && T.type), key = !CFG.logo.showSuffix && full.startsWith('KTX') ? 'KTX' : full, c = CFG.logo.types[full] || {}, h = KTXTexts.THEMES.some(t => t.type === full) ? Math.round(CFG.logo.height * 2) : CFG.logo.height;
   const src = c.custom || window.KTXLogos.uri(key, S.ver === 'new');
   $('ktLogo').innerHTML = `<img src="${src}" style="height:${h}px;max-width:330px;object-fit:contain">`; $('num').style.fontSize = CFG.logo.numberSize + 'px';
@@ -705,10 +707,11 @@ function buildArrow() {
   // 모양 비율은 실차 사진에서 잰 값(몸통 굵기 38px 기준): 촉은 몸통 왼쪽으로 55px, 바깥 모서리 52px, 끝은 몸통 오른쪽 아래의 뾰족점
   const s = CFG.screen, w = s.arrowWidth, k = w / 38, b = 56 * k, W = Math.ceil(b + w), L = Math.max(s.arrowLen, 150 * k);
   const pts = [[b, 0], [W, 0], [W, L], [W - 3 * k, L], [0, L - 81 * k], [0, L - 133 * k], [b, L - 89 * k]].map(p => p.map(v => +v.toFixed(1)).join(',')).join(' ');
-  const box = $('arrow'); box.innerHTML = `<svg width="${W}" height="${L}" viewBox="0 0 ${W} ${L}"><defs><linearGradient id="arrFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${L}"><stop offset="0" stop-color="${s.arrowColor}" stop-opacity="0"/><stop offset=".62" stop-color="${s.arrowColor}" stop-opacity="1"/></linearGradient></defs><polygon points="${pts}" fill="url(#arrFade)"/></svg>`;
-  box.style.left = (304 - s.lineWidth / 2 - 4 - W) + 'px'; box.style.display = s.arrowShow ? '' : 'none';
+  const box = $('arrow'); box.innerHTML = `<svg width="${W}" height="${L}" viewBox="0 0 ${W} ${L}"><defs><linearGradient id="arrFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${L}"><stop offset="0" stop-color="${s.arrowColor}" stop-opacity="0"/><stop offset=".34" stop-color="${s.arrowColor}" stop-opacity=".45"/><stop offset=".64" stop-color="${s.arrowColor}" stop-opacity="1"/></linearGradient></defs><polygon points="${pts}" fill="url(#arrFade)"/></svg>`;
+  box.style.left = ((S.ver === 'old' ? 304 : 282) - s.lineWidth / 2 - 1 - W) + 'px'; box.style.display = s.arrowShow ? '' : 'none';
   const r = document.documentElement.style;
-  r.setProperty('--arrowFrom', Math.round(300 - L) + 'px'); r.setProperty('--arrowTravel', Math.round(470 - L) + 'px');   // 촉 끝이 300px → 470px 로 '탁' 내려옴
+  const old = S.ver === 'old';   // 기존 LCD 는 위에서부터 내려오던 움직임 그대로
+  r.setProperty('--arrowFrom', (old ? 0 : Math.round(300 - L)) + 'px'); r.setProperty('--arrowTravel', (old ? Math.max(0, Math.round(540 - L * .42 - 36)) : Math.round(470 - L)) + 'px');   // 촉 끝이 300px → 470px 로 '탁' 내려옴
 }
 function refreshSpeeds() {
   const sel = $('selSpeed'), cur = sel.value, list = [...new Set(String(CFG.timing.speeds).split(/[\s,]+/).map(Number).filter(n => n > 0))].sort((a, b) => a - b);

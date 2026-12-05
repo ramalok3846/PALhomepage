@@ -3,7 +3,7 @@
 (function () {
   const KEY = 'ktxSettings2';
   const DEF = {
-    screen: { palette: 'original', genStyle: 'original', ver: 'new', theme: 'original', korailLogo: 'assets/ci/korail.svg', scale: 1, lineWidth: 66, dotSize: 124, arrowShow: true, arrowColor: '#f5a21a', arrowWidth: 38, arrowLen: 420, arrowSpeed: 1.5, panelColor: '#1b2dbb', dotColor: '#f5a21a', lineColor: '#0f1f5c', lineFutColor: '#8e94bf', curSize: 100, sideSize: 100, langGap: 8, arrivalScreen: true, korailText: 'KORAIL', arrLabel: '이번역', clockStyle: 'both', langMode: 'rotate', clockSource: 'train', enhanced: false },
+    screen: { palette: 'original', genStyle: 'original', ver: 'new', theme: 'original', korailLogo: 'assets/ci/korail.svg', scale: 1, lineWidth: 66, dotSize: 124, arrowShow: true, arrowColor: '#ffab1f', arrowWidth: 38, arrowLen: 420, arrowSpeed: 1.5, panelColor: '#2807c8', dotColor: '#ffab1f', lineColor: '#2b05c2', lineFutColor: '#9498c0', headStyle: 'text', curSize: 100, sideSize: 100, langGap: 8, arrivalScreen: true, korailText: 'KORAIL', arrLabel: '이번역', clockStyle: 'both', langMode: 'rotate', clockSource: 'train', enhanced: false },
     // lead: 도착 몇 초 전에 안내방송을 시작할지(실제 KTX는 도착 2~3분 전). dwell*: 정차 시간(시뮬레이션 시각 기준, 실제와 비슷하게).
     timing: { lead: 150, ann: 6, speed: 30, speeds: '1,2,5,10,30,60,120,300', ffAnnounce: true, dwellMid: 120, dwellMajor: 120, dwellTerm: 180, minShow: 10 },
     // 안내방송이 아닐 때 화면(실제 KTX 객실 모니터처럼 뉴스·날씨가 계속 돈다)과 하단 파란 줄(전역/현재/다음역)
@@ -73,7 +73,7 @@
     { id: 'pk:genall', name: '[일반 통합본 전체] 3곡 이어듣기', file: 'audio/일반열차/통합본/일반통합본_전체_3곡.m4a' }
   ];
   const builtin = id => BUILTIN.find(b => b.id === id);
-  const VER = 14;
+  const VER = 15;
   // 시간표의 여러 시트에 나뉘어 실린 열차(t.f = 전체 구간)를 전체 구간으로 펼친다. 표에 없던 역은 그 방향의 역 목록 뒤에 덧붙임(d.base = 원래 개수)
   function expandThrough(D) {
     D.lines.forEach(l => l.dirs.forEach(d => {
@@ -96,6 +96,7 @@
       if ((raw._v || 0) < 11 && raw.ui && raw.ui.title === 'KTX 도착 안내') delete raw.ui.title;   // v11: 예전 창 제목 정리
       if ((raw._v || 0) < 14 && raw.screen) for (const [k, old] of [['lineWidth', 44], ['dotSize', 70], ['arrowColor', '#f9b900'], ['arrowWidth', 46], ['arrowLen', 290], ['lineFutColor', '#b9bec8']]) if (raw.screen[k] === old) delete raw.screen[k];   // v14: 실차 사진에 맞춘 선·동그라미·화살표
       if ((raw._v || 0) < 14 && raw.screen) { delete raw.screen.arrowWidth; delete raw.screen.arrowLen; delete raw.screen.dotSize; delete raw.screen.lineWidth; }   // 모양이 바뀌어 예전 크기 값은 쓰지 않음
+      if ((raw._v || 0) < 15 && raw.screen) for (const [k, olds] of [['panelColor', ['#1b2dbb']], ['dotColor', ['#f5a21a']], ['arrowColor', ['#f5a21a', '#f9b900']], ['lineColor', ['#0f1f5c']], ['lineFutColor', ['#8e94bf', '#b9bec8']]]) if (olds.includes(raw.screen[k])) delete raw.screen[k];   // v15: 실차 사진의 색
       if (raw.audio && raw.audio.ktxKoVoice === 'male') delete raw.audio.ktxKoVoice;   // 예전 '남성' 설정은 기본 남성 음성으로
       if ((raw._v || 0) < 13 && raw.map && raw.map.passedColor === '#6f84c4') delete raw.map.passedColor;   // v13: 지나온 구간은 가는 흰 줄
       if (!raw._web2) { if (raw.news) delete raw.news.enabled; raw._web2 = 1; }

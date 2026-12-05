@@ -1,15 +1,17 @@
 /* KTX 차내 안내 LCD — 개정 LCD(2026.4~) 기본, 기존 LCD 2(2025.5~2026.4) 선택 가능. 값은 설정 페이지에서 변경(JS가 CSS 변수로 주입) */
 :root{--bgL:#fff;--ink2:#1a1a2a;--ink3:#333;--lbl:#8a8a8a;--logoC:#9aa0ab;--ring:#c9ced8;--navy:#0f1f5c;--navy2:#3b5ec2;--yellow:#f2b705;--ink:#111;--gray:#8d8d8d;--lg:#b8b8b8;
- --panel:#1b2dbb;--dot:#f5a21a;--line:#0f1f5c;--lineF:#b9bec8;--lineW:66px;--dotS:124px;--curK:1;--sideK:1;--arrowC:#f9b900;--arrowSpeed:2.4s}
+ --panel:#2807c8;--dot:#ffab1f;--line:#2b05c2;--lineF:#9498c0;--side:#545c8a;--lx:282px;--lineW:66px;--dotS:124px;--curK:1;--sideK:1;--arrowC:#ffab1f;--arrowSpeed:2.4s}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#0a0d14;overflow:hidden;font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 #viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 #stage{width:1920px;height:1080px;position:relative;flex:none;background:var(--bgL);overflow:hidden;transform-origin:center center}
 #left{position:absolute;left:0;top:0;width:1920px;height:1080px;background:var(--bgL)}
 /* ---- 노선 선 ---- */
-#linePast,#lineFut{position:absolute;left:calc(304px - var(--lineW)/2);width:var(--lineW)}
-#linePast{top:0;height:540px;background:linear-gradient(180deg,color-mix(in srgb,var(--line) 45%,transparent) 0,var(--line) 190px)}
-#lineFut{top:540px;height:540px;background:linear-gradient(180deg,var(--lineF) 0,var(--lineF) 70%,color-mix(in srgb,var(--lineF) 20%,transparent) 100%)}
+#linePast,#lineFut{position:absolute;left:calc(var(--lx) - var(--lineW)/2);width:var(--lineW)}
+#linePast{top:0;height:540px;background:linear-gradient(180deg,color-mix(in srgb,var(--line) 30%,transparent) 0,color-mix(in srgb,var(--line) 70%,transparent) 90px,var(--line) 178px)}
+#lineFut{top:540px;height:540px;background:linear-gradient(180deg,var(--lineF) 0,var(--lineF) 372px,color-mix(in srgb,var(--lineF) 8%,transparent) 532px)}
+/* 화살표 몸통이 앞 역 동그라미에 닿는 부분은 가려서, 동그라미 안으로 들어가 보이지 않게 함 */
+#arrowClip{position:absolute;left:0;top:0;width:1446px;height:1080px;pointer-events:none;-webkit-mask-image:radial-gradient(circle at var(--lx) 172px,transparent 46px,#000 47px);mask-image:radial-gradient(circle at var(--lx) 172px,transparent 46px,#000 47px)}
 /* ---- 화살표: 실차 사진과 같은 모양(위로 갈수록 옅어지는 곧은 몸통 + 왼쪽으로 꺾인 반쪽 촉) ---- */
 #arrow{position:absolute;top:0;opacity:0;pointer-events:none}
 #arrow svg{display:block;overflow:visible}
@@ -22,15 +24,15 @@ html,body{height:100%;background:#0a0d14;overflow:hidden;font-family:"Pretendard
 .row{position:absolute;left:0;width:1920px;height:0;transition:opacity .4s}
 .row.off{opacity:0}
 .row .t{position:absolute;right:1640px;transform:translateY(-50%);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;display:none}
-.row .d{position:absolute;left:304px;transform:translate(-50%,-50%);border-radius:50%;background:var(--bgL);border:11px solid var(--line)}
-.row .n{position:absolute;left:442px;transform:translateY(-50%);white-space:nowrap;transition:opacity .22s}
+.row .d{position:absolute;left:var(--lx);transform:translate(-50%,-50%);border-radius:50%;background:var(--bgL);border:11px solid var(--line)}
+.row .n{position:absolute;left:calc(var(--lx) + 180px);transform:translateY(-50%);white-space:nowrap;transition:opacity .22s}
 .row .n.fade{opacity:0}
-#rPrev{top:235px}#rCur{top:540px}#rNext{top:850px}
-#rPrev .n,#rNext .n{color:var(--gray);font-weight:500}
+#rPrev{top:172px}#rCur{top:540px}#rNext{top:906px}
+#rPrev .n,#rNext .n{color:var(--side);font-weight:500}
 #rPrev .d{width:82px;height:82px}
 #rNext .d{width:82px;height:82px;border-color:var(--lineF)}
-#rCur .d{width:var(--dotS);height:var(--dotS);background:var(--dot);border:calc(var(--dotS) * .115) solid var(--line);box-shadow:0 0 34px 16px color-mix(in srgb,var(--dot) 40%,transparent),0 0 70px 24px color-mix(in srgb,var(--dot) 16%,transparent)}
-#rCur .n{color:var(--ink);font-weight:700}
+#rCur .d{width:var(--dotS);height:var(--dotS);background:var(--dot);border:calc(var(--dotS) * .115) solid var(--line);box-shadow:0 0 36px 26px color-mix(in srgb,var(--dot) 27%,transparent),0 0 74px 46px color-mix(in srgb,var(--dot) 11%,transparent)}
+#rCur .n{color:var(--ink);font-weight:600}body.v-new #rCur .n{left:calc(var(--lx) + 169px)}body.v-new #rPrev .n,body.v-new #rNext .n{left:calc(var(--lx) + 185px)}
 /* ---- 정차(도착) 화면 ---- */
 #arr{position:absolute;left:0;top:0;width:1400px;height:1080px;background:var(--bgL);display:none;text-align:center}
 #arrLogo{position:absolute;left:70px;top:56px;font-size:46px;font-weight:900;letter-spacing:.06em;color:var(--logoC);font-style:italic;display:flex;align-items:center}
@@ -54,6 +56,18 @@ body.arrived.v-new.arrScr .row,body.arrived.v-new.arrScr #linePast,body.arrived.
 #wxrow{margin-top:auto;display:flex;align-items:center;gap:14px}
 #wxi svg{width:84px;height:84px;display:block}
 #wxt{font-size:84px;font-weight:500;line-height:1}
+#numSuf{display:none}
+body.v-new #right{left:1446px;top:0;width:474px;height:1080px;border-radius:0;padding:0;display:block}
+body.v-new #kt{position:absolute;left:0;right:0;top:64px;height:72px;justify-content:center;align-items:baseline}
+body.v-new #dest{position:absolute;left:0;right:0;top:152px;margin:0;font-size:74px;font-weight:700;line-height:1.1;opacity:1;white-space:nowrap}
+body.v-new #clockBox{position:absolute;left:87px;top:315px;width:300px;height:300px;margin:0}
+body.v-new #digital{position:absolute;left:0;right:0;top:654px;margin:0;font-size:124px}
+body.v-new #wxrow{position:absolute;left:0;right:0;top:913px;height:110px;margin:0;padding-left:30px;justify-content:center;gap:30px}
+body.v-new #wxi svg{width:106px;height:106px}body.v-new #wxt{font-size:98px}
+body.v-new.head-text #ktLogo{display:none}
+body.v-new.head-text #numSuf{display:inline;font-size:56px;font-weight:700}body.v-new.head-text #kt{gap:10px}
+body.v-new.head-text #kt b{font-size:72px!important;line-height:1}
+body.v-new #arr,body.v-new #dep,body.v-new #tv,body.v-new #bar{width:1446px}
 /* ---- 출발 애니메이션 + 안전요령 (기점 출발 음악이 나오는 동안) ---- */
 #dep{position:absolute;left:0;top:0;width:1400px;height:1080px;background:linear-gradient(180deg,#f4f7fd,#fff);display:none;padding:44px 56px 40px}
 body.departing #dep{display:block}
@@ -164,6 +178,7 @@ body.v-old #clockBox{order:4;margin-top:50px!important}
 body.v-old #digital{order:5}
 body.v-old .row .t{right:1706px}
 body.v-old #arrow{transform-origin:100% 0;scale:.42}
+body.v-old{--lx:304px}body.v-old #rPrev .n,body.v-old #rNext .n{color:var(--gray)}body.v-old #arrowClip{-webkit-mask-image:none;mask-image:none}body.v-old #rPrev{top:235px}body.v-old #rNext{top:850px}body.v-old .row .n{left:442px}body.v-old .row .d{left:304px}
 body.v-old{--lineW:44px!important;--dotS:70px!important}body.v-old #rPrev .d,body.v-old #rNext .d{width:38px;height:38px;border-width:9px}
 
 /* ---- 한 화면에 모든 언어 동시 표시(stack) ---- */
@@ -174,7 +189,7 @@ body.v-old{--lineW:44px!important;--dotS:70px!important}body.v-old #rPrev .d,bod
 #tvMain{-webkit-line-clamp:4}
 
 /* ---- 다크 테마(LCD) ---- */
-body.th-dark{--bgL:#0e1424;--ink:#f2f5ff;--ink2:#f2f5ff;--ink3:#cdd6f0;--lbl:#8a96b8;--gray:#8d99b8;--lg:#5a6685;--lineF:#3a4566;--logoC:#7d8db5;--ring:#2a3454}
+body.th-dark{--side:#8d99b8;--bgL:#0e1424;--ink:#f2f5ff;--ink2:#f2f5ff;--ink3:#cdd6f0;--lbl:#8a96b8;--gray:#8d99b8;--lg:#5a6685;--lineF:#3a4566;--logoC:#7d8db5;--ring:#2a3454}
 body.th-dark #dep{background:linear-gradient(180deg,#0e1424,#131b33)}
 body.th-dark #depTitle{color:#f2f5ff}body.th-dark #depSub{color:#b8c3e6}
 body.th-dark .dt{color:#6a7696}body.th-dark .dt.on{color:#f2f5ff}body.th-dark .dt.cur{background:#2a2f18}
