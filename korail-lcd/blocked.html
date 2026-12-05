@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="guard.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>접근이 차단되었습니다</title>
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="fonts.css">
+<style>
+html,body{height:100%;margin:0}
+body{display:flex;align-items:center;justify-content:center;background:radial-gradient(900px 600px at 50% 15%,#2a1650,#060814);color:#fff;text-align:center;padding:24px;box-sizing:border-box}
+main{max-width:620px}
+.mark{width:96px;height:96px;margin:0 auto 22px;border-radius:50%;background:#ffab1f;color:#12214a;font-size:62px;font-weight:900;line-height:96px;box-shadow:0 0 34px 18px #ffab1f55,0 0 80px 40px #ffab1f22}
+h1{font-size:30px;margin:0 0 12px}
+p{font-size:17px;line-height:1.7;color:#c9d3f2;margin:0 0 26px;word-break:keep-all}
+a{display:inline-block;padding:12px 28px;border-radius:99px;background:#ffffff1f;border:1px solid #ffffff66;color:#fff;text-decoration:none;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+ <div class="mark">!</div>
+ <h1 id="title">접근이 차단되었습니다</h1>
+ <p id="why">허용되지 않은 방식의 접근이 확인되었습니다.</p>
+ <a href="./">처음 화면으로</a>
+</main>
+<script>
+const WHY = { debug: ['부정행위가 감지되었습니다', '개발자 도구나 디버깅 확장 프로그램의 사용이 확인되었습니다. 도구를 모두 닫은 뒤 처음 화면으로 돌아가 주세요.'], entry: ['무단 진입이 차단되었습니다', '올바르지 않거나 임의로 바꾼 주소입니다. 공유받은 링크를 그대로 사용해 주세요.'], file: ['무단 접근이 차단되었습니다', '파일이나 경로에 직접 접근할 수 없습니다.'] };
+const w = WHY[location.hash.slice(1)]; if (w) { document.getElementById('title').textContent = w[0]; document.getElementById('why').textContent = w[1]; document.title = w[0]; }
+</script>
+</body>
+</html>

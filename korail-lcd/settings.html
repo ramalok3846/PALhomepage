@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="share.js?v=202612051928"></script>
+<script src="guard.js?v=202612051928"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="favicon.ico?v=6" sizes="16x16 32x32 48x48 64x64 256x256">
 <link rel="icon" type="image/png" href="assets/app_icon_256.png?v=6">
@@ -48,9 +50,17 @@ td input[type=number]{width:90px}
 nav .grp{font-size:11px;font-weight:900;opacity:.55;letter-spacing:.06em;margin:14px 12px 4px}nav{overflow-y:auto}
 .pick{display:grid;grid-template-columns:150px minmax(220px,420px);gap:8px 12px;align-items:center;margin-top:10px}.pick b{font-size:14px}
 @media (max-width:640px){.pick{grid-template-columns:1fr}}
+@media (max-width:760px){
+ body{flex-direction:column;height:auto;min-height:100vh}
+ nav{width:100%;flex-direction:row;overflow-x:auto;position:sticky;top:0;z-index:5;padding:8px;border-right:0;border-bottom:1px solid var(--line);gap:6px}
+ nav h1,nav .grp,nav .sp{display:none}nav button,nav a{white-space:nowrap;flex:none}
+ main{overflow:visible;padding:16px 12px 60px}
+ .grid{grid-template-columns:1fr}.row>select,.row>input{max-width:100%}.lib audio{max-width:100%}
+ .pick{grid-template-columns:1fr}select{max-width:100%}
+}
 </style>
-<link rel="stylesheet" href="fonts.css?v=202612051903">
-<script src="install.js?v=202612051903"></script>
+<link rel="stylesheet" href="fonts.css?v=202612051928">
+<script src="install.js?v=202612051928"></script>
 </head>
 <body>
 <nav>
@@ -77,13 +87,13 @@ nav .grp{font-size:11px;font-weight:900;opacity:.55;letter-spacing:.06em;margin:
 </nav>
 <main id="main"></main>
 <div id="saved">저장됨 <i data-ic="check"></i></div>
-<script src="data/stations.js?v=202612051903"></script>
-<script src="icons.js?v=202612051903"></script>
-<script src="clock.js?v=202612051903"></script>
-<script src="localmusic.js?v=202612051903"></script>
-<script src="common.js?v=202612051903"></script>
-<script src="logos.js?v=202612051903"></script>
-<script src="check.js?v=202612051903"></script>
+<script src="data/stations.js?v=202612051928"></script>
+<script src="icons.js?v=202612051928"></script>
+<script src="clock.js?v=202612051928"></script>
+<script src="localmusic.js?v=202612051928"></script>
+<script src="common.js?v=202612051928"></script>
+<script src="logos.js?v=202612051928"></script>
+<script src="check.js?v=202612051928"></script>
 <script>KS.applyUiTheme();</script>
 <script>
 'use strict';
@@ -107,6 +117,7 @@ const SPEC = {
    ['screen.arrivalScreen', '정차(도착) 시 "이번역" 화면 사용', 'chk'],
    ['screen.langMode', '역명 언어 표시 방식', 'sel', [['rotate', '한 언어씩 순환: 한→영→중→일 (원본)'], ['stack', '한 화면에 모든 언어 동시 표시']]],
    ['screen.headStyle', '고속열차 오른쪽 위 표시', 'sel', [['text', '"413 열차" 글자 (실차 화면)'], ['logo', '열차 CI 로고 + 번호']]],
+   ['screen.langFlash', '언어가 바뀔 때 살짝 깜박이며 전환', 'chk'],
    ['screen.arrLabel', '정차 화면 문구', 'text'], ['screen.korailText', '정차 화면 좌상단 로고 글자', 'text'],
    ['screen.clockStyle', '시계 표시', 'sel', [['both', '아날로그 + 디지털(원본)'], ['analog', '아날로그만'], ['digital', '디지털만']]],
    ['screen.clockSource', '시계가 따르는 시각', 'sel', [['train', '운행 중인 열차의 시각(시간표/실시간)'], ['real', '이 PC의 현재 시각']]],
@@ -116,7 +127,7 @@ const SPEC = {
    ['screen.dotSize', '현재 역 점 크기(px)', 'num', { min: 40, max: 180, step: 2 }], ['screen.dotColor', '현재 역 점 색', 'color'],
    ['screen.arrowShow', '화살표 표시', 'chk'], ['screen.arrowColor', '화살표 색', 'color'],
    ['screen.arrowWidth', '화살표 몸통 굵기(px, 촉도 함께 커짐)', 'num', { min: 12, max: 64, step: 1 }], ['screen.arrowLen', '화살표 길이(px, 위쪽은 옅어짐)', 'num', { min: 160, max: 560, step: 10 }],
-   ['screen.arrowSpeed', '화살표 한 번 내려오는 시간(초)', 'num', { min: 0.8, max: 8, step: 0.2 }]]],
+   ['screen.arrowSpeed', '화살표 한 번 내려오는 주기(초, 클수록 천천히)', 'num', { min: 0.8, max: 12, step: 0.2 }]]],
   ['글자·패널', [
    ['screen.curSize', '현재 역 글자 크기(%)', 'num', { min: 50, max: 140, step: 5 }], ['screen.sideSize', '이전/다음 역 글자 크기(%)', 'num', { min: 50, max: 140, step: 5 }],
    ['screen.panelColor', '오른쪽 패널 색', 'color'], ['screen.langGap', '언어 전환 간격(초, 성우 파일 모드)', 'num', { min: 2, max: 30, step: 1 }]]]
@@ -140,7 +151,7 @@ const SPEC = {
    ['tv.enabled', '안내 구간 외에 객실 모니터 화면 표시', 'chk'], ['tv.itemSec', '뉴스·날씨 카드 넘기는 간격(초)', 'num', { min: 3, max: 120, step: 1 }], ['tv.chyronSec', '하단 "다음 뉴스" 띠 넘기는 간격(초)', 'num', { min: 2, max: 120, step: 1 }],
    ['tv.weatherCard', '날씨 카드 포함', 'chk'], ['tv.progressCard', '운행 정보 카드 포함', 'chk']]],
   ['하단 파란 줄', [
-   ['tv.blueBar', '파란 줄(전역/현재/다음역) 사용', 'chk'], ['tv.barEvery', '나타나는 주기(초)', 'num', { min: 5, max: 300, step: 1 }], ['tv.barShow', '표시 유지(초)', 'num', { min: 3, max: 60, step: 1 }]]],
+   ['tv.blueBar', '하단 파란 노선 띠 사용', 'chk'], ['tv.barLang', '띠의 역 이름 언어', 'sel', [['koen', '한국어 → 영어 한 번씩 (원본)'], ['all', '한 → 영 → 중 → 일 모두'], ['ko', '한국어만']]], ['tv.chevSec', '띠의 흰 빛이 지나가는 주기(초, 클수록 천천히)', 'num', { min: 1.5, max: 15, step: 0.5 }], ['tv.barEvery', '나타나는 주기(초)', 'num', { min: 5, max: 300, step: 1 }], ['tv.barShow', '표시 유지(초)', 'num', { min: 3, max: 60, step: 1 }]]],
   ['뉴스(무료 RSS, 키 불필요)', [
    ['news.enabled', '뉴스 사용', 'chk'],
    ['news.source', '뉴스 소스', 'sel', [['yonhap', '연합뉴스'], ['google', '구글 뉴스(주요)'], ['hani', '한겨레'], ['sbs', 'SBS 뉴스']]],

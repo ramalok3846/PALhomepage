@@ -401,11 +401,15 @@ function startDeparture() {
   $('depLines').textContent = routeLines(T.stops).length ? '노선: ' + routeLines(T.stops).map(lineLabel).join(' → ') : `노선: ${T.line}`;
   const n = T.stops.length;   // 역이 많으면 목록이 길어지므로 글자 크기는 고정하고 현재 역을 따라 자동 스크롤
   $('depList').innerHTML = c.showTimes ? T.stops.map((s, i) => `<div class="dt${i === n - 1 ? ' last' : ''}" data-i="${i}" style="font-size:40px"><span class="tm">${hm(s.sec)}</span><span class="dd"></span><span class="nm">${esc(s.ko)}${i === 0 ? ' <small>출발</small>' : i === n - 1 ? ' <small>도착</small>' : ''}</span></div>`).join('') : '';
-  $('depList').style.transform = 'translateY(0)';
+  { const box = $('depTimes'); box.scrollTop = 0; const hold = () => { if (S.dep) S.dep.userUntil = performance.now() + 7000; }; box.onwheel = box.ontouchstart = box.ontouchmove = box.onpointerdown = hold; }
   $('depMapBox').style.display = c.showMap ? '' : 'none';
   if (c.showMap) { depMap = MapView($('depSvg'), 640, 640, T.stops, { ...CFG.map, theme: 'dark', labels: CFG.map.labels === 'none' ? 'none' : 'key' }); depMap.at(0, 0); depMap.labels(0, 0); }
   $('depSafe').classList.toggle('off', !c.showSafety); $('depDots').innerHTML = c.slides.map(() => '<i></i>').join('');
-  document.body.classList.add('departing'); updateDeparture(0);
+  $('depTimes').style.maxHeight = ''; document.body.classList.add('departing'); fitDepList(); updateDeparture(0);
+}
+function fitDepList() {   // 보이는 높이를 줄 높이의 배수로 맞춤
+  const box = $('depTimes'), rows = $('depList').children; if (rows.length < 2) return;
+  const step = rows[1].offsetTop - rows[0].offsetTop, h = box.clientHeight; if (step > 0 && box.scrollHeight > h) { box.style.maxHeight = Math.floor((h - 6) / step) * step + 6 + 'px'; box.style.alignSelf = 'flex-start'; box.style.width = '100%'; } else { box.style.alignSelf = ''; }
 }
 function updateDeparture(dt) {
   const d = S.dep; if (!d) return; d.el += dt;
@@ -417,11 +421,12 @@ function updateDeparture(dt) {
   if (depMap) { const gap = Math.max(60, T.stops[seg].sec - T.stops[seg - 1].sec), m = progress(segLength(T.stops[seg - 1].ko, T.stops[seg].ko), gap, f * gap); depMap.at(seg, m); if (reached !== d.idx) depMap.labels(seg, reached); }
   if (reached !== d.idx) {
     d.idx = reached; document.querySelectorAll('#depList .dt').forEach(r => { const i = +r.dataset.i; r.classList.toggle('on', i <= reached); r.classList.toggle('cur', i === reached); });
-    const list = $('depList'), box = $('depTimes'), row = list.children[reached];   // 현재 역이 화면 중앙 부근에 오도록 목록을 자동 스크롤
-    if (row) { const H = box.clientHeight, y = row.offsetTop + row.offsetHeight / 2 - H * .42, mx = Math.max(0, list.scrollHeight - H); list.style.transform = `translateY(${-Math.min(mx, Math.max(0, y))}px)`; }
+    const box = $('depTimes'), row = $('depList').children[reached];   // 현재 역이 화면 중앙 부근에 오도록 자동 스크롤(손으로 넘기는 동안은 멈춤)
+    const rows = $('depList').children, shown = row ? Math.max(1, Math.floor(box.clientHeight / (row.offsetHeight + 6))) : 1, first = rows[Math.max(0, Math.min(rows.length - shown, reached - Math.floor(shown / 2)))];
+    if (first && !(performance.now() < (d.userUntil || 0))) box.scrollTo({ top: Math.max(0, first.offsetTop - rows[0].offsetTop), behavior: reached ? 'smooth' : 'auto' });
   }
   const sl = CFG.depart.slides; if (sl.length) { const k = Math.floor(d.el / CFG.depart.safetySec) % sl.length; if (k !== d.slide) { d.slide = k; const t = $('depText'); t.classList.add('hide'); setTimeout(() => { t.textContent = sl[k]; t.classList.remove('hide'); }, 250); $('depDots').querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i === k)); } }
-  if (d.el >= d.dur + 2) endDeparture();
+  if (d.el >= d.dur + 2 && (!(performance.now() < (d.userUntil || 0)) || d.el >= d.dur + 90)) endDeparture();   // 목록을 보고 있으면 잠시 기다림
 }
 function endDeparture() { S.dep = null; document.body.classList.remove('departing'); }
 
@@ -431,6 +436,29 @@ function fit(el, base, max) {   // 내용 폭(max-content) 기준으로만 줄�
   let s = base, guard = 40; while (el.scrollWidth > max && s > 28 && guard--) { s -= 4; el.style.fontSize = s + 'px'; }
 }
 let lastKey = '';
+// 한 역의 이름은 언어가 바뀌어도 같은 비율로 줄임(긴 역 이름이 전환할 때마다 커졌다 작아지지 않게). 화면에 그리기 전에 한 번에 계산
+function fitName(n, ko, li, base, k, max, stack) {
+  if (stack) { fit(n, base[0] * k, max); return; }
+  const text = l => (l === 1 && LCD_EN[ko]) || nameIn(ko, l), keep = text(li);
+  if (!n.offsetParent) { n.textContent = keep; n.style.fontSize = base[li] * k + 'px'; return; }
+  const langs = isGen() && CFG.audio.gen.lang === 'original' ? [0, 1] : [0, 1, 2, 3]; if (!langs.includes(li)) langs.push(li);
+  let r = 1;
+  for (const l of langs) { n.textContent = text(l); n.style.fontSize = base[l] * k + 'px'; const w = n.scrollWidth; if (w > max) r = Math.min(r, max / w); }
+  n.textContent = keep; n.style.fontSize = Math.max(28, Math.floor(base[li] * k * r)) + 'px';
+}
+const isMobileView = () => document.body.classList.contains('m');
+// 화면 위에 얹은 지도(미니맵)가 보이면 그 자리를 피해 글자 폭을 줄임
+function mapRect() { const b = $('mapPanel'); if (!mini || !b.offsetParent) return null; return { l: b.offsetLeft, t: b.offsetTop, r: b.offsetLeft + b.offsetWidth, b: b.offsetTop + b.offsetHeight }; }
+function nameMax(row) {
+  const left = row.querySelector('.n').offsetLeft || 462, width = isMobileView() ? 1080 : 1446; let max = Math.min(940, width - left - 20);
+  const m = mapRect(); if (m && m.l > left && row.offsetTop + 110 > m.t && row.offsetTop - 110 < m.b) max = Math.min(max, m.l - left - 24);
+  return Math.max(240, max);
+}
+function arrMax() {
+  const width = isMobileView() ? 1080 : 1446; let max = width - 120;
+  const m = mapRect(); if (m && m.t < 700 && m.b > 380 && m.l > width / 2) max = Math.min(max, (m.l - width / 2 - 24) * 2);
+  return Math.max(400, Math.min(1280, max));
+}
 const LCD_EN = { '광주송정': 'GwangjuSongjeong' };   // 화면 표기(실차 사진). 안내방송 문장은 그대로
 function paintNames(animate) {
   if (!T) return;
@@ -442,11 +470,11 @@ function paintNames(animate) {
     const apply = () => {
       if (pid !== S.paintId || !T || !T.stops[i]) return; const ko = T.stops[i].ko, stack = CFG.screen.langMode === 'stack';
       if (stack && kind === 'cur') n.innerHTML = esc(ko) + `<small>${esc(sp(en(ko)))} · ${esc(sp(zh(ko)))} · ${esc(sp(ja(ko)))}</small>`; else n.textContent = (!stack && li === 1 && LCD_EN[ko]) || nameIn(ko, stack ? 0 : li);
-      t.textContent = hm(T.stops[i].sec); fit(n, SZ[kind][stack ? 0 : li] * k, 940); n.classList.remove('fade');
+      t.textContent = hm(T.stops[i].sec); fitName(n, ko, stack ? 0 : li, SZ[kind], k, nameMax(row), stack); n.classList.remove('fade');
     };
-    if (animate) { n.classList.add('fade'); setTimeout(apply, 200); } else apply();
+    if (animate && CFG.screen.langFlash) { n.classList.add('fade'); setTimeout(apply, 200); } else { n.classList.remove('fade'); apply(); }
   });
-  const cur = T.stops[p].ko; $('arrName').textContent = cur; $('arrSub').textContent = sp(en(cur)); fit($('arrName'), 240, 1280);
+  const cur = T.stops[p].ko; $('arrName').textContent = cur; $('arrSub').textContent = sp(en(cur)); fit($('arrName'), 240, arrMax());
   $('arrAlt').textContent = CFG.screen.langMode === 'stack' ? `${sp(zh(cur))}   ·   ${sp(ja(cur))}` : '';
 }
 function frac() { if (S.p < 1) return 0; const a = T.stops[S.p - 1].sec, b = T.stops[S.p].sec; return Math.min(1, Math.max(0, (S.vt - a) / Math.max(1, b - a))); }
@@ -686,16 +714,18 @@ function tvTick(dt) {
   if (S.chT >= (c.chyronSec || 6)) { S.chT = 0; S.chI++; chyronSet(false); }   // 하단 뉴스 띠는 본문 카드와 별도 속도로 넘어감
   if (c.blueBar) {
     const cyc = c.barEvery + c.barShow, ph = S.barT % cyc, show = ph >= c.barEvery;
-    const bar = $('bar'); if (bar.classList.contains('show') !== show) { if (show) paintBar(); bar.classList.toggle('show', show); }
+    const langs = c.barLang === 'all' ? [0, 1, 2, 3] : c.barLang === 'ko' ? [0] : [0, 1], li = show ? langs[Math.min(langs.length - 1, Math.floor((ph - c.barEvery) / (c.barShow / langs.length)))] : 0;
+    const bar = $('bar'), was = bar.classList.contains('show'); if (show && (!was || S.barLang !== li)) { S.barLang = li; paintBar(); } if (was !== show) bar.classList.toggle('show', show);
   }
 }
-function paintBar() {   // 전역 / 현재(현재역 또는 가는 중인 역) / 다음역 + 오른쪽으로 번지는 흰 화살표
-  const st = T.stops, p = S.p, moving = S.phase !== 'arrived', prev = st[p - 1], cur = st[p], nxt = st[p + 1];
-  $('bPrev').textContent = prev ? sp(prev.ko) : '-'; $('bCur').textContent = sp(cur.ko); $('bNext').textContent = nxt ? sp(nxt.ko) : '';
+function barName(ko, li) {   // 띠의 역 이름: ~역 / 영어 / ~站 / ~駅
+  return li === 0 ? sp(ko) + '역' : li === 1 ? (LCD_EN[ko] || sp(en(ko))) : li === 2 ? sp(zh(ko)) + '站' : sp(ja(ko)) + '駅';
+}
+function paintBar() {   // 하단 노선 띠: 전역 · 현재역 · 다음역의 이름만 동그라미 아래에 표시
+  const st = T.stops, p = S.p, li = S.barLang || 0, prev = st[p - 1], cur = st[p], nxt = st[p + 1];
+  $('bPrev').textContent = prev ? barName(prev.ko, li) : ''; $('bCur').textContent = barName(cur.ko, li); $('bNext').textContent = nxt ? barName(nxt.ko, li) : '';
   $('bar').classList.toggle('no-prev', !prev); $('bar').classList.toggle('no-next', !nxt);
-  $('bCurL').textContent = moving ? '현재 · 가는 중' : '현재역';
-  $('bCurT').textContent = hm(cur.sec) + ' 도착'; $('bPrevT').textContent = prev ? hm(prev.sec) + ' 출발' : ''; $('bNextT').textContent = nxt ? hm(nxt.sec) + ' 도착' : '';
-  for (const id of ['bPrev', 'bCur', 'bNext']) { const b = $(id); b.style.maxWidth = '100%'; b.style.whiteSpace = 'nowrap'; fitLine(b, 28); }
+  for (const id of ['bPrev', 'bCur', 'bNext']) { const b = $(id); b.style.maxWidth = '100%'; b.style.whiteSpace = 'nowrap'; fitLine(b, 24); }
   const ch = $('barChev'); if (!ch.children.length) { let h = ''; for (let i = 0; i < 20; i++) h += `<i style="--i:${i}"></i>`; ch.innerHTML = h; }
 }
 function setTv(on) {
@@ -724,6 +754,7 @@ function applyLcdTheme() { const t = CFG.screen.theme; document.body.classList.t
 if (mqDark) mqDark.addEventListener('change', applyLcdTheme);
 function applyCfg() {
   const s = CFG.screen, r = document.documentElement.style;
+  r.setProperty('--chevSec', Math.max(1, +CFG.tv.chevSec || 4.6) + 's');
   r.setProperty('--panel', s.panelColor); r.setProperty('--dot', s.dotColor); r.setProperty('--line', s.lineColor); r.setProperty('--lineF', s.lineFutColor);
   r.setProperty('--lineW', s.lineWidth + 'px'); r.setProperty('--dotS', s.dotSize + 'px'); r.setProperty('--arrowC', s.arrowColor); r.setProperty('--arrowSpeed', s.arrowSpeed + 's');
   document.body.classList.toggle('arrScr', !!s.arrivalScreen); document.body.classList.toggle('enh', !!s.enhanced); $('arrLogoT').textContent = s.korailText; $('arrLbl').textContent = s.arrLabel;
@@ -831,11 +862,59 @@ function goLive(pick) {
   const now = trainClock(); S.live = true; S.vt = now; let p = T.stops.findIndex(s => s.sec > now); if (p < 0) p = T.stops.length - 1;
   S.p = p; S.phase = 'travel'; S.running = false; S.hold = 0; S.afterDone = false; lastKey = ''; draw(true); playPause();
 }
+// ---------- 지금 화면 공유 ----------
+function shareState() {
+  if (!T || !$('start').hidden) return null;
+  return { c: T.cat, line: D.lines[T.li].name, dir: T.di, no: T.no, date: $('inDate').value, stop: S.p, t: Math.round(S.vt), spd: $('selSpeed').value, live: S.live ? 1 : 0, play: S.running ? 1 : 0, theme: S.theme && T.cat === 'gen' ? S.theme : '', ver: S.ver, lcd: CFG.screen.theme, lang: CFG.screen.langMode };
+}
+function toast(text) { const e = $('toast'); e.textContent = text; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { }
+  const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } a.remove(); return ok;
+}
+async function shareScreen(copyOnly) {
+  const st = shareState(), url = KShare.build(st || {});
+  const title = st ? `${T.type} ${T.no}열차 · ${sp(T.stops[T.stops.length - 1].ko)}행` : '코레일 열차 안내';
+  if (!copyOnly && navigator.share) { try { await navigator.share({ title, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  if (await copyText(url)) toast('링크를 복사했습니다'); else prompt('아래 링크를 복사하세요', url);
+}
+// 공유 링크로 들어온 경우 같은 열차·시각·배속으로 맞춤
+function applyShare() {
+  const q = KShare.read(); if (q.state !== 'ok') return false;
+  const v = q.p, li = D.lines.findIndex(l => l.name === v.line && catOf(l) === (v.c || 'ktx')); if (li < 0) return false;
+  const dir = D.lines[li].dirs[+v.dir || 0]; if (!dir) return false;
+  const ds = /^\d{4}-\d\d-\d\d$/.test(v.date || '') ? v.date : todayStr();
+  let ti = dir.trains.findIndex(t => String(t.n) === v.no && runsOn(t, ds)); if (ti < 0) ti = dir.trains.findIndex(t => String(t.n) === v.no); if (ti < 0) return false;
+  if (v.ver === 'old' || v.ver === 'new') CFG.screen.ver = v.ver;
+  if (['original', 'dark', 'auto'].includes(v.lcd)) CFG.screen.theme = v.lcd;
+  if (['rotate', 'stack'].includes(v.lang)) CFG.screen.langMode = v.lang;
+  S.theme = KTXTexts.THEMES.some(t => t.type === v.theme) ? v.theme : ''; $('selTheme').value = S.theme;
+  $('inDate').value = ds; applyCfg(); setSelection(li, +v.dir || 0, ti); $('start').hidden = true;
+  const spd = +v.spd; if (spd > 0 && spd <= 2000) { const sel = $('selSpeed'); if (![...sel.options].some(o => +o.value === spd)) sel.add(new Option(spd + '배', spd)); sel.value = String([...sel.options].find(o => +o.value === spd).value); }
+  if (v.live === '1') { goLive({ li, di: +v.dir || 0, ti }); return true; }
+  const p = Math.min(T.stops.length - 1, Math.max(0, Math.floor(+v.stop || 0))), t = +v.t;
+  S.p = p; $('selJump').value = p; S.phase = 'travel'; S.hold = 0; S.vt = t > 0 && t <= T.stops[p].sec ? t : Math.max(p ? T.stops[p - 1].sec : -1e9, T.stops[p].sec - leadFor(p) - 3); lastKey = ''; draw(true);
+  if (v.play === '1') playPause();
+  return true;
+}
 // 시간표 페이지에서 보낸 "이 열차로 운행" 요청 처리
 function handleLaunch(raw, src) {
   try { const m = JSON.parse(raw); if (!m || Date.now() - m.t > 60000 || !D) return; if (src === 'storage' && m.target === 'new') return; if (src === 'init' && m.target === 'existing') return; if (m.live) goLive(m); else { stopAll(); endDeparture(); ensureCat(m.li); $('selLine').value = m.li; const l = D.lines[m.li], sel = $('selDir'); sel.innerHTML = ''; fillDirSelect(l, sel); sel.value = m.di; fillTrains(m.ti); } localStorage.removeItem('ktxLaunch'); } catch (e) { }
 }
-function fitStage() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); $('stage').style.transform = `scale(${s})`; }
+// 휴대전화 세로 화면이면 세로 배치(위: 열차·시각, 아래: 역 안내). PC 화면 배치는 그대로. 주소에 ?view=pc 또는 ?view=m 으로 고정 가능
+function wantMobile() {
+  const v = new URLSearchParams(location.search).get('view'); if (v === 'pc') return false;
+  if (innerHeight <= innerWidth) return false;
+  return v === 'm' || /^m\./.test(location.hostname) || innerWidth <= 700 || (matchMedia('(pointer: coarse)').matches && innerWidth <= 900);
+}
+function fitStage() {
+  const m = wantMobile(), was = document.body.classList.contains('m'); document.body.classList.toggle('m', m);
+  const s = m ? Math.min(innerWidth / 1080, (innerHeight - 76) / 1500) : Math.min(innerWidth / 1920, innerHeight / 1080), st = $('stage');
+  const tall = m ? Math.max(1500, Math.floor((innerHeight - 76) / s)) : 0;   // 긴 화면에서는 위아래 검은 띠 없이 채움
+  st.style.height = m ? tall + 'px' : ''; st.style.setProperty('--mpad', m ? Math.floor((tall - 1500) / 2) + 'px' : '0px'); st.style.setProperty('--mfill', m ? tall - 420 + 'px' : '1080px');
+  st.style.transform = `scale(${s})`;
+  if (m !== was && T) { buildMini(); lastKey = ''; draw(true); }
+}
 function openSettings() { window.open('settings.html', 'ktxSettings', 'width=1180,height=860'); }
 
 (async function init() {
@@ -872,7 +951,10 @@ function openSettings() { window.open('settings.html', 'ktxSettings', 'width=118
   $('stLogoG').innerHTML = ['ITX-새마을', 'ITX-마음', '새마을호', '무궁화호', '누리로'].map(t => `<img src="${window.KTXLogos.uri(t, false)}" alt="${t}">`).join('');
   document.querySelectorAll('#start [data-cat]').forEach(b => b.onclick = () => { $('start').hidden = true; try { ac(); } catch (e) { } S.theme = ''; $('selTheme').value = ''; try { sessionStorage.ktxTheme = ''; } catch (e) { } setCat(b.dataset.cat, true); });
   buildThemeUi();
-  if (CFG.ui.askClass && !pending) $('start').hidden = false;
+  $('btnShare').onclick = $('btnShare2').onclick = () => shareScreen(false); $('btnCopy').onclick = $('btnCopy2').onclick = () => shareScreen(true);
+  document.querySelectorAll('#mbar button').forEach(b => b.onclick = () => { try { ac(); } catch (e) { } $(b.dataset.m).click(); });
+  const shared = applyShare();
+  if (CFG.ui.askClass && !pending && !shared) $('start').hidden = false;
   setInterval(() => { try { localStorage.setItem('ktxMainAlive', String(Date.now())); } catch (e) { } }, 2000);   // 시간표 페이지가 '열려 있는 앱 창'을 찾을 수 있게 알림
   setInterval(() => loop(performance.now()), 50);
   setInterval(() => { if (T) weatherFor(T.stops[S.p].ko); }, 60000);   // 날씨 실시간 갱신(캐시 주기 이후 새로 호출)

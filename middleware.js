@@ -337,8 +337,17 @@ function bbaldProxy(request, url, r) {
   return new Response(null, { headers: out });
 }
 
+// 코레일 열차 안내(/korail-lcd): 파일·경로를 주소창으로 직접 여는 접근은 차단 화면으로 (화면이 불러 쓰는 요청은 그대로)
+function korailFileBlock(request, url) {
+  if (!url.pathname.startsWith('/korail-lcd/') || request.headers.get('sec-fetch-dest') !== 'document') return null;
+  if (!/\.(js|json|css|txt|md|webmanifest|mp3|m4a|woff2|svg|png|ico)$/i.test(url.pathname)) return null;
+  return new Response(null, { status: 302, headers: { Location: new URL('/korail-lcd/blocked#file', url).toString(), 'Cache-Control': 'private, no-store', Vary: 'Sec-Fetch-Dest' } });
+}
+
 export default function middleware(request) {
   const url = new URL(request.url);
+  const blocked = korailFileBlock(request, url);
+  if (blocked) return blocked;
   const host = request.headers.get('host') || url.hostname;
   // 운영(production) 배포에서는 VERCEL_ENV 가 'production' 이라 미리보기 전용 예외(일반 주소의 /admin)가 꺼져요.
   const vercelEnv = (typeof process !== 'undefined' && process.env && process.env.VERCEL_ENV) || '';

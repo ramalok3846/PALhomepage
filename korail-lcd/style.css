@@ -287,3 +287,88 @@ body.pal-korail #bar #barLine::before{background:#005bac}
 #bar.no-prev #barLine .nd:first-of-type,#bar.no-next #barLine .nd:last-of-type{display:none}
 /* 하단 띠가 올라오면 그 뒤에 반쯤 가리는 다음 역 줄은 숨김(띠에 다음역이 표시됨) */
 #stage:has(#bar.show) #rNext{opacity:0}
+
+/* ================= 하단 노선 띠: 동그라미 아래 회색 역 이름만 ================= */
+:root{--barC:#1f4fe0;--chevSec:4.6s}
+body.pal-korail{--barC:#005bac}
+#bar{height:236px}
+#barLine{top:42px;bottom:auto;height:42px;background:var(--barC)}
+#barNames{position:absolute;left:0;right:0;top:124px;height:90px;padding:0;display:flex}
+.bn b{color:#6b7280;font-weight:700;font-size:56px;line-height:1.3}
+.bn.cur b,body.pal-korail .bn.cur b{color:#555c6b;font-size:68px}
+.nd,.nd.cur{background:#fff;border:11px solid var(--barC);box-shadow:none}
+.nd{width:66px;height:66px;margin:-33px 0 0 -33px}
+.nd.cur{width:96px;height:96px;margin:-48px 0 0 -48px;border-width:15px}
+body.th-dark .bn b{color:#aab3c8}body.th-dark .bn.cur b{color:#e6ebf7}
+#bar.no-prev #barLine::before,#bar.no-next #barLine::before,body.pal-korail #bar #barLine::before{background:var(--barC)}
+#barChev i{animation-duration:var(--chevSec);animation-delay:calc(var(--i) * var(--chevSec) * .041)}
+/* ================= 화살표: 천천히 내려오기 ================= */
+@keyframes arr{
+ 0%,18%{transform:translateY(var(--arrowFrom,-150px));opacity:1;animation-timing-function:cubic-bezier(.45,0,.55,1)}
+ 72%,100%{transform:translateY(var(--arrowTravel,60px));opacity:1}}
+/* ================= 출발 화면: 하늘색 강조, 흰 속·파란 테두리 정차 표시, 스크롤 목록 ================= */
+#depTimes{overflow-y:auto;overscroll-behavior:contain;justify-content:flex-start;-webkit-mask-image:none;mask-image:none;scrollbar-width:thin;scrollbar-color:#9cc7f5 transparent}
+#depList{position:static;transform:none!important;transition:none;padding:6px 8px 6px 0;gap:6px}
+#depTimes{scroll-snap-type:y proximity}.dt{scroll-snap-align:start;scroll-margin-top:6px}
+.dt{flex:none;line-height:1.35}
+.dt .dd{border:6px solid #a9c8ee;background:#fff;width:24px;height:24px}
+.dt.on .dd{border-color:var(--barC);background:#fff}
+.dt.cur{background:#dcefff;transform:none}
+.dt.cur .dd{width:32px;height:32px;border:8px solid var(--barC);background:#fff;box-shadow:0 0 14px 8px #4aa8ff55,0 0 30px 14px #4aa8ff26;margin:0 -4px}
+body.th-dark .dt.cur{background:#163a63}
+#depIcon{box-shadow:0 0 26px 14px color-mix(in srgb,var(--yellow) 40%,transparent),0 0 58px 30px color-mix(in srgb,var(--yellow) 17%,transparent)}
+#depText{word-break:keep-all}
+/* ================= 화면 위 요소끼리 가리지 않게 ================= */
+body.departing #mapPanel{display:none!important}   /* 출발 화면은 자체 지도가 있음 */
+body.arrived.v-new.arrScr #mapPanel{left:auto!important;right:504px!important}   /* 도착 화면의 왼쪽 위 로고를 가리지 않음 */
+/* ================= 공유 알림 ================= */
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,12px);z-index:60;background:#0f1f5cf0;color:#fff;padding:12px 22px;border-radius:99px;font-size:16px;font-weight:700;opacity:0;pointer-events:none;transition:all .25s;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+/* ================= 휴대전화 세로 화면 (PC 배치에는 영향 없음) ================= */
+#mbar{display:none}
+body.m #viewport{bottom:76px}
+body.m #stage{width:1080px}
+body.m #left{top:calc(420px + var(--mpad,0px));width:1080px;height:1080px;overflow:visible}
+body.m.departing #left,body.m.tv #left{top:420px;height:var(--mfill);overflow:hidden}
+body.m #linePast{top:calc(0px - var(--mpad,0px));height:calc(540px + var(--mpad,0px))}body.m #lineFut{height:calc(540px + var(--mpad,0px))}
+body.m.arrived.v-new.arrScr #arr{top:calc(0px - var(--mpad,0px));height:var(--mfill);padding-top:var(--mpad,0px)}body.m.arrived.v-new.arrScr #arr>*{margin-top:var(--mpad,0px)}
+body.m #dep,body.m #tv{height:var(--mfill)}
+body.m #right{left:0!important;top:0!important;width:1080px!important;height:420px!important;border-radius:0!important;padding:0!important;display:block!important}
+body.m #kt{position:absolute;left:48px;top:72px;width:540px;height:100px;justify-content:flex-start;align-items:baseline;display:flex;gap:14px}
+body.m #ktLogo img{height:62px!important;max-width:300px}
+body.m #kt b{font-size:86px!important}body.m.head-text #numSuf{font-size:62px}
+body.m #dest{position:absolute;left:48px;right:auto;top:216px;width:540px;margin:0;text-align:left;font-size:80px;font-weight:700;white-space:nowrap;overflow:hidden}
+body.m #clockBox{display:none!important}
+body.m #digital{display:block!important;position:absolute;left:580px;right:30px;top:62px;margin:0;font-size:148px;text-align:center}
+body.m #wxrow{position:absolute;left:580px;right:30px;top:250px;height:120px;margin:0;padding:0;flex-direction:row;justify-content:center;gap:26px}
+body.m #wxi svg{width:110px;height:110px}body.m #wxt{font-size:100px}
+body.m.v-old #right{color:#223;background:#dbe6f2}
+body.m #arr,body.m #dep,body.m #tv,body.m #bar{width:1080px}
+body.m #arrName{max-width:1040px}
+body.m #dep{padding:28px 34px}
+body.m #depTitle{font-size:56px}body.m #depSub{font-size:30px}body.m #depLines{font-size:26px}
+body.m #depBody{flex-direction:column;gap:18px;height:calc(var(--mfill) - 390px);margin-top:12px}
+body.m #depMapBox{flex:0 0 34%;height:34%}
+body.m #depTimes{flex:1;min-height:0}
+body.m #depSafe{left:34px;right:34px;bottom:28px;height:140px;padding:0 28px;gap:22px}
+body.m #depText{font-size:32px}body.m #depDots{display:none}
+body.m #tvCard{left:44px;right:44px}
+body.m .bn b{font-size:46px}body.m .bn.cur b{font-size:54px}
+body.m #mapPanel{display:none!important}
+body.m #gen{inset:auto;left:0;top:446px;width:1920px;height:1080px;transform:scale(.5625);transform-origin:0 0}
+body.m.gen-cls #left,body.m.gen-itx #left{visibility:hidden}
+body.m.gen-cls #stage,body.m.gen-itx #stage{background:#0a0d14}
+body.m #tools{display:none}
+body.m #mbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;height:76px;padding-bottom:env(safe-area-inset-bottom);background:#0a1634;border-top:1px solid #2a3b73;z-index:30}
+body.m #mbar button{all:unset;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#e8eeff;font-size:12px;font-weight:700;cursor:pointer}
+body.m #mbar .ki{width:24px;height:24px}
+body.m #mbar button:active{background:#1c47b5}
+body.m #drawer{bottom:76px;max-height:68vh;grid-template-columns:1fr 1fr;padding:14px;font-size:13px}
+body.m #drawer select,body.m #drawer input{width:100%;min-width:0;font-size:16px}
+body.m #drawer label[style]{grid-column:1/-1!important}
+body.m #start .stBox{width:100%;padding:24px 14px 100px}
+body.m #start h2{font-size:22px}
+body.m .stCards{grid-template-columns:1fr;gap:12px}body.m .stSmall{grid-template-columns:1fr 1fr!important}
+body.m .stCards button{padding:14px}body.m .stLogo{height:auto;min-height:92px}
+body.m #start:not([hidden]) ~ #mbar{display:none}
+@media (max-width:420px){#tools button{width:42px;height:42px}}

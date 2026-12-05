@@ -16,6 +16,8 @@
     shrink: `<path ${stroke} d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>`,
     check: `<path ${stroke} d="M5 12.500l4.500 4.500L19 7.500"/>`,
     warn: `<g ${stroke}><path d="M12 3.500 22 20H2z"/><path d="M12 10v4.500M12 17.300v.2"/></g>`,
+    share: `<g ${stroke}><circle cx="18" cy="5" r="2.8"/><circle cx="6" cy="12" r="2.8"/><circle cx="18" cy="19" r="2.8"/><path d="M8.5 10.7l7-4.2M8.5 13.3l7 4.2"/></g>`,
+    copy: `<g ${stroke}><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></g>`,
     train: `<g ${stroke}><rect x="5" y="3" width="14" height="14.500" rx="4"/><path d="M5 10.500h14M8.500 21l2-3.500M15.500 21l-2-3.500"/><path d="M8.500 14h.2M15.300 14h.2"/></g>`
   };
   const KI = name => `<svg class="ki" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${P[name] || ''}</svg>`;
