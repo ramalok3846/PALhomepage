@@ -127,10 +127,10 @@ body.ui-hide{cursor:none}
 #drawer button.pri{background:var(--yellow);color:#111;border-color:var(--yellow)}
 #drawer .note{color:#8b9bc8;font-size:12px;line-height:1.5;grid-column:1/-1}
 /* ---- 객실 모니터(뉴스·날씨) + 하단 파란 줄 ---- */
-#tv{position:absolute;left:0;top:0;width:1400px;height:1080px;display:none;overflow:hidden;color:#fff;background:#3a5890}
+#tv{position:absolute;left:0;top:0;width:1400px;height:1080px;display:none;overflow:hidden;color:#fff;background:#5878b4}
 body.tv #tv{display:block}
 body.tv .row,body.tv #linePast,body.tv #lineFut,body.tv #arrow,body.tv #arr{display:none!important}
-#tvBg{position:absolute;inset:0;background:radial-gradient(900px 600px at 20% 20%,#5f86d655,transparent 60%),radial-gradient(800px 700px at 90% 90%,#4a9be855,transparent 60%),linear-gradient(160deg,#3a5890,#5d7fba)}
+#tvBg{position:absolute;inset:0;background:radial-gradient(900px 600px at 20% 20%,#8fb0eb55,transparent 60%),radial-gradient(800px 700px at 90% 90%,#78bcf055,transparent 60%),linear-gradient(160deg,#5878b4,#86a6dc)}
 #tvBg:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,#ffffff06 0 2px,transparent 2px 80px);animation:drift 24s linear infinite}
 @keyframes drift{to{background-position:400px 0}}
 #tvTag{position:absolute;left:64px;top:52px;font-size:34px;font-weight:700;letter-spacing:.12em;color:#dbe6ff}
