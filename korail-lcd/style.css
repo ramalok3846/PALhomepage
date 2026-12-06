@@ -127,20 +127,20 @@ body.ui-hide{cursor:none}
 #drawer button.pri{background:var(--yellow);color:#111;border-color:var(--yellow)}
 #drawer .note{color:#8b9bc8;font-size:12px;line-height:1.5;grid-column:1/-1}
 /* ---- 객실 모니터(뉴스·날씨) + 하단 파란 줄 ---- */
-#tv{position:absolute;left:0;top:0;width:1400px;height:1080px;display:none;overflow:hidden;color:#fff;background:#2a62d0}
+#tv{position:absolute;left:0;top:0;width:1400px;height:1080px;display:none;overflow:hidden;color:#fff;background:#3a5890}
 body.tv #tv{display:block}
 body.tv .row,body.tv #linePast,body.tv #lineFut,body.tv #arrow,body.tv #arr{display:none!important}
-#tvBg{position:absolute;inset:0;background:radial-gradient(900px 600px at 20% 20%,#6ea0ff66,transparent 60%),radial-gradient(800px 700px at 90% 90%,#3fb4ff66,transparent 60%),linear-gradient(160deg,#2457c4,#3a82e6)}
+#tvBg{position:absolute;inset:0;background:radial-gradient(900px 600px at 20% 20%,#5f86d655,transparent 60%),radial-gradient(800px 700px at 90% 90%,#4a9be855,transparent 60%),linear-gradient(160deg,#3a5890,#5d7fba)}
 #tvBg:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,#ffffff06 0 2px,transparent 2px 80px);animation:drift 24s linear infinite}
 @keyframes drift{to{background-position:400px 0}}
-#tvTag{position:absolute;left:64px;top:52px;font-size:34px;font-weight:700;letter-spacing:.12em;color:#dce8ff}
+#tvTag{position:absolute;left:64px;top:52px;font-size:34px;font-weight:700;letter-spacing:.12em;color:#dbe6ff}
 #tvCard{position:absolute;left:64px;right:64px;top:200px;transition:opacity .35s,transform .35s}
 #tvCard.out{opacity:0;transform:translateY(24px)}
 #tvCat{display:inline-block;font-size:34px;font-weight:700;color:#0a1226;background:#ffc83d;padding:6px 22px;border-radius:99px}
 #tvIco{margin-top:30px;height:150px;color:#fff}#tvIco svg{width:150px;height:150px}
 #tvMain{margin-top:36px;font-size:84px;font-weight:900;line-height:1.28;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-#tvSub{margin-top:30px;font-size:36px;color:#e6eeff;font-weight:500}
-#tvChyron{position:absolute;left:0;right:0;bottom:230px;height:92px;background:#16339b;display:flex;align-items:center;gap:26px;padding:0 64px;font-size:38px;font-weight:700}
+#tvSub{margin-top:30px;font-size:36px;color:#e3ebff;font-weight:500}
+#tvChyron{position:absolute;left:0;right:0;bottom:230px;height:92px;background:#1b3fbf;display:flex;align-items:center;gap:26px;padding:0 64px;font-size:38px;font-weight:700}
 #tvChyronTag{flex:none;background:#ffc83d;color:#0a1226;padding:4px 18px;border-radius:8px;font-size:30px;font-weight:900}
 #tvChyronText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bar{position:absolute;left:0;bottom:0;width:1400px;height:250px;background:#fff;color:#0f1f5c;transform:translateY(105%);visibility:hidden;transition:transform .7s cubic-bezier(.2,.8,.2,1),visibility 0s .7s;z-index:6;box-shadow:0 -10px 40px #0008;border-top:6px solid #1f4fe0}
