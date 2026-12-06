@@ -718,8 +718,8 @@ function tvTick(dt) {
     const bar = $('bar'), was = bar.classList.contains('show'); if (show && (!was || S.barLang !== li)) { S.barLang = li; paintBar(); } if (was !== show) bar.classList.toggle('show', show);
   }
 }
-function barName(ko, li) {   // 띠의 역 이름: ~역 / 영어 / ~站 / ~駅
-  return li === 0 ? sp(ko) + '역' : li === 1 ? (LCD_EN[ko] || sp(en(ko))) : li === 2 ? sp(zh(ko)) + '站' : sp(ja(ko)) + '駅';
+function barName(ko, li) {   // 띠의 역 이름: 접미사(역·站·駅) 없이 이름만
+  return li === 0 ? sp(ko) : li === 1 ? (LCD_EN[ko] || sp(en(ko))) : li === 2 ? sp(zh(ko)) : sp(ja(ko));
 }
 function paintBar() {   // 하단 노선 띠: 전역 · 현재역 · 다음역의 이름만 동그라미 아래에 표시
   const st = T.stops, p = S.p, li = S.barLang || 0, prev = st[p - 1], cur = st[p], nxt = st[p + 1];
