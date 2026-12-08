@@ -72,8 +72,9 @@
       '.pal-ad-rail small,.pal-ad-full small{display:block;font:11px/1.4 sans-serif;color:#8A92A6;margin-bottom:3px}' +
       '.pal-ad-rail .pal-ad-unit{width:160px;min-height:600px}.pal-ad-ph{display:flex;align-items:center;justify-content:center;text-align:center;min-height:240px;padding:8px;border:1px dashed #9aa3b8;border-radius:10px;color:#8A92A6;font:12px/1.5 sans-serif}' +
       '.pal-ad-full{position:fixed;inset:0;z-index:2147483000;background:#0b0e16;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;font-family:sans-serif}' +
-      '.pal-ad-full .pal-ad-unit{width:min(720px,100%);min-height:280px;background:#fff;border-radius:12px;padding:10px;box-sizing:border-box;color:#333}' +
-      '.pal-ad-full .pal-ad-ph{min-height:260px}.pal-ad-full button{font:700 15px sans-serif;padding:12px 26px;border-radius:999px;border:0;background:#fff;color:#111;cursor:pointer}.pal-ad-full button[disabled]{opacity:.45;cursor:not-allowed}';
+      '.pal-ad-full .pal-ad-unit{width:min(1000px,94vw);min-height:min(62vh,560px);background:#fff;border-radius:14px;padding:12px;box-sizing:border-box;color:#333;display:flex;align-items:center;justify-content:center}.pal-ad-full .pal-ad-unit ins{width:100%}' +
+      '.pal-ad-full .pal-ad-ph{width:100%;min-height:min(56vh,520px)}.pal-ad-bar{position:fixed;left:0;top:0;height:8px;width:100%;background:rgba(255,255,255,.12);z-index:2147483001}.pal-ad-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16a34a,#4ade80 60%,#bbf7d0);box-shadow:0 0 12px rgba(74,222,128,.7);transition:width 1s linear}'+
+      '.pal-ad-full .pal-ad-ph{}.pal-ad-full button{font:700 15px sans-serif;padding:12px 26px;border-radius:999px;border:0;background:#fff;color:#111;cursor:pointer}.pal-ad-full button[disabled]{opacity:.45;cursor:not-allowed}';
     document.head.appendChild(st);
   }
 
@@ -89,22 +90,33 @@
     });
   }
 
+  var locked = false; // 광고를 끝까지 보기 전까지 true — 이 동안은 대화 요청을 보내지 않아요
   function full() {
-    if (document.querySelector('.pal-ad-full')) return;
+    if (locked) return;
+    locked = true;
     css(); lib();
     var ov = document.createElement('div'); ov.className = 'pal-ad-full'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '광고');
     var lb = document.createElement('small'); lb.textContent = '광고 · 잠깐 쉬어가요'; ov.appendChild(lb);
-    ov.appendChild(unit('bbald-full', 'display:block;width:100%;min-height:250px'));
+    ov.appendChild(unit('bbald-full', 'display:block;width:100%;min-height:300px'));
     var btn = document.createElement('button'); btn.type = 'button'; btn.disabled = true; ov.appendChild(btn);
+    var bar = document.createElement('div'); bar.className = 'pal-ad-bar'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(SECONDS));
+    var fill = document.createElement('i'); bar.appendChild(fill); ov.appendChild(bar);
     document.body.appendChild(ov);
     var prevOv = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
     seen['bbald-full'] = 0; seen['bbald-done'] = 0; log('bbald-full');
-    var left = SECONDS;
-    (function tick() {
-      if (left > 0) { btn.textContent = left + '초 후 건너뛰기'; left--; setTimeout(tick, 1000); return; }
-      btn.disabled = false; btn.textContent = '계속 대화하기'; log('bbald-done'); btn.focus();
-    })();
-    btn.addEventListener('click', function () { ov.remove(); document.documentElement.style.overflow = prevOv; });
+    var left = SECONDS, started = Date.now(), done = false;
+    // 개발자 도구로 광고 창을 지우면 바로 다시 붙여요 (끝나기 전까지)
+    var guard = window.MutationObserver ? new MutationObserver(function () { if (!done && !document.body.contains(ov)) document.body.appendChild(ov); }) : null;
+    if (guard) guard.observe(document.body, { childList: true });
+    var iv = setInterval(function () {
+      if (!done && !document.body.contains(ov)) document.body.appendChild(ov);
+      var el = Math.floor((Date.now() - started) / 1000); // 시계를 기준으로 세요 (탭이 멈춰도 30초는 지나야 해요)
+      left = Math.max(0, SECONDS - el);
+      fill.style.width = Math.min(100, (el / SECONDS) * 100) + '%'; bar.setAttribute('aria-valuenow', String(Math.min(SECONDS, el)));
+      if (left > 0) { btn.textContent = left + '초 후 건너뛰기'; return; }
+      clearInterval(iv); done = true; btn.disabled = false; btn.textContent = '계속 대화하기'; log('bbald-done'); btn.focus();
+    }, 250);
+    btn.addEventListener('click', function () { if (!done) return; if (guard) guard.disconnect(); ov.remove(); document.documentElement.style.overflow = prevOv; locked = false; });
   }
 
   // 대화 횟수 세기: 같은 탭에서 fetch 로 나가는 대화 요청(POST + CHAT_PATH)이 정상으로 끝날 때마다 1 → N 의 배수에서 광고
@@ -117,6 +129,10 @@
     }
     var of = window.fetch; if (!of) return;
     window.fetch = function (input, init) {
+      try { // 광고를 보는 중에는 대화 요청을 보내지 않아요
+        var u0 = typeof input === 'string' ? input : (input && input.url) || '', m0 = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+        if (locked && m0 === 'POST' && u0.indexOf(CHAT_PATH) > -1) return Promise.resolve(new Response(JSON.stringify({ error: '광고를 끝까지 보면 계속 대화할 수 있어요.' }), { status: 429, headers: { 'Content-Type': 'application/json' } }));
+      } catch (e) {}
       var p = of.apply(this, arguments);
       try {
         var url = typeof input === 'string' ? input : (input && input.url) || '';
