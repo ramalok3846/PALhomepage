@@ -92,6 +92,15 @@ async function proxyToBbaldAi(request, env, targetPath) {
     }
   }
 
+  // 빨드 AI 화면(HTML)에는 광고 스크립트 한 줄을 끼워 넣어요 (js/pal-ads.js — 전체화면 30초 광고, 관리자에서 끌 수 있어요)
+  if (request.method === "GET" && res.status === 200 && (res.headers.get("content-type") || "").includes("text/html") && (request.headers.get("accept") || "").includes("text/html")) {
+    const out = new Headers(res.headers);
+    out.delete("content-length");
+    return new HTMLRewriter()
+      .on("head", { element(el) { el.append('<script src="/js/pal-ads.js" defer></script>', { html: true }); } })
+      .transform(new Response(res.body, { status: res.status, headers: out }));
+  }
+
   return res;
 }
 

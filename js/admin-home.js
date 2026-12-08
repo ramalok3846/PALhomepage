@@ -1197,6 +1197,8 @@ function applyPerms() {
   if (aut) aut.hidden = !p.roles;
   const scb = $('#navtabs [data-section="security"]');
   if (scb) scb.hidden = !p.security;
+  const adb = $('#navtabs [data-section="ads"]');
+  if (adb) adb.hidden = !p.publish;
   const lgb = $('#navtabs [data-section="legal"]');
   if (lgb) lgb.hidden = !p.legal;
   const ntb = $('#navtabs [data-section="notice"]');
@@ -1208,7 +1210,7 @@ function applyPerms() {
   g.hidden = false; g.textContent = '내 등급: ' + me.label + (p.edit ? '' : ' (보기 전용)');
   const canAccount = $('#navtabs [data-section="accounts"]');
   const sec = $('#view-app').dataset.section;
-  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden) || (sec === 'security' && scb && scb.hidden) || (sec === 'legal' && lgb && lgb.hidden) || (sec === 'notice' && ntb && ntb.hidden) || (sec === 'consult' && cst && cst.hidden) || (sec === 'audit' && aut && aut.hidden)) setSection('site');
+  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden) || (sec === 'security' && scb && scb.hidden) || (sec === 'ads' && adb && adb.hidden) || (sec === 'legal' && lgb && lgb.hidden) || (sec === 'notice' && ntb && ntb.hidden) || (sec === 'consult' && cst && cst.hidden) || (sec === 'audit' && aut && aut.hidden)) setSection('site');
 }
 
 // ---------- 임시저장본 안내 ----------
@@ -1667,11 +1669,13 @@ $('#btn-golive').addEventListener('click', () => goLive(activePage).catch((e) =>
 $('#view-app').appendChild($('#accounts-view'));
 $('#view-app').appendChild($('#billing-view'));
 $('#view-app').appendChild($('#security-view'));
+$('#view-app').appendChild($('#ads-view'));
 $('#view-app').appendChild($('#legal-view'));
 $('#view-app').appendChild($('#notice-view'));
 ['overview', 'consult', 'audit'].forEach((n) => $('#view-app').appendChild($('#' + n + '-view')));
 let consoleMod = null;
 let securityMod = null;
+let adsMod = null;
 let legalMod = null;
 let noticeMod = null;
 let billingMod = null;
@@ -1682,6 +1686,7 @@ function setSection(sec) {
   $('#accounts-view').hidden = sec !== 'accounts';
   $('#billing-view').hidden = sec !== 'billing';
   $('#security-view').hidden = sec !== 'security';
+  $('#ads-view').hidden = sec !== 'ads';
   $('#legal-view').hidden = sec !== 'legal';
   $('#notice-view').hidden = sec !== 'notice';
   ['overview', 'consult', 'audit'].forEach((n) => { $('#' + n + '-view').hidden = sec !== n; });
@@ -1697,6 +1702,10 @@ function setSection(sec) {
   if (sec === 'security') {
     if (!securityMod) securityMod = import('./admin-security.js?v=20261201a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     securityMod.then((api) => api.show()).catch((err) => { console.error(err); toast('보안 화면을 불러오지 못했어요.', 'err'); });
+  }
+  if (sec === 'ads') {
+    if (!adsMod) adsMod = import('./admin-ads.js?v=20261208a').then((m) => m.init({ h, $, toast, audit, P, rtdb: { db, ref, get, set } }));
+    adsMod.then((api) => api.show()).catch((err) => { console.error(err); toast('광고 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'notice') {
     if (!noticeMod) noticeMod = import('./admin-integration.js?v=20261124a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));

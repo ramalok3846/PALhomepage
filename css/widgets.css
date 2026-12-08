@@ -121,9 +121,3 @@ body.cs-open .consult { visibility: hidden; }
   .cs-contact-fields { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .cs-panel { animation: none; } }
-
-/* 광고 자리 (js/pal-ads.js) */
-.pal-ad { display: block; max-width: 1080px; margin: 24px auto; padding: 0 20px; text-align: center; box-sizing: border-box; }
-.pal-ad[hidden] { display: none; }
-.pal-ad-label { display: block; margin-bottom: 4px; font-size: 0.7rem; color: var(--faint, #8A92A6); text-align: left; }
-.pal-ad-ph { min-height: 90px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--line, #E1E5EE); border-radius: 12px; color: var(--faint, #8A92A6); font-size: 0.82rem; }
