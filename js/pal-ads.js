@@ -21,7 +21,7 @@
   var DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app';
   var PROD = ['ramalok.kr', 'www.ramalok.kr'];
   var SECONDS = 30;
-  var CHAT_PATH = '/api/chat'; // 빨드 AI 에서 대화 한 번을 보내는 주소(일부만 맞아도 돼요)
+  var CHAT_PATH = 'api/chat'; // 빨드 AI 가 대화 한 번을 보내는 주소: fetch("api/chat") — 상대 주소라서 앞 슬래시 없이 비교해요
 
   var path = location.pathname.replace(/\/index\.html$/, '/');
   var kind = /^\/bbald_ai(\/|$)/.test(path) ? 'bbald' : (path === '/' || path === '') ? 'web' : '';
