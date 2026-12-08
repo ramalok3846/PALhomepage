@@ -253,7 +253,8 @@ const SITE = {
     "/favicon-16.png",
     "/favicon-32.png",
     "/favicon-192.png",
-    "/favicon-512.png"
+    "/favicon-512.png",
+    "/ads.txt"
   ],
   "slashDirs": [
     "/poland-quiz",
