@@ -80,7 +80,51 @@
     document.head.appendChild(st);
   }
 
+  // ---- 만 14세 미만 회원에게는 광고를 보이지 않아요 ----
+  // 로그인한 회원이 아동 기록(minors/{uid})의 생년월일로 만 14세 미만이거나, 가입 때 아동으로 기록(users/{uid}/consent/minor)됐으면 광고를 끄고 이미 뜬 광고도 치워요.
+  // 로그인하지 않은 방문자는 나이를 알 수 없어서 광고가 나와요.
+  var minor = false;
+  function ageOf(birth) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(birth || '')); if (!m) return null;
+    var k = new Date(Date.now() + 9 * 3600e3), age = k.getUTCFullYear() - Number(m[1]);
+    if (k.getUTCMonth() + 1 < Number(m[2]) || (k.getUTCMonth() + 1 === Number(m[2]) && k.getUTCDate() < Number(m[3]))) age--;
+    return age;
+  }
+  function checkMinor(user) {
+    var key = 'pal_ad_minor_' + user.uid, c = null;
+    try { c = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) {}
+    if (c && Date.now() - c.t < 10 * 60 * 1000) return Promise.resolve(!!c.m);
+    return user.getIdToken().then(function (tk) {
+      var q = '.json?auth=' + encodeURIComponent(tk);
+      return fetch(DB + '/minors/' + encodeURIComponent(user.uid) + q, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+        if (v && typeof v === 'object') { var a = ageOf(v.birth); return a == null || a < 14; } // 기록은 있는데 나이를 못 읽으면 안전하게 아동으로 봐요
+        return fetch(DB + '/users/' + encodeURIComponent(user.uid) + '/consent/minor' + q, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (f) { return f === true; });
+      });
+    }).then(function (m) { try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), m: m })); } catch (e) {} return m; }).catch(function () { return false; });
+  }
+  function clearAds() {
+    var a = document.querySelectorAll('.pal-ad-rail,.pal-ad-full'); for (var i = 0; i < a.length; i++) a[i].remove();
+    document.documentElement.style.overflow = ''; locked = false;
+  }
+  // 로그인 상태를 지켜봐요 (페이지를 연 뒤에 로그인해도 바로 적용). palAuth 는 다른 스크립트가 늦게 만들 수 있어서 잠깐 기다려요.
+  function watchAge(ready) {
+    var tries = 0, called = false;
+    setTimeout(function () { if (!called) { called = true; ready(); } }, 4000); // 로그인 확인이 4초 넘게 걸리면 일단 진행해요 (나중에 아동으로 확인되면 그때 치워요)
+    (function wait() {
+      if (window.palAuth && window.palAuth.onAuthStateChanged) {
+        window.palAuth.onAuthStateChanged(function (u) {
+          if (!u) { minor = false; if (!called) { called = true; ready(); } return; }
+          checkMinor(u).then(function (m) { minor = m; if (m) clearAds(); if (!called) { called = true; ready(); } });
+        });
+        return;
+      }
+      if (++tries > 40) { if (!called) { called = true; ready(); } return; } // 4초 안에 안 생기면 로그인 안 한 것으로 봐요
+      setTimeout(wait, 100);
+    })();
+  }
+
   function side() {
+    if (minor) return;
     css(); lib();
     ['l', 'r'].forEach(function (s) {
       var name = s === 'l' ? 'web-left' : 'web-right';
@@ -94,7 +138,7 @@
 
   var locked = false; // 광고를 끝까지 보기 전까지 true — 이 동안은 대화 요청을 보내지 않아요
   function full() {
-    if (locked) return;
+    if (locked || minor) return;
     locked = true;
     css(); lib();
     var ov = document.createElement('div'); ov.className = 'pal-ad-full'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '광고');
@@ -127,7 +171,7 @@
     function bump() {
       var c = 0; try { c = Number(sessionStorage.getItem(KEY)) || 0; } catch (e) {}
       c++; try { sessionStorage.setItem(KEY, String(c)); } catch (e) {}
-      if (c % every === 0) setTimeout(full, 400);
+      if (c % every === 0 && !minor) setTimeout(full, 400);
     }
     var of = window.fetch; if (!of) return;
     window.fetch = function (input, init) {
@@ -159,10 +203,10 @@
       .then(function (cfg) {
         cfg = cfg || {};
         if (cfg[kind] === false) return;
-        if (kind === 'web') return side();
+        if (kind === 'web') return watchAge(side);
         var n = Math.floor(Number(cfg.bbaldEvery)); if (!(n >= 1 && n <= 50)) n = 3;
         if (/[?&]ads=preview\b/.test(location.search)) { window.PalAdsTest = full; } // 미리보기: 콘솔에서 PalAdsTest() 로 바로 확인
-        watchChats(n);
+        watchChats(n); watchAge(function () {}); // 대화 세기는 바로 시작하고, 나이 확인이 끝나면 아동은 광고가 꺼져요
       });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
