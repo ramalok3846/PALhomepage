@@ -123,6 +123,7 @@
         ".validate": "!newData.exists() || (newData.child('web').isBoolean() && newData.child('bbald').isBoolean())",
         "web": { ".validate": "newData.isBoolean()" },
         "bbald": { ".validate": "newData.isBoolean()" },
+        "hideMinor": { ".validate": "newData.isBoolean()" },
         "bbaldEvery": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50" },
         "updatedAt": { ".validate": "newData.isNumber()" },
         "by": { ".validate": "newData.isString() && newData.val().length <= 120" },

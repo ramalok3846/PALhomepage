@@ -7,18 +7,19 @@ export function init(ctx) {
   const ITEMS = [
     { key: 'web', title: '웹 사이드 광고', desc: 'PC 홈페이지(ramalok.kr) 화면 양옆에 세로 광고가 떠요. 화면 너비가 1380px 이상일 때만 보여요.' },
     { key: 'bbald', title: '빨드 AI 전체화면 광고', desc: '대화를 정해진 횟수만큼 할 때마다 전체화면 광고가 30초 동안 나와요. 처음 들어올 때는 나오지 않아요. 로그인 여부와 관계없이 같아요.' },
+    { key: 'hideMinor', title: '만 14세 미만 회원에게는 광고 숨기기', label: '숨기기', desc: '켜면 로그인한 회원이 만 14세 미만(아동 기록 기준)일 때 웹·빨드 AI 광고를 보여주지 않아요. 로그인하지 않은 방문자는 나이를 알 수 없어서 광고가 나와요. 끄면 아동 회원에게도 광고가 나와요.' },
   ];
-  let cur = { web: true, bbald: true, bbaldEvery: 3 };
+  let cur = { web: true, bbald: true, bbaldEvery: 3, hideMinor: true };
 
   async function save(patch) {
     const email = (ctx.P && ctx.P.currentUser && ctx.P.currentUser() && ctx.P.currentUser().email) || '';
     const next = Object.assign({}, cur, patch);
-    await set(ref(db, 'settings/ads'), { web: next.web, bbald: next.bbald, bbaldEvery: next.bbaldEvery, updatedAt: Date.now(), by: email });
+    await set(ref(db, 'settings/ads'), { web: next.web, bbald: next.bbald, bbaldEvery: next.bbaldEvery, hideMinor: next.hideMinor, updatedAt: Date.now(), by: email });
     cur = next;
   }
 
   async function load() {
-    try { const v = (await get(ref(db, 'settings/ads'))).val() || {}; cur = { web: v.web !== false, bbald: v.bbald !== false, bbaldEvery: Math.min(50, Math.max(1, Math.floor(Number(v.bbaldEvery)) || 3)) }; }
+    try { const v = (await get(ref(db, 'settings/ads'))).val() || {}; cur = { web: v.web !== false, bbald: v.bbald !== false, bbaldEvery: Math.min(50, Math.max(1, Math.floor(Number(v.bbaldEvery)) || 3)), hideMinor: v.hideMinor !== false }; }
     catch (e) { if (/permission/i.test(String(e && (e.code || e.message)))) toast('광고 설정을 읽을 수 없어요. Firebase 규칙이 아직 배포되지 않았을 수 있어요.', 'err'); }
     render();
   }
@@ -35,7 +36,7 @@ export function init(ctx) {
         } catch (e) { cb.checked = !next; toast('저장하지 못했어요: ' + (e.message || e), 'err'); } finally { cb.disabled = false; }
       });
       root.appendChild(h('section', { class: 'bl-card' }, h('h3', { text: it.title }), h('p', { class: 'ac-note', text: it.desc }),
-        h('label', { class: 'sw sc-sw' }, cb, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: '노출' })))));
+        h('label', { class: 'sw sc-sw' }, cb, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text: it.label || '노출' })))));
     });
     const num = h('input', { type: 'number', min: 1, max: 50, 'aria-label': '광고가 나오는 대화 횟수' }); num.value = String(cur.bbaldEvery);
     const chips = h('div', { class: 'sc-chips' });

@@ -83,7 +83,7 @@
   // ---- 만 14세 미만 회원에게는 광고를 보이지 않아요 ----
   // 로그인한 회원이 아동 기록(minors/{uid})의 생년월일로 만 14세 미만이거나, 가입 때 아동으로 기록(users/{uid}/consent/minor)됐으면 광고를 끄고 이미 뜬 광고도 치워요.
   // 로그인하지 않은 방문자는 나이를 알 수 없어서 광고가 나와요.
-  var minor = false;
+  var minor = false, hideMinorOn = true; // hideMinorOn: 관리자 > 광고 의 "만 14세 미만 숨기기" (기본 켜짐)
   function ageOf(birth) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(birth || '')); if (!m) return null;
     var k = new Date(Date.now() + 9 * 3600e3), age = k.getUTCFullYear() - Number(m[1]);
@@ -108,6 +108,7 @@
   }
   // 로그인 상태를 지켜봐요 (페이지를 연 뒤에 로그인해도 바로 적용). palAuth 는 다른 스크립트가 늦게 만들 수 있어서 잠깐 기다려요.
   function watchAge(ready) {
+    if (!hideMinorOn) { ready(); return; }
     var tries = 0, called = false;
     setTimeout(function () { if (!called) { called = true; ready(); } }, 4000); // 로그인 확인이 4초 넘게 걸리면 일단 진행해요 (나중에 아동으로 확인되면 그때 치워요)
     (function wait() {
@@ -203,6 +204,7 @@
       .then(function (cfg) {
         cfg = cfg || {};
         if (cfg[kind] === false) return;
+        hideMinorOn = cfg.hideMinor !== false;
         if (kind === 'web') return watchAge(side);
         var n = Math.floor(Number(cfg.bbaldEvery)); if (!(n >= 1 && n <= 50)) n = 3;
         if (/[?&]ads=preview\b/.test(location.search)) { window.PalAdsTest = full; } // 미리보기: 콘솔에서 PalAdsTest() 로 바로 확인
