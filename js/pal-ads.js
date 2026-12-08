@@ -15,7 +15,7 @@
   if (window.__palAds) return;
   window.__palAds = true;
 
-  var CLIENT = ''; // 예: 'ca-pub-1234567890123456'
+  var CLIENT = 'ca-pub-7070361980549579';
   var SLOTS = { 'web-left': '', 'web-right': '', 'bbald-full': '' }; // 광고 단위 ID(숫자)
   var DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app';
   var PROD = ['ramalok.kr', 'www.ramalok.kr'];
@@ -41,7 +41,7 @@
   }
 
   function lib() {
-    if (!CLIENT || document.querySelector('script[data-pal-adsense]')) return;
+    if (!CLIENT || document.querySelector('script[data-pal-adsense], script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) return;
     var s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous';
     s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(CLIENT);
     s.setAttribute('data-pal-adsense', ''); document.head.appendChild(s);
