@@ -71,10 +71,12 @@
       '@media(min-width:1380px){.pal-ad-rail{display:block}}' +
       '.pal-ad-rail small,.pal-ad-full small{display:block;font:11px/1.4 sans-serif;color:#8A92A6;margin-bottom:3px}' +
       '.pal-ad-rail .pal-ad-unit{width:160px;min-height:600px}.pal-ad-ph{display:flex;align-items:center;justify-content:center;text-align:center;min-height:240px;padding:8px;border:1px dashed #9aa3b8;border-radius:10px;color:#8A92A6;font:12px/1.5 sans-serif}' +
-      '.pal-ad-full{position:fixed;inset:0;z-index:2147483000;background:#0b0e16;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;font-family:sans-serif}' +
-      '.pal-ad-full .pal-ad-unit{width:min(1000px,94vw);min-height:min(62vh,560px);background:#fff;border-radius:14px;padding:12px;box-sizing:border-box;color:#333;display:flex;align-items:center;justify-content:center}.pal-ad-full .pal-ad-unit ins{width:100%}' +
-      '.pal-ad-full .pal-ad-ph{width:100%;min-height:min(56vh,520px)}.pal-ad-bar{position:fixed;left:0;top:0;height:8px;width:100%;background:rgba(255,255,255,.12);z-index:2147483001}.pal-ad-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16a34a,#4ade80 60%,#bbf7d0);box-shadow:0 0 12px rgba(74,222,128,.7);transition:width 1s linear}'+
-      '.pal-ad-full .pal-ad-ph{}.pal-ad-full button{font:700 15px sans-serif;padding:12px 26px;border-radius:999px;border:0;background:#fff;color:#111;cursor:pointer}.pal-ad-full button[disabled]{opacity:.45;cursor:not-allowed}';
+      '.pal-ad-full{position:fixed;inset:0;z-index:2147483000;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;font-family:sans-serif;overflow:auto}' +
+      '.pal-ad-stack{width:min(1000px,94vw);display:flex;flex-direction:column;gap:10px}' +
+      '.pal-ad-full .pal-ad-unit{width:100%;min-height:min(62vh,560px);box-sizing:border-box;display:flex;align-items:center;justify-content:center}.pal-ad-full .pal-ad-unit ins{width:100%}' +
+      '.pal-ad-full .pal-ad-ph{width:100%;min-height:min(56vh,520px)}' +
+      '.pal-ad-bar{height:8px;width:100%;background:#e5e7eb;border-radius:999px;overflow:hidden}.pal-ad-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16a34a,#4ade80 60%,#86efac);transition:width 1s linear}' +
+      '.pal-ad-full button{font:700 16px sans-serif;padding:13px 30px;border-radius:999px;border:0;background:#16a34a;color:#fff;cursor:pointer}.pal-ad-full button[disabled]{opacity:.5;cursor:not-allowed}';
     document.head.appendChild(st);
   }
 
@@ -96,11 +98,11 @@
     locked = true;
     css(); lib();
     var ov = document.createElement('div'); ov.className = 'pal-ad-full'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '광고');
-    var lb = document.createElement('small'); lb.textContent = '광고 · 잠깐 쉬어가요'; ov.appendChild(lb);
-    ov.appendChild(unit('bbald-full', 'display:block;width:100%;min-height:300px'));
-    var btn = document.createElement('button'); btn.type = 'button'; btn.disabled = true; ov.appendChild(btn);
+    var stack = document.createElement('div'); stack.className = 'pal-ad-stack'; ov.appendChild(stack);
     var bar = document.createElement('div'); bar.className = 'pal-ad-bar'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(SECONDS));
-    var fill = document.createElement('i'); bar.appendChild(fill); ov.appendChild(bar);
+    var fill = document.createElement('i'); bar.appendChild(fill); stack.appendChild(bar); // 진행 바는 광고 바로 위
+    stack.appendChild(unit('bbald-full', 'display:block;width:100%;min-height:300px'));
+    var btn = document.createElement('button'); btn.type = 'button'; btn.disabled = true; ov.appendChild(btn);
     document.body.appendChild(ov);
     var prevOv = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
     seen['bbald-full'] = 0; seen['bbald-done'] = 0; log('bbald-full');
