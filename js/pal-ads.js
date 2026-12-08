@@ -1,9 +1,10 @@
 /* PAL 광고 (Google AdSense) — 딱 두 곳에만 나와요.
  *   1) PC 홈페이지(/)       : 화면 양옆 세로 광고 (넓은 화면에서만)       설정 키 web
- *   2) 빨드 AI(/bbald_ai)   : 들어올 때 전체화면 30초 광고 (탭 한 번에 한 번) 설정 키 bbald
+ *   2) 빨드 AI(/bbald_ai)   : 대화가 N번 끝날 때마다 전체화면 30초 광고 (들어올 때는 안 나옴) 설정 키 bbald · bbaldEvery
  * 그 밖의 페이지·서비스(모바일 홈 포함)에는 넣지 않아요. 이 스크립트를 넣은 페이지가 위 둘뿐이에요.
  *
- * 켜고 끄기: 관리자 > 광고 (Realtime Database settings/ads 의 web · bbald). 값이 없으면 켜짐.
+ * 켜고 끄기·횟수: 관리자 > 광고 (Realtime Database settings/ads 의 web · bbald · bbaldEvery). 값이 없으면 켜짐, 횟수는 3.
+ *   대화 한 번 = /bbald_ai 의 CHAT_PATH 주소로 간 POST 요청이 정상 응답으로 끝난 것. 빨드 AI 의 대화 주소가 다르면 CHAT_PATH 를 고쳐요.
  * 노출 기록: 광고가 실제로 뜰 때 analytics/ev 에 app="ad", path="/@ad:이름" 으로 남겨요 → 콘솔 > 광고 에서 봐요.
  *   이름: web-left · web-right · bbald-full(전체화면 열림) · bbald-done(30초를 끝까지 봄)
  *
@@ -20,6 +21,7 @@
   var DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app';
   var PROD = ['ramalok.kr', 'www.ramalok.kr'];
   var SECONDS = 30;
+  var CHAT_PATH = '/api/chat'; // 빨드 AI 에서 대화 한 번을 보내는 주소(일부만 맞아도 돼요)
 
   var path = location.pathname.replace(/\/index\.html$/, '/');
   var kind = /^\/bbald_ai(\/|$)/.test(path) ? 'bbald' : (path === '/' || path === '') ? 'web' : '';
@@ -88,28 +90,62 @@
   }
 
   function full() {
-    try { if (sessionStorage.getItem('pal_ad_bbald') === '1') return; sessionStorage.setItem('pal_ad_bbald', '1'); } catch (e) {}
+    if (document.querySelector('.pal-ad-full')) return;
     css(); lib();
     var ov = document.createElement('div'); ov.className = 'pal-ad-full'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '광고');
-    var lb = document.createElement('small'); lb.textContent = '광고 · 빨드 AI 이용 전 잠깐만요'; ov.appendChild(lb);
+    var lb = document.createElement('small'); lb.textContent = '광고 · 잠깐 쉬어가요'; ov.appendChild(lb);
     ov.appendChild(unit('bbald-full', 'display:block;width:100%;min-height:250px'));
     var btn = document.createElement('button'); btn.type = 'button'; btn.disabled = true; ov.appendChild(btn);
     document.body.appendChild(ov);
     var prevOv = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
-    log('bbald-full');
+    seen['bbald-full'] = 0; seen['bbald-done'] = 0; log('bbald-full');
     var left = SECONDS;
     (function tick() {
       if (left > 0) { btn.textContent = left + '초 후 건너뛰기'; left--; setTimeout(tick, 1000); return; }
-      btn.disabled = false; btn.textContent = '빨드 AI 시작하기'; log('bbald-done'); btn.focus();
+      btn.disabled = false; btn.textContent = '계속 대화하기'; log('bbald-done'); btn.focus();
     })();
     btn.addEventListener('click', function () { ov.remove(); document.documentElement.style.overflow = prevOv; });
   }
 
+  // 대화 횟수 세기: 같은 탭에서 fetch 로 나가는 대화 요청(POST + CHAT_PATH)이 정상으로 끝날 때마다 1 → N 의 배수에서 광고
+  function watchChats(every) {
+    var KEY = 'pal_ad_chats';
+    function bump() {
+      var c = 0; try { c = Number(sessionStorage.getItem(KEY)) || 0; } catch (e) {}
+      c++; try { sessionStorage.setItem(KEY, String(c)); } catch (e) {}
+      if (c % every === 0) setTimeout(full, 400);
+    }
+    var of = window.fetch; if (!of) return;
+    window.fetch = function (input, init) {
+      var p = of.apply(this, arguments);
+      try {
+        var url = typeof input === 'string' ? input : (input && input.url) || '';
+        var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+        if (method === 'POST' && url.indexOf(CHAT_PATH) > -1) {
+          p.then(function (res) {
+            if (!res || !res.ok || !res.clone) return;
+            // 답이 스트리밍이면 끝까지 다 받은 뒤에 센다 (답변 도중에 광고가 끼지 않게)
+            var cl = res.clone(), rd = cl.body && cl.body.getReader ? cl.body.getReader() : null;
+            if (!rd) return bump();
+            (function pump() { rd.read().then(function (r) { if (r.done) bump(); else pump(); }).catch(function () {}); })();
+          }).catch(function () {});
+        }
+      } catch (e) {}
+      return p;
+    };
+  }
+
   function start() {
-    var run = kind === 'web' ? side : full;
-    // 관리자가 끈 광고는 안 보여요 (읽지 못하면 켜진 것으로 봐요)
-    fetch(DB + '/settings/ads/' + kind + '.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-      .then(function (on) { if (on === false) return; run(); });
+    // 관리자 설정(켜기/끄기·횟수)을 읽어요. 못 읽으면 켜진 것으로 보고 3번마다 나와요.
+    fetch(DB + '/settings/ads.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (cfg) {
+        cfg = cfg || {};
+        if (cfg[kind] === false) return;
+        if (kind === 'web') return side();
+        var n = Math.floor(Number(cfg.bbaldEvery)); if (!(n >= 1 && n <= 50)) n = 3;
+        if (/[?&]ads=preview\b/.test(location.search)) { window.PalAdsTest = full; } // 미리보기: 콘솔에서 PalAdsTest() 로 바로 확인
+        watchChats(n);
+      });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
