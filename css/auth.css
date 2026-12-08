@@ -298,3 +298,12 @@ body.ax-body {
 .ax-card #lg-google { font-weight: 600; }
 .ax-card h1 { font-size: 1.7rem; }
 @media (max-width: 860px) { .ax-side { padding: 14px 20px; } .ax-mark { width: 32px; height: 32px; } }
+
+/* 팝업 로그인 — 위에 PAL 로고, 홈페이지와 같은 그라데이션 */
+.au-card { position: relative; border-radius: 16px; border-top: 0; padding-top: 30px; }
+.au-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 16px 16px 0 0; background: linear-gradient(120deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%); }
+.au-brand { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 14px; font-weight: 800; font-size: 17px; color: var(--text); }
+.au-mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(120deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%); color: #fff; font-size: 16px; font-weight: 800; }
+.au-card h2 { font-size: 1.35rem; font-weight: 700; }
+.au-btn.pri { background: linear-gradient(120deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%); }
+.au-btn.pri:hover:not(:disabled) { background: linear-gradient(120deg, #322C98 0%, #3552CF 55%, #2878DE 100%); }
