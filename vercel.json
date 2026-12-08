@@ -38,6 +38,10 @@
       "destination": "/site/support"
     },
     {
+      "source": "/palcss1",
+      "destination": "/site/palcss1"
+    },
+    {
       "source": "/account",
       "destination": "/site/account"
     },
@@ -290,6 +294,11 @@
     {
       "source": "/support.html",
       "destination": "/support",
+      "permanent": true
+    },
+    {
+      "source": "/palcss1.html",
+      "destination": "/palcss1",
       "permanent": true
     },
     {
