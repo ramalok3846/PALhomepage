@@ -1,0 +1,115 @@
+/* PAL 광고 (Google AdSense) — 딱 두 곳에만 나와요.
+ *   1) PC 홈페이지(/)       : 화면 양옆 세로 광고 (넓은 화면에서만)       설정 키 web
+ *   2) 빨드 AI(/bbald_ai)   : 들어올 때 전체화면 30초 광고 (탭 한 번에 한 번) 설정 키 bbald
+ * 그 밖의 페이지·서비스(모바일 홈 포함)에는 넣지 않아요. 이 스크립트를 넣은 페이지가 위 둘뿐이에요.
+ *
+ * 켜고 끄기: 관리자 > 광고 (Realtime Database settings/ads 의 web · bbald). 값이 없으면 켜짐.
+ * 노출 기록: 광고가 실제로 뜰 때 analytics/ev 에 app="ad", path="/@ad:이름" 으로 남겨요 → 콘솔 > 광고 에서 봐요.
+ *   이름: web-left · web-right · bbald-full(전체화면 열림) · bbald-done(30초를 끝까지 봄)
+ *
+ * AdSense 승인 후 아래 CLIENT 와 SLOTS 를 채워요. CLIENT 가 비어 있으면 운영 화면에는 아무것도 안 보이고,
+ * 미리보기·로컬(또는 ?ads=preview)에서만 자리 표시가 보여요. 운영이 아닌 곳에서는 테스트 광고(adtest)로 요청해요.
+ */
+(function () {
+  'use strict';
+  if (window.__palAds) return;
+  window.__palAds = true;
+
+  var CLIENT = 'ca-pub-7070361980549579';
+  var SLOTS = { 'web-left': '', 'web-right': '', 'bbald-full': '' }; // 광고 단위 ID(숫자)
+  var DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app';
+  var PROD = ['ramalok.kr', 'www.ramalok.kr'];
+  var SECONDS = 30;
+
+  var path = location.pathname.replace(/\/index\.html$/, '/');
+  var kind = /^\/bbald_ai(\/|$)/.test(path) ? 'bbald' : (path === '/' || path === '') ? 'web' : '';
+  if (!kind || window.PAL_NO_ADS) return;
+  if (kind === 'web' && /^m\./.test(location.hostname)) return; // 모바일 홈에는 넣지 않아요
+  if (/^admin\./.test(location.hostname)) return;
+
+  var isProd = PROD.indexOf(location.hostname) > -1;
+  var preview = /[?&]ads=preview\b/.test(location.search) || (!isProd && !CLIENT);
+  if (!CLIENT && !preview) return;
+
+  var seen = {};
+  function sid() { try { return sessionStorage.getItem('pal_sid') || (sessionStorage.setItem('pal_sid', Math.random().toString(36).slice(2, 10) + Date.now().toString(36)), sessionStorage.getItem('pal_sid')); } catch (e) { return 'nosession'; } }
+  function day(t) { var d = new Date(t + 9 * 3600e3); return d.getUTCFullYear() + ('0' + (d.getUTCMonth() + 1)).slice(-2) + ('0' + d.getUTCDate()).slice(-2); }
+  function log(name) { // 미리보기 자리표시는 기록하지 않아요
+    if (!CLIENT || !isProd || seen[name]) return; seen[name] = 1;
+    var t = Date.now();
+    try { fetch(DB + '/analytics/ev/' + day(t) + '.json', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t, app: 'ad', path: '/@ad:' + name, sid: sid(), dev: /mobi|android|iphone/i.test(navigator.userAgent) ? 'mobile' : 'desktop' }) }).catch(function () {}); } catch (e) {}
+  }
+
+  function lib() {
+    if (!CLIENT || document.querySelector('script[data-pal-adsense], script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) return;
+    var s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous';
+    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(CLIENT);
+    s.setAttribute('data-pal-adsense', ''); document.head.appendChild(s);
+  }
+  function unit(name, style) {
+    var wrap = document.createElement('div'); wrap.className = 'pal-ad-unit';
+    if (CLIENT && SLOTS[name]) {
+      var ins = document.createElement('ins'); ins.className = 'adsbygoogle'; ins.style.cssText = style || 'display:block';
+      ins.setAttribute('data-ad-client', CLIENT); ins.setAttribute('data-ad-slot', SLOTS[name]);
+      if (!isProd) ins.setAttribute('data-adtest', 'on');
+      wrap.appendChild(ins);
+      setTimeout(function () { try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {} }, 0);
+    } else {
+      var ph = document.createElement('div'); ph.className = 'pal-ad-ph';
+      ph.textContent = '광고 · ' + name + (CLIENT ? ' (단위 ID 없음)' : ' (AdSense 연결 전)');
+      wrap.appendChild(ph);
+    }
+    return wrap;
+  }
+  function css() {
+    if (document.getElementById('pal-ads-css')) return;
+    var st = document.createElement('style'); st.id = 'pal-ads-css';
+    st.textContent =
+      '.pal-ad-rail{position:fixed;top:96px;width:160px;z-index:30;display:none}.pal-ad-rail.l{left:max(8px,calc(50% - 540px - 176px))}.pal-ad-rail.r{right:max(8px,calc(50% - 540px - 176px))}' +
+      '@media(min-width:1380px){.pal-ad-rail{display:block}}' +
+      '.pal-ad-rail small,.pal-ad-full small{display:block;font:11px/1.4 sans-serif;color:#8A92A6;margin-bottom:3px}' +
+      '.pal-ad-rail .pal-ad-unit{width:160px;min-height:600px}.pal-ad-ph{display:flex;align-items:center;justify-content:center;text-align:center;min-height:240px;padding:8px;border:1px dashed #9aa3b8;border-radius:10px;color:#8A92A6;font:12px/1.5 sans-serif}' +
+      '.pal-ad-full{position:fixed;inset:0;z-index:2147483000;background:#0b0e16;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;font-family:sans-serif}' +
+      '.pal-ad-full .pal-ad-unit{width:min(720px,100%);min-height:280px;background:#fff;border-radius:12px;padding:10px;box-sizing:border-box;color:#333}' +
+      '.pal-ad-full .pal-ad-ph{min-height:260px}.pal-ad-full button{font:700 15px sans-serif;padding:12px 26px;border-radius:999px;border:0;background:#fff;color:#111;cursor:pointer}.pal-ad-full button[disabled]{opacity:.45;cursor:not-allowed}';
+    document.head.appendChild(st);
+  }
+
+  function side() {
+    css(); lib();
+    ['l', 'r'].forEach(function (s) {
+      var name = s === 'l' ? 'web-left' : 'web-right';
+      var box = document.createElement('aside'); box.className = 'pal-ad-rail ' + s; box.setAttribute('aria-label', '광고');
+      var lb = document.createElement('small'); lb.textContent = '광고'; box.appendChild(lb);
+      box.appendChild(unit(name, 'display:inline-block;width:160px;height:600px'));
+      document.body.appendChild(box);
+      if (window.matchMedia('(min-width:1380px)').matches) log(name);
+    });
+  }
+
+  function full() {
+    try { if (sessionStorage.getItem('pal_ad_bbald') === '1') return; sessionStorage.setItem('pal_ad_bbald', '1'); } catch (e) {}
+    css(); lib();
+    var ov = document.createElement('div'); ov.className = 'pal-ad-full'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '광고');
+    var lb = document.createElement('small'); lb.textContent = '광고 · 빨드 AI 이용 전 잠깐만요'; ov.appendChild(lb);
+    ov.appendChild(unit('bbald-full', 'display:block;width:100%;min-height:250px'));
+    var btn = document.createElement('button'); btn.type = 'button'; btn.disabled = true; ov.appendChild(btn);
+    document.body.appendChild(ov);
+    var prevOv = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
+    log('bbald-full');
+    var left = SECONDS;
+    (function tick() {
+      if (left > 0) { btn.textContent = left + '초 후 건너뛰기'; left--; setTimeout(tick, 1000); return; }
+      btn.disabled = false; btn.textContent = '빨드 AI 시작하기'; log('bbald-done'); btn.focus();
+    })();
+    btn.addEventListener('click', function () { ov.remove(); document.documentElement.style.overflow = prevOv; });
+  }
+
+  function start() {
+    var run = kind === 'web' ? side : full;
+    // 관리자가 끈 광고는 안 보여요 (읽지 못하면 켜진 것으로 봐요)
+    fetch(DB + '/settings/ads/' + kind + '.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (on) { if (on === false) return; run(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

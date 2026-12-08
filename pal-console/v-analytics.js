@@ -44,7 +44,7 @@ export function analyticsModule(ctx) {
   const uniq = (arr, f) => new Set(arr.map(f)).size;
 
   function summarize({ keys, lists }, appFilter) {
-    const filt = lists.map((l) => (appFilter ? l.filter((e) => e.app === appFilter) : l));
+    const filt = lists.map((l) => l.filter((e) => e.app !== 'ad' && (!appFilter || e.app === appFilter))); // 광고 노출 기록(app=ad)은 접속 통계에서 빼요 (콘솔 > 광고에서 봐요)
     const all = filt.flat();
     const by = (f) => { const m = new Map(); all.forEach((e) => { const k = f(e) || '(직접 입력·알 수 없음)'; m.set(k, (m.get(k) || 0) + 1); }); return [...m].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value); };
     const hours = new Array(24).fill(0); all.forEach((e) => { hours[new Date(e.t + 9 * 3600e3).getUTCHours()]++; });
@@ -150,5 +150,5 @@ export function analyticsModule(ctx) {
     } }] });
   }
 
-  return { overview, analytics, realtime, apps: appsView, summarizeAll: async (days) => summarize(await load(days)) };
+  return { overview, analytics, realtime, apps: appsView, summarizeAll: async (days) => summarize(await load(days)), rawDays: (days, force) => load(days, force) };
 }

@@ -57,4 +57,16 @@ await t('palhomepage-git-x-ramalok3846s-projects.vercel.app', '/admin', 'fetch /
   ok((await call('/bbald_ai/')).headers.get('x-middleware-rewrite') === 'https://bbald-origin.ramalok.kr/', '/bbald_ai/ 루트');
   delete process.env.BBALD_PROXY_SECRET;
 }
+// 빨드 AI 화면(HTML 문서 요청)에는 광고 스크립트가 끼워져요. API 요청에는 끼우지 않아요.
+{
+  const ok = (cond, msg) => { if (!cond) { fail++; console.log('FAIL ' + msg); } else console.log('PASS ' + msg); };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('<html><head><title>x</title></head><body>hi</body></html>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+  process.env.VERCEL_ENV = 'production';
+  const doc = await mw(new Request('https://www.ramalok.kr/bbald_ai/', { headers: { host: 'www.ramalok.kr', accept: 'text/html' } }));
+  ok(doc && (await doc.text()).includes('<script src="/js/pal-ads.js" defer></script></head>'), '빨드 AI 화면 HTML 에 광고 스크립트 삽입');
+  const api = await mw(new Request('https://www.ramalok.kr/bbald_ai/api/chat', { headers: { host: 'www.ramalok.kr', accept: 'application/json' } }));
+  ok(api === undefined, 'API 요청에는 끼우지 않아요');
+  globalThis.fetch = realFetch;
+}
 console.log(fail ? `\n${fail}건 실패` : '\nVercel 미들웨어 시뮬레이션 모두 통과'); process.exit(fail ? 1 : 0);
