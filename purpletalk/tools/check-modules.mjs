@@ -58,9 +58,11 @@ function undefinedNames(src) {
     // 클래스 메서드 이름 · 객체 메서드 (이름(…) {…}) 은 호출이 아니라 선언일 수 있어 점검에서 제외하려고 별도 수집
     if (t.t === 'id' && T[k + 1] && T[k + 1].v === '(' && (!T[k - 1] || /^[{},;]$/.test(T[k - 1].v) || /^(async|static|get|set)$/.test(T[k - 1].v))) { const e = closeOf(k + 1); if (T[e + 1] && T[e + 1].v === '{') idsIn(k + 1, e); } // 메서드 정의의 매개변수
   }
+  const skip = new Set(); // export { a, b } from './x.js' 는 이름을 만드는 것이 아니라 그대로 내보내기
+  for (let k = 0; k < T.length; k++) if (T[k].v === 'export' && T[k + 1] && T[k + 1].v === '{') { const e = closeOf(k + 1); if (T[e + 1] && T[e + 1].v === 'from') for (let j = k + 2; j < e; j++) skip.add(j); }
   const bad = new Set();
   for (let k = 0; k < T.length; k++) {
-    const t = T[k]; if (t.t !== 'id') continue; const prev = T[k - 1], next = T[k + 1];
+    const t = T[k]; if (t.t !== 'id' || skip.has(k)) continue; const prev = T[k - 1], next = T[k + 1];
     if (prev && prev.v === '.') continue;                                            // 객체의 속성
     if (next && next.v === ':' && prev && /^[{,]$/.test(prev.v)) continue;           // 객체 키
     if (next && next.v === '(' && prev && /^[{},;]$/.test(prev.v)) { const e = closeOf(k + 1); if (T[e + 1] && T[e + 1].v === '{') continue; } // 메서드 정의

@@ -8,7 +8,7 @@ export function openBoard(room) {
   if (!room.boardPath) return; const base = room.boardPath;
   const body = h('div', { class: 'board' }); let view = 'list', pid = '', offs = [], posts = {};
   let L; const stop = () => { offs.forEach((f) => { try { f(); } catch (_) {} }); offs = []; };
-  const mod = !!room.boardMod, canPost = room.canPost !== false;
+  const mod = !!room.boardMod, canPost = room.canPost !== false && room.canBoard !== false;
   L = sheet('톡게시판', body, { wide: true, onClose: stop });
 
   // ----- 목록 -----

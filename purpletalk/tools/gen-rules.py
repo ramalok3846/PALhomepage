@@ -57,7 +57,7 @@ pt["users"] = {
     "accent": {".validate": "newData.isString() && (newData.val() === 'purple' || newData.val() === 'yellow')"},
     "hidden": {".validate": "newData.isBoolean()"}, "online": {".validate": "newData.isBoolean()"},
     "last": {".validate": "newData.isNumber()"}, "ts": {".validate": "newData.isNumber()"},
-    "plus": {".validate": "newData.isBoolean()"}, "$o": {".validate": False}
+    "plus": {".validate": "newData.isBoolean()"}, "rcpt": {".validate": "newData.isBoolean()"}, "$o": {".validate": False}
   }
 }
 pt["mine"] = {"$uid": {".read": "auth != null && auth.uid === $uid", "$sid": {".write": "auth != null && (auth.uid === $uid || (!newData.exists() && "+mod("$sid")+"))", ".validate": "newData.val() === true"}}}
@@ -227,6 +227,15 @@ gmsg_inner.pop(".read")
 gmsg_inner["$mid"][".write"] = mid_write(NB + " && " + GM.replace("auth != null && ","",1), ADM + " || data.child('u').val() === auth.uid || " + GM_MOD)
 gmsg_inner["$mid"]["rx"]["$emoji"]["$uid"][".write"] = "auth != null && auth.uid === $uid && " + GM.replace("auth != null && ","",1)
 pt["gmsg"] = {"$gid": {".read": GM, ".write": "auth != null && !newData.exists() && (" + GM_ROLE + " === 'owner' || " + ADM + ")", **gmsg_inner}}
+# 읽음 표시: rr/{dm|gr|ch}/…/{uid} = 마지막으로 읽은 시각 (방 참여자끼리 볼 수 있어요) · readkeys/{내uid}/{방키} = 마지막으로 읽은 메시지 키 (안 읽은 개수 계산용, 본인만)
+def rr_node(member_expr):
+    mem_in = member_expr.replace("auth != null && ", "", 1)
+    return {".read": member_expr, "$uid": {".write": "auth != null && " + NB + " && auth.uid === $uid && " + mem_in, ".validate": "newData.isNumber()"}}
+pt["rr"] = {"dm": {"$pair": rr_node("auth != null && " + PAIR_IN)}, "gr": {"$gid": rr_node(GM)}, "ch": {"$sid": {"$cid": rr_node("auth != null && " + mem("$sid"))}}}
+pt["readkeys"] = {"$uid": {".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid", "$k": {".validate": "newData.isString() && newData.val().length <= 80"}}}
+# 멤버십 직접 부여(PAL 관리자만): grants/{uid} = { ts, by, n(이름 기록), note, until? } — 본인은 읽기만
+pt["grants"] = {".read": ADM, "$uid": {".read": "auth != null && auth.uid === $uid", ".write": ADM, ".validate": "newData.hasChildren(['ts','by'])",
+    "ts": {".validate": "newData.isNumber()"}, "by": {".validate": S(128)}, "n": {".validate": S(30)}, "note": {".validate": S(80)}, "until": {".validate": "newData.isNumber()"}, "$o": {".validate": False}}}
 pt["noinvite"] = {"$uid": {".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid", "$gid": {".validate": "newData.hasChildren(['ts'])", "n": {".validate": S(40)}, "ts": {".validate": "newData.isNumber()"}, "$o": {".validate": False}}}}
 pt["hid"] = {"$uid": {".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid", "$k": {".validate": "newData.isNumber()"}}}
 def board_node(member_expr, mod_expr):
@@ -273,6 +282,165 @@ pt["reports"] = {".read": ADM, ".indexOn": ["ts", "st"], "$id": {
     "why": {".validate": S(300)}, "ts": {".validate": "newData.isNumber()"}, "st": {".validate": "newData.val() === 'new' || newData.val() === 'done'"}, "note": {".validate": S(300)}, "$o": {".validate": False}}}
 pt["site"] = {"pub": {".read": True, ".write": ADM}, "stats": {".read": ADM, ".write": ADM}}
 pt["audit"] = {".read": ADM, ".indexOn": ["ts"], "$id": {".write": ADM, ".validate": "newData.hasChildren(['by','act','ts'])"}}
+
+# ======================================================================
+# 방 권한 체계: 소유자 · 관리자 · 등급(roles) · 방 설정(cfg) — 공간(sp) · 그룹(gr) · 오픈채팅(op) 공통
+#   {방}/cfg/{notice,poll,board,invite,media,call,post} = 'all'(모두) | 'mod'(권한 있는 사람만)   (소유자만 바꿈)
+#   {방}/roles/r0..r7 = { n 이름, c 색, p:{notice,poll,board,invite,media,call,post,kick,ban,mute,delmsg,channels,manage: true} }   (소유자만 바꿈)
+#   멤버 기록의 rid = 그 사람의 등급(r0..r7), role='admin' 은 기본 관리자(모든 권한)
+# ======================================================================
+PERMS = ['notice', 'poll', 'board', 'invite', 'media', 'call', 'post', 'kick', 'ban', 'mute', 'delmsg', 'channels', 'manage']
+CFGKEYS = ['notice', 'poll', 'board', 'invite', 'media', 'call', 'post']
+class KC:
+    def __init__(s, kind, ID):
+        s.kind, s.ID = kind, ID
+        s.base = {'sp': "'pt/spaces/'+" + ID, 'gr': "'pt/groups/'+" + ID, 'op': "'pt/open/'+" + ID}[kind]
+        s.memn = {'sp': "'pt/members/'+" + ID + "+'/'+auth.uid", 'gr': "'pt/gm/'+" + ID + "+'/'+auth.uid", 'op': "'pt/openMembers/'+" + ID + "+'/'+auth.uid"}[kind]
+        s.owner = ("root.child(" + s.base + "+'/owner').val() === auth.uid") if kind == 'op' else ("root.child(" + s.memn + "+'/role').val() === 'owner'")
+        s.admin = "root.child(" + s.memn + "+'/role').val() === 'admin'"
+        s.member = "true" if kind == 'op' else "root.child(" + s.memn + ").exists()"
+    def perm(s, p):
+        return "(" + s.owner + " || " + s.admin + " || (root.child(" + s.memn + "+'/rid').exists() && root.child(" + s.base + "+'/roles/'+root.child(" + s.memn + "+'/rid').val()+'/p/" + p + "').val() === true))"
+    def can(s, p, all_default):
+        cfg = "root.child(" + s.base + "+'/cfg/" + p + "').val()"
+        allow = (cfg + " !== 'mod'") if all_default else (cfg + " === 'all'")
+        return "((" + s.member + " && " + allow + ") || " + s.perm(p) + ")"
+    def mgr(s): return "(" + s.owner + " || " + s.admin + " || root.child(" + s.memn + "+'/rid').exists())"
+    def muted_ok(s):
+        mp = "'pt/mute/" + s.kind + "/'+" + s.ID + "+'/'+auth.uid"
+        return "(!root.child(" + mp + ").exists() || root.child(" + mp + "+'/until').val() < now)"
+    def media_ok(s): return "((!newData.child('img').exists() && !newData.child('file').exists()) || " + s.can('media', True) + ")"
+    def poll_ok(s): return "(!newData.child('po').exists() || " + s.can('poll', True) + ")"
+SP, GR, OP = KC('sp', '$sid'), KC('gr', '$gid'), KC('op', '$oid')
+YN = {".validate": "newData.isBoolean()"}
+def cfg_node(kc):
+    n = {k: {".validate": "newData.val() === 'all' || newData.val() === 'mod'"} for k in CFGKEYS}
+    n[".write"] = "auth != null && " + NB + " && " + kc.owner; n["$o"] = {".validate": False}; return n
+def roles_node(kc):
+    pn = {k: YN for k in PERMS}; pn["$o"] = {".validate": False}
+    return {".write": "auth != null && " + NB + " && " + kc.owner, "$rid": {".validate": "$rid.matches(/^r[0-7]$/) && newData.hasChildren(['n'])",
+            "n": {".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"}, "c": {".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"}, "p": pn, "$o": {".validate": False}}}
+def own_write(kc, create, delete_expr):  # 방 문서 자체: 만들기 · 삭제만 (수정은 칸마다 따로)
+    return "auth != null && " + NB + " && (!data.exists() ? (" + create + ") : (!newData.exists() && (" + delete_expr + ")))"
+def child_w(kc, perm_name): return "auth != null && " + NB + " && " + kc.perm(perm_name)
+RID = {".validate": "newData.isString() && newData.val().matches(/^r[0-7]$/)"}
+def mid_create(kc, base_cond): return base_cond + " && " + kc.muted_ok() + " && " + kc.media_ok() + " && " + kc.poll_ok()
+import copy
+def pin_node(kc, can_expr):
+    n = copy.deepcopy(PIN); n[".write"] = "auth != null && " + NB + " && " + can_expr; return n
+
+# ---- 공간 ----
+sp = pt["spaces"]["$sid"]
+sp[".write"] = own_write(SP, "newData.child('owner').val() === auth.uid", "(" + SP.owner + " && " + RECENT + ") || " + ADM)
+for k in ['name', 'desc', 'icon', 'color', 'code']: sp[k][".write"] = child_w(SP, 'manage')
+sp["notice"][".write"] = child_w(SP, 'notice'); sp["cfg"] = cfg_node(SP); sp["roles"] = roles_node(SP)
+pt["codes"]["$code"][".write"] = "auth != null && " + NB + " && " + _CODE_RE + " && (!data.exists() ? " + KC('sp', "newData.child('sid').val()").perm('manage') + " : (" + KC('sp', "data.child('sid').val()").perm('manage') + " || " + ADM + "))"
+mb = pt["members"]["$sid"]["$uid"]
+mb[".write"] = ("auth != null && ((" + NB + " && auth.uid === $uid && !data.exists() && newData.child('role').val() === 'member' && !newData.child('rid').exists() && newData.child('code').val() === root.child('pt/spaces/'+$sid+'/code').val() && !root.child('pt/ban/sp/'+$sid+'/'+auth.uid).exists())"
+  " || (auth.uid === $uid && !data.exists() && newData.child('role').val() === 'owner' && root.child('pt/spaces/'+$sid+'/owner').val() === auth.uid)"
+  " || (auth.uid === $uid && !newData.exists() && data.child('role').val() !== 'owner')"
+  " || (auth.uid === $uid && !newData.exists() && !root.child('pt/spaces/'+$sid).exists())"
+  " || (auth.uid === $uid && data.exists() && newData.exists() && newData.child('role').val() === data.child('role').val() && newData.child('star').val() === data.child('star').val() && newData.child('rid').val() === data.child('rid').val())"
+  " || (data.exists() && !newData.exists() && data.child('role').val() !== 'owner' && (" + SP.owner + " || (" + SP.perm('kick') + " && data.child('role').val() === 'member' && !data.child('rid').exists())))"
+  " || (data.exists() && newData.exists() && auth.uid !== $uid && " + SP.owner + " && data.child('role').val() !== 'owner' && newData.child('role').val() !== 'owner')"
+  " || (data.exists() && newData.exists() && auth.uid !== $uid && " + SP.perm('manage') + " && data.child('role').val() !== 'owner' && newData.child('role').val() === data.child('role').val() && newData.child('rid').val() === data.child('rid').val())"
+  " || (!newData.exists() && " + ADM + "))")
+mb["rid"] = RID
+pt["mine"]["$uid"]["$sid"][".write"] = "auth != null && (auth.uid === $uid || (!newData.exists() && " + SP.perm('kick') + "))"
+ch_ = pt["channels"]["$sid"]["$cid"]; ch_[".write"] = child_w(SP, 'channels'); ch_["pin"] = pin_node(SP, SP.can('notice', False))
+cmc = pt["cm"]["$sid"]["$cid"]
+cmc[".write"] = "auth != null && !newData.exists() && (" + SP.perm('channels') + " || " + ADM + ")"
+cmc["$mid"][".write"] = mid_write(mid_create(SP, NB + " && " + mem("$sid") + " && (root.child('pt/channels/'+$sid+'/'+$cid+'/kind').val() !== 'announce' || " + SP.perm('notice') + ")"), ADM + " || data.child('u').val() === auth.uid || " + SP.perm('delmsg'))
+bdc = pt["bd"]["ch"]["$sid"]["$cid"]
+bdc[".write"] = "auth != null && !newData.exists() && (" + SP.perm('channels') + " || " + ADM + ")"
+bdc["$pid"][".write"] = mid_write(NB + " && " + mem("$sid") + " && " + SP.can('board', True), ADM + " || data.child('u').val() === auth.uid || " + SP.perm('delmsg'))
+bdc["$pid"]["pin"][".write"] = "auth != null && newData.exists() && " + SP.perm('notice')
+bdc["$pid"]["co"]["$cid"][".write"] = "auth != null && ((!data.exists() && newData.exists() && " + NB + " && " + mem("$sid") + ") || (data.exists() && !newData.exists() && (" + ADM + " || data.child('u').val() === auth.uid || " + SP.perm('delmsg') + ")))"
+pt["calls"]["ch"]["$sid"]["$cid"]["info"][".write"] = "auth != null && " + mem("$sid") + " && " + NB + " && " + SP.can('call', True)
+
+# ---- 그룹 ----
+gp = pt["groups"]["$gid"]
+gp[".write"] = own_write(GR, "newData.child('owner').val() === auth.uid", "(" + GR.owner + " && " + RECENT + ") || " + ADM)
+for k in ['name', 'desc', 'icon', 'color']: gp[k][".write"] = child_w(GR, 'manage')
+gp["pin"] = pin_node(GR, GR.can('notice', False)); gp["cfg"] = cfg_node(GR); gp["roles"] = roles_node(GR)
+gm_ = pt["gm"]["$gid"]["$uid"]
+gm_[".write"] = ("auth != null && ((auth.uid === $uid && !data.exists() && newData.child('role').val() === 'owner' && root.child('pt/groups/'+$gid+'/owner').val() === auth.uid)"
+  " || (!data.exists() && " + NB + " && " + GR.can('invite', True) + " && newData.child('role').val() === 'member' && !newData.child('rid').exists() && !root.child('pt/blocks/'+$uid+'/'+auth.uid).exists() && !root.child('pt/noinvite/'+$uid+'/'+$gid).exists() && !root.child('pt/ban/gr/'+$gid+'/'+$uid).exists())"
+  " || (auth.uid === $uid && !newData.exists() && data.child('role').val() !== 'owner')"
+  " || (auth.uid === $uid && !newData.exists() && !root.child('pt/groups/'+$gid).exists())"
+  " || (data.exists() && !newData.exists() && auth.uid !== $uid && data.child('role').val() !== 'owner' && (" + GR.owner + " || (" + GR.perm('kick') + " && data.child('role').val() === 'member' && !data.child('rid').exists())))"
+  " || (data.exists() && newData.exists() && auth.uid !== $uid && " + GR.owner + " && data.child('role').val() !== 'owner' && newData.child('role').val() !== 'owner')"
+  " || (!newData.exists() && " + ADM + "))")
+gm_["rid"] = RID
+gmm = pt["gmsg"]["$gid"]
+gmm[".write"] = "auth != null && !newData.exists() && (" + GR.owner + " || " + ADM + ")"
+gmm["$mid"][".write"] = mid_write(mid_create(GR, NB + " && " + GM.replace("auth != null && ", "", 1) + " && " + GR.can('post', True)), ADM + " || data.child('u').val() === auth.uid || " + GR.perm('delmsg'))
+bdg = pt["bd"]["gr"]["$gid"]
+bdg[".write"] = "auth != null && !newData.exists() && (" + GR.owner + " || " + ADM + ")"
+bdg["$pid"][".write"] = mid_write(NB + " && " + GM.replace("auth != null && ", "", 1) + " && " + GR.can('board', True), ADM + " || data.child('u').val() === auth.uid || " + GR.perm('delmsg'))
+bdg["$pid"]["pin"][".write"] = "auth != null && newData.exists() && " + GR.perm('notice')
+bdg["$pid"]["co"]["$cid"][".write"] = "auth != null && ((!data.exists() && newData.exists() && " + NB + " && " + GM.replace("auth != null && ", "", 1) + ") || (data.exists() && !newData.exists() && (" + ADM + " || data.child('u').val() === auth.uid || " + GR.perm('delmsg') + ")))"
+pt["calls"]["gr"]["$gid"]["info"][".write"] = GM + " && " + NB + " && " + GR.can('call', True)
+
+# ---- 오픈채팅 ----
+op = pt["open"]["$oid"]
+op[".write"] = own_write(OP, "newData.child('owner').val() === auth.uid", "(" + OP.owner + " && " + RECENT + ") || " + ADM)
+for k in ['name', 'desc', 'tags', 'icon', 'color', 'locked']: op[k][".write"] = child_w(OP, 'manage')
+op["pin"] = pin_node(OP, OP.can('notice', False)); op["cfg"] = cfg_node(OP); op["roles"] = roles_node(OP)
+OOK2 = "!root.child('pt/obans/'+$oid+'/'+auth.uid).exists()"
+om_ = pt["openMembers"]["$oid"]["$uid"]
+om_[".write"] = ("auth != null && ((" + NB + " && auth.uid === $uid && " + OOK2 + " && !data.exists() && !newData.child('role').exists() && !newData.child('rid').exists())"
+  " || (auth.uid === $uid && !newData.exists())"
+  " || (data.exists() && !newData.exists() && auth.uid !== $uid && (" + OP.owner + " || (" + OP.perm('kick') + " && data.child('role').val() !== 'admin' && !data.child('rid').exists())))"
+  " || (data.exists() && newData.exists() && auth.uid !== $uid && " + OP.owner + ")"
+  " || (!newData.exists() && " + ADM + "))")
+om_["role"] = {".validate": "newData.val() === 'admin' || newData.val() === 'member'"}; om_["rid"] = RID
+omc = pt["om"]["$oid"]
+omc[".write"] = "auth != null && !newData.exists() && (" + OP.owner + " || " + ADM + ")"
+omc["$mid"][".write"] = mid_write(mid_create(OP, NB + " && " + OOK2 + " && " + OP.can('post', True)), ADM + " || data.child('u').val() === auth.uid || " + OP.perm('delmsg'))
+ob = pt["obans"]["$oid"]
+ob[".read"] = "auth != null && (" + OP.perm('ban') + " || " + ADM + ")"; ob[".write"] = "auth != null && (" + OP.perm('ban') + " || " + ADM + ")"
+bdo = pt["bd"]["op"]["$oid"]
+bdo[".write"] = "auth != null && !newData.exists() && (" + OP.owner + " || " + ADM + ")"
+bdo["$pid"][".write"] = mid_write(NB + " && " + OOK2 + " && " + OP.can('board', True), ADM + " || data.child('u').val() === auth.uid || " + OP.perm('delmsg'))
+bdo["$pid"]["pin"][".write"] = "auth != null && newData.exists() && " + OP.perm('notice')
+bdo["$pid"]["co"]["$cid"][".write"] = "auth != null && ((!data.exists() && newData.exists() && " + NB + " && " + OOK2 + ") || (data.exists() && !newData.exists() && (" + ADM + " || data.child('u').val() === auth.uid || " + OP.perm('delmsg') + ")))"
+pt["mineOpen"]["$uid"]["$oid"][".write"] = "auth != null && (auth.uid === $uid || (!newData.exists() && (" + OP.perm('kick') + ")))"
+
+# ---- 재진입 차단 · 채팅 금지 · 활동 기록 (공간 sp / 그룹 gr / 오픈채팅 op) ----
+def room_trees(kc_of):
+    ban = {}; mute = {}; rlog = {}
+    for kind in ['sp', 'gr']:
+        K = kc_of(kind)
+        ban[kind] = {"$id": {".read": "auth != null && " + K.perm('ban'), "$uid": {".read": "auth != null && (auth.uid === $uid || " + K.perm('ban') + ")",
+            ".write": "auth != null && " + NB + " && " + K.perm('ban') + " && " + ("root.child('pt/members/'+$id+'/'+$uid+'/role').val() !== 'owner'" if kind == 'sp' else "root.child('pt/gm/'+$id+'/'+$uid+'/role').val() !== 'owner'"),
+            ".validate": "newData.hasChildren(['ts','by'])", "ts": {".validate": "newData.isNumber()"}, "by": {".validate": S(128)}, "n": {".validate": S(30)}, "r": {".validate": S(80)}, "$o": {".validate": False}}}}
+    for kind in ['sp', 'gr', 'op']:
+        K = kc_of(kind)
+        not_owner = {"sp": "root.child('pt/members/'+$id+'/'+$uid+'/role').val() !== 'owner'", "gr": "root.child('pt/gm/'+$id+'/'+$uid+'/role').val() !== 'owner'", "op": "root.child('pt/open/'+$id+'/owner').val() !== $uid"}[kind]
+        mute[kind] = {"$id": {".read": "auth != null && " + K.perm('mute'), "$uid": {".read": "auth != null && (auth.uid === $uid || " + K.perm('mute') + ")",
+            ".write": "auth != null && " + NB + " && " + K.perm('mute') + " && " + not_owner, ".validate": "newData.hasChildren(['until','by'])",
+            "until": {".validate": "newData.isNumber()"}, "by": {".validate": S(128)}, "n": {".validate": S(30)}, "$o": {".validate": False}}}}
+        rlog[kind] = {"$id": {".read": "auth != null && " + K.mgr(), ".indexOn": ["ts"], "$lid": {".write": "auth != null && " + NB + " && " + K.mgr() + " && newData.child('by').val() === auth.uid", ".validate": "newData.hasChildren(['by','act','ts'])",
+            "by": {".validate": S(128)}, "n": {".validate": S(30)}, "act": {".validate": S(40)}, "tg": {".validate": S(128)}, "tn": {".validate": S(30)}, "note": {".validate": S(120)}, "ts": {".validate": "newData.val() === now"}, "$o": {".validate": False}}}}
+    return ban, mute, rlog
+_kc = {'sp': KC('sp', '$id'), 'gr': KC('gr', '$id'), 'op': KC('op', '$id')}
+_ban, _mute, _rlog = room_trees(lambda k: _kc[k])
+pt["ban"] = _ban; pt["mute"] = _mute; pt["rlog"] = _rlog
+
+# ---- 프로필 꾸미기 (배경 · 스티커 · 액자 · 문구) : 열람은 로그인 사용자, 쓰기는 본인만 ----
+_n = lambda lo, hi: "newData.isNumber() && newData.val() >= %s && newData.val() <= %s" % (lo, hi)
+pt["deco"] = {"$uid": {".read": "auth != null", ".write": "auth != null && " + NB + " && (auth.uid === $uid || " + ADM + ")", ".validate": "newData.hasChildren(['ts'])",
+    "bg": {".validate": "newData.isString() && newData.val().length <= 24"}, "pat": {".validate": "newData.isString() && newData.val().length <= 24"},
+    "frame": {".validate": "newData.isString() && newData.val().length <= 24"},
+    "img": {".validate": "newData.isString() && newData.val().length <= 160000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,/)"},
+    "ix": {".validate": _n(-50, 150)}, "iy": {".validate": _n(-50, 150)}, "iz": {".validate": _n(0.5, 4)},
+    "tag": {".validate": S(40)}, "mu": {"t": {".validate": S(40)}, "a": {".validate": S(40)}, "$o": {".validate": False}},
+    "st": {"$i": {".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['g','x','y'])",
+        "g": {".validate": "newData.isString() && newData.val().length <= 20"}, "c": {".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"},
+        "x": {".validate": _n(-10, 110)}, "y": {".validate": _n(-10, 110)}, "s": {".validate": _n(0.3, 4)}, "r": {".validate": _n(-360, 360)}, "$o": {".validate": False}}},
+    "ts": {".validate": "newData.isNumber()"}, "$o": {".validate": False}}}
+
 pt["$other"] = {".read": False, ".write": False}
 
 block = {"pt": pt}

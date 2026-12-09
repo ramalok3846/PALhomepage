@@ -1,7 +1,7 @@
 // PAL PurpleTalk — 앱 본체: 부팅 · PAL 로그인(SSO) · 라우팅 · PC/모바일 배치 · 목록 · 알림 · 공유 받기 · 서비스 워커
 import { h, $, icon, iconBtn, avatar, roomIcon, mount, toast, menu, fmtAgo, ding, norm, debounce } from './ui.js';
 import { BASE, viewMode } from './env.js';
-import { S, on, emit, userOf, nameOf, trackUser, trackUsers, presenceText, isOnline, ensureProfile, startPresence, loadPlan, loadMinor, siteWatch } from './session.js';
+import { S, on, emit, userOf, nameOf, trackUser, trackUsers, presenceText, isOnline, presenceState, ensureProfile, startPresence, loadPlan, loadMinor, siteWatch } from './session.js';
 import { currentUser, login, val, get, R, remove } from './db.js';
 import * as St from './store.js';
 import { D } from './store.js';
@@ -38,7 +38,7 @@ async function start(user) {
   St.start(); St.setNotifier(onNotify);
   Calls.hooks.target = St.targetFor; Calls.listenRing(); Calls.onMissed = (r, busy) => addNotif({ title: '부재중 통화', body: (r.n || '누군가') + '님의 ' + (r.kind === 'video' ? '영상' : '음성') + ' 통화' + (busy ? ' (통화 중이라 받지 못했어요)' : ''), nav: r.type === 'dm' ? '#/dm/' + r.from : '#/g/' + r.id });
   Calls.onChange = (active) => { document.body.classList.toggle('in-call', !!active); };
-  on('data', () => { renderLists(); badge(); }); on('users', () => { renderLists(); }); on('prof', () => { P.applyAccent(); renderSelf(); settings && settings.redraw(); }); on('plan', () => { P.applyAccent(); settings && settings.redraw(); });
+  on('data', () => { renderLists(); badge(); if (phShown && ['group', 'space', 'openroom'].includes(route.name)) renderMain(); }); on('users', () => { renderLists(); }); on('prof', () => { P.applyAccent(); renderSelf(); settings && settings.redraw(); }); on('plan', () => { P.applyAccent(); settings && settings.redraw(); });
   on('site', () => paintSiteNotice()); on('installable', () => renderLists()); on('blocks', () => renderLists());
   buildShell(); P.applyAccent(); handleShareTarget();
   window.addEventListener('hashchange', render); window.addEventListener('keydown', onKey);
@@ -143,6 +143,7 @@ function renderTabs() {
   mount(ui.tabs, tab('채팅', 'chat', '#/', ['chats', 'dm', 'group'].includes(r), St.unreadChats()), tab('팀', 'users', '#/teams', ['teams', 'space'].includes(r), St.unreadTeams()), tab('오픈채팅', 'globe', '#/open', ['open', 'openroom'].includes(r), St.unreadOpens()),
     tab('내 정보', 'user', '#/me', r === 'me', notifs.some((n) => !n.read)));
 }
+const unum = (n) => (n == null ? h('i', { class: 'ubadge big' }) : (n > 0 ? h('span', { class: 'unum', 'aria-label': '안 읽은 메시지 ' + n + '개', text: n >= 99 ? '99+' : String(n) }) : null));
 const lastOf = (key) => (key.type === 'dm' ? D.dms[key.id] : key.type === 'gr' ? (D.groups[key.id] || {}).last : null);
 function renderSide() {
   const r = route.name; const side = ui.side; if (explorer && r !== 'open' && r !== 'openroom') { explorer.destroy(); explorer = null; }
@@ -165,17 +166,17 @@ function renderChatsSide() {
 function newChatMenu(e) { menu(e.currentTarget, [{ label: '1:1 채팅', icon: 'user', onclick: async () => { const p = await P.pickPeople({ title: '누구와 대화할까요?' }); if (p && p[0]) go('#/dm/' + p[0]); } }, { label: '그룹채팅 만들기', icon: 'users', onclick: () => T.createGroup() }]); }
 function chatList() {
   const k = norm(filterQ); const items = [];
-  Object.keys(D.dms).forEach((uid) => { const l = D.dms[uid]; items.push({ type: 'dm', id: uid, ts: l.ts || 0, last: l, title: nameOf(uid), user: userOf(uid), unread: St.unreadDm(uid), nav: '#/dm/' + uid }); });
-  St.groupList().forEach((g) => items.push({ type: 'gr', id: g.gid, ts: (g.last && g.last.ts) || g.ts || 0, last: g.last, title: g.name, g, unread: St.unreadGroup(g.gid), nav: '#/g/' + g.gid }));
+  Object.keys(D.dms).forEach((uid) => { const l = D.dms[uid]; items.push({ type: 'dm', id: uid, ts: l.ts || 0, last: l, title: nameOf(uid), user: userOf(uid), unread: St.unreadDm(uid), num: St.unreadNum('dm', uid, l), nav: '#/dm/' + uid }); });
+  St.groupList().forEach((g) => items.push({ type: 'gr', id: g.gid, ts: (g.last && g.last.ts) || g.ts || 0, last: g.last, title: g.name, g, unread: St.unreadGroup(g.gid), num: St.unreadNum('gr', g.gid, g.last), nav: '#/g/' + g.gid }));
   const cur = route.name === 'dm' && route.id; if (cur && !D.dms[cur]) items.push({ type: 'dm', id: cur, ts: Date.now(), last: null, title: nameOf(cur), user: userOf(cur), unread: false, nav: '#/dm/' + cur }); // 새 대화
   const list = items.filter((x) => !k || norm(x.title).includes(k)).sort((a, b) => b.ts - a.ts);
   if (!list.length) return [h('div', { class: 'empty-s' }, h('p', { text: k ? '검색 결과가 없어요' : '아직 대화가 없어요' }), !k ? h('button', { type: 'button', class: 'btn pri', onclick: newChatMenu }, '새 대화 시작') : null)];
   return list.map((x) => {
     const active = (x.type === 'dm' && route.name === 'dm' && route.id === x.id) || (x.type === 'gr' && route.name === 'group' && route.id === x.id);
     return h('a', { class: 'li' + (active ? ' on' : '') + (x.unread ? ' unread' : ''), href: x.nav, role: 'listitem' },
-      x.type === 'dm' ? avatar(x.user || { name: x.title, uid: x.id }, 46, { dot: isOnline(x.user) }) : roomIcon(x.g, 46),
+      x.type === 'dm' ? avatar(x.user || { name: x.title, uid: x.id }, 46, { dot: presenceState(x.user) }) : roomIcon(x.g, 46),
       h('span', { class: 'li-b' }, h('b', { text: x.title + (x.type === 'gr' ? ' · ' + Object.keys(x.g.members || {}).length : '') }), h('small', { class: 'muted', text: x.last ? ((x.last.u === S.me ? '나: ' : (x.type === 'gr' ? x.last.n + ': ' : '')) + (x.last.t || '')) : '새 대화를 시작해 보세요' })),
-      h('span', { class: 'li-r' }, x.ts ? h('small', { class: 'muted', text: fmtAgo(x.ts) }) : null, x.unread ? h('i', { class: 'ubadge big' }) : null));
+      h('span', { class: 'li-r' }, x.ts ? h('small', { class: 'muted', text: fmtAgo(x.ts) }) : null, x.unread ? unum(x.num) : null));
   });
 }
 let spaceMembersLoaded = false;
@@ -184,7 +185,7 @@ function friendsList() {
   if (!spaceMembersLoaded) { spaceMembersLoaded = true; St.spaceList().slice(0, 12).forEach(async (sp) => { try { const m = (await get(R('members/' + sp.sid))).val() || {}; D.members[sp.sid] = m; trackUsers(Object.keys(m)); emit('users'); } catch (_) {} }); }
   const together = []; Object.entries(D.members).forEach(([sid, m]) => Object.keys(m || {}).forEach((uid) => { if (uid !== S.me && !seen.has(uid)) { seen.add(uid); together.push(uid); } }));
   Object.keys(D.dms).forEach((uid) => { if (!seen.has(uid)) { seen.add(uid); together.push(uid); } });
-  const row = (uid) => { const u = userOf(uid) || { uid, name: '…' }; return h('button', { type: 'button', class: 'li', onclick: () => P.profileCard(uid) }, avatar(u, 44, { dot: isOnline(u), star: u.plus }), h('span', { class: 'li-b' }, h('b', { text: u.name }), h('small', { class: 'muted', text: u.status || presenceText(u) })), h('span', { class: 'li-r' }, iconBtn('chat', '대화', (e) => { e.stopPropagation(); go('#/dm/' + uid); }, 'sm')));
+  const row = (uid) => { const u = userOf(uid) || { uid, name: '…' }; return h('button', { type: 'button', class: 'li', onclick: () => P.profileCard(uid) }, avatar(u, 44, { dot: presenceState(u), star: u.plus }), h('span', { class: 'li-b' }, h('b', { text: u.name }), h('small', { class: 'muted', text: u.status || presenceText(u) })), h('span', { class: 'li-r' }, iconBtn('chat', '대화', (e) => { e.stopPropagation(); go('#/dm/' + uid); }, 'sm')));
   };
   const f = (ids) => ids.filter((uid) => !k || norm(nameOf(uid)).includes(k)).sort((a, b) => (isOnline(userOf(b)) - isOnline(userOf(a))) || nameOf(a).localeCompare(nameOf(b)));
   const me = h('button', { type: 'button', class: 'li me-row', onclick: P.editProfile }, avatar(S.prof, 50, { dot: true, star: S.plus }), h('span', { class: 'li-b' }, h('b', { text: S.prof.name }), h('small', { class: 'muted', text: S.prof.status || '상태 메시지를 남겨 보세요' })), h('span', { class: 'li-r' }, icon('edit', 16)));
@@ -203,7 +204,7 @@ function renderSpaceSide(sid) {
   const sp = D.spaces[sid];
   if (!sp) { mount(ui.side, head('팀', iconBtn('back', '팀 목록', () => go('#/teams'), 'act only-m')), h('div', { class: 'empty-s' }, h('p', { text: '공간을 불러오는 중이에요…' }), h('a', { class: 'btn', href: '#/teams' }, '팀 목록'))); return; }
   const chans = St.channelList(sid), mod = St.isSpaceMod(sid);
-  const row = (c) => h('a', { class: 'li ch' + (route.cid === c.cid ? ' on' : '') + (St.unreadCh(sid, c.cid) ? ' unread' : ''), href: '#/s/' + sid + '/' + c.cid }, h('span', { class: 'ric sm' }, icon(c.kind === 'announce' ? 'megaphone' : 'hash', 18)), h('span', { class: 'li-b' }, h('b', { text: c.name })), St.unreadCh(sid, c.cid) ? h('i', { class: 'ubadge' }) : null);
+  const row = (c) => h('a', { class: 'li ch' + (route.cid === c.cid ? ' on' : '') + (St.unreadCh(sid, c.cid) ? ' unread' : ''), href: '#/s/' + sid + '/' + c.cid }, h('span', { class: 'ric sm' }, icon(c.kind === 'announce' ? 'megaphone' : 'hash', 18)), h('span', { class: 'li-b' }, h('b', { text: c.name })), St.unreadCh(sid, c.cid) ? unum(St.unreadNum('ch', sid + '/' + c.cid, c.last)) : null);
   mount(ui.side, h('div', { class: 'side-h space-h' }, iconBtn('back', '팀 목록', () => go('#/teams'), 'act only-m'), roomIcon(sp, 36), h('h1', { text: sp.name }), h('div', { class: 'side-act' }, iconBtn('userPlus', '초대', () => T.spaceInfo(sid, 'invite'), 'act'), iconBtn('settings', '공간 설정', () => T.spaceInfo(sid, 'members'), 'act'))),
     sp.notice ? h('div', { class: 'space-notice' }, icon('megaphone', 14), ' ', sp.notice) : null,
     h('div', { class: 'list' }, h('div', { class: 'lbl', text: '채널' }), ...chans.map(row), mod ? h('button', { type: 'button', class: 'li add-ch', onclick: () => T.spaceInfo(sid, 'channels') }, h('span', { class: 'ric sm' }, icon('plus', 16)), h('span', { class: 'li-b' }, h('b', { text: '채널 관리' }))) : null,
@@ -223,24 +224,26 @@ function openInfo(room) {
   if (room.type === 'gr') return T.groupInfo(room.id);
   if (room.type === 'open') return T.openInfo(room.id);
 }
+let phShown = false; // 「불러오는 중」 화면이 떠 있으면 데이터가 도착했을 때 다시 그려요
 function mountChat(room, key) {
+  phShown = false;
   if (chat && chatKey === key) { chat.repaint(); return; }
   if (chat) chat.destroy(); settings = null;
   chat = createChat(room, ctx); chatKey = key; mount(ui.main, chat.el); chat.focus();
 }
-function placeholder(text, sub) { if (chat) { chat.destroy(); chat = null; chatKey = ''; } mount(ui.main, h('div', { class: 'ph-main' }, h('img', { src: BASE + 'img/icon.svg', alt: '', width: 88, height: 88 }), h('h2', { text }), sub ? h('p', { class: 'muted', text: sub }) : null)); }
+function placeholder(text, sub) { phShown = /불러오는 중/.test(text); if (chat) { chat.destroy(); chat = null; chatKey = ''; } mount(ui.main, h('div', { class: 'ph-main' }, h('img', { src: BASE + 'img/icon.svg', alt: '', width: 88, height: 88 }), h('h2', { text }), sub ? h('p', { class: 'muted', text: sub }) : null)); }
 async function renderMain() {
   const r = route;
   if (r.name === 'dm') { if (r.id === S.me) { go('#/'); return; } trackUser(r.id); const room = St.dmRoom(r.id); return mountChat(room, 'dm:' + r.id); }
-  if (r.name === 'group') { const room = St.groupRoom(r.id); if (!room) return placeholder('그룹을 불러오는 중이에요…'); return mountChat(room, 'gr:' + r.id + ':' + room.canPost + ':' + room.canModerate); }
-  if (r.name === 'space' && r.cid) { const room = St.channelRoom(r.sid, r.cid); if (!room) return placeholder('채널을 불러오는 중이에요…'); return mountChat(room, 'ch:' + r.sid + '/' + r.cid + ':' + room.canPost + ':' + room.canModerate); }
+  if (r.name === 'group') { const room = St.groupRoom(r.id); if (!room) return placeholder('그룹을 불러오는 중이에요…'); return mountChat(room, 'gr:' + r.id + ':' + room.canPost + ':' + room.canModerate + ':' + room.canPoll + room.canMedia + room.canBoard + room.call + room.canPin); }
+  if (r.name === 'space' && r.cid) { const room = St.channelRoom(r.sid, r.cid); if (!room) return placeholder('채널을 불러오는 중이에요…'); return mountChat(room, 'ch:' + r.sid + '/' + r.cid + ':' + room.canPost + ':' + room.canModerate + ':' + room.canPoll + room.canMedia + room.canBoard + room.call + room.canPin); }
   if (r.name === 'openroom') {
     if (!D.open[r.id]) { // 아직 참여하지 않은 방: 미리보기
       placeholder('오픈채팅방을 불러오는 중이에요…');
       try { const o = await val('open/' + r.id); if (o && route.id === r.id && !D.open[r.id]) { go('#/open'); T.openPreview(r.id, o); } else if (!o) { toast('없어진 방이에요.', 'err'); go('#/open'); } } catch (_) { go('#/open'); }
       return;
     }
-    const room = St.openRoom(r.id); if (countOid !== r.id) { countOff && countOff(); countOid = r.id; countOff = St.countWatch(r.id, () => chat && chat.repaint()); } return mountChat(room, 'o:' + r.id + ':' + room.canModerate);
+    const room = St.openRoom(r.id); if (countOid !== r.id) { countOff && countOff(); countOid = r.id; countOff = St.countWatch(r.id, () => chat && chat.repaint()); } return mountChat(room, 'o:' + r.id + ':' + room.canPost + ':' + room.canModerate + ':' + room.canPoll + room.canMedia + room.canBoard + room.canPin);
   }
   if (r.name === 'me') { if (chat) { chat.destroy(); chat = null; chatKey = ''; } settings = P.settingsView(); return mount(ui.main, h('div', { class: 'page' }, h('div', { class: 'page-h' }, iconBtn('back', '뒤로', back, 'only-m'), h('h1', { text: '내 정보' })), settings.el)); }
   if (r.name === 'space') return placeholder('채널을 골라 주세요');

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><title>PAL 소개 영상 장면</title>
+<link rel="stylesheet" href="../../css/pal-promo.css">
+<style>
+  html, body { margin: 0; background: #06112E; }
+  #stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #06112E; font-family: system-ui, "Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #fff; word-break: keep-all; }
+  .grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 64px 64px; }
+  .sc { position: absolute; inset: 0; opacity: 0; }
+  .sc .txt { position: absolute; left: 96px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+  .sc .tg { font-size: 22px; font-weight: 800; color: #B7C4E6; display: flex; gap: 10px; align-items: center; } .sc .tg i { font-style: normal; background: rgba(255,255,255,.14); color: #fff; border-radius: 6px; padding: 2px 10px; font-size: 18px; }
+  .sc h1 { margin: 0; font-size: 62px; line-height: 1.15; letter-spacing: -.03em; }
+  .sc p { margin: 0; font-size: 28px; color: #B7C4E6; line-height: 1.5; }
+  .sc .pa-art { position: absolute; right: 80px; top: 185px; width: 520px; height: 325px; border-radius: 24px; box-shadow: 0 30px 70px rgba(0,0,0,.45); }
+  .sc .bar { position: absolute; left: 96px; bottom: 74px; width: 120px; height: 6px; border-radius: 3px; background: var(--a); }
+  .intro, .outro { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; }
+  .intro .logo { font-size: 150px; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+  .intro .logo span { color: #2F6BFF; }
+  .intro p, .outro p { font-size: 34px; color: #B7C4E6; margin: 0; }
+  .outro h1 { font-size: 84px; margin: 0; letter-spacing: -.03em; } .outro .url { font-size: 40px; font-weight: 800; color: #fff; background: #2F6BFF; border-radius: 16px; padding: 12px 34px; }
+  .outro .names { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: 1000px; margin-top: 8px; } .outro .names span { border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 6px 18px; font-size: 22px; color: #B7C4E6; }
+</style></head>
+<body>
+<div id="stage"><div class="grid"></div></div>
+<script>window.__PAL_PROMO_TEST = true;</script>
+<script src="../../js/pal-promo.js"></script>
+<script>
+  var D = window.PalPromoData, L = D.list, stage = document.getElementById('stage');
+  var PICK = ['browser', 'monitor', 'design', 'palmath', 'birye', 'talk'].map(function (id) { return L.filter(function (c) { return c.id === id; })[0]; });
+  var SEG = 3000, scenes = [];
+  function mk(html, cls) { var d = document.createElement('div'); d.className = 'sc ' + (cls || ''); d.innerHTML = html; stage.appendChild(d); return d; }
+  scenes.push(mk('<div class="logo">P<span>A</span>L</div><p>하나의 계정으로, 여러 가지 서비스를</p>', 'intro'));
+  PICK.forEach(function (c) {
+    var d = mk('<div class="txt"><div class="tg"><i>PAL</i>' + c.tag + '</div><h1></h1><p></p></div><span class="pa-art"></span><div class="bar"></div>');
+    d.style.setProperty('--a', c.a); d.querySelector('h1').textContent = c.title; d.querySelector('p').textContent = c.sub;
+    var a = d.querySelector('.pa-art'); a.style.setProperty('--a', c.a); a.innerHTML = D.svg(c); a.classList.add('pa-live'); scenes.push(d);
+  });
+  scenes.push(mk('<h1>지금 PAL 홈에서 만나 보세요</h1><div class="url">ramalok.kr</div><div class="names"><span>PAL 모니터</span><span>PALbrowser</span><span>PAL Design</span><span>PALMath</span><span>PAL 비례식당</span><span>PurpleTalk</span><span>폴란드 퀴즈</span></div>', 'outro'));
+  window.TOTAL = scenes.length * SEG; window.SEG = SEG;
+  var ease = function (x) { return 1 - Math.pow(1 - x, 3); };
+  window.frame = function (t) {
+    scenes.forEach(function (s, i) {
+      var l = t - i * SEG, op = 0, ty = 0;
+      if (l >= 0 && l < SEG) { op = Math.min(1, l / 450) * Math.min(1, (SEG - l) / 400); ty = (1 - ease(Math.min(1, l / 600))) * 24; }
+      s.style.opacity = op;
+      var tx = s.querySelector('.txt'); if (tx) tx.style.transform = 'translateY(' + ty + 'px)';
+      var ar = s.querySelector('.pa-art'); if (ar) ar.style.transform = 'translateY(' + (-ty * .6) + 'px) scale(' + (0.96 + .04 * ease(Math.min(1, Math.max(0, l) / 700))) + ')';
+      var bar = s.querySelector('.bar'); if (bar) bar.style.width = (40 + 160 * Math.min(1, Math.max(0, l) / SEG)) + 'px';
+      if (i === 0 || i === scenes.length - 1) s.style.transform = 'translateY(' + ty + 'px)';
+    });
+    document.getAnimations().forEach(function (a) {
+      var tg = a.effect && a.effect.target, sc = tg && tg.closest && tg.closest('.sc'), i = sc ? scenes.indexOf(sc) : -1;
+      a.pause(); a.currentTime = Math.max(0, t - Math.max(i, 0) * SEG);
+    });
+  };
+  window.frame(0);
+</script></body></html>

@@ -14,7 +14,7 @@
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/admin-home.css?v=20261128b">
+<link rel="stylesheet" href="/css/admin-home.css?v=20261209a">
 </head>
 <body>
 
@@ -141,9 +141,11 @@
     <button type="button" data-section="billing" aria-pressed="false" hidden>요금 · 쿠폰</button>
     <button type="button" data-section="consult" aria-pressed="false" hidden>상담</button>
     <button type="button" data-section="security" aria-pressed="false" hidden>보안</button>
+    <button type="button" data-section="ads" aria-pressed="false" hidden>광고</button>
     <button type="button" data-section="legal" aria-pressed="false" hidden>약관·정책</button>
     <button type="button" data-section="notice" aria-pressed="false" hidden>통합 공지</button>
     <button type="button" data-section="audit" aria-pressed="false" hidden>활동 기록</button>
+    <button type="button" data-section="academy" aria-pressed="false" hidden>PAL 아카데미 · AI</button>
   </nav>
 
   <div class="pagebar" id="pagebar" aria-label="편집 중인 홈페이지">
@@ -201,6 +203,11 @@
   <div class="bl-wrap"><h2>보안 설정</h2><p class="ac-sub">로그인·로그아웃과 자동 로그아웃 시간을 정해요. 저장하면 홈페이지와 연결된 서비스에 바로 반영돼요.</p><div id="sc-root"></div></div>
 </section>
 
+<!-- 광고 화면 -->
+<section class="bill sec" id="ads-view" hidden aria-label="광고">
+  <div class="bl-wrap"><h2>광고 설정</h2><p class="ac-sub">광고는 PC 홈페이지(양옆)와 빨드 AI(전체화면 30초) 두 곳에만 나와요. 끄면 방문자 화면에서 바로 사라져요. 노출 수는 콘솔(/console) &gt; 광고에서 봐요.</p><div id="ad-root"></div></div>
+</section>
+
 <!-- 통합 공지 화면 -->
 <section class="bill sec" id="notice-view" hidden aria-label="통합 공지">
   <div class="bl-wrap"><h2>통합 공지 · 팝업</h2><p class="ac-sub">PAL•LAGO 통합 안내를 큰 팝업, 상단 배너, 공지 카드, 카운트다운으로 보여줘요. 통합일(한국 시간)과 문구, 색, 로고를 모두 여기서 바꿔요.</p><div id="int-root"></div></div>
@@ -209,6 +216,11 @@
 <!-- 약관·정책 화면 -->
 <section class="bill sec" id="legal-view" hidden aria-label="약관·정책">
   <div class="bl-wrap"><h2>약관 · 정책</h2><p class="ac-sub">이용약관, 개인정보처리방침, 요금·환불 정책을 고쳐서 게시해요. 게시하면 공개 페이지에 바로 반영돼요.</p><div id="lgd-root"></div></div>
+</section>
+
+<!-- PAL 아카데미 · AI 화면 -->
+<section class="bill sec" id="academy-view" hidden aria-label="PAL 아카데미 · AI">
+  <div class="bl-wrap"><h2>PAL 아카데미 · AI (Gemini)</h2><p class="ac-sub">학원용 PAL 아카데미(/palacademy)의 AI 기능에 쓰는 Gemini API 키와 사용 한도를 정해요. 최고관리자만 볼 수 있어요.</p><div id="aca-root"></div></div>
 </section>
 
 <!-- 요금·쿠폰 화면 -->
@@ -381,6 +393,6 @@
 <script src="/js/pal-gpay.js?v=20261104d"></script>
 <script src="/js/home-render.js?v=20261201a"></script>
 <script src="/js/gate.js?v=20261104d"></script>
-<script type="module" src="/js/admin-home.js?v=20261209a"></script>
+<script type="module" src="/js/admin-home.js?v=20261209b"></script>
 </body>
 </html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="share.js?v=202612051943"></script>
+<script src="guard.js?v=202612051943"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>코레일 열차 안내</title>
+<link rel="icon" href="favicon.ico?v=6" sizes="16x16 32x32 48x48 64x64 256x256">
+<link id="appIcon" rel="icon" type="image/png" href="assets/app_icon_256.png?v=6">
+<link rel="apple-touch-icon" href="assets/app_icon_apple.png?v=6">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1f5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="style.css?v=202612051943">
+<link rel="stylesheet" href="fonts.css?v=202612051943">
+<script src="install.js?v=202612051943"></script>
+</head>
+<body class="v-new">
+<div id="viewport">
+ <div id="stage">
+  <div id="left">
+   <div id="linePast"></div><div id="lineFut"></div>
+   <div id="arrowClip"><div id="arrow"></div></div>
+   <div class="row" id="rPrev"><span class="t"></span><span class="d"></span><span class="n"></span></div>
+   <div class="row" id="rCur"><span class="t"></span><span class="d"></span><span class="n"></span></div>
+   <div class="row" id="rNext"><span class="t"></span><span class="d"></span><span class="n"></span></div>
+   <div id="arr"><div id="arrLogo"><span id="arrLogoT">KORAIL</span><img id="arrLogoImg" alt="" hidden></div><div id="arrLbl">이번역</div><div id="arrName"></div><div id="arrSub"></div><div id="arrAlt"></div></div>
+   <div id="mapPanel"><svg id="miniMap"></svg></div>
+   <div id="tv">
+    <div id="tvBg"></div><div id="tvTag">KTX · 객실 모니터</div>
+    <div id="tvCard"><div id="tvCat"></div><div id="tvIco"></div><div id="tvMain"></div><div id="tvSub"></div></div>
+    <div id="tvChyron"><span id="tvChyronTag">다음 뉴스</span><span id="tvChyronText"></span></div>
+   </div>
+   <div id="bar">
+    <div id="barLine"><div id="barChev"></div><span class="nd" style="left:16.66%"></span><span class="nd cur" style="left:50%"></span><span class="nd" style="left:83.33%"></span></div>
+    <div id="barNames"><div class="bn"><b id="bPrev"></b></div><div class="bn cur"><b id="bCur"></b></div><div class="bn"><b id="bNext"></b></div></div>
+   </div>
+   <div id="dep">
+    <div id="depHead"><div id="depTitle"></div><div id="depSub"></div><div id="depLines"></div></div>
+    <div id="depBody"><div id="depMapBox"><svg id="depSvg"></svg></div><div id="depTimes"><div id="depList"></div></div></div>
+    <div id="depSafe"><div id="depIcon">!</div><div id="depText"></div><div id="depDots"></div></div>
+   </div>
+  </div>
+  <div id="gen">
+   <div id="genItx"><div id="gTime"></div><div id="gMid"><div id="gCat"></div><div id="gHead"></div><div id="gSub"></div></div><div id="gBot"></div></div>
+   <img id="cLogo" alt="" hidden>
+   <div id="genCls"><div id="cDate"></div><div id="cMain"><div id="c1"></div><div id="c2"></div><div id="c3"></div></div></div>
+  </div>
+  <div id="right">
+   <div id="kt"><span id="ktLogo"></span><b id="num"></b><span id="numSuf">열차</span></div>
+   <div id="dest"></div>
+   <div id="clockBox"><svg id="analog" viewBox="-105 -105 210 210"></svg></div>
+   <div id="digital">--:--</div>
+   <div id="wxrow"><span id="wxi"></span><span id="wxt">--°</span></div>
+  </div>
+ </div>
+</div>
+<div id="start" hidden>
+ <div style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:5"><button type="button" id="installBtn" hidden style="position:static;padding:9px 18px;border-radius:99px;background:#ffffff1f;border:1px solid #ffffff66;color:#fff;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer">앱 설치</button></div>
+ <div class="stBox" id="stMain">
+  <h2>어떤 열차를 보시겠습니까?</h2>
+  <div class="stCards">
+   <button data-cat="ktx"><div class="stLogo" id="stLogoK"></div><b>고속열차</b><small>KTX · KTX-산천 · KTX-이음 · KTX-청룡</small></button>
+   <button data-cat="gen"><div class="stLogo" id="stLogoG"></div><b>일반열차</b><small>ITX-새마을 · ITX-마음 · 새마을 · 무궁화 · 누리로</small></button>
+   <button id="stThemeBtn"><div class="stLogo" id="stLogoT"></div><b>테마·관광열차</b><small>서해금빛 · 정선아리랑 · 남도해양 · 협곡 · 산타 · 국악와인 · 팔도장터 · 에코레일 · 교육</small></button>
+  </div>
+ </div>
+ <div class="stBox" id="stThemes" hidden>
+  <h2>어떤 테마열차를 보시겠습니까?</h2>
+  <div class="stCards stSmall" id="stThemeList"></div>
+  <button id="stBack">뒤로</button>
+ </div>
+</div>
+<div id="tools"><button id="btnFs" title="전체화면 (F)"><i data-ic="expand"></i></button><button id="gear" title="빠른 제어 (C)"><i data-ic="sliders"></i></button><button id="btnSettings2" title="상세 설정 (S)"><i data-ic="gear"></i></button><button id="btnTable2" title="시간표 (T)"><i data-ic="table"></i></button><button id="btnShare" title="지금 화면 공유"><i data-ic="share"></i></button><button id="btnCopy" title="지금 화면 링크 복사"><i data-ic="copy"></i></button></div>
+<div id="toast" role="status"></div>
+<div id="mbar"><button data-m="gear"><i data-ic="sliders"></i><span>열차 선택</span></button><button data-m="btnPlay"><i data-ic="play"></i><span>재생·정지</span></button><button data-m="btnSkip"><i data-ic="next"></i><span>다음 안내</span></button><button data-m="btnShare"><i data-ic="share"></i><span>공유</span></button><button data-m="btnSettings2"><i data-ic="gear"></i><span>설정</span></button></div>
+<div id="drawer">
+ <label>열차 등급<select id="selCat"><option value="ktx">고속열차</option><option value="gen">일반열차</option></select></label>
+ <label>노선<select id="selLine"></select></label>
+ <label id="themeRow" hidden>테마·관광열차<select id="selTheme"></select></label>
+ <label>방향<select id="selDir"></select></label>
+ <label>운행일<input type="date" id="inDate"></label>
+ <label>열차<select id="selTrain"></select></label>
+ <label>정차역 이동<select id="selJump"></select></label>
+ <label>시뮬레이션 배속<select id="selSpeed"><option value="1">1배</option><option value="10">10배</option><option value="30">30배</option><option value="60">60배</option><option value="120">120배</option></select></label>
+ <label style="grid-column:span 2">현재 시각 근처 열차 (실시간 운행) · <b id="nearCount"></b><select id="selNear"></select></label>
+ <div class="row2">
+  <button class="pri" id="btnPlay"><i data-ic="play"></i> 재생</button><button id="btnReset"><i data-ic="stop"></i> 처음으로</button><button id="btnSkip"><i data-ic="next"></i> 다음 안내로</button><button id="btnLive"><i data-ic="live"></i> 선택한 열차를 실시간으로 운행</button><button id="btnTable"><i data-ic="table"></i> 시간표 보기</button><button id="btnShare2"><i data-ic="share"></i> 공유</button><button id="btnCopy2"><i data-ic="copy"></i> 링크 복사</button><button id="btnSettings"><i data-ic="gear"></i> 상세 설정</button>
+ </div>
+ <div class="note" id="statusNote"></div>
+</div>
+<script src="data/stations.js?v=202612051943"></script>
+<script src="icons.js?v=202612051943"></script>
+<script src="clock.js?v=202612051943"></script>
+<script src="localmusic.js?v=202612051943"></script>
+<script src="common.js?v=202612051943"></script>
+<script src="texts.js?v=202612051943"></script>
+<script src="logos.js?v=202612051943"></script>
+<script src="share.js?v=202612051943"></script>
+<script src="app.js?v=202612051943"></script>
+<script src="extras.js?v=202612051943"></script>
+</body>
+</html>

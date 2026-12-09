@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>3D 드론 · 자동차 시뮬레이터 (진주 충무공동)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070d1a">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/game.css?v=20261209c">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+<div id="flash"></div>
+<div id="toast"></div>
+<div id="loading"><div id="ltxt">지도 불러오는 중...</div><small id="lsub"></small></div>
+<canvas id="c"></canvas>
+<button id="menubtn" aria-label="메뉴">☰</button>
+<div id="hint">3D 화면/지도를 클릭해 현재 모드(배송지·충전소)에 지점을 추가합니다</div>
+<div id="osmst"></div>
+
+<div id="home">
+  <div class="hbox">
+    <h1>🚁 3D 드론 · 🚗 도로주행 시뮬레이터</h1>
+    <p class="sub">OpenStreetMap + 위성사진 + 지형으로 만든 실제 지도 기반 3D 세계</p>
+    <div class="cards">
+      <button class="card" data-start="drone"><span class="big">🚁</span><b>드론 비행</b><small>자동 배송 관제 · 가상 조이스틱 수동 비행<br>쿨타임 없는 폭탄 투하 · 나트륨/포타슘 물 반응 폭탄</small></button>
+      <button class="card" data-start="car"><span class="big">🚗</span><b>자동차 도로주행</b><small>OSM 도로망 위 주행 · 제한속도 표시<br>충돌 · 침수 · 도로 이탈 감속</small></button>
+    </div>
+    <div class="hrow">
+      <label>지역 <select id="h-preset"></select></label>
+      <input id="h-q" class="txt" style="max-width:200px;flex:none" placeholder="또는 장소 검색...">
+      <label>3D 반경 <select id="h-radius"><option value="1000">1 km (빠름)</option><option value="2000" selected>2 km (권장)</option><option value="3000">3 km</option><option value="5000">5 km (매우 넓음)</option></select></label>
+    </div>
+    <button id="resume" class="grn">▶ 계속하기</button>
+    <div class="chips"><span>🕹 가상 조이스틱 · 게임패드</span><span>💣 쿨타임 없음</span><span>🧂 나트륨 · 🟣 포타슘 · 🔵 세슘</span><span>💧 물 폭탄</span><span>☢ 폭죽 ~ 수소폭탄</span></div>
+    <div class="foot">F1 = 도움말(단축키) · Esc = 이 화면 · 넓은 반경일수록 불러오는 데이터가 많습니다</div>
+  </div>
+</div>
+
+<div id="help" onclick="if(event.target===this)this.style.display='none'">
+  <div class="hb">
+    <h3>⌨ 단축키 / 사용법 <small style="opacity:.6;font-size:12px">(아무 곳이나 클릭하면 닫힘)</small></h3>
+    <h4>🕹 키보드 없이 조종 (가상 조이스틱 · 게임패드)</h4>
+    <div class="g">
+      <div><span>왼쪽 스틱: 이동 (드론 앞뒤좌우 / 자동차 핸들·가속)</span><span>🕹</span></div>
+      <div><span>오른쪽 스틱: 위아래 = 상승/하강 · 좌우 = 기체 회전</span><span>▲▼◀▶</span></div>
+      <div><span>💣 버튼: 투하 (누르고 있으면 연속 투하)</span><span>쿨타임 없음</span></div>
+      <div><span>⚡ 버튼: 부스트 / 자동차 🛑 브레이크</span><span>누르는 동안</span></div>
+      <div><span>조이스틱 켜기/끄기 (터치 기기는 자동)</span><span>🕹 버튼</span></div>
+      <div><span>게임패드: 왼쪽스틱 이동 · 오른쪽스틱 고도 · RT/A 투하 · B 부스트 · Y 전환</span><span>🎮</span></div>
+    </div>
+    <h4>💣 폭탄 (드론에서 원격 투하)</h4>
+    <div class="g">
+      <div><span>폭탄 투하 (쿨타임 없음 · 누르고 있으면 연속)</span><span><kbd>Space</kbd></span></div>
+      <div><span>등급 선택 (1~9, 0=포타슘, 11·12는 클릭)</span><span><kbd>1</kbd>~<kbd>0</kbd></span></div>
+      <div><span>등급 올리기 / 내리기</span><span><kbd>]</kbd> <kbd>[</kbd></span></div>
+      <div><span>폭격 지정 모드 (클릭한 곳 하늘에서 투하)</span><span><kbd>B</kbd></span></div>
+      <div><span>어디서든 클릭 지점 즉시 폭격</span><span><kbd>Shift</kbd>+클릭</span></div>
+      <div><span>폭발 카메라 연출 켬/끔</span><span><kbd>N</kbd></span></div>
+      <div><span>소리 켬/끔 (음량은 설정 탭)</span><span><kbd>K</kbd></span></div>
+      <div><span>배경음악 켬/끔 (곡 선택은 설정 탭)</span><span><kbd>J</kbd></span></div>
+      <div><span>자동차 경적 (누르고 있기)</span><span><kbd>H</kbd></span></div>
+    </div>
+    <h4>📦 물품 · 폭탄 투하 (개수 · 타이머)</h4>
+    <div class="note" style="font-size:12px">도크의 <b>💣 폭탄 / 📦 물품</b>을 고르고(<kbd>I</kbd>), <b>개수</b>(1~50)와 <b>⏱ 타이머</b>(0~60초)를 정한 뒤 투하하세요. 폭탄은 타이머가 있으면 땅에 박힌 채 카운트다운 후 폭발하고, 물품(선물·나무·불꽃놀이·건설 등)은 착지 후 타이머가 끝나면 작동해요. 드론 아래로 <kbd>Space</kbd>(꾹 누르면 연속), 원하는 곳은 🎯 지점 투하(<kbd>B</kbd> 후 클릭 / <kbd>Shift</kbd>+클릭)예요.</div>
+    <h4>🌈 운수 폭탄 (우은수 폭탄)</h4>
+    <div class="note" style="font-size:12px">반경 <b>5 km 이상</b>, 가장 강력한 만능 폭탄이에요. 폭격하면 "'우은수 폭탄'을 폭격하시겠습니까?"라고 묻고 <kbd>Y</kbd>/<kbd>N</kbd>(또는 버튼)로 답해요. 예를 누르면 잠시 이름이 <b>우은수 폭탄</b>으로 바뀌어요. 물이 없어도 터지고, 땅에 대기 중인 금속 폭탄도 모두 점화해요. 단발만 가능(연속 투하 제외).</div>
+    <h4>🧂 물에 닿으면 폭발하는 폭탄</h4>
+    <div class="note" style="font-size:12px">나트륨 · 포타슘 · 세슘 폭탄은 <b>물(강·호수·바다)에 닿는 순간</b> 수소 폭발과 수증기 기둥을 일으킵니다. 마른 땅에 떨어지면 터지지 않고 불꽃을 내며 대기하다가, <b>💧 물 폭탄</b>의 물이 닿거나 물가로 굴러 들어가면 폭발합니다. (5분 뒤 자연 산화)</div>
+    <h4>🚁 드론 / 🚗 자동차 조종</h4>
+    <div class="g">
+      <div><span>수동 조종 ↔ 자동 임무</span><span><kbd>G</kbd></span></div>
+      <div><span>드론 회전 (수동)</span><span><kbd>Q</kbd> <kbd>E</kbd></span></div>
+      <div><span>이동 (기체 방향 기준) / 자동차: 가속·브레이크·조향</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 방향키</span></div>
+      <div><span>드론 상승 / 하강</span><span><kbd>R</kbd> <kbd>F</kbd></span></div>
+      <div><span>가속(부스트)</span><span><kbd>Shift</kbd></span></div>
+      <div><span>자동차 핸드브레이크</span><span><kbd>Space</kbd></span></div>
+      <div><span>드론 ↔ 자동차 전환</span><span><kbd>X</kbd></span></div>
+      <div><span>허브 긴급 복귀</span><span><kbd>H</kbd></span></div>
+      <div><span>파괴된 기체 즉시 재투입</span><span><kbd>Enter</kbd></span></div>
+    </div>
+    <h4>🖥 화면 / 기타</h4>
+    <div class="g">
+      <div><span>카메라 순환 (자유·추적·탑뷰·화물…)</span><span><kbd>C</kbd></span></div>
+      <div><span>지도 확대/축소</span><span><kbd>M</kbd></span></div>
+      <div><span>일시정지</span><span><kbd>P</kbd></span></div>
+      <div><span>임무 시작</span><span><kbd>T</kbd></span></div>
+      <div><span>파괴된 허브 재건</span><span><kbd>U</kbd></span></div>
+      <div><span>UI 숨기기 (집중 모드)</span><span><kbd>Tab</kbd></span></div>
+      <div><span>도움말</span><span><kbd>F1</kbd> / <kbd>?</kbd></span></div>
+      <div><span>홈 화면</span><span><kbd>Esc</kbd></span></div>
+    </div>
+    <h4>☠ 사망 규칙</h4>
+    <div class="note" style="font-size:12px">물에 빠짐 · 건물 충돌 · 폭발 반경 안에 있으면 기체가 파괴되고 허브에서 재투입됩니다. (설정 탭에서 끌 수 있음) 폭탄은 건물, 허브, 컨베이어, 충전소, 건설된 건물, 배달된 물품까지 모두 파괴하며 실제 지도(미니맵)에도 폐허로 표시됩니다.</div>
+  </div>
+</div>
+
+<div id="ctrl" class="panel">
+  <div id="tabs"><button data-tab="t-mission" class="on">🚁 임무</button><button data-tab="t-region">🗺 지역</button><button data-tab="t-set">⚙ 설정</button></div>
+
+  <div id="t-mission" class="tab on">
+    <h2>클릭 모드</h2>
+    <div class="modes">
+      <button id="m-view" class="alt">보기</button>
+      <button id="m-del" class="on">배송지</button>
+      <button id="m-chg" class="grn">충전소</button>
+      <button id="m-strike" class="red">🎯 폭격</button>
+      <button id="m-go" class="alt">이동</button>
+    </div>
+    <div style="margin-top:6px">
+      <button id="sample">샘플 배송지 6곳</button>
+      <button id="start" class="grn">▶ 임무 시작 <kbd>T</kbd></button>
+      <button id="pause" class="alt">일시정지</button>
+      <button id="reset" class="red">초기화</button>
+    </div>
+    <h2>물품 / 폭탄</h2>
+    <label>물품 <input id="itemtype" class="txt" list="itemlist" value="택배박스" placeholder="💣 원자폭탄 5초, 🧂 나트륨, 🌳 나무..." style="max-width:175px"></label>
+    <datalist id="itemlist"><option value="택배박스"><option value="노트북"><option value="💣 폭탄 5초"><option value="💣 수류탄 3초"><option value="🧨 폭죽탄"><option value="🧂 나트륨 폭탄"><option value="🟣 포타슘 폭탄"><option value="🔵 세슘 폭탄"><option value="💧 물 폭탄"><option value="🚀 벙커버스터 8초"><option value="☢ 전술핵 10초"><option value="☢ 원자폭탄 10초"><option value="☢ 수소폭탄 15초"><option value="🔨 철거 도구"><option value="🏗 건설"><option value="🎁 선물"><option value="🎈 풍선"><option value="🎆 불꽃놀이"><option value="🌳 나무"><option value="🚩 깃발"><option value="🌫 연막탄"><option value="⚽ 축구공"><option value="💡 가로등"><option value="🚑 응급키트"><option value="🧯 소화기"><option value="💐 꽃"><option value="🍕 피자"><option value="☕ 커피"><option value="💊 의약품"><option value="📄 서류"><option value="🦄 유니콘 인형"></datalist>
+    <div id="itemprev" style="color:#ffd54f;margin:-2px 0 4px"></div>
+    <div class="note">폭탄 등급은 아래 도크에서 고르거나(<kbd>1</kbd>~<kbd>0</kbd>) 물품에 "원자폭탄", "수류탄" 등을 입력하세요.</div>
+    <label>적재 용량
+      <select id="capmode"><option value="basic">기본 옵션</option><option value="custom">직접 입력</option><option value="inf">무제한</option></select></label>
+    <label id="caprow-basic">기본 용량 <select id="cap"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
+    <label id="caprow-custom" style="display:none">직접 개수 <input id="capn" type="number" min="1" max="99" value="6" class="txt" style="max-width:70px;flex:none"></label>
+    <h2>조종</h2>
+    <label>자동 연출 카메라 <input type="checkbox" id="autocam" checked></label>
+    <div>
+      <button id="hold" class="alt">제자리 정지</button>
+      <button id="manual" class="alt">수동 조종 <kbd>G</kbd></button>
+      <button id="rtl" class="red">긴급 복귀 <kbd>H</kbd></button>
+    </div>
+    <div class="note">수동: W/S 전후 · A/D 좌우 · R/F 상승/하강 · Shift 가속 (카메라 방향 기준). 충전소에 착륙하면 충전됩니다. 목록의 ▲는 우선 배송.</div>
+    <h2>카메라</h2>
+    <div>
+      <button class="alt" data-cam="free">자유</button>
+      <button class="alt" data-cam="follow">추적</button>
+      <button class="alt" data-cam="top">탑뷰</button>
+      <button class="alt" data-cam="cargo">화물</button>
+      <button class="alt" data-cam="over">전체</button>
+      <button class="alt" data-cam="hub">허브</button>
+    </div>
+    <h2>배송지 (순서대로 배송)</h2>
+    <div id="dlist"></div>
+    <h2>무선 충전소 <button id="rebuildhub" class="alt" style="float:right;display:none">허브 재건 <kbd>U</kbd></button></h2>
+    <div id="clist"></div>
+  </div>
+
+  <div id="t-region" class="tab">
+    <h2>지역 / 지도</h2>
+    <div class="modes"><button data-scope="city" class="alt on">진주시</button><button data-scope="prov" class="alt">경남</button><button data-scope="nation" class="alt">전국</button><button data-scope="world" class="alt">전세계</button></div>
+    <div style="display:flex;gap:3px;margin-top:6px"><input id="q" class="txt" placeholder="장소 검색 (서울시청, Tokyo...)"><button id="qgo">이동</button></div>
+    <label>바로가기 <select id="preset"><option value="">선택...</option><option value="35.1749,128.1411">진주 충무공동</option><option value="37.5663,126.9779">서울 시청</option><option value="35.1587,129.1604">부산 해운대</option><option value="33.4996,126.5312">제주시</option><option value="35.8714,128.6014">대구</option><option value="35.1595,126.8526">광주</option><option value="35.6595,139.7005">도쿄 시부야</option><option value="40.7580,-73.9855">뉴욕 타임스퀘어</option><option value="48.8584,2.2945">파리 에펠탑</option><option value="51.5007,-0.1246">런던 빅벤</option><option value="25.1972,55.2744">두바이</option><option value="-33.8568,151.2153">시드니</option></select></label>
+    <label>3D 반경 <select id="radius"><option value="1000">1 km</option><option value="2000" selected>2 km</option><option value="3000">3 km</option><option value="5000">5 km</option></select></label>
+    <label>3D 지면 지도 <select id="baselayer"><option value="sat">위성(Esri)</option><option value="osm">OSM 표준</option><option value="topo">Esri 지형</option><option value="otm">OpenTopoMap</option><option value="dark">Carto 다크</option></select></label>
+    <div style="margin-top:6px"><button id="reloadosm" class="alt">🏢 건물·도로·물 다시 불러오기</button><button id="reloadworld" class="alt">🔄 지역 다시 불러오기</button></div>
+    <div class="note">경남/전국/전세계를 누르면 지도가 넓어지고 '이동' 모드가 됩니다. 원하는 곳을 클릭하면 그 지점이 3D로 로드됩니다. 위성/지형을 먼저 보여 주고 건물·도로·물 데이터는 백그라운드에서 이어서 불러옵니다(캐시됨).</div>
+    <div id="alignrep" class="note" style="color:#a5d6a7"></div>
+  </div>
+
+  <div id="t-set" class="tab">
+    <h2>성능</h2>
+    <label>🖥 화질 <select id="quality"><option value="auto">자동 (권장)</option><option value="low">낮음 (가장 빠름)</option><option value="mid">중간 (그림자 약하게)</option><option value="high">높음 (느릴 수 있음)</option></select></label>
+    <div id="fps" class="note"></div>
+    <h2>시뮬레이션</h2>
+    <label>시뮬레이션 배속
+      <select id="simspd"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option><option>32</option></select></label>
+    <label>드론 속도(m/s) <input type="range" id="spd" min="10" max="60" value="22"><span id="spdv">22</span></label>
+    <label>순항 여유고도(m) <input type="range" id="alt" min="5" max="80" value="20"><span id="altv">20</span></label>
+    <label>태양 고도 <input type="range" id="sun" min="3" max="75" value="42"></label>
+    <label>구름 <input type="range" id="cloud" min="0" max="100" value="45"></label>
+    <h2>조작</h2>
+    <label>🕹 가상 조이스틱 <input type="checkbox" id="padOn"></label>
+    <div class="note">터치 기기에서는 자동으로 켜집니다. 마우스로도 끌어서 쓸 수 있고, 게임패드를 꽂으면 자동 인식합니다.</div>
+    <h2>규칙 / 연출</h2>
+    <label>☠ 사망 규칙 (물·충돌) <input type="checkbox" id="deathOn" checked></label>
+    <label>💥 폭발이 내 기체도 파괴 <input type="checkbox" id="selfDmg" checked></label>
+    <label>🎥 폭발 카메라 연출 <input type="checkbox" id="bombcam" checked></label>
+    <label>🔊 소리 <input type="checkbox" id="soundOn" checked></label>
+    <label>전체 음량 <input type="range" data-vol="master" min="0" max="100"></label>
+    <label>효과음 <input type="range" data-vol="sfx" min="0" max="100"></label>
+    <label>엔진·모터 <input type="range" data-vol="engine" min="0" max="100"></label>
+    <label>환경음 (바람·새·물) <input type="range" data-vol="amb" min="0" max="100"></label>
+    <label>🎵 배경음악 <select id="musicsel"><option value="auto">자동 (상황에 맞게)</option><option value="home">잔잔</option><option value="flight">비행</option><option value="drive">드라이브</option><option value="tension">긴장</option><option value="off">끔</option></select></label>
+    <label>음악 음량 <input type="range" data-vol="music" min="0" max="100"></label>
+    <div id="nowplay" class="note"></div>
+    <label>🛣 도로 표시 (3D) <input type="checkbox" id="roadvis" checked></label>
+    <div style="margin-top:8px"><button id="openhelp" class="alt">❓ 단축키 도움말 <kbd>F1</kbd></button><button id="gohome" class="alt">🏠 홈 화면 <kbd>Esc</kbd></button></div>
+  </div>
+</div>
+
+<div id="hud" class="panel">
+  <div id="hudmode"><span id="modetxt">🚁 드론</span><button id="b-swap" class="alt">전환 <kbd>X</kbd></button></div>
+  <div class="r keep"><span>상태</span><span id="status">준비</span></div>
+  <div class="r opt"><span>위도/경도</span><span id="ll">-</span></div>
+  <div class="r keep"><span>고도(해발 상대)</span><span id="hh">0 m</span></div>
+  <div class="r"><span>속도</span><span id="vv">0 km/h</span></div>
+  <div class="r"><span id="xl1">적재 화물</span><span id="load">0</span></div>
+  <div class="r opt"><span id="xl2">현재 도로</span><span id="roadst">-</span></div>
+  <div class="r droneonly"><span>배송 완료</span><span id="done">0 / 0</span></div>
+  <div class="r opt droneonly"><span>비행 거리</span><span id="dist">0 m</span></div>
+  <div class="r opt droneonly"><span>충전 횟수</span><span id="chgn">0</span></div>
+  <div class="r"><span>시간</span><span id="clk">00:00</span></div>
+  <div class="r keep"><span id="bl">배터리</span><b id="bat">100%</b></div>
+  <div class="bar"><i id="batbar"></i></div>
+</div>
+<div id="log" class="panel"></div>
+<div id="mapwrap"><button id="mapbtn">확대</button><div id="lmap"></div></div>
+
+<div id="dock" class="panel">
+  <div id="tiers"></div>
+  <div id="payrow">
+    <div class="seg"><button id="pay-bomb" class="alt on">💣 폭탄</button><button id="pay-item" class="alt">📦 물품 <kbd>I</kbd></button></div>
+    <select id="payitem" title="투하할 물품"><option value="택배박스">📦 택배박스</option><option value="🎁 선물">🎁 선물</option><option value="🎈 풍선">🎈 풍선</option><option value="🎆 불꽃놀이">🎆 불꽃놀이</option><option value="🌳 나무">🌳 나무</option><option value="🚩 깃발">🚩 깃발</option><option value="🌫 연막탄">🌫 연막탄</option><option value="⚽ 축구공">⚽ 축구공</option><option value="💡 가로등">💡 가로등</option><option value="🧯 소화기">🧯 소화기</option><option value="💐 꽃">💐 꽃</option><option value="🍕 피자">🍕 피자</option><option value="🚑 응급키트">🚑 응급키트</option><option value="🔨 철거 도구">🔨 철거 도구</option><option value="🏗 건설">🏗 건설</option><option value="🦄 유니콘 인형">🦄 유니콘 인형</option><option value="💻 노트북">💻 노트북</option><option value="💊 의약품">💊 의약품</option></select>
+    <label class="pn">개수 <input id="dropN" type="number" inputmode="numeric" min="1" max="50" value="1" class="txt"></label>
+    <label class="pn">⏱ 타이머 <input id="dropSec" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="0" class="txt">초</label>
+  </div>
+  <div id="tinfo"></div>
+    <div class="drow">
+    <button id="b-drop" class="red"><span id="dropl">💣 투하</span><kbd>Space</kbd></button>
+    <button id="b-strike" class="alt"><span id="strl">🎯 폭격지정</span><kbd>B</kbd></button>
+    <button id="b-manual" class="alt droneonly">🎮 수동<kbd>G</kbd></button>
+    <button id="b-rtl" class="alt droneonly">🏠 복귀<kbd>H</kbd></button>
+    <button id="b-cam" class="alt">📷 카메라<kbd>C</kbd></button>
+    <button id="b-map" class="alt">🗺 지도<kbd>M</kbd></button>
+    <button id="b-snd" class="alt">🔊<kbd>K</kbd></button>
+    <button id="b-music" class="alt">🎵<kbd>J</kbd></button>
+    <button id="b-pad" class="alt">🕹</button>
+    <button id="b-help" class="alt">❓<kbd>F1</kbd></button>
+  </div>
+</div>
+
+<div style="position:fixed;right:6px;bottom:1px;z-index:600;font:9px sans-serif;color:#dfe7ef;text-shadow:0 0 3px #000;pointer-events:none">© OpenStreetMap contributors · Esri · CARTO · OpenTopoMap · Terrain Tiles (AWS)</div>
+<div id="confirm"><div class="cbox"><div class="ctitle">🌈 '우은수 폭탄'을 폭격하시겠습니까?</div><div class="csub">반경 5 km 이상 · 가장 강력한 만능 폭탄 — 지도 전체가 사라질 수 있어요</div><div class="cbtn"><button id="conf-y" class="red">예 <kbd>Y</kbd></button><button id="conf-n" class="alt">아니오 <kbd>N</kbd></button></div></div></div>
+<div id="pad">
+  <div id="stickL" class="stick" aria-label="이동 조이스틱"><div class="base"></div><div class="knob"></div></div>
+  <div id="stickR" class="stick droneonly" aria-label="상승·하강"><div class="base"></div><div class="knob"></div></div>
+  <button id="padDrop" class="pbtn droneonly"><b id="padDropI">💣</b>투하</button>
+  <button id="padBoost" class="pbtn droneonly"><b>⚡</b>부스트</button>
+  <button id="padBrake" class="pbtn caronly"><b>🛑</b>브레이크</button>
+  <button id="padBoost2" class="pbtn caronly"><b>⚡</b>부스트</button>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script src="js/touch.js?v=20261209c"></script>
+<script type="module" src="js/game.js?v=20261209c"></script>
+</body>
+</html>

@@ -38,6 +38,10 @@
       "destination": "/site/support"
     },
     {
+      "source": "/palcss1",
+      "destination": "/site/palcss1"
+    },
+    {
       "source": "/account",
       "destination": "/site/account"
     },
@@ -218,6 +222,41 @@
       "permanent": true
     },
     {
+      "source": "/ktx",
+      "destination": "/korail-lcd/",
+      "permanent": true
+    },
+    {
+      "source": "/ktx/",
+      "destination": "/korail-lcd/",
+      "permanent": true
+    },
+    {
+      "source": "/ktx/index.html",
+      "destination": "/korail-lcd/",
+      "permanent": true
+    },
+    {
+      "source": "/ktx/settings",
+      "destination": "/korail-lcd/settings",
+      "permanent": true
+    },
+    {
+      "source": "/ktx/timetable",
+      "destination": "/korail-lcd/timetable",
+      "permanent": true
+    },
+    {
+      "source": "/ktx/settings.html",
+      "destination": "/korail-lcd/settings.html",
+      "permanent": true
+    },
+    {
+      "source": "/ktx/timetable.html",
+      "destination": "/korail-lcd/timetable.html",
+      "permanent": true
+    },
+    {
       "source": "/login.html",
       "destination": "/login",
       "permanent": true
@@ -255,6 +294,11 @@
     {
       "source": "/support.html",
       "destination": "/support",
+      "permanent": true
+    },
+    {
+      "source": "/palcss1.html",
+      "destination": "/palcss1",
       "permanent": true
     },
     {
@@ -328,7 +372,21 @@
       "permanent": true
     }
   ],
+  "functions": {
+    "api/academy-ai.js": {
+      "maxDuration": 60
+    }
+  },
   "headers": [
+    {
+      "source": "/korail-lcd/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        }
+      ]
+    },
     {
       "source": "/purpletalk/sw.js",
       "headers": [

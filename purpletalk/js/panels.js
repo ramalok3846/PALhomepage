@@ -1,8 +1,8 @@
 // PAL PurpleTalk — 공통 패널: 프로필 · 설정 · 요금제 · 사람/방 고르기 · 공유 · 신고 · 알림 목록
 import { h, icon, avatar, sheet, dialog, confirmBox, alertBox, toast, shrinkImage, fmtAgo, num, norm, debounce } from './ui.js';
 import { BASE, VERSION, LIMITS } from './env.js';
-import { S, emit, userOf, nameOf, trackUser, saveProfile, isOnline, presenceText } from './session.js';
-import { R, TS, query, orderByChild, startAt, endAt, limitToFirst, get, set, remove, newKey, plansList, logout, val } from './db.js';
+import { S, emit, userOf, nameOf, trackUser, saveProfile, presenceState, presenceText } from './session.js';
+import { R, TS, query, orderByChild, startAt, endAt, limitToFirst, get, set, remove, newKey, plansList, purpleTalkPlans, logout, val } from './db.js';
 import { D, postableRooms, dmRoom } from './store.js';
 
 export const go = (hash) => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
@@ -47,7 +47,7 @@ export function pickPeople(o = {}) {
       return h('button', { type: 'button', class: 'pick-row' + (on ? ' on' : ''), onclick: () => {
         if (!o.multi) { done = true; L.close(); resolve([u.uid]); return; }
         picked.has(u.uid) ? picked.delete(u.uid) : picked.set(u.uid, u); paint();
-      } }, avatar(u, 36, { dot: isOnline(u) }), h('span', { class: 'grow' }, h('b', { text: u.name }), h('small', { class: 'muted', text: u.status || presenceText(u) })), o.multi ? h('span', { class: 'chk' }, on ? icon('check', 16) : null) : null);
+      } }, avatar(u, 36, { dot: presenceState(u) }), h('span', { class: 'grow' }, h('b', { text: u.name }), h('small', { class: 'muted', text: u.status || presenceText(u) })), o.multi ? h('span', { class: 'chk' }, on ? icon('check', 16) : null) : null);
     };
     let found = [];
     const base = () => { const seen = new Set(); const list = [];
@@ -77,14 +77,17 @@ export function pickRoom(exclude) {
 }
 
 // ---------- 프로필 카드 / 편집 ----------
+import { loadDeco, decoStage, decoEditor } from './deco.js';
 export function profileCard(uid) {
   if (uid === S.me) return editProfile();
   trackUser(uid); const u = userOf(uid) || { name: '…' };
   const fav = !!(D.friends && D.friends[uid]), blocked = !!S.blocks[uid];
   let L; const act = (name, label, fn, cls = '') => h('button', { type: 'button', class: 'pc-act ' + cls, onclick: () => { fn(); } }, icon(name, 20), h('span', { text: label }));
-  const body = h('div', { class: 'pcard' }, avatar(u, 96, { dot: isOnline(u), star: u.plus }), h('h3', { text: u.name }),
+  const top = h('div', { class: 'pc-top' }, avatar(u, 96, { dot: presenceState(u), star: u.plus }), h('h3', { text: u.name }),
     u.status ? h('p', { class: 'pc-status', text: u.status }) : null, u.bio ? h('p', { class: 'muted', text: u.bio }) : null,
-    h('small', { class: 'muted', text: presenceText(u) + (!isOnline(u) && u.last ? ' · 마지막 접속 ' + fmtAgo(u.last) : '') }),
+    h('small', { class: 'muted', text: presenceText(u) }));
+  loadDeco(uid).then((d) => { if (d) top.replaceChildren(decoStage(userOf(uid) || u, d), u.bio ? h('p', { class: 'muted', text: u.bio }) : null); });
+  const body = h('div', { class: 'pcard' }, top,
     h('div', { class: 'pc-acts' },
       act('chat', '메시지', () => { L.close(); go('#/dm/' + uid); }),
       act('phone', '음성 통화', async () => { L.close(); go('#/dm/' + uid); const { Calls } = await import('./calls.js'); Calls.start(dmRoom(uid).callTarget(), 'voice'); }),
@@ -120,7 +123,7 @@ export function editProfile() {
     h('div', { class: 'ep-top' }, prev, h('div', { class: 'ep-btns' }, h('button', { type: 'button', class: 'btn sm', onclick: () => file.click() }, icon('camera', 14), ' 사진 바꾸기'), h('button', { type: 'button', class: 'btn sm', onclick: () => { photo = palPhoto || ''; paintAv(); } }, 'PAL 계정 사진 쓰기'), h('button', { type: 'button', class: 'btn sm', onclick: () => { photo = ''; paintAv(); } }, '사진 지우기'), file)),
     fld('이름', nameIn, '친구들에게 보이는 이름이에요. (PAL 계정 이름은 내 계정에서 바꿔요)'), fld('상태 메시지', status), fld('소개', bio), fld('접속 상태', pres),
     h('label', { class: 'check' }, hidden, h('span', { text: '이름 검색에서 나를 숨기기 (초대 링크·공간·그룹에서는 보여요)' })),
-    h('div', { class: 'row-end' }, h('a', { class: 'btn', href: '/account' }, '내 계정 열기'), save)));
+    h('div', { class: 'row-end' }, h('button', { type: 'button', class: 'btn', onclick: () => decoEditor() }, icon('palette', 14), ' 프로필 꾸미기'), h('a', { class: 'btn', href: '/account' }, '내 계정 열기'), save)));
 }
 
 // ---------- 신고 ----------
@@ -175,7 +178,8 @@ export function settingsView() {
       sec('알림', row('알림 소리', '새 메시지가 오면 소리를 내요', sw(pr.sound !== false, (v) => setPref('sound', v))),
         row('바탕화면 알림', notifState === 'granted' ? '켜져 있어요 (창이 가려져 있을 때 알려 줘요)' : notifState === 'denied' ? '브라우저에서 막혀 있어요. 주소창 자물쇠에서 허용해 주세요' : notifState === 'unsupported' ? '이 브라우저는 지원하지 않아요' : '창이 가려져 있을 때도 알려 줘요',
           notifState === 'default' ? h('button', { type: 'button', class: 'btn sm', onclick: async () => { await Notification.requestPermission(); draw(); } }, '켜기') : h('span', { class: 'pill', text: notifState === 'granted' ? '켜짐' : '꺼짐' })),
-        row('방해 금지', '알림음과 걸려 오는 전화를 끄고 자리를 비워요', sw(p.presence === 'dnd', async (v) => { await saveProfile({ presence: v ? 'dnd' : 'auto' }); draw(); }))),
+        row('방해 금지', '알림음과 걸려 오는 전화를 끄고 자리를 비워요', sw(p.presence === 'dnd', async (v) => { await saveProfile({ presence: v ? 'dnd' : 'auto' }); draw(); })),
+        row('읽음 표시', '내가 읽었는지 상대에게 보이고, 상대가 읽었는지도 볼 수 있어요. 끄면 서로 안 보여요 (오픈채팅은 원래 없어요)', sw(p.rcpt !== false, async (v) => { await saveProfile({ rcpt: v }); draw(); }))),
       noinviteCard(),
       sec('화면', row('테마', 'PAL 모든 서비스에 같이 적용돼요', themeSel), row('포인트 색', S.plus ? '유료 요금제 회원은 노랑 테마를 쓸 수 있어요' : '유료 요금제 · 멤버십 회원은 노랑을 고를 수 있어요', accSel)),
       planCard(), 
@@ -191,9 +195,11 @@ export function settingsView() {
     return box;
   }
   function planCard() {
-    const box = sec('요금제 · 크레딧', h('div', { class: 'planbox' }, h('div', { class: 'plan-now' }, h('small', { class: 'muted', text: '내 요금제' }), h('b', { class: 'big', text: S.plus ? (S.planName || S.plan) : '무료' }), S.planUntil ? h('small', { class: 'muted', text: new Date(S.planUntil).toLocaleDateString('ko-KR') + '까지' }) : null), h('div', { class: 'plan-now' }, h('small', { class: 'muted', text: '보유 크레딧' }), h('b', { class: 'big', text: num(S.credits) }))),
-      perkTable(), h('div', { class: 'links' }, h('a', { class: 'btn pri', href: '/billing' }, icon('coin', 16), ' 요금제 보기·변경'), h('a', { class: 'btn', href: '/billing#coupon' }, '쿠폰 등록')));
-    plansList().then((pl) => { if (S.plus && pl[S.plan] && pl[S.plan].name) { S.planName = pl[S.plan].name; const b = box.querySelector('.big'); if (b) b.textContent = S.planName; } }).catch(() => {});
+    const note = S.grant ? h('p', { class: 'muted small', text: '관리자가 부여한 멤버십이에요' + (S.grant.until ? ' (' + new Date(S.grant.until).toLocaleDateString('ko-KR') + '까지)' : '') + (S.grant.note ? ' · ' + S.grant.note : '') }) : (S.planUnrecognized ? h('p', { class: 'muted small', text: '지금 쓰는 PAL 요금제에는 PurpleTalk 혜택이 포함돼 있지 않아요. 아래 요금제에 가입하면 한도가 늘어요.' }) : null);
+    const list = h('div', { class: 'stack' });
+    const box = sec('요금제 · 멤버십', h('div', { class: 'planbox' }, h('div', { class: 'plan-now' }, h('small', { class: 'muted', text: '내 PurpleTalk 요금제' }), h('b', { class: 'big', text: S.plus ? (S.planName || S.plan) : '무료' }), S.planUntil ? h('small', { class: 'muted', text: new Date(S.planUntil).toLocaleDateString('ko-KR') + '까지' }) : null), h('div', { class: 'plan-now' }, h('small', { class: 'muted', text: '보유 크레딧' }), h('b', { class: 'big', text: num(S.credits) }))), note,
+      perkTable(), list, h('div', { class: 'links' }, h('a', { class: 'btn pri', href: '/billing' }, icon('coin', 16), ' 요금제 보기·변경'), h('a', { class: 'btn', href: '/billing#coupon' }, '쿠폰 등록')));
+    plansList().then((pl) => { const ids = purpleTalkPlans(pl); list.replaceChildren(...(ids.length ? [h('b', { text: 'PurpleTalk 혜택이 포함된 요금제' }), ...ids.map((k) => h('div', { class: 'srow' }, h('div', null, h('b', { text: pl[k].name || k }), h('small', { class: 'muted', text: (pl[k].perks || []).filter((l) => /purpletalk/i.test(l) && l.includes('혜택')).join(' · ') })), h('b', { text: pl[k].price ? num(pl[k].price) + '원' : '무료' })))] : [h('small', { class: 'muted', text: '지금 판매 중인 PurpleTalk 포함 요금제가 없어요.' })])); }).catch(() => {});
     return box;
   }
   const un = [() => {}];

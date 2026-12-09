@@ -19,7 +19,8 @@
     "test:minor": "node scripts/minor-test.mjs",
     "build:legal": "node scripts/build-legal-static.mjs",
     "test:view": "node scripts/view-guard-test.mjs",
-    "purpletalk:stamp": "node purpletalk/tools/stamp.mjs"
+    "purpletalk:stamp": "node purpletalk/tools/stamp.mjs",
+    "build:academy": "cd tools/palacademy-build && npm install --no-audit --no-fund && node build.mjs"
   },
   "dependencies": {
     "firebase-admin": "^12.3.1"

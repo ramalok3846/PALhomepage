@@ -53,6 +53,7 @@
       "/privacy": "/site/privacy.html",
       "/refund": "/site/refund.html",
       "/support": "/site/support.html",
+    "/palcss1": "/site/palcss1.html",
       "/account": "/site/account.html",
       "/billing": "/site/billing.html",
       "/license": "/site/license.html",
@@ -97,12 +98,19 @@
     "/unify": "/integration",
     "/unify.html": "/integration",
     "/notice/": "/notice",
-    "/integration/": "/integration"
+    "/integration/": "/integration",
+    "/ktx": "/korail-lcd/",
+    "/ktx/": "/korail-lcd/",
+    "/ktx/index.html": "/korail-lcd/",
+    "/ktx/settings": "/korail-lcd/settings",
+    "/ktx/timetable": "/korail-lcd/timetable",
+    "/ktx/settings.html": "/korail-lcd/settings.html",
+    "/ktx/timetable.html": "/korail-lcd/timetable.html"
   },
   "assetPrefixes": [
     "/css/",
     "/js/",
-    "/ads/",
+    "/promo/",
     "/poland-quiz/",
     "/pal-canva/",
     "/doraksil/",
@@ -112,7 +120,10 @@
     "/jjedu-ms-canva/",
     "/pal-console/",
     "/palmath/",
-    "/purpletalk/"
+    "/palacademy/",
+    "/purpletalk/",
+    "/korail-lcd/",
+    "/dronegame/"
   ],
   "rootFiles": [
     "/favicon.png",
@@ -121,7 +132,8 @@
     "/favicon-16.png",
     "/favicon-32.png",
     "/favicon-192.png",
-    "/favicon-512.png"
+    "/favicon-512.png",
+    "/ads.txt"
   ],
   "slashDirs": [
     "/poland-quiz",
@@ -130,7 +142,10 @@
     "/birye-sikdang",
     "/jjedu-ms-canva",
     "/palmath",
-    "/purpletalk"
+    "/palacademy",
+    "/purpletalk",
+    "/korail-lcd",
+    "/dronegame"
   ],
   "proxies": {
     "/putreceipt": {
@@ -164,7 +179,11 @@
     "/birye-sikdang",
     "/purpletalk"
   ],
+  "vercelFunctions": {
+    "api/academy-ai.js": { "maxDuration": 60 }
+  },
   "vercelHeaders": [
+    { "source": "/korail-lcd/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }] },
     {
       "source": "/purpletalk/sw.js",
       "headers": [

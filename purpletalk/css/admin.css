@@ -12,3 +12,5 @@ body.adm { overflow: auto; } body.adm #app { height: auto; min-height: 100dvh; d
 .json { font: .85rem/1.5 ui-monospace, Menlo, monospace; min-height: 120px; }
 .adm-top { display: none; }
 @media (max-width: 860px) { .adm-wrap { grid-template-columns: 1fr; } .adm-side { position: static; height: auto; flex-direction: row; overflow-x: auto; padding: 8px; border-right: 0; border-bottom: 1px solid var(--border); } .adm-brand { display: none; } .adm-nav { white-space: nowrap; width: auto; } .adm-main { padding: 18px 14px 60px; } }
+
+code.uid { font: .8rem/1.4 ui-monospace, Menlo, monospace; background: var(--soft2); padding: 2px 6px; border-radius: 6px; word-break: break-all; }

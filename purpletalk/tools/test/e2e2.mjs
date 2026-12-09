@@ -13,6 +13,7 @@ async function user(name, opt = {}) {
   await ctx.route('**/js/firebase-init.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: initJs }));
   await ctx.route('**/js/pal-sso.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: ssoJs }));
   await ctx.route(/\/js\/(pal-analytics|view-guard)\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await ctx.route('**/plans.json*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ plus: { name: '플러스', visible: true, order: 1, perks: ['PurpleTalk 혜택: 노랑 테마·큰 파일', '광고 없음'] }, other: { name: '다른 상품', visible: true, order: 2, perks: ['그냥 혜택'] } }) }));
   await ctx.route('**/api/billing', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, billing: { plan: opt.plus ? 'plus' : 'free', planUntil: 0, credits: 12 }, ledger: [] }) }));
   const page = await ctx.newPage(); page.name = name;
   page.on('response', (r) => { if (r.status() >= 400 && !/signInWithPassword|plans\.json/.test(r.url())) errors.push(`[${name}] HTTP ${r.status()} ${r.url().slice(0, 140)}`); });
@@ -40,6 +41,18 @@ await B.hover('.msg.other .bubble >> nth=0'); await B.click('.msg.other .m-more 
 // 설정: 노랑 테마(유료) · 다크
 await A.goto(BASE + '/purpletalk/app/#/me'); await A.waitForSelector('.settings'); await A.click('.seg button:has-text("노랑")'); await sleep(500);
 check('유료: 노랑 포인트 적용', (await A.evaluate(() => document.documentElement.dataset.accent)) === 'yellow');
+// ---- 프로필 꾸미기 + 접속 표시 ----
+await A.goto(BASE + '/purpletalk/app/#/'); await A.waitForSelector('.seg'); await A.click('.side-pad .seg button:has-text("친구")'); await A.click('.li.me-row'); await A.click('.sheet .btn:has-text("프로필 꾸미기")'); await A.waitForSelector('.dc-stage');
+await A.click('.sheet .tabs button:has-text("스티커")'); await A.click('.dc-pick[aria-label="별 추가"]'); await A.click('.dc-pick[aria-label="하트 추가"]');
+check('꾸미기: 스티커가 붙음', (await A.locator('.dc-stage .dc-st').count()) === 2);
+await A.click('.sheet .tabs button:has-text("문구")'); await A.fill('.sheet input[aria-label="한 줄 문구"]', '오늘도 힘내요'); await A.click('.sheet:has(.dc-editor) .btn.pri:has-text("저장")'); await sleep(1200);
+const aUid = await A.evaluate(() => window.palAuth.currentUser().uid);
+const dec = await (await fetch('http://127.0.0.1:9199/pt/deco/' + aUid + '.json?ns=demo-pt-default-rtdb', { headers: { Authorization: 'Bearer owner' } })).json();
+check('꾸미기: 저장됨', dec && dec.tag === '오늘도 힘내요' && dec.st && dec.st['0'].g === 'star', JSON.stringify(dec).slice(0, 80));
+await B.goto(BASE + '/purpletalk/app/#/u/' + aUid); await B.waitForSelector('.dc-stage', { timeout: 8000 }).catch(async (e) => { console.log('DBG', await B.evaluate(() => location.hash + ' | ' + document.body.innerText.slice(0, 300).replace(/\n/g, ' '))); throw e; });
+check('꾸미기: 다른 사람이 프로필을 열면 꾸민 모습이 보임', (await B.locator('.dc-stage .dc-st').count()) === 2 && /오늘도 힘내요/.test(await B.locator('.dc-tag').innerText()));
+check('접속 표시: 온라인 점이 있음', (await B.locator('.dc-stage .dot.on').count()) === 1, await B.locator('.dc-pres').innerText());
+await A.keyboard.press('Escape'); await A.evaluate(() => { location.hash = '#/me'; }); await sleep(600);
 await A.screenshot({ path: SHOT + '/yellow-settings.png' });
 await A.click('.seg button:has-text("어둡게")'); await A.goto(BASE + '/purpletalk/app/#/teams'); await A.waitForSelector('.li:has-text("관리 모임")'); await A.click('.li:has-text("관리 모임")'); await A.waitForSelector('.msg'); await sleep(500);
 await A.screenshot({ path: SHOT + '/dark-yellow-chat.png' });

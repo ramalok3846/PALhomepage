@@ -62,6 +62,7 @@ const SITE = {
       "/privacy": "/site/privacy.html",
       "/refund": "/site/refund.html",
       "/support": "/site/support.html",
+      "/palcss1": "/site/palcss1.html",
       "/account": "/site/account.html",
       "/billing": "/site/billing.html",
       "/license": "/site/license.html",
@@ -104,12 +105,19 @@ const SITE = {
     "/unify": "/integration",
     "/unify.html": "/integration",
     "/notice/": "/notice",
-    "/integration/": "/integration"
+    "/integration/": "/integration",
+    "/ktx": "/korail-lcd/",
+    "/ktx/": "/korail-lcd/",
+    "/ktx/index.html": "/korail-lcd/",
+    "/ktx/settings": "/korail-lcd/settings",
+    "/ktx/timetable": "/korail-lcd/timetable",
+    "/ktx/settings.html": "/korail-lcd/settings.html",
+    "/ktx/timetable.html": "/korail-lcd/timetable.html"
   },
   "assetPrefixes": [
     "/css/",
     "/js/",
-    "/ads/",
+    "/promo/",
     "/poland-quiz/",
     "/pal-canva/",
     "/doraksil/",
@@ -119,7 +127,10 @@ const SITE = {
     "/jjedu-ms-canva/",
     "/pal-console/",
     "/palmath/",
-    "/purpletalk/"
+    "/palacademy/",
+    "/purpletalk/",
+    "/korail-lcd/",
+    "/dronegame/"
   ],
   "rootFiles": [
     "/favicon.png",
@@ -128,7 +139,8 @@ const SITE = {
     "/favicon-16.png",
     "/favicon-32.png",
     "/favicon-192.png",
-    "/favicon-512.png"
+    "/favicon-512.png",
+    "/ads.txt"
   ],
   "slashDirs": [
     "/poland-quiz",
@@ -137,7 +149,10 @@ const SITE = {
     "/birye-sikdang",
     "/jjedu-ms-canva",
     "/palmath",
-    "/purpletalk"
+    "/palacademy",
+    "/purpletalk",
+    "/korail-lcd",
+    "/dronegame"
   ],
   "proxies": {
     "/putreceipt": {
@@ -309,6 +324,32 @@ function redirectResponse(r) {
 
 // 빨드 AI(/bbald_ai) 프록시에 비밀 헤더를 붙여요. BBALD_PROXY_SECRET 이 없으면 아무것도 하지 않아서
 // 기존처럼 vercel.json 의 rewrites 가 그대로 처리해요. (@vercel/edge 의 rewrite 와 같은 규약: x-middleware-rewrite + 요청 헤더 덮어쓰기)
+// 빨드 AI 화면(HTML 문서 요청)에는 광고 스크립트 한 줄을 끼워 넣어요 (js/pal-ads.js). 그 밖의 요청은 위 규칙 그대로예요.
+async function bbaldAdPage(request, url, r) {
+  const conf = SITE.proxies && SITE.proxies['/bbald_ai'];
+  if (!conf || !conf.origin || request.method !== 'GET' || !(request.headers.get('accept') || '').includes('text/html')) return undefined;
+  if (/\.[a-z0-9]+$/i.test(r.path || '/')) return undefined;
+  try {
+    const secret = (typeof process !== 'undefined' && process.env && process.env.BBALD_PROXY_SECRET) || '';
+    const target = new URL(r.path || '/', conf.origin);
+    target.search = url.search;
+    const hd = new Headers();
+    request.headers.forEach(function (v, k) { if (k !== 'host' && k !== 'x-bbald-proxy' && k !== 'x-bbald-client-ip' && k !== 'accept-encoding') hd.set(k, v); });
+    if (secret) {
+      hd.set('x-bbald-proxy', secret);
+      const ip = (request.headers.get('x-real-ip') || (request.headers.get('x-forwarded-for') || '').split(',')[0] || '').trim();
+      if (ip) hd.set('x-bbald-client-ip', ip);
+    }
+    const res = await fetch(target, { headers: hd, redirect: 'manual' });
+    if (res.status !== 200 || !(res.headers.get('content-type') || '').includes('text/html')) return undefined; // 기존 방식(리라이트)에 맡겨요
+    const html = (await res.text()).replace(/<\/head>/i, '<script src="/js/pal-ads.js" defer></script></head>');
+    const out = new Headers(res.headers);
+    out.delete('content-length'); out.delete('content-encoding');
+    out.set('Cache-Control', 'private, no-store');
+    return new Response(html, { status: 200, headers: out });
+  } catch (e) { return undefined; }
+}
+
 function bbaldProxy(request, url, r) {
   const secret = (typeof process !== 'undefined' && process.env && process.env.BBALD_PROXY_SECRET) || '';
   const conf = SITE.proxies && SITE.proxies['/bbald_ai'];
@@ -327,8 +368,17 @@ function bbaldProxy(request, url, r) {
   return new Response(null, { headers: out });
 }
 
-export default function middleware(request) {
+// 코레일 열차 안내(/korail-lcd): 파일·경로를 주소창으로 직접 여는 접근은 차단 화면으로 (화면이 불러 쓰는 요청은 그대로)
+function korailFileBlock(request, url) {
+  if (!url.pathname.startsWith('/korail-lcd/') || request.headers.get('sec-fetch-dest') !== 'document') return null;
+  if (!/\.(js|json|css|txt|md|webmanifest|mp3|m4a|woff2|svg|png|ico)$/i.test(url.pathname)) return null;
+  return new Response(null, { status: 302, headers: { Location: new URL('/korail-lcd/blocked#file', url).toString(), 'Cache-Control': 'private, no-store', Vary: 'Sec-Fetch-Dest' } });
+}
+
+export default async function middleware(request) {
   const url = new URL(request.url);
+  const blocked = korailFileBlock(request, url);
+  if (blocked) return blocked;
   const host = request.headers.get('host') || url.hostname;
   // 운영(production) 배포에서는 VERCEL_ENV 가 'production' 이라 미리보기 전용 예외(일반 주소의 /admin)가 꺼져요.
   const vercelEnv = (typeof process !== 'undefined' && process.env && process.env.VERCEL_ENV) || '';
@@ -336,7 +386,7 @@ export default function middleware(request) {
 
   if (r.kind === 'redirect') return redirectResponse(r);
   if (r.kind === 'notfound') return Response.redirect(new URL('/404', url).toString(), 302);
-  if (r.kind === 'proxy' && r.name === 'bbald_ai') { const px = bbaldProxy(request, url, r); if (px) return px; }
+  if (r.kind === 'proxy' && r.name === 'bbald_ai') { const ad = await bbaldAdPage(request, url, r); if (ad) return ad; const px = bbaldProxy(request, url, r); if (px) return px; }
   if (r.kind === 'rewrite') {
     // 주소는 그대로 두고 해당 파일(site/index.html, admin/index.html …)을 보여줘요.
     // vercel.json 의 rewrites 는 cleanUrls 와 함께 쓰면 .html 목적지를 못 찾아 404 가 나는 경우가 있어서(루트 홈페이지 404 원인),

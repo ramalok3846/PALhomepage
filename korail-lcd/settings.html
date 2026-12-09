@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="share.js?v=202612051943"></script>
+<script src="guard.js?v=202612051943"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.ico?v=6" sizes="16x16 32x32 48x48 64x64 256x256">
+<link rel="icon" type="image/png" href="assets/app_icon_256.png?v=6">
+<link rel="apple-touch-icon" href="assets/app_icon_apple.png?v=6">
+<title>열차 안내 상세 설정</title>
+<style>
+:root{--bg:#0e1424;--card:#151d33;--line:#27325a;--ink:#e8eeff;--mute:#93a3cf;--acc:#ffc83d;--blue:#2f5bff;--inp:#0c1327;--nav:#0a1020;--sub:#6f7fae;--box2:#0f1730}
+:root[data-theme=light]{--bg:#f3f6fc;--card:#ffffff;--line:#d9e1f2;--ink:#0f1a3a;--mute:#5a6890;--inp:#ffffff;--nav:#e9eef9;--sub:#7a88ad;--box2:#f3f6fc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;display:flex;height:100vh}
+nav{width:200px;flex:none;background:var(--nav);border-right:1px solid var(--line);padding:18px 10px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+nav h1{font-size:16px;margin:0 8px 12px}
+nav button{all:unset;cursor:pointer;padding:9px 12px;border-radius:9px;color:var(--mute);font-weight:500}
+nav button:hover{background:var(--card);color:var(--ink)}
+nav button.on{background:var(--blue);color:#fff}
+nav .sp{flex:1}
+nav a{color:var(--mute);padding:8px 12px;text-decoration:none;font-size:13px}nav a:hover{color:#fff}
+main{flex:1;overflow:auto;padding:24px 32px 80px}
+h2{margin:0 0 4px;font-size:22px}
+.sub{color:var(--mute);margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px 22px}
+.f{display:flex;flex-direction:column;gap:5px}
+.f>label{color:var(--mute);font-size:12.5px;font-weight:700}
+.f small{color:var(--sub);font-size:11.5px}
+input[type=number],input[type=text],input[type=time],select,textarea{width:100%;background:var(--inp);border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:8px 10px;font:inherit}
+textarea{min-height:150px;resize:vertical}
+input[type=color]{width:100%;height:38px;background:var(--inp);border:1px solid var(--line);border-radius:9px;padding:3px}
+input[type=range]{width:100%}
+.chk{flex-direction:row;align-items:center;gap:9px}.chk input{width:18px;height:18px}.chk label{color:var(--ink);font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 16px}
+.box h3{margin:0 0 12px;font-size:15px}
+label.b{display:inline-block}button.b,label.b{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
+button.b:hover{background:var(--line)}button.b.pri,label.b.pri{background:var(--acc);color:#111;border-color:var(--acc)}button.b.red{background:#5b1d2a;border-color:#a33}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lib{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.lib audio{height:34px;max-width:300px}.lib{flex-wrap:wrap}.lib .nm{flex:1;min-width:220px;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%}td,th{padding:5px 6px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:12px}
+td input[type=number]{width:90px}
+#saved{position:fixed;right:22px;top:16px;background:#16a34a;color:#fff;padding:6px 14px;border-radius:99px;opacity:0;transition:opacity .3s;font-weight:700}
+#saved.on{opacity:1}
+.note{background:#2a2411;border:1px solid #6b5a1c;color:#ffe9a3;border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:13px}
+.logoPrev{background:#1b2dbb;border-radius:10px;padding:10px 14px;display:inline-flex;align-items:center;gap:10px;color:#fff;margin-top:6px}
+.logoPrev img{height:36px}.logoPrev .suf{padding:3px 10px;border-radius:7px;font-weight:900}
+nav .grp{font-size:11px;font-weight:900;opacity:.55;letter-spacing:.06em;margin:14px 12px 4px}nav{overflow-y:auto}
+.pick{display:grid;grid-template-columns:150px minmax(220px,420px);gap:8px 12px;align-items:center;margin-top:10px}.pick b{font-size:14px}
+@media (max-width:640px){.pick{grid-template-columns:1fr}}
+@media (max-width:760px){
+ body{flex-direction:column;height:auto;min-height:100vh}
+ nav{width:100%;flex-direction:row;overflow-x:auto;position:sticky;top:0;z-index:5;padding:8px;border-right:0;border-bottom:1px solid var(--line);gap:6px}
+ nav h1,nav .grp,nav .sp{display:none}nav button,nav a{white-space:nowrap;flex:none}
+ main{overflow:visible;padding:16px 12px 60px}
+ .grid{grid-template-columns:1fr}.row>select,.row>input{max-width:100%}.lib audio{max-width:100%}
+ .pick{grid-template-columns:1fr}select{max-width:100%}
+}
+</style>
+<link rel="stylesheet" href="fonts.css?v=202612051943">
+<script src="install.js?v=202612051943"></script>
+</head>
+<body>
+<nav>
+ <h1><i data-ic="gear"></i> 열차 안내 상세 설정</h1>
+ <div class="grp">화면 꾸미기</div>
+ <button data-t="screen" class="on">안내 화면</button>
+ <button data-t="logo">열차 CI · 로고</button>
+ <button data-t="map">지도</button>
+ <button data-t="depart">출발 애니메이션 · 안전요령</button>
+ <button data-t="tv">객실 모니터 · 뉴스</button>
+ <button data-t="weather">날씨</button>
+ <div class="grp">소리</div>
+ <button data-t="music">배경 음악</button>
+ <button data-t="voice">안내방송 목소리</button>
+ <button data-t="actor">성우 파일</button>
+ <div class="grp">운행 · 프로그램</div>
+ <button data-t="timing">타이밍 · 실시간 운행</button>
+ <button data-t="app">앱 · 단축키 · 실행</button>
+ <button data-t="check">종합 점검</button>
+ <button data-t="data">백업 · 초기화</button>
+ <div class="sp"></div>
+ <a href="index.html" target="ktxMain"><i data-ic="play"></i> 플레이어 열기</a>
+ <a href="timetable.html" target="ktxTable"><i data-ic="table"></i> 시간표 보기</a>
+</nav>
+<main id="main"></main>
+<div id="saved">저장됨 <i data-ic="check"></i></div>
+<script src="data/stations.js?v=202612051943"></script>
+<script src="icons.js?v=202612051943"></script>
+<script src="clock.js?v=202612051943"></script>
+<script src="localmusic.js?v=202612051943"></script>
+<script src="common.js?v=202612051943"></script>
+<script src="logos.js?v=202612051943"></script>
+<script src="check.js?v=202612051943"></script>
+<script>KS.applyUiTheme();</script>
+<script>
+'use strict';
+let cfg = KS.get();
+const $ = s => document.querySelector(s);
+const getP = (o, p) => p.split('.').reduce((a, k) => a && a[k], o);
+const setP = (o, p, v) => { const ks = p.split('.'), l = ks.pop(); ks.reduce((a, k) => a[k], o)[l] = v; };
+let saveT = null;
+function save() { KS.set(cfg); const e = $('#saved'); e.classList.add('on'); clearTimeout(saveT); saveT = setTimeout(() => e.classList.remove('on'), 900); }
+const STATIONS = Object.keys(window.ST);
+const esc0 = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// 필드 정의: [경로, 라벨, 타입, 옵션, 설명]
+const SPEC = {
+ screen: { title: '안내 화면', sub: '개정 LCD(2026.4~)를 기본으로, 색·굵기·크기·화살표를 세부 조정합니다. 정차 화면과 도착 안내방송 화면의 기본 모양은 원본(영상)을 따릅니다.', groups: [
+  ['표시 버전', [
+   ['screen.ver', '화면 버전', 'sel', [['new', '개정 LCD (2026.4~)'], ['old', '기존 LCD 2 (2025.5~2026.4) — 도착 예정 시각 표시']]],
+   ['screen.palette', '화면 파란색', 'sel', [['original', '원래 LCD 파란색'], ['korail', '코레일 CI 색 (Korail Blue)']]],
+   ['screen.genStyle', '일반열차 화면', 'sel', [['original', '원본 일반열차 안내 화면'], ['tv', 'KTX 방식 (객실 모니터: 뉴스·날씨·시계·하단 역 띠)']]],
+   ['screen.theme', 'LCD 색 테마', 'sel', [['original', '원본(밝은 흰 화면)'], ['dark', '다크'], ['auto', '시스템 설정을 따름(라이트/다크)']]],
+   ['screen.arrivalScreen', '정차(도착) 시 "이번역" 화면 사용', 'chk'],
+   ['screen.langMode', '역명 언어 표시 방식', 'sel', [['rotate', '한 언어씩 순환: 한→영→중→일 (원본)'], ['stack', '한 화면에 모든 언어 동시 표시']]],
+   ['screen.headStyle', '고속열차 오른쪽 위 표시', 'sel', [['text', '"413 열차" 글자 (실차 화면)'], ['logo', '열차 CI 로고 + 번호']]],
+   ['screen.langFlash', '언어가 바뀔 때 살짝 깜박이며 전환', 'chk'],
+   ['screen.arrLabel', '정차 화면 문구', 'text'], ['screen.korailText', '정차 화면 좌상단 로고 글자', 'text'],
+   ['screen.clockStyle', '시계 표시', 'sel', [['both', '아날로그 + 디지털(원본)'], ['analog', '아날로그만'], ['digital', '디지털만']]],
+   ['screen.clockSource', '시계가 따르는 시각', 'sel', [['train', '운행 중인 열차의 시각(시간표/실시간)'], ['real', '이 PC의 현재 시각']]],
+   ['screen.enhanced', '향상된 시계·날씨 SVG(원본과 다름: 초침·숫자·애니메이션)', 'chk']]],
+  ['노선·화살표', [
+   ['screen.lineWidth', '선 굵기(px)', 'num', { min: 12, max: 90, step: 1 }], ['screen.lineColor', '지나온 선 색', 'color'], ['screen.lineFutColor', '앞으로 갈 선 색', 'color'],
+   ['screen.dotSize', '현재 역 점 크기(px)', 'num', { min: 40, max: 180, step: 2 }], ['screen.dotColor', '현재 역 점 색', 'color'],
+   ['screen.arrowShow', '화살표 표시', 'chk'], ['screen.arrowColor', '화살표 색', 'color'],
+   ['screen.arrowWidth', '화살표 몸통 굵기(px, 촉도 함께 커짐)', 'num', { min: 12, max: 64, step: 1 }], ['screen.arrowLen', '화살표 길이(px, 위쪽은 옅어짐)', 'num', { min: 160, max: 560, step: 10 }],
+   ['screen.arrowSpeed', '화살표 한 번 내려오는 주기(초, 클수록 천천히)', 'num', { min: 0.8, max: 12, step: 0.2 }]]],
+  ['글자·패널', [
+   ['screen.curSize', '현재 역 글자 크기(%)', 'num', { min: 50, max: 140, step: 5 }], ['screen.sideSize', '이전/다음 역 글자 크기(%)', 'num', { min: 50, max: 140, step: 5 }],
+   ['screen.panelColor', '오른쪽 패널 색', 'color'], ['screen.langGap', '언어 전환 간격(초, 성우 파일 모드)', 'num', { min: 2, max: 30, step: 1 }]]]
+ ] },
+ timing: { title: '타이밍 · 실시간 운행', sub: '안내방송 타이밍과 실제 시각 기준 운행(가상 시각·지연 반영)을 설정합니다.', groups: [
+  ['안내방송 · 정차', [
+   ['timing.lead', '안내 시작: 도착 N초 전 (실제 KTX는 약 2~3분 전. 방송이 더 길면 자동으로 앞당김)', 'num', { min: 30, max: 400, step: 5 }], ['timing.ann', '음성 시작: 안내 시작 후 N초', 'num', { min: 0, max: 60, step: 1 }],
+   ['timing.dwellMid', '일반 역 정차 시간(초)', 'num', { min: 10, max: 600, step: 5 }], ['timing.dwellMajor', '주요 역 정차 시간(초)', 'num', { min: 10, max: 900, step: 5 }],
+   ['timing.dwellTerm', '종착역 정차 시간(초)', 'num', { min: 10, max: 1200, step: 5 }], ['timing.minShow', '시뮬레이션에서 정차 화면 최소 표시(초)', 'num', { min: 2, max: 120, step: 1 }]]],
+  ['시뮬레이션 배속', [
+   ['timing.speeds', '선택할 수 있는 배속 목록 (쉼표로 구분, 소수 가능. 예: 1,2,5,10,30,60,120,300)', 'text'],
+   ['timing.speed', '기본 배속', 'num', { min: 0.1, max: 2000, step: 0.1 }],
+   ['timing.ffAnnounce', '방송이 끝난 뒤 도착까지 남은 구간은 배속으로 건너뛰기', 'chk']]],
+  ['실시간 운행', [
+   ['live.auto', '지금 운행 시간(시발~종착)인 열차는 자동으로 실시간 운행', 'chk'],
+   ['live.offset', '가상 현재시각 보정(초). 예: 야간에 낮 시간대 열차를 보려면 +36000', 'num', { min: -86400, max: 86400, step: 60 }],
+   ['live.delay', '열차 지연 반영(분, 모든 정차 시각에 더함)', 'num', { min: -30, max: 240, step: 1 }]]]
+ ], notes: ['실시간 열차 위치·지연 정보는 코레일이 무료 공개 API로 제공하지 않아 자동 수집하지 않습니다. 지연이 있으면 위에 직접 입력하면 시간표에 반영됩니다. (공공데이터포털 인증키가 생기면 연동 가능)'] },
+ tv: { title: '객실 모니터 · 뉴스', sub: '안내방송이 아닐 때 실제 객실 모니터처럼 뉴스·날씨·운행 정보가 계속 돌고, 주기적으로 하단에 파란 줄(전역/현재/다음역)이 나옵니다.', groups: [
+  ['객실 모니터', [
+   ['tv.enabled', '안내 구간 외에 객실 모니터 화면 표시', 'chk'], ['tv.itemSec', '뉴스·날씨 카드 넘기는 간격(초)', 'num', { min: 3, max: 120, step: 1 }], ['tv.chyronSec', '하단 "다음 뉴스" 띠 넘기는 간격(초)', 'num', { min: 2, max: 120, step: 1 }],
+   ['tv.weatherCard', '날씨 카드 포함', 'chk'], ['tv.progressCard', '운행 정보 카드 포함', 'chk']]],
+  ['하단 파란 줄', [
+   ['tv.blueBar', '하단 파란 노선 띠 사용', 'chk'], ['tv.barLang', '띠의 역 이름 언어', 'sel', [['koen', '한국어 → 영어 한 번씩 (원본)'], ['all', '한 → 영 → 중 → 일 모두'], ['ko', '한국어만']]], ['tv.chevSec', '띠의 흰 빛이 지나가는 주기(초, 클수록 천천히)', 'num', { min: 1.5, max: 15, step: 0.5 }], ['tv.barEvery', '나타나는 주기(초)', 'num', { min: 5, max: 300, step: 1 }], ['tv.barShow', '표시 유지(초)', 'num', { min: 3, max: 60, step: 1 }]]],
+  ['뉴스(무료 RSS, 키 불필요)', [
+   ['news.enabled', '뉴스 사용', 'chk'],
+   ['news.source', '뉴스 소스', 'sel', [['yonhap', '연합뉴스'], ['google', '구글 뉴스(주요)'], ['hani', '한겨레'], ['sbs', 'SBS 뉴스']]],
+   ['news.refreshMin', '새로고침 주기(분)', 'num', { min: 1, max: 120, step: 1 }], ['news.count', '돌려 보여줄 기사 수', 'num', { min: 3, max: 40, step: 1 }]]]
+ ], notes: ['뉴스는 로컬 서버(server.js)가 RSS를 대신 받아 보여줍니다. 서버를 start.bat으로 실행해야 합니다.'] },
+ weather: { title: '날씨', sub: 'Open-Meteo 무료 API(키 불필요)로 실시간 기온·날씨를 불러옵니다.', groups: [
+  ['위치·표시', [
+   ['weather.enabled', '날씨 표시', 'chk'],
+   ['weather.mode', '날씨 위치', 'sel', [['next', '이번(다음) 정차역'], ['fixed', '고정 역'], ['manual', '위도·경도 직접']]],
+   ['weather.fixedStation', '고정 역', 'sel', STATIONS.map(s => [s, s])], ['weather.lat', '위도', 'num', { min: 33, max: 39, step: 0.01 }], ['weather.lon', '경도', 'num', { min: 124, max: 132, step: 0.01 }],
+   ['weather.unit', '온도 단위', 'sel', [['C', '°C'], ['F', '°F']]], ['weather.refreshMin', '새로고침 주기(분)', 'num', { min: 1, max: 180, step: 1 }],
+   ['weather.icons', '아이콘 스타일', 'sel', [['outline', '선(원본)'], ['filled', '채움']]], ['weather.dayNight', '낮/밤 아이콘 구분', 'chk'], ['weather.showDegree', '° 기호 표시', 'chk'],
+   ['weather.override', '값 고정(비우면 실시간). 예: 19', 'text']]]
+ ] },
+ map: { title: '지도', sub: '출발 애니메이션과 선택형 미니맵(플레이어 모서리)에 쓰이는 노선도 설정입니다.', groups: [
+  ['표시', [
+   ['map.legend', '범례(지나는 노선 이름·색) 표시', 'chk'], ['map.lineNames', '노선 이름을 선 위에 표시', 'sel', [['route', '지나는 노선만'], ['all', '모든 노선'], ['none', '표시 안 함']]],
+   ['map.routeColorMode', '경로 선 색', 'sel', [['fixed', '아래 "노선 색" 한 가지'], ['line', '노선마다 자기 색']]], ['map.trackStyle', '경로 선 모양', 'sel', [['solid', '실선'], ['dashed', '점선'], ['rail', '철도 선로 모양']]],
+   ['map.panel', '미니맵 위치', 'sel', [['off', '표시 안 함'], ['depart', '출발 애니메이션에서만'], ['tl', '왼쪽 위'], ['tr', '오른쪽 위'], ['bl', '왼쪽 아래'], ['br', '오른쪽 아래']]],
+   ['map.size', '미니맵 크기(px)', 'num', { min: 200, max: 700, step: 10 }], ['map.theme', '테마', 'sel', [['dark', '어두운'], ['light', '밝은']]], ['map.rounded', '둥근 선 끝', 'chk']]],
+  ['요소', [
+   ['map.outline', '남한 윤곽', 'chk'], ['map.spines', '전체 노선 배경선', 'chk'], ['map.spineOpacity', '배경선 불투명도', 'num', { min: 0, max: 1, step: 0.05 }], ['map.bgStations', '모든 역 작은 점', 'chk'], ['map.glow', '노선 빛 번짐', 'chk'],
+   ['map.labels', '역 이름 표시', 'sel', [['key', '주요 역만(출발·도착·현재)'], ['all', '모두'], ['none', '없음']]], ['map.labelSize', '글자 크기', 'num', { min: 8, max: 30, step: 1 }], ['map.showTimes', '이름에 시각 포함', 'chk']]],
+  ['색·굵기', [
+   ['map.routeColor', '노선 색', 'color'], ['map.passedColor', '지나온 구간 표시 색(노선 색 위의 가는 줄)', 'color'], ['map.markerColor', '열차 표시 색', 'color'], ['map.routeWidth', '노선 굵기', 'num', { min: 2, max: 14, step: 0.5 }], ['map.pad', '여백', 'num', { min: 0, max: 120, step: 5 }]]]
+ ] },
+ depart: { title: '출발 · 안전요령', sub: '기점 출발 음악이 나오는 동안 열차가 출발해 각 역에 몇 시에 도착하는지 보여 주고, 안전요령을 순환합니다. (안전요령 문구는 예시이며 공식 문구가 아닙니다)', groups: [
+  ['출발 애니메이션', [
+   ['depart.enabled', '출발 애니메이션 사용', 'chk'], ['depart.duration', '애니메이션 길이(초)', 'num', { min: 10, max: 120, step: 1 }],
+   ['depart.showMap', '지도 표시', 'chk'], ['depart.showTimes', '도착 시각 목록 표시', 'chk'], ['depart.showSafety', '안전요령 표시', 'chk'], ['depart.safetySec', '안전요령 전환(초)', 'num', { min: 2, max: 30, step: 1 }]]],
+  ['안전요령 문구 (한 줄에 하나)', [['depart.slides', '', 'area']]]
+ ] }
+};
+function field(spec) {
+  const [path, label, type, opt] = spec, v = getP(cfg, path), d = document.createElement('div'); d.className = 'f' + (type === 'chk' ? ' chk' : '');
+  let el;
+  if (type === 'chk') { el = document.createElement('input'); el.type = 'checkbox'; el.checked = !!v; el.onchange = () => { setP(cfg, path, el.checked); save(); }; const l = document.createElement('label'); l.textContent = label; d.append(el, l); return d; }
+  if (type === 'sel') { el = document.createElement('select'); opt.forEach(([val, lab]) => el.add(new Option(lab, val))); el.value = String(v); el.onchange = () => { const nv = el.value; setP(cfg, path, typeof v === 'number' ? +nv : nv); save(); }; }
+  else if (type === 'num') { el = document.createElement('input'); el.type = 'number'; Object.assign(el, opt); el.value = v; el.onchange = () => { setP(cfg, path, +el.value); save(); }; }
+  else if (type === 'color') { el = document.createElement('input'); el.type = 'color'; el.value = v; el.oninput = () => { setP(cfg, path, el.value); save(); }; }
+  else if (type === 'area') { el = document.createElement('textarea'); el.value = (v || []).join('\n'); el.onchange = () => { setP(cfg, path, el.value.split('\n').map(x => x.trim()).filter(Boolean)); save(); }; d.append(el); return d; }
+  else { el = document.createElement('input'); el.type = 'text'; el.value = v == null ? '' : v; el.onchange = () => { setP(cfg, path, el.value); save(); }; }
+  const l = document.createElement('label'); l.textContent = label; d.append(l, el); return d;
+}
+function renderSpec(key) {
+  const sp = SPEC[key], m = $('#main'); m.innerHTML = `<h2>${sp.title}</h2><div class="sub">${sp.sub}</div>`;
+  (sp.notes || []).forEach(n => { const e = document.createElement('div'); e.className = 'note'; e.textContent = n; m.append(e); });
+  sp.groups.forEach(([title, fields]) => { const b = document.createElement('div'); b.className = 'box'; b.innerHTML = `<h3>${title}</h3>`; const g = document.createElement('div'); g.className = 'grid'; fields.forEach(f => g.append(field(f))); b.append(g); m.append(b); });
+  if (key === 'screen') {
+    const b = document.createElement('div'); b.className = 'box'; b.innerHTML = '<h3>정차(도착) 화면의 코레일 로고</h3><div class="sub" style="margin-bottom:10px">왼쪽 위에 표시됩니다. PNG/SVG 파일을 올리면 글자 대신 그 로고가 나옵니다.</div>';
+    const row = document.createElement('div'); row.className = 'row'; const pv = document.createElement('div'); pv.style.cssText = 'min-width:160px;min-height:50px;padding:8px 14px;background:#fff;border-radius:10px;display:flex;align-items:center;color:#9aa0ab;font-weight:900;font-style:italic;font-size:26px';
+    pv.innerHTML = cfg.screen.korailLogo ? `<img src="${cfg.screen.korailLogo}" style="height:46px">` : esc0(cfg.screen.korailText); row.append(pv);
+    const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/svg+xml,image/png,image/webp'; fi.onchange = () => { const f = fi.files[0]; if (!f) return; if (f.size > 400000) { alert('400KB 이하 파일만 사용할 수 있습니다.'); return; } const r = new FileReader(); r.onload = () => { cfg.screen.korailLogo = r.result; save(); renderSpec(key); }; r.readAsDataURL(f); }; row.append(fi);
+    if (cfg.screen.korailLogo) { const rb = document.createElement('button'); rb.className = 'b red'; rb.textContent = '올린 로고 제거'; rb.onclick = () => { cfg.screen.korailLogo = ''; save(); renderSpec(key); }; row.append(rb); }
+    b.append(row); m.append(b);
+  }
+}
+// ---- 로고 ----
+function renderLogo() {
+  const m = $('#main'); m.innerHTML = `<h2>열차 CI · 로고</h2><div class="sub">오른쪽 패널 위에 보이는 KTX 로고는 열차 종류(KTX / KTX-산천 / KTX-이음 / KTX-청룡)에 따라 자동으로 바뀝니다. 공식 SVG/PNG가 있으면 종류별로 직접 올려 대체할 수 있습니다.</div><div class="note">기본 로고는 위키미디어 공용의 KTX 로고 SVG에 종류 표시(산천·이음·청룡)를 덧붙인 것입니다. 산천·이음·청룡의 공식 로고 파일은 구하지 못해 근사 표현이므로, 갖고 계신 공식 파일을 올리는 것을 권장합니다.</div>`;
+  const b0 = document.createElement('div'); b0.className = 'box'; b0.innerHTML = '<h3>공통</h3>'; const g0 = document.createElement('div'); g0.className = 'grid';
+  [['logo.height', '로고 높이(px)', 'num', { min: 20, max: 90, step: 1 }], ['logo.numberSize', '열차 번호 글자(px)', 'num', { min: 24, max: 90, step: 1 }], ['logo.showSuffix', '종류 표시(산천·이음…) 사용', 'chk']].forEach(f => g0.append(field(f))); b0.append(g0); m.append(b0);
+  Object.keys(cfg.logo.types).forEach(k => {
+    const t = cfg.logo.types[k], b = document.createElement('div'); b.className = 'box'; b.innerHTML = `<h3>${k}</h3>`; const g = document.createElement('div'); g.className = 'grid';
+    g.append(field([`logo.types.${k}.suffix`, '종류 표시 글자', 'text']), field([`logo.types.${k}.accent`, '종류 표시 색', 'color']));
+    const up = document.createElement('div'); up.className = 'f'; up.innerHTML = '<label>공식 로고 파일(SVG/PNG) 올리기</label>'; const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/svg+xml,image/png,image/webp';
+    fi.onchange = () => { const f = fi.files[0]; if (!f) return; if (f.size > 400000) { alert('400KB 이하 파일만 사용할 수 있습니다.'); return; } const r = new FileReader(); r.onload = () => { t.custom = r.result; save(); renderLogo(); }; r.readAsDataURL(f); };
+    up.append(fi); if (t.custom) { const rm = document.createElement('button'); rm.className = 'b red'; rm.textContent = '올린 로고 제거'; rm.onclick = () => { t.custom = ''; save(); renderLogo(); }; up.append(rm); } g.append(up); b.append(g);
+    const pv = document.createElement('div'); pv.className = 'logoPrev'; pv.innerHTML = `<img src="${t.custom || window.KTXLogos.uri(k, true)}"><b style="font-size:30px">101</b>`; b.append(pv); m.append(b);
+  });
+}
+// ---- 음악·음성 ----
+// 파일 앞쪽의 '소리가 아직 작은 도입부'(-32dB 미만) 길이를 측정해 자동 건너뛰기에 사용
+async function introOffset(file) {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)(), buf = await ac.decodeAudioData(await file.arrayBuffer()), d = buf.getChannelData(0), win = Math.floor(buf.sampleRate * 0.05), thr = Math.pow(10, -32 / 20);
+    for (let i = 0; i + win < d.length && i < buf.sampleRate * 40; i += win) { let e = 0; for (let k = 0; k < win; k++) e += d[i + k] * d[i + k]; if (Math.sqrt(e / win) > thr) { ac.close(); return +Math.min(10, Math.max(0, i / buf.sampleRate - 0.35)).toFixed(2); } }
+    ac.close();
+  } catch (e) { }
+  return 0;
+}
+const DEFLIST = { wait: '몽금포 타령 (구: Kiss the Rain)', start: "Jesu, Joy of Man's Desiring · Depapepe", mid: 'California Vibes', term: 'Same Road, Same Reason', after: 'Happiness' };
+const SLOTN = { wait: '시발역 대기', start: '시발역 출발 직후', mid: '중간 정차역', term: '종착역 진입', after: '종착 안내 후' };
+const GENN = { wait: ['시발역 대기', '봄 소나기'], start: ['출발 후 안전 안내', 'Off to the Beach'], mid: ['중간 정차역', '어린 달'], term: ['종착역 진입', '날자꾸나'] };
+const SITN = { origin: '출발(기점) 안내', mid: '정차역 안내', terminal: '종착역 안내' };
+const LANGN = { ko: '한국어', en: 'English', zh: '中文(간체)', ja: '日本語' };
+function page(title, sub) { const m = $('#main'); m.innerHTML = `<h2>${title}</h2><div class="sub">${sub}</div>`; return m; }
+function box(m, title, sub) { const b = document.createElement('div'); b.className = 'box'; b.innerHTML = `<h3>${title}</h3>` + (sub ? `<div class="sub" style="margin-bottom:10px">${sub}</div>` : ''); if (m) m.append(b); return b; }
+function gridBox(m, title, fields, sub) { const b = box(m, title, sub), g = document.createElement('div'); g.className = 'grid'; fields.forEach(f => g.append(field(f))); b.append(g); return b; }
+const libUrls = async () => { const u = {}; for (const f of cfg.audio.lib) u[f.id] = await KS.libUrl(f.id); return u; };
+function libraryBox(m, urls, again) {
+  const lb = box(m, '내 음악·음성 파일 (보관함)', '올린 파일은 이 브라우저에만 저장되며, 배경 음악과 성우 파일 목록에서 고를 수 있습니다.');
+  const up = document.createElement('input'); up.type = 'file'; up.accept = 'audio/*'; up.multiple = true; up.onchange = async () => { for (const f of up.files) { const id = await KS.libAdd(f); const off = await introOffset(f); const c2 = KS.get(); const m = c2.audio.lib.find(x => x.id === id); if (m) { m.off = off; KS.set(c2); } } cfg = KS.get(); save(); again(); }; lb.append(up);
+  cfg.audio.lib.forEach(f => { const r = document.createElement('div'); r.className = 'lib'; r.innerHTML = `<span class="nm">${f.name} <small style="color:var(--sub)">(${(f.size / 1048576).toFixed(1)}MB)</small></span><audio controls preload="none" src="${urls[f.id] || ''}"></audio>`; const rm = document.createElement('button'); rm.className = 'b red'; rm.textContent = '삭제'; rm.onclick = async () => { if (confirm('이 파일을 삭제할까요?')) { await KS.libRemove(f.id); cfg = KS.get(); save(); again(); } }; r.append(rm); lb.append(r); });
+}
+// 상황 이름 + 곡 선택 상자
+function picker(b, rows, target) {
+  const g = document.createElement('div'); g.className = 'pick';
+  rows.forEach(([k, name, def]) => { const l = document.createElement('b'); l.textContent = name; const s = document.createElement('select'); s.dataset.slot = k; s.add(new Option('기본: ' + def, 'default')); KS.BUILTIN.forEach(x => s.add(new Option(x.name, x.id))); cfg.audio.lib.forEach(f => s.add(new Option(f.name, f.id))); s.value = target()[k]; s.onchange = () => { target()[k] = s.value; save(); }; g.append(l, s); });
+  b.append(g);
+}
+// ---- 배경 음악 ----
+async function renderMusic() {
+  const m = page('배경 음악', '열차 종류와 상황별로 재생할 음악, 음량과 길이를 정합니다.');
+  const urls = await libUrls();
+  await WebMusic.ready; m.append(WebMusic.panel(() => renderMusic()));
+  // 보관함
+  const k = gridBox(m, '고속열차(KTX) 상황별 음악', [['audio.musicVer', '기본 음악 버전', 'sel', [['new', '신 (몽금포 타령 / Happiness)'], ['old', '구 (Kiss the Rain / 구 Happiness)']]]], '기본 음원 폴더: <code>audio/고속열차_KTX</code>');
+  picker(k, Object.keys(SLOTN).map(x => [x, SLOTN[x], DEFLIST[x]]), () => cfg.audio.music);
+  const g = gridBox(m, '일반·테마열차 상황별 음악', [['audio.gen.musicVer', '정차·종착 음악 버전', 'sel', [['new', '신 (어린 달 / 날자꾸나)'], ['old', '구 (브란덴부르크 협주곡 4번 / Let it Be 가야금)']]]], '기본 음원 폴더: <code>audio/일반열차</code> · 일반열차는 시발역 출발 음악 대신 안전 안내 음악이 나옵니다.');
+  picker(g, Object.keys(GENN).map(x => [x, GENN[x][0], GENN[x][1]]), () => cfg.audio.gen.music);
+  gridBox(m, '음량 · 페이드', [['audio.musicVol', '음악 볼륨(0~1)', 'num', { min: 0, max: 1, step: 0.05 }], ['audio.duck', '안내방송 중 음악 볼륨 비율', 'num', { min: 0, max: 1, step: 0.05 }], ['audio.introFade', '시작 페이드인(초)', 'num', { min: 0.1, max: 5, step: 0.1 }], ['audio.fadeSec', '자동 페이드아웃 길이(초)', 'num', { min: 0.5, max: 15, step: 0.5 }], ['audio.afterFade', '종착 후 음악 페이드아웃(초, 0=끝까지)', 'num', { min: 0, max: 120, step: 1 }], ['audio.trimIntro', '시작 부분의 조용한 도입부 자동 건너뛰기', 'chk']]);
+  gridBox(m, '최대 재생 시간(초, 지나면 서서히 꺼짐)', [['audio.maxAll', '전체 제한(0=없음, 종착 후 음악 제외)', 'num', { min: 0, max: 900, step: 5 }], ['audio.maxSec.wait', '시발역 대기', 'num', { min: 10, max: 900, step: 5 }], ['audio.maxSec.start', '시발역 출발 직후', 'num', { min: 10, max: 900, step: 5 }], ['audio.maxSec.mid', '중간 정차역', 'num', { min: 10, max: 900, step: 5 }], ['audio.maxSec.term', '종착역 진입', 'num', { min: 10, max: 900, step: 5 }], ['audio.maxSec.after', '종착 안내 후', 'num', { min: 10, max: 900, step: 5 }]]);
+  libraryBox(m, urls, renderMusic);
+  { const pb = box(m, '기본 수록곡 미리 듣기 (통합본)', '위 곡 선택 목록에서 고를 수 있습니다.');
+    KS.BUILTIN.forEach(b => { const r = document.createElement('div'); r.className = 'lib'; r.innerHTML = `<span class="nm">${b.name}</span><audio controls preload="none" src="${WebMusic.url(b.file) || ''}"></audio>`; pb.append(r); }); }
+}
+// ---- 성우 파일: 한국어(주) + 언어별 별도 파일, 적용 범위 ----
+async function renderActor() {
+  const m = page('성우 파일', '직접 가진 안내방송 녹음을 상황별·언어별로 넣습니다. <b>한국어가 주 음원</b>입니다.');
+  const urls = await libUrls();
+  { const b = gridBox(m, '적용 방식', [['audio.gen.useActor', '일반·테마열차에도 성우 파일 사용', 'chk'], ['screen.langGap', '언어 전환 간격(초, 성우 파일 모드)', 'num', { min: 2, max: 30, step: 1 }]], '다른 언어는 별도 파일을 올리거나, 비워 두고 한국어 파일 안의 구간(시작·끝 초)을 지정할 수 있습니다. 구간을 비우면 파일 전체를 재생합니다. 파일도 구간도 없는 언어는 안내방송 목소리로 읽습니다.');
+    const sc = cfg.audio.actorLangs, row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '12px';
+    const t = document.createElement('b'); t.textContent = '성우 적용 범위';
+    const md = document.createElement('select'); md.id = 'actorMode'; md.add(new Option('모든 언어에 적용 (파일·구간이 있는 언어)', 'all')); md.add(new Option('고른 언어에만 적용', 'pick')); md.value = sc.mode; md.onchange = () => { sc.mode = md.value; save(); renderActor(); }; row.append(t, md);
+    if (sc.mode === 'pick') Object.keys(LANGN).forEach(lk => { const l = document.createElement('label'), x = document.createElement('input'); x.type = 'checkbox'; x.checked = !!sc[lk]; x.dataset.actorLang = lk; x.onchange = () => { sc[lk] = x.checked; save(); }; l.append(x, ' ' + LANGN[lk]); row.append(l); });
+    b.append(row); }
+  Object.keys(SITN).forEach(k => {
+    const v = cfg.audio.voice[k], bx = box(m, SITN[k]);
+    Object.keys(LANGN).forEach(lk => {
+      const ko = lk === 'ko', seg = v.seg[lk], own = ko ? (v.src === 'tts' ? '' : v.src) : v.files[lk], eff = own || (v.src === 'tts' ? '' : v.src);
+      const assign = id => { const t = KS.get(), vv = t.audio.voice[k]; if (ko) vv.src = id || 'tts'; else vv.files[lk] = id; vv.seg[lk] = [0, 0]; KS.set(t); cfg = KS.get(); save(); renderActor(); };
+      const line = document.createElement('div'); line.className = 'row'; line.dataset.actorRow = k + ':' + lk; line.style.cssText = 'margin-top:12px';
+      const name = document.createElement('b'); name.style.width = '120px'; name.textContent = LANGN[lk] + (ko ? ' (주)' : '');
+      const s = document.createElement('select'); s.style.width = '300px'; s.add(new Option(ko ? '합성 음성(음성 팩·TTS) 사용' : '별도 파일 없음 (한국어 파일의 구간 또는 합성 음성)', '')); cfg.audio.lib.forEach(f => s.add(new Option(f.name, f.id))); s.value = own; s.onchange = () => assign(s.value);
+      const lab = document.createElement('label'); lab.className = 'b pri'; lab.textContent = '파일 올리기'; const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'audio/*,.m4a'; fi.hidden = true; fi.onchange = async () => { if (fi.files[0]) assign(await KS.libAdd(fi.files[0])); }; lab.append(fi);
+      line.append(name, s, lab); bx.append(line);
+      if (!eff || !urls[eff]) return;
+      const sub = document.createElement('div'); sub.className = 'row'; sub.style.cssText = 'margin:6px 0 0 132px';
+      const au = document.createElement('audio'); au.controls = true; au.preload = 'metadata'; au.src = urls[eff]; au.style.width = '260px';
+      const num = (i, title) => { const l = document.createElement('label'), n = document.createElement('input'); n.type = 'number'; n.step = '0.1'; n.min = '0'; n.value = seg[i]; n.style.width = '80px'; n.onchange = () => { seg[i] = +n.value; save(); }; l.append(title + ' ', n); return [l, n]; };
+      const [l0, i0] = num(0, '시작(초)'), [l1, i1] = num(1, '끝(초)');
+      const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'b'; b.textContent = txt; if (txt === '구간 듣기') KI.set(b, 'play', txt); b.onclick = fn; return b; };
+      sub.append(au, l0, l1, mk('시작=현재', () => { seg[0] = +au.currentTime.toFixed(1); i0.value = seg[0]; save(); }), mk('끝=현재', () => { seg[1] = +au.currentTime.toFixed(1); i1.value = seg[1]; save(); }),
+        mk('구간 듣기', () => { au.currentTime = seg[0]; au.play(); if (seg[1] > seg[0]) setTimeout(() => au.pause(), (seg[1] - seg[0]) * 1000); }));
+      bx.append(sub);
+    });
+  });
+  libraryBox(m, urls, renderActor);
+}
+// ---- 안내방송 목소리 ----
+function renderVoice() {
+  const m = page('안내방송 목소리', '성우 파일이 없는 안내방송을 어떤 목소리로 읽을지 정합니다.');
+  gridBox(m, '목소리 고르기', [['audio.ktxKoVoice', '고속열차 한국어 목소리', 'sel', [['Brian', '남성 · Brian (기본)'], ['Hyunsu', '남성 · Hyunsu'], ['InJoon', '남성 · InJoon'], ['Andrew', '남성 · Andrew'], ['female', '여성']]], ['audio.engine', '재생 방식', 'sel', [['auto', '자동: 성우 파일 → 음성 팩 → 브라우저 음성'], ['actor', '성우 파일 우선(없는 구간은 음성 팩)'], ['pack', '음성 팩만(성우 파일 사용 안 함)'], ['browser', '브라우저 음성(TTS)만']]], ['audio.ttsRate', '브라우저 음성 속도', 'num', { min: 0.6, max: 1.4, step: 0.02 }]], '고속열차 한국어는 남성이 기본이고, 다른 언어와 일반열차는 여성입니다.');
+  gridBox(m, '안내하는 언어', [['audio.allLangs', '고속열차: 모든 정차역에서 한·영·중·일 안내(원본은 주요 정차역만 중·일)', 'chk'], ['audio.gen.lang', '일반열차 다국어 안내', 'sel', [['original', '원본 (한국어·영어)'], ['major', '주요 정차역·출발·종착은 한·영·중·일'], ['all', '모든 정차역 한·영·중·일']]]]);
+  // 음성 팩: 실시간 생성 현황
+  const pk = document.createElement('div'); pk.className = 'box'; pk.innerHTML = `<h3>목소리 저장 (음성 팩) · 생성 현황</h3>
+   <div class="sub" style="margin-bottom:10px">모든 안내 문장을 미리 음성 파일로 만들어 <code>data/voicepack/</code>에 저장해 두면 인터넷 없이도 같은 목소리로 재생됩니다. 만들고 있는 동안 플레이어는 30초마다 새 파일을 불러옵니다.</div>
+   <div id="vpStatus" style="margin-bottom:8px;font-weight:700"></div>
+   <div style="height:12px;background:var(--box2);border-radius:99px;overflow:hidden;margin-bottom:6px"><div id="vpBar" style="height:100%;width:0;background:#2563eb;transition:width .4s"></div></div>
+   <div id="vpNow" class="sub" style="margin-bottom:10px;min-height:18px"></div>
+   <div class="row" style="margin-bottom:10px"><button class="b" id="vpRedo">전부 다시 만들기</button><button class="b pri" id="vpStart">만들기 / 이어서 만들기</button><button class="b" id="vpStop">중지</button></div>
+   <h3 style="margin-top:18px">성우 톤 맞춤 (고속열차 남성 음성)</h3>
+   <div class="sub" style="margin-bottom:8px">말소리가 또렷한 성우 안내방송 녹음(20초 이상, 음악이 적을수록 정확)을 올리면 목소리 높이·말 빠르기·음색(EQ)을 재서 음성 팩을 그에 가깝게 다시 만듭니다. 성우의 목소리 자체를 복제하는 기능은 아닙니다. 올린 파일은 분석 직후 지웁니다.</div>
+   <div class="row"><input type="file" id="vrFile" accept="audio/*,video/mp4"><button class="b" id="vrOff">맞춤 해제</button></div><div id="vrInfo" class="sub" style="margin-top:8px"></div>
+   <div class="note" style="margin-top:10px">※ 음성 팩은 edge-tts(Microsoft Edge "소리내어 읽기"의 비공식 클라이언트)를 사용합니다. 만드는 동안만 인터넷이 필요합니다.</div>`;
+  return;
+  const showVp = s => {
+    if (!$('#vpStatus')) return;
+    const total = s.total || 0, ready = s.running ? (s.ready || 0) : Math.max(s.ready || 0, 0), pct = total ? Math.min(100, ready / total * 100) : 0;
+    $('#vpStatus').textContent = s.running ? `생성 중… ${ready} / ${total} 문장 (${pct.toFixed(1)}%) · 이번 작업 ${s.done}/${s.todo} · 실패 ${s.fail}` : total ? `대기 · ${ready} / ${total} 문장 준비됨${s.fail ? ' · 실패 ' + s.fail : ''}` : `저장된 음성 ${s.saved || 0}개`;
+    $('#vpBar').style.width = pct + '%'; $('#vpNow').textContent = s.running && s.text ? '방금 만든 문장: ' + s.text : '';
+    $('#vpRedo').disabled = !!s.running; $('#vpStart').disabled = !!s.running; $('#vpStop').disabled = !s.running;
+    const p = s.profile; $('#vrInfo').textContent = p ? `적용 중: 참고 녹음 높이 ${Math.round(p.ref.f0)}Hz (기본 ${Math.round(p.base.f0)}Hz) → 높이 ${p.pitchHz >= 0 ? '+' : ''}${p.pitchHz}Hz, 속도 ${p.ratePct >= 0 ? '+' : ''}${p.ratePct}%, EQ ${p.eq.map(e => e[0] + 'Hz ' + (e[1] > 0 ? '+' : '') + e[1]).join(' · ')}dB` : '적용된 톤 맞춤 없음(기본 목소리).';
+    $('#vrOff').disabled = !p;
+  };
+  const poll = async () => { if (!$('#vpStatus') || !pk.isConnected) return; try { showVp(await (await fetch('/api/voicepack', { cache: 'no-store' })).json()); } catch (e) { $('#vpStatus').textContent = '서버에 연결할 수 없습니다.'; } setTimeout(poll, 1500); };
+  const post = async a => showVp(await (await fetch('/api/voicepack?action=' + a, { method: 'POST' })).json());
+  $('#vpRedo').onclick = () => { if (confirm('모든 안내 문장의 음성을 처음부터 다시 만듭니다(몇 분~십여 분). 계속할까요?')) post('redo'); }; $('#vpStart').onclick = () => post('start'); $('#vpStop').onclick = () => post('stop');
+  $('#vrFile').onchange = async () => { const f = $('#vrFile').files[0]; if (!f) return; $('#vrInfo').textContent = '분석 중…'; const r = await fetch('/api/voiceref?ext=' + encodeURIComponent(f.name.split('.').pop()), { method: 'POST', body: f }); const j = await r.json().catch(() => ({})); if (!r.ok) { alert('분석하지 못했습니다: ' + (j.error || r.status)); return; } if (confirm('분석이 끝났습니다. 지금 한국어 음성 팩을 이 톤으로 다시 만들까요?')) post('start'); };
+  $('#vrOff').onclick = async () => { await fetch('/api/voiceref', { method: 'DELETE' }); if (confirm('기본 목소리로 되돌립니다. 지금 한국어 음성 팩을 다시 만들까요?')) post('start'); };
+  poll();
+}
+// ---- 백업 ----
+function renderData() {
+  const m = $('#main'); m.innerHTML = '<h2>백업 · 초기화</h2><div class="sub">설정을 파일로 저장하거나 불러옵니다. (불러온 음원 파일 자체는 포함되지 않습니다)</div>';
+  const b = document.createElement('div'); b.className = 'box'; b.innerHTML = '<div class="row"><button class="b pri" id="ex">설정 내보내기(JSON)</button><label class="b">설정 불러오기<input type="file" id="im" accept="application/json" hidden></label><button class="b red" id="rs">모든 설정 초기화</button></div>'; m.append(b);
+  $('#ex').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(cfg, null, 2)], { type: 'application/json' })); a.download = 'ktx_settings.json'; a.click(); };
+  $('#im').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { cfg = KS.merge(KS.clone(KS.DEF), JSON.parse(r.result)); save(); alert('불러왔습니다.'); renderData(); } catch (x) { alert('올바른 설정 파일이 아닙니다.'); } }; r.readAsText(f); };
+  $('#rs').onclick = () => { if (confirm('모든 설정을 기본값으로 되돌립니다. 계속할까요?')) { KS.reset(); cfg = KS.get(); save(); renderData(); } };
+}
+// ---- 앱 · 단축키 · 실행 ----
+const KEYN = { play: '재생 / 일시정지', skip: '다음 안내로', reset: '처음으로', live: '실시간 운행 시작', drawer: '빠른 제어 열기/닫기', settings: '상세 설정', table: '시간표', fullscreen: '전체화면', hideUI: '버튼·메뉴 모두 숨기기' };
+function renderApp() {
+  const m = $('#main'); m.innerHTML = '<h2>앱 · 단축키 · 실행</h2><div class="sub">테마, 창 동작, 단축키, 앱 아이콘을 설정합니다.</div>';
+  const mk = (title, fields) => { const b = document.createElement('div'); b.className = 'box'; b.innerHTML = `<h3>${title}</h3>`; const g = document.createElement('div'); g.className = 'grid'; fields.forEach(f => g.append(typeof f === 'string' ? document.createElement('div') : (f instanceof Node ? f : field(f)))); b.append(g); m.append(b); return b; };
+  mk('시작', [['ui.askClass', '시작할 때 열차 등급(고속/일반) 선택 화면 보이기', 'chk']]);
+  mk('테마 · 화면 표시', [
+   ['ui.theme', '설정·시간표 페이지 테마', 'sel', [['system', '시스템 설정을 따름'], ['light', '라이트'], ['dark', '다크']]],
+   ['ui.autoHide', '왼쪽 위 버튼 자동 숨김(왼쪽 위에 마우스를 가져가면 나타남)', 'chk'], ['ui.hideSec', '자동 숨김까지 시간(초)', 'num', { min: 1, max: 60, step: 1 }]]);
+  mk('시간표에서 열차를 열 때', [['launch.mode', '실행 방식', 'sel', [['overwrite', '열려 있는 앱 창에 덮어쓰기(없으면 새 창)'], ['tab', '새 탭'], ['window', '새 창']]]]);
+  mk('종착 후 동작', [
+   ['end.mode', '종착 후', 'sel', [['next', '같은 역에서 출발하는 다음 열차로 자동 이어서 운행'], ['tv', '객실 모니터(뉴스·날씨) 화면으로 전환'], ['loop', '같은 열차 처음부터 반복'], ['stop', '그대로 멈춤']]],
+   ['end.delay', '종착 화면을 보여 준 뒤 넘어가기까지(초)', 'num', { min: 3, max: 600, step: 1 }]]);
+  // 단축키
+  const kb = document.createElement('div'); kb.className = 'box'; kb.innerHTML = '<h3>단축키 (칸을 클릭하고 원하는 키를 누르세요 · 지우려면 Backspace)</h3>'; const kg = document.createElement('div'); kg.className = 'grid';
+  Object.keys(KEYN).forEach(k => {
+    const d = document.createElement('div'); d.className = 'f'; const l = document.createElement('label'); l.textContent = KEYN[k]; const i = document.createElement('input'); i.type = 'text'; i.readOnly = true; i.value = cfg.keys[k] || '(없음)'; i.style.cursor = 'pointer';
+    i.onkeydown = e => { e.preventDefault(); const v = e.key === 'Backspace' ? '' : (e.code === 'Space' ? 'Space' : e.key); cfg.keys[k] = v; i.value = v || '(없음)'; save(); };
+    d.append(l, i); kg.append(d);
+  }); kb.append(kg); m.append(kb);
+  // 백그라운드 실행 전역 단축키
+  if (0) { const b = document.createElement('div'); b.className = 'box'; b.innerHTML = '<h3>백그라운드 실행 단축키 (어디서든 앱 열기)</h3><div class="sub" style="margin-bottom:10px">run.bat 으로 실행하면 작업 표시줄 오른쪽의 숨겨진 아이콘(^) 영역에 상주합니다. 칸을 클릭하고 Ctrl/Shift/Alt/Win 을 누른 채 글자·숫자·F키를 누르세요. 아이콘 메뉴에서 "Windows 시작할 때 자동 실행"을 켤 수 있습니다.</div>';
+    const i = document.createElement('input'); i.type = 'text'; i.readOnly = true; i.style.cssText = 'max-width:280px;cursor:pointer'; const msg = document.createElement('div'); msg.className = 'sub'; msg.style.marginTop = '6px';
+    fetch('/api/tray', { cache: 'no-store' }).then(r => r.json()).then(j => { i.value = j.hotkey; });
+    i.onkeydown = async e => { e.preventDefault(); if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return; const m = [e.ctrlKey && 'Ctrl', e.shiftKey && 'Shift', e.altKey && 'Alt', e.metaKey && 'Win'].filter(Boolean); const k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : /^Digit\d$/.test(e.code) ? e.code.slice(5) : /^F\d+$/.test(e.key) ? e.key : ''; if (!m.length || !k) { msg.textContent = '조합키 + 글자/숫자/F키 로 눌러 주세요.'; return; } const v = m.join('+') + '+' + k; const r = await fetch('/api/tray', { method: 'POST', body: JSON.stringify({ hotkey: v }) }); if (r.ok) { i.value = v; msg.textContent = '저장됨. 몇 초 안에 적용됩니다.'; save(); } else msg.textContent = '저장하지 못했습니다.'; };
+    b.append(i, msg); m.append(b); }
+  // 앱 아이콘
+  const ib = document.createElement('div'); ib.className = 'box'; ib.innerHTML = '<h3>앱 아이콘 · 창 제목 (작업 표시줄)</h3><div class="sub" style="margin-bottom:10px">기본 아이콘은 첨부해 주신 코레일 로고로 만든 것입니다. 다른 PNG/SVG를 올리면 바꿀 수 있습니다. 작업 표시줄 아이콘은 브라우저가 페이지 아이콘을 읽어 쓰므로, 이미 열려 있는 창에서는 다시 열어야 바뀔 수 있습니다.</div>';
+  const row = document.createElement('div'); row.className = 'row';
+  const pv = document.createElement('img'); pv.src = cfg.ui.icon || 'assets/app_icon_256.png'; pv.style.cssText = 'width:72px;height:72px;border-radius:14px'; row.append(pv);
+  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/png,image/svg+xml,image/webp,image/x-icon'; fi.onchange = () => { const f = fi.files[0]; if (!f) return; if (f.size > 600000) { alert('600KB 이하 파일만 사용할 수 있습니다.'); return; } const r = new FileReader(); r.onload = () => { cfg.ui.icon = r.result; save(); renderApp(); }; r.readAsDataURL(f); }; row.append(fi);
+  const rb = document.createElement('button'); rb.className = 'b'; rb.textContent = '기본 코레일 아이콘으로'; rb.onclick = () => { cfg.ui.icon = ''; save(); renderApp(); }; row.append(rb); ib.append(row);
+  const g2 = document.createElement('div'); g2.className = 'grid'; g2.style.marginTop = '12px'; g2.append(field(['ui.title', '창 제목', 'text'])); ib.append(g2); m.append(ib);
+}
+function show(t) {
+  if (t === 'audio') t = 'music';   // 예전 주소
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  cfg = KS.get(); if (SPEC[t]) renderSpec(t); else if (t === 'logo') renderLogo(); else if (t === 'music') renderMusic(); else if (t === 'voice') renderVoice(); else if (t === 'actor') renderActor(); else if (t === 'app') renderApp(); else if (t === 'check') renderCheck(cfg); else renderData(); location.hash = t;
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.t));
+show(location.hash.slice(1) || 'screen');
+addEventListener('hashchange', () => { const h = location.hash.slice(1), t = h === 'audio' ? 'music' : h, b = document.querySelector(`nav button[data-t="${t}"]`); if (b && !b.classList.contains('on')) show(t); });
+</script>
+</body>
+</html>

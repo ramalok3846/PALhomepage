@@ -92,6 +92,15 @@ async function proxyToBbaldAi(request, env, targetPath) {
     }
   }
 
+  // 빨드 AI 화면(HTML)에는 광고 스크립트 한 줄을 끼워 넣어요 (js/pal-ads.js — 전체화면 30초 광고, 관리자에서 끌 수 있어요)
+  if (request.method === "GET" && res.status === 200 && (res.headers.get("content-type") || "").includes("text/html") && (request.headers.get("accept") || "").includes("text/html")) {
+    const out = new Headers(res.headers);
+    out.delete("content-length");
+    return new HTMLRewriter()
+      .on("head", { element(el) { el.append('<script src="/js/pal-ads.js" defer></script>', { html: true }); } })
+      .transform(new Response(res.body, { status: res.status, headers: out }));
+  }
+
   return res;
 }
 
@@ -179,6 +188,7 @@ const SITE = {
       "/privacy": "/site/privacy.html",
       "/refund": "/site/refund.html",
       "/support": "/site/support.html",
+      "/palcss1": "/site/palcss1.html",
       "/account": "/site/account.html",
       "/billing": "/site/billing.html",
       "/license": "/site/license.html",
@@ -221,12 +231,19 @@ const SITE = {
     "/unify": "/integration",
     "/unify.html": "/integration",
     "/notice/": "/notice",
-    "/integration/": "/integration"
+    "/integration/": "/integration",
+    "/ktx": "/korail-lcd/",
+    "/ktx/": "/korail-lcd/",
+    "/ktx/index.html": "/korail-lcd/",
+    "/ktx/settings": "/korail-lcd/settings",
+    "/ktx/timetable": "/korail-lcd/timetable",
+    "/ktx/settings.html": "/korail-lcd/settings.html",
+    "/ktx/timetable.html": "/korail-lcd/timetable.html"
   },
   "assetPrefixes": [
     "/css/",
     "/js/",
-    "/ads/",
+    "/promo/",
     "/poland-quiz/",
     "/pal-canva/",
     "/doraksil/",
@@ -236,7 +253,10 @@ const SITE = {
     "/jjedu-ms-canva/",
     "/pal-console/",
     "/palmath/",
-    "/purpletalk/"
+    "/palacademy/",
+    "/purpletalk/",
+    "/korail-lcd/",
+    "/dronegame/"
   ],
   "rootFiles": [
     "/favicon.png",
@@ -245,7 +265,8 @@ const SITE = {
     "/favicon-16.png",
     "/favicon-32.png",
     "/favicon-192.png",
-    "/favicon-512.png"
+    "/favicon-512.png",
+    "/ads.txt"
   ],
   "slashDirs": [
     "/poland-quiz",
@@ -254,7 +275,10 @@ const SITE = {
     "/birye-sikdang",
     "/jjedu-ms-canva",
     "/palmath",
-    "/purpletalk"
+    "/palacademy",
+    "/purpletalk",
+    "/korail-lcd",
+    "/dronegame"
   ],
   "proxies": {
     "/putreceipt": {
@@ -431,9 +455,18 @@ function redirectResponse(r) {
   return new Response(null, { status: r.status, headers: h });
 }
 
+// 코레일 열차 안내(/korail-lcd): 파일·경로를 주소창으로 직접 여는 접근은 차단 화면으로 (화면이 불러 쓰는 요청은 그대로)
+function korailFileBlock(request, url) {
+  if (!url.pathname.startsWith('/korail-lcd/') || request.headers.get('sec-fetch-dest') !== 'document') return null;
+  if (!/\.(js|json|css|txt|md|webmanifest|mp3|m4a|woff2|svg|png|ico)$/i.test(url.pathname)) return null;
+  return new Response(null, { status: 302, headers: { Location: new URL('/korail-lcd/blocked#file', url).toString(), 'Cache-Control': 'private, no-store', Vary: 'Sec-Fetch-Dest' } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const blocked = korailFileBlock(request, url);
+    if (blocked) return blocked;
     // *.workers.dev 주소에서는 확인용으로 /admin 을 열어요(로그인 + admins 등록 계정만 사용 가능).
     const r = palRoute({ url, host: request.headers.get("host") || url.hostname, method: request.method, ua: request.headers.get("user-agent") || "", chMobile: request.headers.get("sec-ch-ua-mobile") || "", env: { preview: true } });
 

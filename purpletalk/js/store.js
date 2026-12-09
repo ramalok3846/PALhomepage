@@ -1,11 +1,12 @@
 // PAL PurpleTalk — 앱 데이터 저장소 (내 공간 · 채널 · 그룹채팅 · 오픈채팅 · 1:1 · 읽음) + 방 descriptor
-import { S, emit, trackUser, trackUsers, userOf, nameOf, presenceText, isOnline } from './session.js';
-import { R, TS, watch, patch, del, set, get, remove, now } from './db.js';
+import { S, emit, trackUser, trackUsers, userOf, nameOf, presenceText, presenceState } from './session.js';
+import { R, TS, watch, del, set, get, remove, now, shallowKeys } from './db.js';
 import { h, avatar, roomIcon, icon } from './ui.js';
 import { dmPair, postMessage, isUnread } from './rooms.js';
+import { has, can, isManager } from './perms.js';
 
-export const D = { spaces: {}, groups: {}, open: {}, dms: {}, reads: {}, hid: {}, members: {}, openCount: {}, ready: false, friends: {} };
-const subs = { hid: null, mine: null, g: null, o: null, dms: null, reads: null, friends: null, blocks: null, per: new Map() };
+export const D = { spaces: {}, groups: {}, open: {}, dms: {}, reads: {}, rk: {}, hid: {}, members: {}, openCount: {}, mute: {}, ready: false, friends: {} };
+const subs = { rk: null, hid: null, mine: null, g: null, o: null, dms: null, reads: null, friends: null, blocks: null, per: new Map() };
 const seen = {}; let startedAt = 0;
 let notifyFn = null; export const setNotifier = (f) => { notifyFn = f; };
 
@@ -47,6 +48,7 @@ export function start() {
     for (const [uid, last] of Object.entries(D.dms)) fireLast('d~' + uid, last, '#/dm/' + uid, nameOf(uid), 'dm');
     bump(); D.ready = true;
   });
+  subs.rk = watch('readkeys/' + me, (v) => { D.rk = v || {}; bump(); });
   subs.hid = watch('hid/' + me, (v) => { D.hid = v || {}; emit('hid'); });
   subs.reads = watch('reads/' + me, (v) => { D.reads = v || {}; bump(); });
   subs.friends = watch('friends/' + me, (v) => { D.friends = v || {}; S.friends = D.friends; trackUsers(Object.keys(D.friends)); bump(); });
@@ -66,6 +68,7 @@ function watchSpace(sid) {
     bump();
   }));
   offs.push(watch('members/' + sid + '/' + S.me, (v) => { const sp = D.spaces[sid] || (D.spaces[sid] = { sid, channels: {}, me: null }); sp.me = v; bump(); }));
+  offs.push(watchMute('sp', sid));
   sub('s:' + sid, () => offs.forEach((f) => f())); subs.per.set('c:' + sid, () => {}); subs.per.set('m:' + sid, () => {});
 }
 function watchGroup(gid) {
@@ -76,13 +79,25 @@ function watchGroup(gid) {
     fireLast('g~' + gid, v.last, '#/g/' + gid, v.name, 'gr'); bump();
   }));
   offs.push(watch('gm/' + gid, (v) => { const g = D.groups[gid] || (D.groups[gid] = { gid, members: {} }); g.members = v || {}; trackUsers(Object.keys(v || {})); bump(); }));
+  offs.push(watchMute('gr', gid));
   sub('g:' + gid, () => offs.forEach((f) => f())); subs.per.set('gm:' + gid, () => {});
 }
 function watchOpen(oid) {
-  sub('o:' + oid, watch('open/' + oid, (v, err) => {
+  const offs = [];
+  offs.push(watch('open/' + oid, (v, err) => {
     if (!v) { if (err && !denied(err)) return; remove(R('mineOpen/' + S.me + '/' + oid)).catch(() => {}); delete D.open[oid]; bump(); return; }
-    D.open[oid] = Object.assign({}, v, { oid }); fireLast('o~' + oid, v.last, '#/o/' + oid, v.name, 'open'); bump();
+    D.open[oid] = Object.assign({ me: (D.open[oid] || {}).me || null }, v, { oid }); fireLast('o~' + oid, v.last, '#/o/' + oid, v.name, 'open'); bump();
   }));
+  offs.push(watch('openMembers/' + oid + '/' + S.me, (v) => { if (D.open[oid]) { D.open[oid].me = v || null; bump(); } }));
+  offs.push(watchMute('op', oid));
+  sub('o:' + oid, () => offs.forEach((f) => f()));
+}
+function watchMute(kind, id) {
+  return watch('mute/' + kind + '/' + id + '/' + S.me, (v) => {
+    const k = kind + '/' + id;
+    if (v && v.until) { D.mute[k] = v; const w = v.until - Date.now(); if (w > 0 && w < 2147000000) setTimeout(bump, w + 500); } else delete D.mute[k];
+    bump();
+  });
 }
 /** 공간 멤버 전체(이름·역할·멤버십) 구독 */
 export function watchMembers(sid, cb) {
@@ -93,6 +108,16 @@ export function watchMembers(sid, cb) {
 export const mySpaceRole = (sid) => (D.spaces[sid] && D.spaces[sid].me && D.spaces[sid].me.role) || '';
 export const isSpaceMod = (sid) => ['owner', 'admin'].includes(mySpaceRole(sid));
 export const myGroupRole = (gid) => (D.groups[gid] && D.groups[gid].members && D.groups[gid].members[S.me] && D.groups[gid].members[S.me].role) || '';
+const mdoc = (kind, id) => (kind === 'sp' ? D.spaces[id] : kind === 'gr' ? D.groups[id] : D.open[id]);
+const mrec = (kind, id) => (kind === 'sp' ? (D.spaces[id] && D.spaces[id].me) : kind === 'gr' ? (D.groups[id] && D.groups[id].members && D.groups[id].members[S.me]) : (D.open[id] && D.open[id].me)) || null;
+/** 방 종류: sp 팀 공간 · gr 그룹 · op 오픈채팅 */
+export const roomDoc = mdoc;
+export const roomRec = mrec;
+export const roomHas = (kind, id, perm) => has(mdoc(kind, id), mrec(kind, id), S.me, perm);
+export const roomCan = (kind, id, perm) => can(mdoc(kind, id), mrec(kind, id), S.me, perm, !!mrec(kind, id));
+export const roomMgr = (kind, id) => isManager(mdoc(kind, id), mrec(kind, id), S.me);
+export const roomOwner = (kind, id) => { const d = mdoc(kind, id); return !!d && d.owner === S.me; };
+export const isMuted = (kind, id) => { const m = D.mute[kind + '/' + id]; return !!(m && m.until > Date.now()); };
 export const spaceList = () => Object.values(D.spaces).filter((s) => s.name).sort((a, b) => (a.ts || 0) - (b.ts || 0));
 export const channelList = (sid) => Object.entries((D.spaces[sid] && D.spaces[sid].channels) || {}).map(([cid, c]) => Object.assign({ cid }, c)).sort((a, b) => (a.ord || 0) - (b.ord || 0) || (a.ts || 0) - (b.ts || 0));
 export const groupList = () => Object.values(D.groups).filter((g) => g.name);
@@ -105,6 +130,20 @@ export const unreadOpen = (oid) => isUnread(D.open[oid] && D.open[oid].last, D.r
 export const unreadChats = () => Object.keys(D.dms).some(unreadDm) || Object.keys(D.groups).some(unreadGroup);
 export const unreadTeams = () => Object.keys(D.spaces).some(unreadSpace);
 export const unreadOpens = () => Object.keys(D.open).some(unreadOpen);
+
+// ---------- 안 읽은 메시지 개수(목록의 숫자 배지) ----------
+// 마지막으로 읽은 메시지 키(readkeys)보다 뒤에 있는 메시지 키를 세요 (키만 가져오므로 사진이 있어도 가벼워요)
+const ucache = new Map(), upend = new Set();
+const UPATH = { dm: (id) => 'dm/' + dmPair(S.me, id), gr: (id) => 'gmsg/' + id, ch: (id) => 'cm/' + id, open: (id) => 'om/' + id };
+const UKEY = { dm: (id) => 'd~' + id, gr: (id) => 'g~' + id, ch: (id) => 'c~' + String(id).replace('/', '~'), open: (id) => 'o~' + id };
+/** 0 = 모두 읽음, 숫자 = 안 읽은 개수(최대 99), null = 계산 중 */
+export function unreadNum(kind, id, last) {
+  if (!last || last.u === S.me) return 0; const rkey = UKEY[kind](id), rt = D.reads[rkey] || 0; if (!(last.ts > rt)) return 0;
+  const rk = D.rk[rkey] || '', sig = last.ts + ':' + rt + ':' + rk, c = ucache.get(rkey); if (c && c.sig === sig) return c.n;
+  const id2 = rkey + '|' + sig;
+  if (!upend.has(id2)) { upend.add(id2); shallowKeys(UPATH[kind](id)).then((keys) => { const n = keys == null ? 1 : (rk ? keys.filter((k) => k > rk).length : keys.length); ucache.set(rkey, { sig, n: Math.max(1, Math.min(n, 99)) }); upend.delete(id2); bump(); }); }
+  return c ? c.n : null;
+}
 
 // ---------- 방 descriptor ----------
 /** 방 공지(pin) 읽기/쓰기: path 는 pin 이 저장된 곳 */
@@ -121,8 +160,8 @@ export function dmRoom(other) {
   const room = {
     type: 'dm', id: pair, key: keyOf('dm', pair), other, path: 'dm/' + pair, readKey: 'd~' + other, call: true, canPost: true, canModerate: false, startNote: '대화를 시작해 보세요',
     title: () => nameOf(other), titleText: nameOf(other), sub: () => { const u = userOf(other); return (u && u.status) ? u.status : presenceText(u); },
-    headAvatar: () => avatar(userOf(other) || { name: '?' }, 36, { dot: isOnline(userOf(other)) }),
-    myName: () => S.prof.name, boardPath: 'bd/dm/' + pair, boardMod: false, hiddenTs: () => D.hid['d~' + other] || 0,
+    headAvatar: () => avatar(userOf(other) || { name: '?' }, 36, { dot: presenceState(userOf(other)) }),
+    myName: () => S.prof.name, boardPath: 'bd/dm/' + pair, boardMod: false, rrPath: 'rr/dm/' + pair, memberUids: () => [S.me, other], hiddenTs: () => D.hid['d~' + other] || 0,
     callTarget: () => ({ type: 'dm', id: pair, title: nameOf(other), ringUids: [other], log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) }),
     members: () => [{ uid: other, name: nameOf(other) }]
   };
@@ -132,10 +171,10 @@ export function groupRoom(gid) {
   const g = D.groups[gid]; if (!g) return null;
   const mem = () => Object.keys(g.members || {});
   const room = {
-    type: 'gr', id: gid, key: keyOf('gr', gid), path: 'gmsg/' + gid, lastPath: 'groups/' + gid + '/last', readKey: 'g~' + gid, call: true, canPost: !!(g.members && g.members[S.me]),
-    canModerate: ['owner', 'admin'].includes(myGroupRole(gid)), startNote: '그룹 대화의 시작이에요',
+    type: 'gr', id: gid, key: keyOf('gr', gid), path: 'gmsg/' + gid, lastPath: 'groups/' + gid + '/last', readKey: 'g~' + gid, call: roomCan('gr', gid, 'call'), canPost: !!(g.members && g.members[S.me]) && roomCan('gr', gid, 'post') && !isMuted('gr', gid),
+    canModerate: roomHas('gr', gid, 'delmsg'), canPoll: roomCan('gr', gid, 'poll'), canMedia: roomCan('gr', gid, 'media'), canBoard: roomCan('gr', gid, 'board'), canInvite: roomCan('gr', gid, 'invite'), muted: isMuted('gr', gid), kind: 'gr', startNote: '그룹 대화의 시작이에요',
     title: () => (D.groups[gid] || g).name, titleText: g.name, sub: () => mem().length + '명 참여 중',
-    headAvatar: () => roomIcon(D.groups[gid] || g, 36), myName: () => S.prof.name, boardPath: 'bd/gr/' + gid, boardMod: ['owner', 'admin'].includes(myGroupRole(gid)), ...pinApi('groups/' + gid + '/pin', ['owner', 'admin'].includes(myGroupRole(gid))),
+    headAvatar: () => roomIcon(D.groups[gid] || g, 36), myName: () => S.prof.name, rrPath: 'rr/gr/' + gid, memberUids: () => mem(), boardPath: 'bd/gr/' + gid, boardMod: roomHas('gr', gid, 'delmsg'), ...pinApi('groups/' + gid + '/pin', roomCan('gr', gid, 'notice')),
     members: () => mem().map((uid) => ({ uid, name: nameOf(uid) })),
     callTarget: () => ({ type: 'gr', id: gid, title: (D.groups[gid] || g).name, ringUids: mem().filter((u) => u !== S.me), log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) })
   };
@@ -143,17 +182,17 @@ export function groupRoom(gid) {
 }
 export function channelRoom(sid, cid) {
   const sp = D.spaces[sid], ch = sp && sp.channels && sp.channels[cid]; if (!sp || !ch) return null;
-  const mod = isSpaceMod(sid), announce = ch.kind === 'announce';
+  const mod = roomHas('sp', sid, 'delmsg'), announce = ch.kind === 'announce', noticer = roomHas('sp', sid, 'notice');
   const room = {
     type: 'ch', id: sid + '/' + cid, sid, cid, key: keyOf('ch', sid + '/' + cid), path: 'cm/' + sid + '/' + cid, lastPath: 'channels/' + sid + '/' + cid + '/last', readKey: 'c~' + sid + '~' + cid,
-    call: true, canPost: !!sp.me && (!announce || mod), canModerate: mod, canPin: mod, startNote: '# ' + ch.name + ' 채널의 시작이에요',
+    call: roomCan('sp', sid, 'call'), canPost: !!sp.me && (!announce || noticer) && !isMuted('sp', sid), canModerate: mod, canPin: roomCan('sp', sid, 'notice'), canPoll: roomCan('sp', sid, 'poll'), canMedia: roomCan('sp', sid, 'media'), canBoard: roomCan('sp', sid, 'board'), muted: isMuted('sp', sid), kind: 'sp', startNote: '# ' + ch.name + ' 채널의 시작이에요',
     title: () => ((D.spaces[sid] && D.spaces[sid].channels[cid] && D.spaces[sid].channels[cid].name) || ch.name), titleText: '# ' + ch.name + ' · ' + sp.name,
     sub: () => ((D.spaces[sid] || sp).name + ((ch.desc) ? ' · ' + ch.desc : '')),
     headAvatar: () => h('span', { class: 'chan-ic ' + (announce ? 'ann' : '') }, icon(announce ? 'megaphone' : 'hash', 20)),
     myName: () => (sp.me && sp.me.nick) || S.prof.name,
     nickOf: (uid, fallback) => { const m = (D.members[sid] || {})[uid]; return (m && m.nick) || (userOf(uid) && userOf(uid).name) || fallback; },
     members: () => Object.keys(D.members[sid] || {}).map((uid) => ({ uid, name: nameOf(uid) })),
-    boardPath: 'bd/ch/' + sid + '/' + cid, boardMod: mod, ...pinApi('channels/' + sid + '/' + cid + '/pin', mod),
+    rrPath: 'rr/ch/' + sid + '/' + cid, memberUids: () => Object.keys(D.members[sid] || {}), watchMemberList: (cb) => watchMembers(sid, cb), boardPath: 'bd/ch/' + sid + '/' + cid, boardMod: mod, ...pinApi('channels/' + sid + '/' + cid + '/pin', roomCan('sp', sid, 'notice')),
     callTarget: () => ({ type: 'ch', id: sid + '/' + cid, title: '# ' + ch.name + ' · ' + sp.name, log: (t) => postMessage(room, { t, k: 'call' }), post: (t) => postMessage(room, { t }) })
   };
   return room;
@@ -161,10 +200,10 @@ export function channelRoom(sid, cid) {
 export function openRoom(oid) {
   const o = D.open[oid]; if (!o) return null;
   const room = {
-    type: 'open', id: oid, key: keyOf('open', oid), path: 'om/' + oid, lastPath: 'open/' + oid + '/last', readKey: 'o~' + oid, call: false, canPost: true,
-    canModerate: o.owner === S.me, startNote: '오픈채팅방의 시작이에요. 서로 예의를 지켜 주세요',
+    type: 'open', id: oid, key: keyOf('open', oid), path: 'om/' + oid, lastPath: 'open/' + oid + '/last', readKey: 'o~' + oid, call: false, canPost: roomCan('op', oid, 'post') && !isMuted('op', oid), canPoll: roomCan('op', oid, 'poll'), canMedia: roomCan('op', oid, 'media'), canBoard: roomCan('op', oid, 'board'), muted: isMuted('op', oid), kind: 'op',
+    canModerate: roomHas('op', oid, 'delmsg'), startNote: '오픈채팅방의 시작이에요. 서로 예의를 지켜 주세요',
     title: () => (D.open[oid] || o).name, titleText: o.name, sub: () => (D.openCount[oid] != null ? D.openCount[oid] + '명 참여 중' : '오픈채팅'),
-    headAvatar: () => roomIcon(D.open[oid] || o, 36), myName: () => S.prof.name, members: () => [], boardPath: 'bd/op/' + oid, boardMod: o.owner === S.me, ...pinApi('open/' + oid + '/pin', o.owner === S.me)
+    headAvatar: () => roomIcon(D.open[oid] || o, 36), myName: () => S.prof.name, members: () => [], boardPath: 'bd/op/' + oid, boardMod: roomHas('op', oid, 'delmsg'), ...pinApi('open/' + oid + '/pin', roomCan('op', oid, 'notice'))
   };
   return room;
 }

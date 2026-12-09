@@ -186,6 +186,22 @@ await no('DM 게시판(제3자)', P('C', 'bd/dm/' + pair + '/dp2').set({ u: 'C',
 await ok('그룹 게시판 글', P('A', 'bd/gr/g1/gp1').set({ u: 'A', n: '김가나', t: '그룹 글', ts: TS }));
 await ok('오픈채팅 게시판 글(방장 삭제 가능)', P('B', 'bd/op/o1/op1').set({ u: 'B', n: '이다라', t: '글', ts: TS }).then(() => P('A', 'bd/op/o1/op1').remove()));
 
+// 읽음 표시 · 읽은 메시지 키
+await ok('DM 읽음 표시 쓰기', P('A', 'rr/dm/' + pair + '/A').set(TS));
+await no('남의 읽음 표시 쓰기', P('B', 'rr/dm/' + pair + '/A').set(TS));
+await ok('상대 읽음 표시 읽기', P('B', 'rr/dm/' + pair).get());
+await no('제3자 읽음 표시 읽기', P('C', 'rr/dm/' + pair).get());
+await no('제3자 읽음 표시 쓰기', P('C', 'rr/dm/' + pair + '/C').set(TS));
+await ok('채널 읽음 표시(멤버)', P('A', 'rr/ch/' + sid + '/general/A').set(TS));
+await ok('채널 읽음 표시 읽기(멤버)', P('E', 'rr/ch/' + sid + '/general').get());
+await no('채널 읽음 표시 읽기(비회원)', P('C', 'rr/ch/' + sid + '/general').get());
+await ok('그룹 읽음 표시', P('A', 'rr/gr/g1/A').set(TS));
+await no('그룹 읽음 표시(외부)', P('C', 'rr/gr/g1/C').set(TS));
+await no('읽음 표시에 숫자 아닌 값', P('A', 'rr/dm/' + pair + '/A').set('abc'));
+await ok('읽은 메시지 키(본인)', P('A', 'readkeys/A/c~sp1~general').set('-Nabc123'));
+await no('남의 읽은 메시지 키 읽기', P('B', 'readkeys/A').get());
+await ok('읽음 표시 끄기 설정', P('A', 'users/A/rcpt').set(false));
+
 // 통화
 await ok('통화 info(DM)', P('A', 'calls/dm/' + pair + '/info').set({ by: 'A', n: '가나', kind: 'voice', ts: TS, title: '다라' }));
 await ok('통화 참여', P('A', 'calls/dm/' + pair + '/peers/A').set({ ts: TS, n: '가나', mic: true, cam: false }));
@@ -250,6 +266,56 @@ await ok('관리자 오픈채팅 글 삭제', P('B', 'om/o1/q1').set(msg('B', '�
 await ok('감사 로그(관리자)', P('ADM', 'audit/a1').set({ by: 'ADM', act: 'test', ts: TS }));
 await no('감사 로그(일반)', P('A', 'audit/a2').set({ by: 'A', act: 'x', ts: TS }));
 await no('알 수 없는 경로', P('A', 'evil/x').set(1));
+
+// ---- 프로필 꾸미기(deco) ----
+const decoOk = { ts: TS, bg: 'g3', pat: 'dots', frame: 'ring', tag: '안녕하세요', mu: { t: '노래', a: '가수' }, st: { 0: { g: 'star', c: '#FFB020', x: 20, y: 30, s: 1, r: 15 }, 1: { g: 'heart', c: '#E8588C', x: 80, y: 20, s: 1.5, r: -10 } } };
+await ok('[꾸미기] 내 프로필 꾸미기 저장', P('A', 'deco/A').set(decoOk));
+await ok('[꾸미기] 다른 사람이 읽기', P('B', 'deco/A').get());
+await no('[꾸미기] 로그아웃 상태로 읽기', P(null, 'deco/A').get());
+await no('[꾸미기] 남의 꾸미기 쓰기', P('B', 'deco/A').set(decoOk));
+await ok('[꾸미기] 배경 사진(작은 JPEG)', P('A', 'deco/A/img').set('data:image/jpeg;base64,' + 'A'.repeat(5000)));
+await no('[꾸미기] 배경에 이상한 데이터', P('A', 'deco/A/img').set('http://evil.example/x.jpg'));
+await no('[꾸미기] 너무 큰 배경 사진', P('A', 'deco/A/img').set('data:image/jpeg;base64,' + 'A'.repeat(170000)));
+await no('[꾸미기] 스티커 좌표 범위 밖', P('A', 'deco/A/st/2').set({ g: 'star', c: '#FFB020', x: 999, y: 10 }));
+await no('[꾸미기] 스티커 색 형식', P('A', 'deco/A/st/2').set({ g: 'star', c: 'red', x: 10, y: 10 }));
+await no('[꾸미기] 모르는 필드', P('A', 'deco/A/evil').set('x'));
+await ok('[꾸미기] PAL 관리자가 초기화', P('ADM', 'deco/A').remove());
+
+// ---- 멤버십 부여(grants) ----
+await ok('PAL 관리자가 멤버십 부여', P('ADM', 'grants/B').set({ ts: TS, by: 'ADM', n: '다라' }));
+await no('일반 사용자가 멤버십 부여', P('C', 'grants/C').set({ ts: TS, by: 'C', n: '박마' }));
+await ok('내 부여 기록 읽기', P('B', 'grants/B').get());
+await no('남의 부여 기록 읽기', P('C', 'grants/B').get());
+await ok('PAL 관리자 부여 목록 읽기', P('ADM', 'grants').get());
+await ok('PAL 관리자가 해제', P('ADM', 'grants/B').remove());
+
+// ---- 방 권한(등급·설정) : 공간 ----
+await ok('[권한] 소유자가 등급 만들기', P('A', 'spaces/' + sid + '/roles/r0').set({ n: '진행자', c: '#7C5CFC', p: { notice: true, kick: true, mute: true } }));
+await no('[권한] 멤버가 등급 만들기', P('B', 'spaces/' + sid + '/roles/r1').set({ n: '해킹', p: { manage: true } }));
+await no('[권한] 이상한 등급 번호', P('A', 'spaces/' + sid + '/roles/zz').set({ n: 'x' }));
+await ok('[권한] 소유자가 방 설정', P('A', 'spaces/' + sid + '/cfg').set({ notice: 'mod', poll: 'mod' }));
+await no('[권한] 멤버가 방 설정', P('B', 'spaces/' + sid + '/cfg/poll').set('all'));
+await no('[권한] 이상한 설정값', P('A', 'spaces/' + sid + '/cfg/poll').set('x'));
+await no('[권한] 멤버가 스스로 등급 올리기', P('B', 'members/' + sid + '/B/rid').set('r0'));
+await ok('[권한] 소유자가 B 를 일반으로 되돌리고 등급 부여', P('A', 'members/' + sid + '/B').update({ role: 'member', rid: 'r0' }));
+await ok('[권한] 등급 가진 B 가 공지 쓰기', P('B', 'spaces/' + sid + '/notice').set('등급으로 쓴 공지'));
+await no('[권한] 일반 멤버(E)가 공지 쓰기', P('E', 'spaces/' + sid + '/notice').set('x'));
+await no('[권한] 등급에 없는 권한(manage) 으로 이름 수정', P('B', 'spaces/' + sid + '/name').set('해킹'));
+await ok('[권한] 소유자 이름 수정', P('A', 'spaces/' + sid + '/name').set('테스트 공간'));
+await ok('[권한] 일반 내보내기(kick 권한)', P('B', 'members/' + sid + '/E').remove());
+await no('[권한] 등급 가진 사람 내보내기 불가(소유자만)', P('B', 'members/' + sid + '/B').update({ rid: null }).then(() => P('B', 'members/' + sid + '/A').remove()));
+await no('[권한] 차단 권한 없는 B 가 차단 목록 쓰기', P('B', 'ban/sp/' + sid + '/E').set({ ts: TS, by: 'B' }));
+await ok('[권한] 소유자가 차단 목록 쓰기', P('A', 'ban/sp/' + sid + '/E').set({ ts: TS, by: 'A', n: '이마' }));
+await no('[권한] 소유자 차단 불가', P('A', 'ban/sp/' + sid + '/A').set({ ts: TS, by: 'A' }));
+await no('[권한] 차단된 E 재가입', P('E', 'members/' + sid + '/E').set({ role: 'member', code, ts: TS }));
+await ok('[권한] 차단 확인(본인)', P('E', 'ban/sp/' + sid + '/E').get());
+await ok('[권한] 소유자가 차단 해제', P('A', 'ban/sp/' + sid + '/E').remove());
+await ok('[권한] 채팅 금지(mute 권한)', P('B', 'mute/sp/' + sid + '/C').set({ until: Date.now() + 600000, by: 'B' }));
+await no('[권한] 비멤버 C 가 mute 쓰기', P('C', 'mute/sp/' + sid + '/E').set({ until: Date.now() + 600000, by: 'C' }));
+await no('[권한] 금지된 사람 글쓰기', P('C', 'cm/' + sid + '/general/mm1').set(msg('C', '박마', 'x')));
+await ok('[권한] 활동 기록 쓰기(관리자급)', P('B', 'rlog/sp/' + sid + '/l1').set({ by: 'B', act: 'mute', ts: TS }));
+await no('[권한] 일반 멤버 활동 기록 읽기', P('E', 'rlog/sp/' + sid).get());
+await ok('[권한] 소유자 활동 기록 읽기', P('A', 'rlog/sp/' + sid).get());
 
 // 삭제 흐름
 // 삭제는 최근 15분 안에 다시 인증한 소유자만 (PAL 관리자는 예외)

@@ -5,7 +5,7 @@ export function init(ctx) {
   const { db, ref, get, set } = rtdb;
   const root = $('#sc-root');
   const D = { session: { idle: { enabled: true, minutes: 60, warn: true }, admin: { enabled: true, minutes: 60 } }, login: { enabled: true, email: true, google: true }, persist: 'local' };
-  let cur = JSON.parse(JSON.stringify(D)), meta = {}, dlTtl = 60, ads = { enabled: true, home: true, video: true, slot: true, full: true, fullHours: 6, skipSec: 5 };
+  let cur = JSON.parse(JSON.stringify(D)), meta = {}, dlTtl = 60;
   const PRESETS = [10, 15, 30, 60, 120, 240, 480];
   const label = (m) => (m % 60 === 0 ? `${m / 60}시간` : `${m}분`);
   const guard = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { console.error(e); toast(e.message || String(e), 'err'); } finally { btn.disabled = false; } };
@@ -20,7 +20,6 @@ export function init(ctx) {
       if (l) Object.assign(cur.login, { enabled: l.enabled !== false, email: l.email !== false, google: l.google !== false });
       if (v.persist === 'session') cur.persist = 'session';
       meta = { updatedAt: v.updatedAt, by: v.by };
-      try { const a = (await get(ref(db, 'settings/ads'))).val() || {}; ['enabled', 'home', 'video', 'slot', 'full'].forEach((k) => { ads[k] = a[k] !== false; }); ads.fullHours = Number(a.fullHours) >= 1 ? Math.min(168, Math.floor(Number(a.fullHours))) : 6; ads.skipSec = a.skipSec != null && Number(a.skipSec) >= 0 ? Math.min(15, Math.floor(Number(a.skipSec))) : 5; } catch (e) {}
       try { const t = Number((await get(ref(db, 'downloadConfig/ttlSec'))).val()); dlTtl = t >= 10 && t <= 600 ? Math.floor(t) : 60; } catch (e) { dlTtl = 60; }
     } catch (e) { if (/permission/i.test(String(e && (e.code || e.message)))) toast('보안 설정을 읽을 수 없어요. Firebase 규칙이 아직 배포되지 않았을 수 있어요.', 'err'); }
     render();
@@ -67,25 +66,6 @@ export function init(ctx) {
     const persist = h('select', { 'aria-label': '로그인 유지 방식' }, h('option', { value: 'local', text: '계속 유지 — 한 번 로그인하면 브라우저를 닫아도 유지 (기본)' }), h('option', { value: 'session', text: '브라우저를 닫으면 로그아웃 — 공용 기기에 알맞아요' }));
     persist.value = c.persist; persist.addEventListener('change', () => { c.persist = persist.value; dirty(); });
     const persistCard = h('section', { class: 'bl-card' }, h('h3', { text: '로그인 유지 방식' }), h('p', { class: 'ac-note', text: '다음 로그인부터 적용돼요. 이미 로그인한 기기는 그대로예요.' }), persist);
-    // PAL 자체 광고 (settings/ads — js/pal-ads.js 가 읽어요)
-    const adSw = (text, key, hint) => { const cb = h('input', { type: 'checkbox' }); cb.checked = !!ads[key]; cb.addEventListener('change', () => { ads[key] = cb.checked; }); return h('label', { class: 'sw sc-sw' }, cb, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text }), hint ? h('small', { text: hint }) : null)); };
-    const adHours = h('input', { type: 'number', min: 1, max: 168, 'aria-label': '전체화면 광고 간격(시간)' }); adHours.value = String(ads.fullHours);
-    const adSkip = h('input', { type: 'number', min: 0, max: 15, 'aria-label': '건너뛰기 대기(초)' }); adSkip.value = String(ads.skipSec);
-    const adBtn = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '광고 설정 저장' });
-    adBtn.addEventListener('click', () => guard(adBtn, async () => {
-      const hh = Math.floor(Number(adHours.value)), ss = Math.floor(Number(adSkip.value));
-      if (!(hh >= 1 && hh <= 168)) throw new Error('전체화면 광고 간격은 1~168시간으로 적어 주세요.');
-      if (!(ss >= 0 && ss <= 15)) throw new Error('건너뛰기 대기는 0~15초로 적어 주세요.');
-      ads.fullHours = hh; ads.skipSec = ss;
-      await set(ref(db, 'settings/ads'), { enabled: ads.enabled, home: ads.home, video: ads.video, slot: ads.slot, full: ads.full, fullHours: hh, skipSec: ss, updatedAt: Date.now(), by: (P.currentUser() && P.currentUser().email) || '' });
-      if (audit) audit('security.ads', 'settings/ads', ads.enabled ? '광고 켜짐' : '광고 꺼짐');
-      toast('광고 설정을 저장했어요. 방문자 화면에는 최대 10분 안에 반영돼요.');
-    }));
-    const adCard = h('section', { class: 'bl-card' }, h('h3', { text: 'PAL 자체 광고' }),
-      h('p', { class: 'ac-note', text: 'PAL 서비스끼리 서로 알리는 광고예요. 홈 상단 배너·소개 영상, 서비스 하단 슬롯·전체화면에 나와요. 로그인·계정·관리자 화면과 메신저·편집기에는 나오지 않아요.' }),
-      adSw('광고 전체 사용', 'enabled', '끄면 아래 항목과 상관없이 모든 광고가 사라져요.'),
-      adSw('홈 상단 배너', 'home'), adSw('홈 소개 영상', 'video'), adSw('서비스 하단 슬롯', 'slot'), adSw('서비스 전체화면 광고', 'full', '건너뛰기 버튼이 있고, 같은 사람에게는 정한 시간에 한 번만 보여요.'),
-      h('div', { class: 'sc-time' }, h('label', { class: 'sc-num' }, adHours, h('span', { text: '시간마다 한 번 (1~168)' })), h('label', { class: 'sc-num' }, adSkip, h('span', { text: '초 뒤에 건너뛰기 (0~15)' })), adBtn));
     // 다운로드 링크 유효시간 (PALbrowser 등 /api/download 가 발급하는 임시 링크)
     const ttlNum = h('input', { type: 'number', min: 10, max: 600, 'aria-label': '다운로드 링크 유효시간(초)' }); ttlNum.value = String(dlTtl);
     const ttlBtn = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '유효시간 저장' });
@@ -122,7 +102,7 @@ export function init(ctx) {
     }));
     const dangerCard = h('section', { class: 'bl-card' }, h('h3', { text: '긴급 조치' }), h('p', { class: 'ac-note', text: '회원이 로그인한 모든 기기에서 로그인을 한꺼번에 풀어요. 개별 회원은 계정 설정에서 "모든 기기에서 로그아웃시키기"를 쓰세요.' }), h('div', { class: 'bl-btns' }, killBtn));
     const foot = h('div', { class: 'sc-save' }, saveBtn, meta.updatedAt ? h('small', { text: `마지막 저장 ${new Date(meta.updatedAt).toLocaleString('ko-KR')}${meta.by ? ' · ' + meta.by : ''}` }) : h('small', { text: '아직 저장한 적이 없어서 기본값(자동 로그아웃 60분)이 적용돼요.' }));
-    root.append(idleCard, adminCard, loginCard, persistCard, foot, adCard, dlCard, dangerCard);
+    root.append(idleCard, adminCard, loginCard, persistCard, foot, dlCard, dangerCard);
   }
   return { show: load };
 }

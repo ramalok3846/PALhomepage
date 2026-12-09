@@ -31,5 +31,15 @@ export async function postMessage(room, data) {
   } else await touchLast(room, m);
   return id;
 }
-export const markRead = (room) => set(R('reads/' + S.me + '/' + room.readKey), TS()).catch(() => {});
+const rrTimers = new Map();
+/** 읽음 처리: 목록용 시각(reads) + 안 읽은 개수용 마지막 메시지 키(readkeys) + 방 참여자에게 보이는 읽음 표시(rr, 설정에서 끌 수 있어요) */
+export function markRead(room, lastKey) {
+  const w = [set(R('reads/' + S.me + '/' + room.readKey), TS()).catch(() => {})];
+  if (lastKey) w.push(set(R('readkeys/' + S.me + '/' + room.readKey), lastKey).catch(() => {}));
+  if (room.rrPath && S.prof.rcpt !== false) { // 너무 자주 쓰지 않게 1.5초에 한 번
+    const k = room.rrPath; const write = () => { rrTimers.delete(k); set(R(k + '/' + S.me), TS()).catch(() => {}); };
+    if (!rrTimers.has(k)) { write(); rrTimers.set(k, setTimeout(() => { rrTimers.delete(k); }, 1500)); } else { clearTimeout(rrTimers.get(k)); rrTimers.set(k, setTimeout(write, 1500)); }
+  }
+  return Promise.all(w);
+}
 export const isUnread = (last, reads, key) => !!(last && last.u !== S.me && last.ts && last.ts > ((reads && reads[key]) || 0));
