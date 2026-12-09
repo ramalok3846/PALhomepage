@@ -126,6 +126,7 @@ const SITE = {
     "/jjedu-ms-canva/",
     "/pal-console/",
     "/palmath/",
+    "/palacademy/",
     "/purpletalk/",
     "/korail-lcd/",
     "/dronegame/"
@@ -147,6 +148,7 @@ const SITE = {
     "/birye-sikdang",
     "/jjedu-ms-canva",
     "/palmath",
+    "/palacademy",
     "/purpletalk",
     "/korail-lcd",
     "/dronegame"

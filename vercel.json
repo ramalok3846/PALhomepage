@@ -372,6 +372,11 @@
       "permanent": true
     }
   ],
+  "functions": {
+    "api/academy-ai.js": {
+      "maxDuration": 60
+    }
+  },
   "headers": [
     {
       "source": "/korail-lcd/sw.js",

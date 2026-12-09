@@ -471,7 +471,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .bl-row label, .bl-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 700; color: var(--muted); min-width: 0; }
 .bl-row .wide, .bl-form .wide, .bl-id, .bl-btns { grid-column: 1 / -1; }
 .bl-id { font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; color: var(--faint); }
-.bl-row label.chk { flex-direction: row; align-items: center; gap: 8px; }
+.bl-row label.chk, .bl-form label.chk { flex-direction: row; align-items: center; gap: 8px; }
 .bl-card input[type=text], .bl-card input[type=number], .bl-card input[type=email], .bl-card input[type=date], .bl-card select { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-size: 0.9rem; min-width: 0; }
 .bl-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .bl-add, .bl-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

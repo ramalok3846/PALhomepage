@@ -3248,6 +3248,68 @@
         ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
         ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
       }
+    },
+    "palacademy": {
+      "academies": {
+        "$aid": {
+          ".read": "auth != null && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()",
+          ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || (data.child('owner').val() === auth.uid && (!newData.exists() || newData.child('owner').val() === auth.uid)))",
+          ".validate": "newData.hasChildren(['name','owner','createdAt']) && newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 60 && $aid.matches(/^[A-Za-z0-9]{6,24}$/)"
+        }
+      },
+      "members": {
+        "$aid": {
+          ".read": "auth != null && data.child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && (root.child('palacademy').child('academies').child($aid).child('owner').val() === auth.uid || (auth.uid === $uid && !newData.exists()) || (auth.uid === $uid && !data.exists() && newData.child('invite').isString() && root.child('palacademy').child('invites').child(newData.child('invite').val()).child('aid').val() === $aid && root.child('palacademy').child('invites').child(newData.child('invite').val()).child('role').val() === newData.child('role').val() && root.child('palacademy').child('invites').child(newData.child('invite').val()).child('exp').val() > now))",
+            ".validate": "newData.hasChildren(['role','at']) && (newData.child('role').val() === 'owner' || newData.child('role').val() === 'manager' || newData.child('role').val() === 'teacher') && (newData.child('role').val() !== 'owner' || root.child('palacademy').child('academies').child($aid).child('owner').val() === auth.uid) && (!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length <= 40))"
+          }
+        }
+      },
+      "myAcademies": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      },
+      "invites": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && (newData.exists() ? root.child('palacademy').child('academies').child(newData.child('aid').val()).child('owner').val() === auth.uid : root.child('palacademy').child('academies').child(data.child('aid').val()).child('owner').val() === auth.uid)",
+          ".validate": "$code.matches(/^[A-Z0-9]{8}$/) && newData.hasChildren(['aid','role','exp']) && (newData.child('role').val() === 'manager' || newData.child('role').val() === 'teacher') && newData.child('exp').isNumber()"
+        }
+      },
+      "data": {
+        "$aid": {
+          ".read": "auth != null && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()",
+          ".write": "auth != null && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()",
+          "sets": {
+            "$pid": {
+              "json": {
+                ".validate": "newData.isString() && newData.val().length <= 800000"
+              }
+            }
+          }
+        }
+      },
+      "fin": {
+        "$aid": {
+          ".read": "auth != null && (root.child('palacademy').child('academies').child($aid).child('owner').val() === auth.uid || root.child('palacademy').child('members').child($aid).child(auth.uid).child('role').val() === 'manager')",
+          ".write": "auth != null && (root.child('palacademy').child('academies').child($aid).child('owner').val() === auth.uid || root.child('palacademy').child('members').child($aid).child(auth.uid).child('role').val() === 'manager')"
+        }
+      },
+      "aiUsage": {
+        ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".write": false
+      }
+    },
+    "aiConfig": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": false
+    },
+    "secrets": {
+      ".read": false,
+      ".write": false
     }
   }
 }

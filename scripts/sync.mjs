@@ -51,6 +51,7 @@ const vercel = {
   cleanUrls: true,
   rewrites,
   redirects: uniq(redirects),
+  ...(cfg.vercelFunctions ? { functions: cfg.vercelFunctions } : {}),
   headers: [...(cfg.vercelHeaders || []), { source: '/(css|js)/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }, { key: 'Cloudflare-CDN-Cache-Control', value: 'max-age=0' }] }],
 };
 generated['vercel.json'] = JSON.stringify(vercel, null, 2) + '\n';
