@@ -9,6 +9,13 @@
  */
 (function () {
   'use strict';
+  // PAL 자체 광고(js/pal-ads.js): 홈과 일부 서비스에서만 불러와요. 접속 기록을 끄거나(DNT) 해도 광고 동작과는 별개예요.
+  try {
+    var ap = location.pathname.replace(/\/index\.html$/, '/') || '/', af = ap.split('/')[1] || '';
+    if (!window.PAL_NO_ADS && !window.__palAdsLoad && !/^admin\./i.test(location.hostname) && (ap === '/' || /^(pal_monitor|poland-quiz|doraksil|birye-sikdang|palmath)$/.test(af))) {
+      window.__palAdsLoad = true; var as = document.createElement('script'); as.src = '/js/pal-ads.js?v=20261209b'; as.defer = true; (document.head || document.documentElement).appendChild(as);
+    }
+  } catch (e) {}
   if (window.PAL_NO_ANALYTICS || window.__palAnalytics) return;
   window.__palAnalytics = true;
   try { if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return; } catch (e) {}
