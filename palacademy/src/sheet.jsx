@@ -4,6 +4,7 @@ import { AC, clone, fileForAi, uid, useAutosave, useUndo } from './lib.js';
 import { Big, Btn, ColorBtn, Dialog, Drop, Field, Frame, Group, Icon, MenuItem, Row, Small, Stack, Zoom, toast } from './ui.jsx';
 import { colIndex, colName, display, FUNCS, isErr, isNum, makeCalc, mapRefs, numLike, parseRef, refName, shiftFormula } from './formula.js';
 import { readXlsx, xlsx } from './ooxml.js';
+import { tablePng } from './render.js';
 import { AiPanel, AiToggle, aiPanelDefault, rememberAiPanel } from './assist.jsx';
 
 const DW = 80, DH = 24, HW = 44, HH = 22;
@@ -178,6 +179,23 @@ function sheetContext(book, sel) {
   return { sheets: book.sheets.map((x) => x.name), active: sh.name, selection: refName(g.r0, g.c0) + (g.r0 !== g.r1 || g.c0 !== g.c1 ? ':' + refName(g.r1, g.c1) : ''), current: grid(sh, 150, 30), others: book.sheets.filter((x, i) => i !== ai).slice(0, 6).map((x) => Object.assign({ name: x.name }, grid(x, 15, 15))) };
 }
 const SHEET_HINTS = ['반 수업 시간으로 주간 시간표 시트를 만들어 줘', '학생 이름 · 국어 · 수학 · 영어 · 평균 성적표 틀을 만들어 줘', '선택한 표 아래에 합계와 평균 행을 넣어 줘', '첫 행을 머리글처럼 꾸며 줘'];
+
+/** 시트 범위 → 표 개체용 데이터 { rows:[[{v,b,i,fill,color,align}]], merges, cw, rh } (포스터 · 발표 자료에 넣거나 그림으로 저장할 때) */
+export function sheetTable(sh, g) {
+  if (!g) { const u = used(sh); if (u.r1 < 0) return null; g = { r0: 0, r1: u.r1, c0: 0, c1: u.c1 }; }
+  g = { r0: g.r0, c0: g.c0, r1: Math.min(g.r1, g.r0 + 59), c1: Math.min(g.c1, g.c0 + 19) };
+  const calc = makeCalc(sh.cells); const rows = [];
+  for (let r = g.r0; r <= g.r1; r++) { const row = []; for (let c = g.c0; c <= g.c1; c++) {
+    const x = sh.cells[K(r, c)]; const st = (x && x.s) || {}; const v = x ? calc(r, c) : ''; const txt = x && x.v !== '' ? String(display(v, st)) : '';
+    const o = { v: txt }; if (st.b) o.b = true; if (st.i) o.i = true; if (st.fill) o.fill = st.fill; if (st.color) o.color = st.color;
+    o.align = st.align || (isNum(v) ? 'right' : txt.length <= 6 ? 'center' : 'left'); row.push(o);
+  } rows.push(row); }
+  const merges = (sh.merges || []).filter((m) => m.r >= g.r0 && m.c >= g.c0 && m.r <= g.r1 && m.c <= g.c1).map((m) => ({ r: m.r - g.r0, c: m.c - g.c0, rs: Math.min(m.rs, g.r1 - m.r + 1), cs: Math.min(m.cs, g.c1 - m.c + 1) })).filter((m) => m.rs > 1 || m.cs > 1);
+  const cw = [], rh = []; for (let c = g.c0; c <= g.c1; c++) cw.push((sh.cw && sh.cw[c]) || DW); for (let r = g.r0; r <= g.r1; r++) rh.push(Math.max(26, (sh.rh && sh.rh[r]) || DH));
+  return { rows, merges, cw, rh };
+}
+export const usedRange = (sh) => { const u = used(sh); return u.r1 < 0 ? null : { r0: 0, c0: 0, r1: u.r1, c1: u.c1 }; };
+export { parseRange, refName as cellName };
 
 export function SheetEditor({ id, initial, title0, onBack, onSave, onDelete }) {
   const H = useUndo(initial);
@@ -386,6 +404,17 @@ export function SheetEditor({ id, initial, title0, onBack, onSave, onDelete }) {
 
   /* ----- 파일 ----- */
   const download = () => AC().download(`${title || '통합 문서'}.xlsx`, xlsx(book, title));
+  // 그림(PNG): 범위를 골랐으면 그 범위, 아니면 쓴 곳 전체
+  const picTable = () => { const one = G.r0 === G.r1 && G.c0 === G.c1; const tb = sheetTable(sh, one ? null : G); if (!tb) throw new Error('그림으로 만들 내용이 없습니다.'); return tb; };
+  const picBlob = async () => { const tb = picTable(); const anyFill = tb.rows.some((r) => r.some((x) => x.fill)); return tablePng(tb, { st: { sz: 14.5, head: anyFill ? '' : 'E8EEF8', headB: !anyFill, line: '9A9A9A' } }); };
+  const savePic = async () => { try { AC().download(`${title || '표'}.png`, await picBlob()); } catch (e) { toast(e.message, 'err'); } };
+  const copyPic = async () => {
+    try {
+      if (!navigator.clipboard || !window.ClipboardItem) throw new Error('이 브라우저는 그림 복사를 지원하지 않습니다. [그림으로 저장]을 써 주세요.');
+      picTable(); await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': picBlob() })]);
+      toast('표를 그림으로 복사했습니다. 캔바 · 포스터 · 카카오톡에 Ctrl+V 로 붙여 넣으세요.');
+    } catch (e) { toast(e.message || String(e), 'err'); }
+  };
   const csv = () => { const { r1, c1 } = used(sh); const lines = []; for (let r = 0; r <= r1; r++) { const row = []; for (let c = 0; c <= c1; c++) { const x = sh.cells[K(r, c)]; const t = x ? display(calc(r, c), x.s) : ''; row.push(/[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t); } lines.push(row.join(',')); } AC().download(`${title || '통합 문서'}_${sh.name}.csv`, '﻿' + lines.join('\r\n'), 'text/csv'); };
   const printSheet = () => {
     const { r1, c1 } = used(sh); if (r1 < 0) return toast('인쇄할 내용이 없습니다.', 'err');
@@ -417,6 +446,7 @@ export function SheetEditor({ id, initial, title0, onBack, onSave, onDelete }) {
   const ribbon = {
     file: <>
       <Group label="저장"><Big icon="excel" label="엑셀로 내려받기" onClick={download} /><Stack><Small icon="download" label="CSV (현재 시트)" onClick={csv} /><Small icon="print" label="인쇄 · PDF" onClick={printSheet} /></Stack></Group>
+      <Group label="그림 (캔바 · 포스터용)"><Big icon="image" label="그림으로 저장 (PNG)" onClick={savePic} /><Stack><Small icon="copy" label="그림으로 복사" onClick={copyPic} /><div className="rb-note sm">범위를 고르면 그 부분만,<br />아니면 표 전체를 그림으로</div></Stack></Group>
       <Group label="열기"><label className="rb-big file"><Icon n="open" size={26} /><span>파일 열기</span><input type="file" accept=".xlsx,.csv" onChange={(e) => { openFile(e.target.files[0]); e.target.value = ''; }} /></label></Group>
       <Group label="페이지"><Stack><Small icon="page" label="세로" active={!sh.landscape} onClick={() => setSheet((s) => Object.assign({}, s, { landscape: false }))} /><Small icon="slide" label="가로" active={!!sh.landscape} onClick={() => setSheet((s) => Object.assign({}, s, { landscape: true }))} /></Stack></Group>
       <Group label="문서"><Big icon="trash" label="삭제" onClick={onDelete} /></Group>

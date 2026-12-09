@@ -79,7 +79,7 @@
   }
 
   /* ---------- 화면 틀 ---------- */
-  const NAV = [['home', '홈'], ['classes', '반'], ['timetable', '시간표 · 표'], ['students', '학생'], ['tests', '성적'], ['sets', '문제지'], ['ppt', '발표 자료'], ['pay', '수납', 'fin'], ['settings', '설정']];
+  const NAV = [['home', '홈'], ['classes', '반'], ['timetable', '시간표 · 표'], ['students', '학생'], ['leads', '상담 · 문의'], ['calendar', '학사 일정'], ['tests', '성적'], ['sets', '문제지'], ['ppt', '발표 자료'], ['design', '포스터 · 디자인'], ['pay', '수납', 'fin'], ['settings', '설정']];
   function shell(list) {
     const sel = list.length > 1 ? el('select', { class: 'ac-pick', 'aria-label': '학원 고르기', onchange: (e) => { if (e.target.value === '+') { localStorage.removeItem(LS); onboarding(list); return; } localStorage.setItem(LS, e.target.value); start(); } }, list.map((a) => el('option', { value: a.id, selected: a.id === S.aid }, a.name)), el('option', { value: '+' }, '+ 학원 추가·참여')) : null;
     mount($('#app'), el('div', { class: 'shell' },
