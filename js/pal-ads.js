@@ -67,8 +67,7 @@
     if (document.getElementById('pal-ads-css')) return;
     var st = document.createElement('style'); st.id = 'pal-ads-css';
     st.textContent =
-      '.pal-ad-rail{position:fixed;top:96px;width:160px;z-index:30;display:none}.pal-ad-rail.l{left:max(8px,calc(50% - 540px - 176px))}.pal-ad-rail.r{right:max(8px,calc(50% - 540px - 176px))}' +
-      '@media(min-width:1380px){.pal-ad-rail{display:block}}' +
+      '.pal-ad-rail{position:fixed;top:96px;width:160px;z-index:30;display:block}.pal-ad-rail.l{left:max(8px,calc(50% - 540px - 176px))}.pal-ad-rail.r{right:max(8px,calc(50% - 540px - 176px))}' +
       '.pal-ad-rail small,.pal-ad-full small{display:block;font:11px/1.4 sans-serif;color:#8A92A6;margin-bottom:3px}' +
       '.pal-ad-rail .pal-ad-unit{width:160px;min-height:600px}.pal-ad-ph{display:flex;align-items:center;justify-content:center;text-align:center;min-height:240px;padding:8px;border:1px dashed #9aa3b8;border-radius:10px;color:#8A92A6;font:12px/1.5 sans-serif}' +
       '.pal-ad-full{position:fixed;inset:0;z-index:2147483000;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;font-family:sans-serif;overflow:auto}' +
@@ -124,17 +123,42 @@
     })();
   }
 
-  function side() {
-    if (minor) return;
-    css(); lib();
+  // 웹 사이드 광고: 화면 너비가 WIDE 이상일 때만 만들고, 좁아지면 아예 지워요 (숨기기만 하면 광고가 못 뜨는 빈 자리가 남아서). 다시 넓어지면 다시 만들어요.
+  // 개발자 도구로 지우거나 숨기면(display:none 등) 넓은 화면에서는 1초 안에 다시 만들어요.
+  var WIDE = '(min-width:1380px)', sideOn = false;
+  function railsOk() {
+    var r = document.querySelectorAll('.pal-ad-rail'); if (r.length !== 2) return false;
+    for (var i = 0; i < r.length; i++) {
+      var cs = getComputedStyle(r[i]), u = r[i].querySelector('.pal-ad-unit');
+      if (!document.body.contains(r[i]) || cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.5 || !u || !u.offsetHeight) return false;
+    }
+    return true;
+  }
+  function removeRails() { var a = document.querySelectorAll('.pal-ad-rail'); for (var i = 0; i < a.length; i++) a[i].remove(); }
+  function buildRails() {
+    removeRails(); css(); lib();
     ['l', 'r'].forEach(function (s) {
       var name = s === 'l' ? 'web-left' : 'web-right';
       var box = document.createElement('aside'); box.className = 'pal-ad-rail ' + s; box.setAttribute('aria-label', '광고');
+      box.style.setProperty('display', 'block', 'important'); box.style.setProperty('visibility', 'visible', 'important'); box.style.setProperty('opacity', '1', 'important'); // 스타일로 숨기는 것도 막아요
       var lb = document.createElement('small'); lb.textContent = '광고'; box.appendChild(lb);
       box.appendChild(unit(name, 'display:inline-block;width:160px;height:600px'));
       document.body.appendChild(box);
-      if (window.matchMedia('(min-width:1380px)').matches) log(name);
+      log(name);
     });
+  }
+  function syncSide() {
+    var want = sideOn && !minor && window.matchMedia(WIDE).matches;
+    if (!want) { if (document.querySelector('.pal-ad-rail')) removeRails(); return; }
+    if (!railsOk()) buildRails();
+  }
+  function side() {
+    if (sideOn) return; sideOn = true;
+    syncSide();
+    var mq = window.matchMedia(WIDE);
+    if (mq.addEventListener) mq.addEventListener('change', syncSide); else if (mq.addListener) mq.addListener(syncSide);
+    window.addEventListener('resize', syncSide);
+    setInterval(syncSide, 1000);
   }
 
   var locked = false; // 광고를 끝까지 보기 전까지 true — 이 동안은 대화 요청을 보내지 않아요
