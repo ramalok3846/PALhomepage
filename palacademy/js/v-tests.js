@@ -4,6 +4,7 @@
   const AC = g.AC, { el, mount, toast, modal, confirmBox, fld, db, P, S } = AC;
 
   async function testForm(t, cid) {
+    if (!AC.need('tests')) return false;
     t = t || { cid: cid || '', date: AC.ymd(new Date()), max: 100 };
     const name = el('input', { type: 'text', maxlength: 60, value: t.name || '', placeholder: '예: 12월 단원평가 (일차함수)' });
     const date = el('input', { type: 'date', value: t.date || '' });

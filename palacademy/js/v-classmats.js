@@ -43,11 +43,13 @@
     toast(`${picked.size}개를 넣었어요`, 'ok'); return true;
   }
   async function newSet(cid, mode) {
+    if (!AC.need('materials')) return;
     const c = S.classes[cid]; const id = AC.rid(10);
     await db().set(P('sets/' + id), { title: c.name + ' 프린트', subject: c.subject || '', grade: c.level || '', cid, n: 0, json: JSON.stringify({ fmt: 'html', problems: [] }), updatedAt: Date.now(), by: by() });
     AC.go('#/set/' + id + (mode === 'ai' ? '?ai=1' : mode === 'bank' ? '?bank=1' : ''));
   }
   async function newDeck(cid, ai) {
+    if (!AC.need('materials')) return;
     await ready(); const c = S.classes[cid]; const id = AC.rid(10);
     const deck = g.ACEditors.deckFromOutline({ title: '', subtitle: '', academy: S.academy.name, slides: [] });
     await db().set(P('decks/' + id), { title: c.name + ' 수업', subtitle: '', v: 2, cid, json: JSON.stringify(deck), updatedAt: Date.now(), by: by() });

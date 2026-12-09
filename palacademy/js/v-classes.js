@@ -9,6 +9,7 @@
 
   /* ---------- 반 만들기/고치기 ---------- */
   async function classForm(c) {
+    if (!AC.need('classes')) return false;
     c = c || { color: COLORS[Object.keys(S.classes).length % COLORS.length], sched: [] };
     const ms = await members();
     const name = el('input', { type: 'text', maxlength: 40, value: c.name || '', placeholder: '예: 중등 심화반' });

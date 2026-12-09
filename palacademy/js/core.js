@@ -1,7 +1,7 @@
 /* PAL 아카데미 — 화면 공통 도구 (DOM · 모달 · 알림 · 날짜 · 데이터 · AI 호출 · 화면 전환)
  * 데이터 (palacademy/ 아래, 규칙: database.rules.all.json)
  *   academies/{aid}                 {name, kind, phone, address, owner, createdAt}
- *   members/{aid}/{uid}             {role: owner|manager|teacher, name, email, at, invite?}
+ *   members/{aid}/{uid}             {role: owner|manager|teacher|staff, name, email, at, invite?, perm?: {키: bool}}
  *   myAcademies/{uid}/{aid}         true
  *   invites/{CODE}                  {aid, role, by, at, exp}            — 선생님 초대 코드(8자리)
  *   data/{aid}/classes/{cid}        {name, subject, level, teacher, room, color, fee, sched:[{d,s,e}], memo, createdAt}
@@ -105,7 +105,28 @@
     ['문제 풀이', 1, 'pos', ''], ['숙제 완료', 1, 'pos', ''], ['발표', 1, 'pos', ''], ['집중', 1, 'pos', ''], ['도움 주기', 1, 'pos', ''], ['오답 정리', 2, 'pos', ''], ['만점', 3, 'pos', ''],
     ['지각', -1, 'neg', ''], ['숙제 안 함', -1, 'neg', ''], ['떠들기', -1, 'neg', ''], ['준비물 없음', -1, 'neg', ''], ['휴대폰', -2, 'neg', ''],
   ];
-  const ROLES = { owner: '원장', manager: '실장', teacher: '선생님' };
+  const ROLES = { owner: '원장', manager: '실장', teacher: '선생님', staff: '직원' };
+  const RANK = ['owner', 'manager', 'teacher', 'staff'];
+  const ROLE_DESC = { owner: '모든 권한 · 직원 관리', manager: '수납 · 상담 · 직원 관리 (원장이 조정)', teacher: '반 · 학생 · 성적 · 수업 자료', staff: '학생 등록 · 상담 · 일정 · 폴더' };
+  /* 권한 — 원장은 늘 모두. 나머지는 직급 기본값 위에 원장(·실장)이 하나씩 켜고 꺼요: members/{aid}/{uid}/perm/{키} = true|false */
+  const PERMS = [
+    ['fin', '수납 · 청구', '수납 화면 · 학생별 수납 기록'],
+    ['students', '학생 관리', '학생 등록 · 고치기 · 삭제'],
+    ['classes', '반 관리', '반 만들기 · 고치기 · 학생 배정'],
+    ['leads', '상담 · 입학 문의', '문의 보기 · 등록 · 상담 예약'],
+    ['calendar', '일정 편집', '학사 일정 · 반 일정 추가 · 옮기기'],
+    ['materials', '수업 자료', '문제지 · 발표 자료 · 포스터'],
+    ['tests', '성적 입력', '시험 만들기 · 점수 입력'],
+    ['folders', '폴더 파일', '파일 올리기 · 옮기기 · 지우기'],
+    ['staff', '직원 관리', '초대 · 직급 · 권한 · 업무 지시'],
+    ['settings', '학원 설정', '포인트 항목 · 백업 (원장만 줄 수 있어요)'],
+  ];
+  const ROLE_PERMS = {
+    manager: ['fin', 'students', 'classes', 'leads', 'calendar', 'materials', 'tests', 'folders', 'staff'],
+    teacher: ['students', 'classes', 'calendar', 'materials', 'tests', 'folders'],
+    staff: ['students', 'leads', 'calendar', 'folders'],
+  };
+  const permOf = (role, perm, k) => role === 'owner' || (perm && typeof perm[k] === 'boolean' ? perm[k] : (ROLE_PERMS[role] || []).includes(k));
   const STATUS = { active: '재원', paused: '휴원', left: '퇴원', trial: '체험' };
 
   /* ---------- 상태 ---------- */
@@ -124,11 +145,14 @@
     return { node, get: () => options.filter((o) => on.has(o)), set disabled(v) { node.querySelectorAll('button').forEach((b) => { b.disabled = v; }); } };
   }
 
-  const S = AC.S = { user: null, aid: null, academy: null, role: null, classes: {}, students: {}, skills: {} };
+  const S = AC.S = { user: null, aid: null, academy: null, role: null, perm: null, classes: {}, students: {}, skills: {} };
   const db = () => g.acDb;
   const P = (sub) => `palacademy/data/${S.aid}${sub ? '/' + sub : ''}`;
   const F = (sub) => `palacademy/fin/${S.aid}${sub ? '/' + sub : ''}`;
-  const canFin = () => S.role === 'owner' || S.role === 'manager';
+  const can = (k) => permOf(S.role, S.perm, k);
+  const canFin = () => can('fin');
+  // 권한이 없으면 알려 주고 false
+  const need = (k) => { if (can(k)) return true; const p = PERMS.find((x) => x[0] === k); AC.toast(`'${p ? p[1] : k}' 권한이 없어요. 원장님께 권한을 요청해 주세요.`, 'err'); return false; };
   const list = (obj) => Object.keys(obj || {}).map((id) => Object.assign({ id }, obj[id]));
   const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko');
   async function loadBase() {
@@ -208,6 +232,9 @@
 
   /* ---------- 화면 전환 (#/경로) ---------- */
   const routes = {};
+  // 화면을 보려면 필요한 권한
+  const ROUTE_PERM = { pay: 'fin', leads: 'leads', sets: 'materials', set: 'materials', ppt: 'materials', design: 'materials' };
+  AC.ROUTE_PERM = ROUTE_PERM;
   const route = (name, fn) => { routes[name] = fn; };
   // 화면을 떠날 때 할 일 (편집기 닫기 등)
   let leaves = [];
@@ -216,9 +243,11 @@
   async function render() {
     const parts = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'home').split('/');
     const fn = routes[parts[0]] || routes.home;
+    const needP = ROUTE_PERM[parts[0]];
     const lv = leaves; leaves = []; lv.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
     $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === parts[0] || (parts[0] === 'class' && a.dataset.r === 'classes') || (parts[0] === 'student' && a.dataset.r === 'students') || (parts[0] === 'set' && a.dataset.r === 'sets')));
     const main = $('#main'); main.scrollTop = 0; g.scrollTo(0, 0);
+    if (needP && !can(needP)) { const p = PERMS.find((x) => x[0] === needP); return mount(main, el('div', { class: 'card empty' }, el('b', {}, `'${p[1]}' 권한이 없어요.`), el('p', { class: 'muted' }, '원장님(또는 실장님)께 직원 관리 화면에서 권한을 켜 달라고 요청해 주세요.'))); }
     try { await fn(main, parts.slice(1).map(decodeURIComponent)); } catch (e) { console.error(e); mount(main, el('div', { class: 'card empty' }, '화면을 불러오지 못했어요. ', /permission/i.test(e && (e.code || e.message)) ? '권한이 없거나 데이터베이스 규칙이 아직 게시되지 않았어요.' : (e.message || ''))); }
   }
   g.addEventListener('hashchange', () => { if (S.aid) render(); });
@@ -234,5 +263,5 @@
   const tabs = (items, cur, onPick) => el('div', { class: 'tabs', role: 'tablist' }, items.map(([k, t]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(k === cur), class: k === cur ? 'on' : '', onclick: () => onPick(k) }, t)));
   const stat = (v, label, cls) => el('div', { class: 'card stat ' + (cls || '') }, el('b', {}, v), el('span', {}, label));
 
-  Object.assign(AC, { SUBJECTS, GRADES, subjects, grades, levelOptions, chips, $, $$, el, mount, esc, toast, modal, confirmBox, prompt1, fld, busy, DAYS, pad, ymd, ym, fmtDate, fmtDT, won, toMin, fromMin, schedText, sessionDates, rid, COLORS, AVAS, avaOf, ROLES, STATUS, DEFAULT_SKILLS, db, P, F, canFin, list, byName, loadBase, classList, studentList, className, givePoint, undoPoint, ai, fileToB64, typeset, download, csv, printHtml, lineChart, barChart, route, onLeave, openEditor, go, render, head, tabs, stat });
+  Object.assign(AC, { SUBJECTS, GRADES, subjects, grades, levelOptions, chips, $, $$, el, mount, esc, toast, modal, confirmBox, prompt1, fld, busy, DAYS, pad, ymd, ym, fmtDate, fmtDT, won, toMin, fromMin, schedText, sessionDates, rid, COLORS, AVAS, avaOf, ROLES, RANK, ROLE_DESC, PERMS, ROLE_PERMS, permOf, can, need, STATUS, DEFAULT_SKILLS, db, P, F, canFin, list, byName, loadBase, classList, studentList, className, givePoint, undoPoint, ai, fileToB64, typeset, download, csv, printHtml, lineChart, barChart, route, onLeave, openEditor, go, render, head, tabs, stat });
 })(window);

@@ -4,6 +4,7 @@
   const AC = g.AC, { $, el, mount, toast, modal, confirmBox, fld, busy, db, P, F, S, STATUS } = AC;
 
   async function studentForm(s) {
+    if (!AC.need('students')) return false;
     s = s || { status: 'active', classes: {} };
     const f = {
       name: el('input', { type: 'text', maxlength: 30, value: s.name || '' }), school: el('input', { type: 'text', maxlength: 30, value: s.school || '', placeholder: '○○중' }),
@@ -29,6 +30,7 @@
   AC.studentForm = studentForm;
 
   async function bulkAdd() {
+    if (!AC.need('students')) return;
     const ta = el('textarea', { rows: 8, placeholder: '한 줄에 한 명씩: 이름, 학교, 학년, 학생 연락처, 학부모 연락처\n예) 김하늘, 팔중, 중2, 010-1111-2222, 010-3333-4444\n이름만 적어도 돼요.' });
     const cls = el('select', {}, el('option', { value: '' }, '반 없음'), AC.classList().map((c) => el('option', { value: c.id }, c.name)));
     await modal('여러 명 한 번에 등록', el('div', {}, ta, fld('넣을 반', cls), el('p', { class: 'faint', style: 'font-size:.84rem' }, '엑셀에서 복사해 붙여넣어도 돼요 (탭으로 나뉜 칸도 읽어요).')), [{ label: '취소' }, { label: '등록', primary: true, onclick: async () => {

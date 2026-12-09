@@ -345,3 +345,30 @@ a.list-row:hover,.btn-row:hover{background:#F7F8F9}.list-row.past{opacity:.55}
 tr.hol td{color:#C0392B;background:#FFF8F7}
 .nowrap{white-space:nowrap}
 .ev-rep{display:flex;gap:6px;align-items:center}.ev-rep select{flex:1}.ev-rep input{width:64px!important;flex:none}
+/* 직원 · 업무 */
+.pill.r-owner,.st-ava.r-owner{background:#2F3A4A;color:#fff;border-color:#2F3A4A}
+.pill.r-manager,.st-ava.r-manager{background:#E7EEF8;color:#244B7F;border-color:#C9D7EA}
+.pill.r-teacher,.st-ava.r-teacher{background:var(--pos-soft);color:var(--pos);border-color:#BFD8C8}
+.pill.r-staff,.st-ava.r-staff{background:#FFF6E0;color:#8A5A00;border-color:#EBD49B}
+.st-h{display:flex;align-items:baseline;gap:6px}
+.st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.st-card{display:flex;flex-direction:column;gap:6px;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%}
+.st-card:hover{border-color:#9AA6B5}
+.st-ava{border:1px solid var(--border)}
+.st-cls{display:flex;flex-wrap:wrap;gap:4px}.st-cls .tag{border-left-width:3px}
+.st-perms{display:flex;flex-wrap:wrap;gap:3px}
+.st-pm{font-size:.7rem;padding:0 5px;border:1px solid var(--border);border-radius:2px;color:var(--muted);background:#FAFAFA}
+.st-pm.custom{border-color:#9AB3D6;color:#244B7F;background:#EEF3F9}.st-pm.on{background:#2F3A4A;color:#fff}
+.st-memo{white-space:pre-wrap}
+.st-pgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
+.st-prow{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:3px;cursor:pointer}
+.st-prow:hover{background:#F6F7F8}.st-prow.custom{background:#EEF3F9}
+.st-ptbl th{font-size:.75rem;white-space:nowrap}.st-pc{text-align:center}
+.st-pc input{width:16px;height:16px;opacity:.55}.st-pc.custom input{opacity:1;outline:2px solid #9AB3D6;outline-offset:1px}
+.st-task{align-items:flex-start}.st-task input{margin-top:4px}
+.st-tt{background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:0}
+.st-task.done .st-tt b{text-decoration:line-through;color:var(--muted)}
+.pill.st-late{background:#FDECEA;color:#B42318;border-color:#F3C4BE}
+.st-nt.unread b{color:#1F3A5F}.st-new{background:#C0392B;color:#fff;border-radius:8px;font-size:.65rem;padding:0 5px;font-weight:700}
+.st-body{white-space:pre-wrap;line-height:1.6}
+@media (max-width:640px){.st-pgrid{grid-template-columns:1fr}}
