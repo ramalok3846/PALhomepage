@@ -22,9 +22,10 @@
       el('button', { class: 'btn btn-primary', onclick: () => create(false) }, '새 문서')),
       aiState(status),
       sets.length ? el('div', { class: 'card tbl-wrap' }, el('table', { class: 'tbl' },
-        el('thead', {}, el('tr', {}, el('th', {}, '이름'), el('th', {}, '과목 · 학년'), el('th', {}, '문항'), el('th', {}, '종류'), el('th', {}, '고친 날짜'), el('th', {}, '고친 사람'))),
+        el('thead', {}, el('tr', {}, el('th', {}, '이름'), el('th', {}, '반'), el('th', {}, '과목 · 학년'), el('th', {}, '문항'), el('th', {}, '종류'), el('th', {}, '고친 날짜'), el('th', {}, '고친 사람'))),
         el('tbody', {}, sets.map((s) => el('tr', { class: 'click', onclick: () => AC.go('#/set/' + s.id) },
           el('td', {}, el('span', { class: 'doc-ic wd' }, 'W'), el('b', {}, s.title || '제목 없음')),
+          el('td', {}, s.cid && S.classes[s.cid] ? el('span', { class: 'tag', style: { borderColor: S.classes[s.cid].color } }, S.classes[s.cid].name) : el('span', { class: 'faint' }, '-')),
           el('td', { class: 'muted' }, [s.subject, s.grade].filter(Boolean).join(' · ') || '-'), el('td', { class: 'muted' }, String(s.n || 0)), el('td', { class: 'muted' }, viewOf(s)),
           el('td', { class: 'muted' }, AC.fmtDT(s.updatedAt)), el('td', { class: 'muted' }, s.by || ''))))))
         : el('div', { class: 'card empty' }, '문제지가 없습니다.'));
