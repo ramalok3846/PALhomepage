@@ -6,6 +6,7 @@
   var LIST = {
     home: { name: 'PAL 홈페이지', path: '/' },
     palmath: { name: 'PALMath (맞춤 수학 학습)', path: '/palmath/', hosts: ['math.ramalok.kr'] },
+    palacademy: { name: 'PAL 아카데미 (학원 관리)', path: '/palacademy/' },
     pal_monitor: { name: 'PAL 모니터', path: '/pal_monitor/' },
     pal_browser: { name: 'PAL 브라우저', path: '/pal_browser/' },
     'poland-quiz': { name: '폴란드 퀴즈', path: '/poland-quiz/' },
