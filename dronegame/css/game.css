@@ -226,3 +226,21 @@ body.unsu #b-drop,body.unsu #padDrop{animation:rbglow 2.4s linear infinite}
   #padDrop{right:112px} #padBoost,#padBoost2{right:122px} #padBrake{right:112px} body.carmode #padBoost2{right:122px}
   #stickR{width:90px!important}
 }
+
+/* ---------- 물품/폭탄 투하 설정 줄 ---------- */
+#payrow{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
+#payrow .seg{display:flex;gap:2px;background:rgba(0,0,0,.3);padding:3px;border-radius:11px}
+#payrow .seg button{margin:0;padding:6px 10px;box-shadow:none;background:transparent;color:#aab}
+#payrow .seg button.on{background:linear-gradient(180deg,#2f9bf0,#1e78d6);color:#fff;outline:0}
+#payrow select{max-width:150px}
+#payrow .pn{display:flex;align-items:center;gap:4px;font-size:11.5px;opacity:.9;white-space:nowrap}
+#payrow .pn input{width:58px;padding:5px 6px;text-align:center}
+body:not(.pay-item) #payitem{display:none}
+body.pay-item #tiers{display:none}
+body.pay-item #b-drop{background:linear-gradient(180deg,#38b868,#278f4d)}
+body.pay-item #padDrop{background:radial-gradient(circle at 35% 30%,#8be9a3,#1f9a4d 72%)}
+@media (max-width:900px),(max-height:520px){
+  #payrow{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+  #payrow::-webkit-scrollbar{display:none}
+  #payrow>*{flex:none}
+}

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070d1a">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/game.css?v=20261209b">
+<link rel="stylesheet" href="css/game.css?v=20261209c">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
@@ -61,6 +61,8 @@
       <div><span>배경음악 켬/끔 (곡 선택은 설정 탭)</span><span><kbd>J</kbd></span></div>
       <div><span>자동차 경적 (누르고 있기)</span><span><kbd>H</kbd></span></div>
     </div>
+    <h4>📦 물품 · 폭탄 투하 (개수 · 타이머)</h4>
+    <div class="note" style="font-size:12px">도크의 <b>💣 폭탄 / 📦 물품</b>을 고르고(<kbd>I</kbd>), <b>개수</b>(1~50)와 <b>⏱ 타이머</b>(0~60초)를 정한 뒤 투하하세요. 폭탄은 타이머가 있으면 땅에 박힌 채 카운트다운 후 폭발하고, 물품(선물·나무·불꽃놀이·건설 등)은 착지 후 타이머가 끝나면 작동해요. 드론 아래로 <kbd>Space</kbd>(꾹 누르면 연속), 원하는 곳은 🎯 지점 투하(<kbd>B</kbd> 후 클릭 / <kbd>Shift</kbd>+클릭)예요.</div>
     <h4>🌈 운수 폭탄 (우은수 폭탄)</h4>
     <div class="note" style="font-size:12px">반경 <b>5 km 이상</b>, 가장 강력한 만능 폭탄이에요. 폭격하면 "'우은수 폭탄'을 폭격하시겠습니까?"라고 묻고 <kbd>Y</kbd>/<kbd>N</kbd>(또는 버튼)로 답해요. 예를 누르면 잠시 이름이 <b>우은수 폭탄</b>으로 바뀌어요. 물이 없어도 터지고, 땅에 대기 중인 금속 폭탄도 모두 점화해요. 단발만 가능(연속 투하 제외).</div>
     <h4>🧂 물에 닿으면 폭발하는 폭탄</h4>
@@ -206,10 +208,16 @@
 
 <div id="dock" class="panel">
   <div id="tiers"></div>
+  <div id="payrow">
+    <div class="seg"><button id="pay-bomb" class="alt on">💣 폭탄</button><button id="pay-item" class="alt">📦 물품 <kbd>I</kbd></button></div>
+    <select id="payitem" title="투하할 물품"><option value="택배박스">📦 택배박스</option><option value="🎁 선물">🎁 선물</option><option value="🎈 풍선">🎈 풍선</option><option value="🎆 불꽃놀이">🎆 불꽃놀이</option><option value="🌳 나무">🌳 나무</option><option value="🚩 깃발">🚩 깃발</option><option value="🌫 연막탄">🌫 연막탄</option><option value="⚽ 축구공">⚽ 축구공</option><option value="💡 가로등">💡 가로등</option><option value="🧯 소화기">🧯 소화기</option><option value="💐 꽃">💐 꽃</option><option value="🍕 피자">🍕 피자</option><option value="🚑 응급키트">🚑 응급키트</option><option value="🔨 철거 도구">🔨 철거 도구</option><option value="🏗 건설">🏗 건설</option><option value="🦄 유니콘 인형">🦄 유니콘 인형</option><option value="💻 노트북">💻 노트북</option><option value="💊 의약품">💊 의약품</option></select>
+    <label class="pn">개수 <input id="dropN" type="number" inputmode="numeric" min="1" max="50" value="1" class="txt"></label>
+    <label class="pn">⏱ 타이머 <input id="dropSec" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="0" class="txt">초</label>
+  </div>
   <div id="tinfo"></div>
     <div class="drow">
-    <button id="b-drop" class="red">💣 투하<kbd>Space</kbd></button>
-    <button id="b-strike" class="alt">🎯 폭격지정<kbd>B</kbd></button>
+    <button id="b-drop" class="red"><span id="dropl">💣 투하</span><kbd>Space</kbd></button>
+    <button id="b-strike" class="alt"><span id="strl">🎯 폭격지정</span><kbd>B</kbd></button>
     <button id="b-manual" class="alt droneonly">🎮 수동<kbd>G</kbd></button>
     <button id="b-rtl" class="alt droneonly">🏠 복귀<kbd>H</kbd></button>
     <button id="b-cam" class="alt">📷 카메라<kbd>C</kbd></button>
@@ -226,7 +234,7 @@
 <div id="pad">
   <div id="stickL" class="stick" aria-label="이동 조이스틱"><div class="base"></div><div class="knob"></div></div>
   <div id="stickR" class="stick droneonly" aria-label="상승·하강"><div class="base"></div><div class="knob"></div></div>
-  <button id="padDrop" class="pbtn droneonly"><b>💣</b>투하</button>
+  <button id="padDrop" class="pbtn droneonly"><b id="padDropI">💣</b>투하</button>
   <button id="padBoost" class="pbtn droneonly"><b>⚡</b>부스트</button>
   <button id="padBrake" class="pbtn caronly"><b>🛑</b>브레이크</button>
   <button id="padBoost2" class="pbtn caronly"><b>⚡</b>부스트</button>
@@ -235,7 +243,7 @@
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
-<script src="js/touch.js?v=20261209b"></script>
-<script type="module" src="js/game.js?v=20261209b"></script>
+<script src="js/touch.js?v=20261209c"></script>
+<script type="module" src="js/game.js?v=20261209c"></script>
 </body>
 </html>
