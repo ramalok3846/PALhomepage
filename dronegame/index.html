@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070d1a">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/game.css?v=20261209c">
+<link rel="stylesheet" href="css/game.css?v=20261209d">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
@@ -208,9 +208,9 @@
 
 <div id="dock" class="panel">
   <div id="tiers"></div>
+  <div id="itemcards"></div>
   <div id="payrow">
     <div class="seg"><button id="pay-bomb" class="alt on">💣 폭탄</button><button id="pay-item" class="alt">📦 물품 <kbd>I</kbd></button></div>
-    <select id="payitem" title="투하할 물품"><option value="택배박스">📦 택배박스</option><option value="🎁 선물">🎁 선물</option><option value="🎈 풍선">🎈 풍선</option><option value="🎆 불꽃놀이">🎆 불꽃놀이</option><option value="🌳 나무">🌳 나무</option><option value="🚩 깃발">🚩 깃발</option><option value="🌫 연막탄">🌫 연막탄</option><option value="⚽ 축구공">⚽ 축구공</option><option value="💡 가로등">💡 가로등</option><option value="🧯 소화기">🧯 소화기</option><option value="💐 꽃">💐 꽃</option><option value="🍕 피자">🍕 피자</option><option value="🚑 응급키트">🚑 응급키트</option><option value="🔨 철거 도구">🔨 철거 도구</option><option value="🏗 건설">🏗 건설</option><option value="🦄 유니콘 인형">🦄 유니콘 인형</option><option value="💻 노트북">💻 노트북</option><option value="💊 의약품">💊 의약품</option></select>
     <label class="pn">개수 <input id="dropN" type="number" inputmode="numeric" min="1" max="50" value="1" class="txt"></label>
     <label class="pn">⏱ 타이머 <input id="dropSec" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="0" class="txt">초</label>
   </div>
@@ -243,7 +243,7 @@
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
-<script src="js/touch.js?v=20261209c"></script>
-<script type="module" src="js/game.js?v=20261209c"></script>
+<script src="js/touch.js?v=20261209d"></script>
+<script type="module" src="js/game.js?v=20261209d"></script>
 </body>
 </html>

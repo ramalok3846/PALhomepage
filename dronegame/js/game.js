@@ -2488,7 +2488,7 @@ function setTier(i){
   selTier=i; document.body.classList.toggle('unsu',!!TIERS[i].unsu); document.querySelectorAll('.tier').forEach(e=>e.classList.toggle('on',+e.dataset.t===i)); const T=TIERS[i];
   $('tinfo').innerHTML=`${T.e} <b style="color:${T.c}">${T.n}</b> · ${T.kg}${T.wb?` · 효과 반경 <b>${fmtR(T.R)}</b>`:` · 폭발 반경 <b>${T.unsu?'5 km 이상':fmtR(T.R)}</b>`}${T.w?' · 💧 물에 닿으면 폭발 / 마른 땅이면 대기':''}${T.R>=300&&!T.wb?' · ⚠ 내 기체도 파괴됩니다':''}`; if(payN()>1||payS()>0) $('tinfo').innerHTML+=` · <b>×${payN()}</b> · ⏱ <b>${payS()}초</b>`;
   if(payMode==='item'){ const sp=resolveItem($('itemtype').value); $('tinfo').innerHTML=`${sp.emoji} <b>${$('itemtype').value||'물품'}</b> · <b>×${payN()}</b> · ⏱ ${payS()?'<b>'+payS()+'초</b> 후 작동':'착지 즉시 작동'} · ${KIND_NAME[sp.kind]||''}`; }
-  updateItemPrev();
+  updateItemPrev(); markItemCards();
 }
 function updateItemPrev(){ const s=resolveItem($('itemtype').value); $('itemprev').textContent=s.emoji+' '+KIND_NAME[s.kind]+(s.kind==='bomb'?` · T${s.tier} ${TIERS[s.tier].n} (반경 ${fmtR(TIERS[s.tier].R)}) · ${s.sec}초`:''); }
 $('itemtype').addEventListener('input',updateItemPrev);
@@ -2570,7 +2570,19 @@ buildTiers(); setTier(3); updateHint();
 $('pay-bomb').onclick=()=>setPayMode('bomb'); $('pay-item').onclick=()=>setPayMode('item');
 $('dropN').addEventListener('input',()=>setTier(selTier)); $('dropSec').addEventListener('input',()=>setTier(selTier));
 $('itemtype').addEventListener('input',()=>setTier(selTier));
-$('payitem').onchange=()=>{ $('itemtype').value=$('payitem').value; if(payMode!=='item') setPayMode('item'); else setTier(selTier); }; document.body.classList.remove('carmode');
+// 도크 물품 카드: 설정 탭 '물품' 목록(datalist)의 모든 물품·폭탄을 그대로 보여 줌
+function buildItemCards(){
+  const c=$('itemcards'); c.innerHTML='';
+  for(const o of document.querySelectorAll('#itemlist option')){
+    const v=o.value, sp=resolveItem(v), name=v.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,'')||v, d=document.createElement('div');
+    d.className='tier icard'+(sp.kind==='bomb'?' ibomb':''); d.dataset.v=v; d.title=`${v} · ${KIND_NAME[sp.kind]||''}`;
+    d.innerHTML=`<i>${sp.emoji}</i><b>${name}</b>`;
+    d.onclick=()=>{ $('itemtype').value=v; if(payMode!=='item') setPayMode('item'); else setTier(selTier); };
+    c.appendChild(d);
+  }
+}
+function markItemCards(){ const v=$('itemtype').value.trim(); document.querySelectorAll('.icard').forEach(e=>e.classList.toggle('on',e.dataset.v===v)); }
+buildItemCards(); document.body.classList.remove('carmode');
 function applyQuality(){
   Q=PRESETS[presetName()]||PRESETS.high; resScale=1;
   renderer.setPixelRatio(basePR()); renderer.setSize(innerWidth,innerHeight);
