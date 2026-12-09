@@ -929,6 +929,7 @@ $('reset').onclick=()=>{
   pos.set(0,depot.y+REST_Y,0);vel.set(0,0,0);grounded=true;battery=100;totalDist=0;chargeCount=0;simTime=0;trCount=0;trGeo.setDrawRange(0,0);ropeLoc=0;dockPackage(false);
   clearFx(); if(droneDead) respawnDrone(); pos.set(depot.x,depot.y+REST_Y,depot.z); vel.set(0,0,0); grounded=true; lTrail.setLatLngs([]); renderLists(); setStatus('대기'); logMsg('초기화 완료 (손상된 시설 수리, 파괴된 허브 재건)');
 };
+$('carspd').oninput=()=>{ $('carspdv').textContent=$('carspd').value+'%'; };
 $('simspd').onchange=e=>simSpeedMul=+e.target.value;
 $('spd').oninput=e=>{params.spd=+e.target.value;$('spdv').textContent=e.target.value;};
 $('alt').oninput=e=>{params.alt=+e.target.value;$('altv').textContent=e.target.value;};
@@ -2205,14 +2206,14 @@ function carStep(dt){
   const up=keys.KeyW||keys.ArrowUp||DGI.y>.2, dn=keys.KeyS||keys.ArrowDown||DGI.y<-.2, lf=keys.KeyA||keys.ArrowLeft, rt=keys.KeyD||keys.ArrowRight, hb=keys.Space||DGI.brake, bo=keys.ShiftLeft||keys.ShiftRight||DGI.boost;
   const steerIn=Math.max(-1,Math.min(1,((lf?1:0)-(rt?1:0))-DGI.x));
   const rd=roadAt(car.x,car.z); car.road=rd;
-  const vmax=rd?(bo?46:30):(bo?14:9);
-  let acc=0; if(up) acc=car.v<-.5?20:(rd?11:7); if(dn) acc=car.v>.5?-22:-7;
+  const cm=+$('carspd').value/100, vmax=(bo?78:50)*cm;   // 도로·비포장·어디서나 같은 속도 (설정 탭에서 배율 조절)
+  let acc=0; if(up) acc=car.v<-.5?22:17*Math.max(1,cm*.9); if(dn) acc=car.v>.5?-26:-8;
   car.v+=acc*dt;
-  car.v-=Math.sign(car.v)*Math.min(Math.abs(car.v),((rd?1.2:4)+car.v*car.v*.0012)*dt);
+  car.v-=Math.sign(car.v)*Math.min(Math.abs(car.v),(1.2+car.v*car.v*.0008)*dt);
   if(hb) car.v-=Math.sign(car.v)*Math.min(Math.abs(car.v),24*dt);
   if(car.v>vmax) car.v-=(car.v-vmax)*Math.min(1,dt*2); car.v=Math.max(-6,car.v);
   car.brake=!!(dn&&car.v>.5)||!!hb;
-  const tgt=steerIn*Math.min(car.v<0?.3:.55,Math.atan(39/(car.v*car.v+4))); car.steer+=(tgt-car.steer)*Math.min(1,dt*((lf||rt)?3.2:5.5));   // 속도가 빠를수록 핸들 각도 제한(횡가속도 한계)
+  const tgt=steerIn*Math.min(car.v<0?.3:.55,Math.atan(60/(car.v*car.v+4))); car.steer+=(tgt-car.steer)*Math.min(1,dt*((lf||rt)?3.2:5.5));   // 속도가 빠를수록 핸들 각도 제한(횡가속도 한계)
   car.h+=car.v/2.8*Math.tan(car.steer)*dt;
   const sn=Math.sin(car.h), cs=Math.cos(car.h), nx=car.x+sn*car.v*dt, nz=car.z+cs*car.v*dt;
   let hit=null;

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070d1a">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/game.css?v=20261209d">
+<link rel="stylesheet" href="css/game.css?v=20261209e">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
@@ -170,6 +170,7 @@
     <label>구름 <input type="range" id="cloud" min="0" max="100" value="45"></label>
     <h2>조작</h2>
     <label>🕹 가상 조이스틱 <input type="checkbox" id="padOn"></label>
+    <label>🚗 자동차 속도 <input type="range" id="carspd" min="50" max="250" step="10" value="100"><span id="carspdv">100%</span></label>
     <div class="note">터치 기기에서는 자동으로 켜집니다. 마우스로도 끌어서 쓸 수 있고, 게임패드를 꽂으면 자동 인식합니다.</div>
     <h2>규칙 / 연출</h2>
     <label>☠ 사망 규칙 (물·충돌) <input type="checkbox" id="deathOn" checked></label>
@@ -243,7 +244,7 @@
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
-<script src="js/touch.js?v=20261209d"></script>
-<script type="module" src="js/game.js?v=20261209d"></script>
+<script src="js/touch.js?v=20261209e"></script>
+<script type="module" src="js/game.js?v=20261209e"></script>
 </body>
 </html>
