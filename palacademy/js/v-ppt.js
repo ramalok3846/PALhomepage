@@ -21,7 +21,7 @@
       let deck = null; try { deck = g.ACEditors.loadDeck(d, S.academy.name); } catch (e) {}
       const box = el('div', { class: 'deck-th' });
       if (deck && deck.slides[0]) setTimeout(() => g.ACEditors.thumb(box, deck.slides[0], 0.25), 0);
-      return el('a', { class: 'card deck-card', href: '#/ppt/' + d.id }, box, el('div', { class: 'deck-meta' }, el('b', {}, d.title || '제목 없음'), el('span', { class: 'faint' }, `슬라이드 ${deck ? deck.slides.length : 0}장 · ${AC.fmtDT(d.updatedAt)}`)));
+      return el('a', { class: 'card deck-card', href: '#/ppt/' + d.id }, box, el('div', { class: 'deck-meta' }, el('b', {}, d.title || '제목 없음'), el('span', { class: 'faint' }, (d.cid && S.classes[d.cid] ? S.classes[d.cid].name + ' · ' : '') + `슬라이드 ${deck ? deck.slides.length : 0}장 · ${AC.fmtDT(d.updatedAt)}`)));
     });
     mount(main, AC.head('', '발표 자료',
       el('button', { class: 'btn btn-ghost', onclick: () => create(true) }, '자동 작성으로 시작'),
