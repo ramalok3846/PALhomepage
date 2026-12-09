@@ -5,8 +5,12 @@ import { AC, clone, esc, fileForAi, fmt, fromDom, html2plain, insertEq, insertTe
 import { Big, Btn, ColorBtn, Dialog, Drop, EqDialog, Field, Frame, Group, Icon, MenuItem, Row, Small, Stack, SYMBOLS, Zoom, toast } from './ui.jsx';
 import { pptx } from './ooxml.js';
 import { AiPanel, AiToggle, aiPanelDefault, rememberAiPanel } from './assist.jsx';
+import { blobToDataUrl, canvasBlob, renderPage, tableGeom } from './render.js';
+import { blankTable, SheetPick, tableBox, tsvTable, TableEdit } from './tablepick.jsx';
+import { PosterSide, scaleEls, sizeName, templatePage } from './poster.jsx';
 
 const SW = 960, SH = 540;
+export const sizeOf = (d) => (d && d.size && d.size.w ? d.size : { w: SW, h: SH });
 export const THEMES = {
   white: { name: '흰색', bg: 'FFFFFF', title: '1F1F1F', text: '262626', sub: '595959', accent: '2F5597' },
   paper: { name: '미색', bg: 'F6F3EA', title: '2B2B2B', text: '333333', sub: '6B6355', accent: '8C6D3F' },
@@ -19,6 +23,7 @@ const FONTS = ['맑은 고딕', '굴림', '돋움', '바탕', '궁서', 'Arial',
 const SIZES = [10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 54, 60, 72];
 export const LAYOUTS = [['title', '제목 슬라이드'], ['content', '제목 및 내용'], ['two', '콘텐츠 2개'], ['section', '구역 머리글'], ['titleOnly', '제목만'], ['blank', '빈 화면']];
 const TXT = ['text', 'rect', 'ellipse'];
+const STY = TXT.concat('table');
 const R = (n) => Math.round(n * 2) / 2;
 
 const T = (x, y, w, h, html, st, extra) => Object.assign({ id: uid(), t: 'text', x, y, w, h, html: html || '', st: Object.assign({ sz: 18, align: 'left', va: 'top', lh: 1.2 }, st) }, extra);
@@ -149,19 +154,35 @@ function ElView({ el, editing, onText, live }) {
     const y1 = o.flip ? o.h : 0, y2 = o.flip ? 0 : o.h;
     return <svg data-el={o.id} className="sl-el line" style={Object.assign(box, { overflow: 'visible' })} width={Math.max(1, o.w)} height={Math.max(1, o.h)}><line x1="0" y1={y1} x2={o.w} y2={y2} stroke="transparent" strokeWidth="14" /><line x1="0" y1={y1} x2={o.w} y2={y2} stroke={'#' + (st.line || '000000')} strokeWidth={st.lw || 2} /></svg>;
   }
-  if (o.t === 'image') return <div data-el={o.id} className="sl-el img" style={box}><img src={o.src} alt="" draggable={false} /></div>;
+  if (st.op != null && st.op < 1) box.opacity = st.op;
+  if (o.t === 'image') return <div data-el={o.id} className="sl-el img" style={Object.assign(box, st.rad ? { borderRadius: st.rad, overflow: 'hidden' } : {})}><img src={o.src} alt="" draggable={false} /></div>;
+  if (o.t === 'table') return <div data-el={o.id} className="sl-el tbl" style={box}><TableView el={o} /></div>;
   const shape = o.t !== 'text';
-  const sty = Object.assign(box, { background: st.fill ? '#' + st.fill : 'transparent', border: st.line ? `${st.lw || 1}px solid #${st.line}` : 'none', borderRadius: o.t === 'ellipse' ? '50%' : 0 });
+  const sty = Object.assign(box, { background: st.fill ? '#' + st.fill : 'transparent', border: st.line ? `${st.lw || 1}px solid #${st.line}` : 'none', borderRadius: o.t === 'ellipse' ? '50%' : st.rad || 0 });
   return <div data-el={o.id} className={'sl-el ' + o.t + (editing ? ' editing' : '') + (shape ? ' shape' : '')} style={sty}><TextBody el={o} editing={editing} onText={onText} /></div>;
 }
-export function SlideView({ slide, scale }) {
-  return <div className="sl-view" style={{ width: SW * scale, height: SH * scale }}>
-    <div className="sl-slide" style={{ background: '#' + (slide.bg || 'FFFFFF'), transform: `scale(${scale})` }}>{slide.els.map((el) => <ElView key={el.id} el={el} />)}</div>
+/** 표 개체 (엑셀에서 가져온 표) */
+function TableView({ el }) {
+  const tb = el.tb || { rows: [] }, st = el.st || {}; const { xs, ys } = tableGeom(tb, el.w, el.h);
+  const covered = new Set(); (tb.merges || []).forEach((m) => { for (let r = m.r; r < m.r + m.rs; r++) for (let c = m.c; c < m.c + m.cs; c++) if (r !== m.r || c !== m.c) covered.add(r + ',' + c); });
+  const ln = st.line === '' ? 'none' : `${st.lw || 1}px solid #${st.line || '333333'}`; const out = [];
+  tb.rows.forEach((row, r) => row.forEach((cell, c) => {
+    if (covered.has(r + ',' + c)) return;
+    const m = (tb.merges || []).find((q) => q.r === r && q.c === c); const r1 = Math.min(m ? r + m.rs : r + 1, ys.length - 1), c1 = Math.min(m ? c + m.cs : c + 1, xs.length - 1);
+    const fill = cell.fill || (st.head && r === 0 ? st.head : st.cell || null); const al = cell.align || 'center';
+    out.push(<div key={r + ',' + c} className="tc" style={{ left: xs[c], top: ys[r], width: xs[c1] - xs[c], height: ys[r1] - ys[r], background: fill ? '#' + fill : undefined, border: ln, justifyContent: al === 'left' ? 'flex-start' : al === 'right' ? 'flex-end' : 'center', textAlign: al, fontWeight: cell.b || (st.headB && r === 0) ? 700 : 400, fontStyle: cell.i ? 'italic' : undefined, color: '#' + (cell.color || st.color || '222222') }}>{cell.v}</div>);
+  }));
+  return <div className="tbv" style={{ fontSize: st.sz || 14, fontFamily: `'${st.font || '맑은 고딕'}', 'Malgun Gothic', sans-serif` }}>{out}</div>;
+}
+export function SlideView({ slide, scale, size }) {
+  const z = size || { w: SW, h: SH };
+  return <div className="sl-view" style={{ width: z.w * scale, height: z.h * scale }}>
+    <div className="sl-slide" style={{ width: z.w, height: z.h, background: '#' + (slide.bg || 'FFFFFF'), transform: `scale(${scale})` }}>{slide.els.map((el) => <ElView key={el.id} el={el} />)}</div>
   </div>;
 }
 
 /* ---------- 이동 · 크기 ---------- */
-function snapMove(orig, dx, dy, others, th) {
+function snapMove(orig, dx, dy, others, th, SW, SH) {
   const x0 = Math.min(...orig.map((o) => o.x)), y0 = Math.min(...orig.map((o) => o.y)), x1 = Math.max(...orig.map((o) => o.x + o.w)), y1 = Math.max(...orig.map((o) => o.y + o.h));
   const tx = [0, SW / 2, SW], ty = [0, SH / 2, SH];
   others.forEach((o) => { tx.push(o.x, o.x + o.w / 2, o.x + o.w); ty.push(o.y, o.y + o.h / 2, o.y + o.h); });
@@ -196,11 +217,13 @@ function shrinkImage(file) {
 }
 
 /* ---------- 발표 자료 편집기 ---------- */
-export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelete, openAi }) {
+export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelete, openAi, variant }) {
   const U = useUndo(initial);
   const deck = U.value; const slides = deck.slides;
+  const poster = variant === 'poster'; const Z = sizeOf(deck); const SW = Z.w, SH = Z.h;
   const [title, setTitle] = useState(title0 || '');
   const [tab, setTab] = useState('home');
+  const [side, setSide] = useState(poster ? 'tpl' : null);
   const [cur, setCur] = useState(0);
   const [sel, setSel] = useState([]);
   const [editing, setEditing] = useState(null); // {id, pt}
@@ -209,9 +232,10 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
   const [marq, setMarq] = useState(null);
   const [zoom, setZoom] = useState(null); // null = 창에 맞춤
   const [fit, setFit] = useState(0.8);
-  const [notesOn, setNotesOn] = useState(true);
+  const [notesOn, setNotesOn] = useState(!poster);
   const [show, setShow] = useState(null);
-  const [dlg, setDlg] = useState(openAi ? 'new' : null);
+  const [dlg, setDlg] = useState(openAi && !poster ? 'new' : null);
+  const [pick, setPick] = useState(null); const [tedit, setTedit] = useState(null);
   const [eq, setEq] = useState(null);
   const [printing, setPrinting] = useState(false);
   const [dropAt, setDropAt] = useState(null);
@@ -232,19 +256,19 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
   const selEls = slide ? slide.els.filter((e) => sel.includes(e.id)) : [];
   const targets = editing ? [editing.id] : sel;
   const first = slide && slide.els.find((e) => e.id === (targets[0] || '')); const fst = (first && first.st) || {};
-  const S = useRef({}); S.current = { slide, s, sel, editing, slides, cur: ci };
+  const S = useRef({}); S.current = { slide, s, sel, editing, slides, cur: ci, W: SW, H: SH };
 
   useEffect(() => { if (cur > slides.length - 1) setCur(Math.max(0, slides.length - 1)); }, [slides.length]);
   useEffect(() => { setSel([]); setEditing(null); }, [ci]);
   useLayoutEffect(() => {
     const el = work.current; if (!el) return;
-    const ro = new ResizeObserver(() => setFit(Math.max(0.2, Math.min((el.clientWidth - 56) / SW, (el.clientHeight - 48) / SH))));
+    const ro = new ResizeObserver(() => setFit(Math.max(0.05, Math.min((el.clientWidth - 56) / SW, (el.clientHeight - 48) / SH))));
     ro.observe(el); return () => ro.disconnect();
-  }, []);
+  }, [SW, SH]);
   useEffect(() => { const h = (e) => setEq({ span: e.detail, tex: e.detail.getAttribute('data-tex') }); window.addEventListener('ac-eq-edit', h); return () => window.removeEventListener('ac-eq-edit', h); }, []);
 
   /* ----- 슬라이드 ----- */
-  const addSlide = (kind, at) => { const i = at == null ? ci + 1 : at; setDeck((d) => { d.slides.splice(i, 0, newSlide(kind || (i === 0 ? 'title' : 'content'), d.theme)); return d; }); setCur(i); };
+  const addSlide = (kind, at) => { const i = at == null ? ci + 1 : at; setDeck((d) => { d.slides.splice(i, 0, poster ? { id: uid(), layout: 'poster', bg: (d.slides[ci] || {}).bg || 'FFFFFF', els: [], notes: '' } : newSlide(kind || (i === 0 ? 'title' : 'content'), d.theme)); return d; }); setCur(i); };
   const dupSlide = (i = ci) => { setDeck((d) => { const c = clone(d.slides[i]); c.id = uid(); c.els.forEach((e) => { e.id = uid(); }); d.slides.splice(i + 1, 0, c); return d; }); setCur(i + 1); };
   const delSlide = (i = ci) => { if (slides.length <= 1) return toast('슬라이드가 하나 이상 있어야 합니다.', 'err'); setDeck((d) => { d.slides.splice(i, 1); return d; }); setCur(Math.max(0, i - 1)); };
   const moveSlide = (from, to) => { if (to === from || to === from + 1) return; setDeck((d) => { const [x] = d.slides.splice(from, 1); d.slides.splice(to > from ? to - 1 : to, 0, x); return d; }); setCur(to > from ? to - 1 : to); };
@@ -258,11 +282,17 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
 
   /* ----- 개체 ----- */
   const addEl = (el, edit) => { setSlide((sl) => { sl.els.push(el); return sl; }); setSel([el.id]); if (edit) setEditing({ id: el.id }); area.current = 'canvas'; };
-  const addText = () => addEl(T(300, 230, 360, 44, '', { sz: 18, color: th.text }), true);
-  const addShape = (t) => addEl(t === 'line' ? { id: uid(), t: 'line', x: 330, y: 270, w: 300, h: 0, st: { line: th.title, lw: 2 } } : { id: uid(), t, x: 380, y: 190, w: 200, h: t === 'ellipse' ? 160 : 120, html: '', st: { sz: 18, align: 'center', va: 'middle', color: 'FFFFFF', fill: th.accent, lh: 1.2 } });
+  const K = Math.min(SW / 960, SH / 540); const KR = (n) => R(n * K);
+  const addText = () => addEl(T(R(SW / 2 - KR(180)), R(SH / 2 - KR(22)), KR(360), KR(44), '', { sz: Math.round(18 * K), color: th.text }), true);
+  const addShape = (t) => addEl(t === 'line' ? { id: uid(), t: 'line', x: R(SW / 2 - KR(150)), y: R(SH / 2), w: KR(300), h: 0, st: { line: th.title, lw: 2 } } : { id: uid(), t, x: R(SW / 2 - KR(100)), y: R(SH / 2 - KR(60)), w: KR(200), h: KR(t === 'ellipse' ? 160 : 120), html: '', st: { sz: Math.round(18 * K), align: 'center', va: 'middle', color: 'FFFFFF', fill: th.accent, lh: 1.2 } });
+  const addTable = (tb, o) => {
+    o = o || {}; const b = tableBox(tb, SW * 0.86, SH * 0.72);
+    addEl({ id: uid(), t: 'table', x: R((SW - b.w) / 2), y: R((SH - b.h) / 2), w: b.w, h: b.h, tb, st: { sz: Math.max(10, Math.min(40, Math.round((b.k ? 14 * b.k : 16 * K)))), line: '555555', lw: 1, color: '222222', cell: 'FFFFFF', head: o.head ? 'DCE6F2' : '', headB: !!o.head } });
+  };
+  const fitPage = (fn) => setSlide((sl) => fn(sl) || sl);
   const addImage = async (file) => {
     if (!file || !/^image\//.test(file.type)) return;
-    try { const im = await shrinkImage(file); let w = im.w, h = im.h; const k = Math.min(1, 640 / w, 400 / h); w = R(w * k); h = R(h * k); addEl({ id: uid(), t: 'image', x: R((SW - w) / 2), y: R((SH - h) / 2), w, h, src: im.src, st: {} }); }
+    try { const im = await shrinkImage(file); let w = im.w, h = im.h; const k = Math.min(1, SW * 0.66 / w, SH * 0.74 / h); w = R(w * k); h = R(h * k); addEl({ id: uid(), t: 'image', x: R((SW - w) / 2), y: R((SH - h) / 2), w, h, src: im.src, st: {} }); }
     catch (e) { toast(e.message, 'err'); }
   };
   const delEls = () => { if (!sel.length) return; setSlide((sl) => { sl.els = sl.els.filter((e) => !sel.includes(e.id)); return sl; }); setSel([]); };
@@ -278,7 +308,7 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
   const inline = (cmd, val, k) => { if (editing) fmt(cmd, val); else if (k) stPatch((st) => ({ [k]: !st[k] })); };
 
   /* ----- 글 편집 ----- */
-  const startEdit = (id, pt) => { const e = slide.els.find((x) => x.id === id); if (!e || !TXT.includes(e.t)) return; setSel([id]); setEditing({ id, pt }); };
+  const startEdit = (id, pt) => { const e = slide.els.find((x) => x.id === id); if (e && e.t === 'table') { setSel([id]); setTedit(id); return; } if (!e || !TXT.includes(e.t)) return; setSel([id]); setEditing({ id, pt }); };
   const endEdit = () => {
     const id = editing && editing.id; setEditing(null); if (!id) return;
     const e = slide.els.find((x) => x.id === id);
@@ -309,7 +339,7 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
       if (d.mode === 'move') {
         if (!d.moved && Math.abs(dx) * sc < 3 && Math.abs(dy) * sc < 3) return; d.moved = true;
         if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
-        const sn = e.altKey ? { dx, dy, guides: null } : snapMove(d.orig, dx, dy, S.current.slide.els.filter((x) => !d.ids.includes(x.id)), 6 / sc);
+        const sn = e.altKey ? { dx, dy, guides: null } : snapMove(d.orig, dx, dy, S.current.slide.els.filter((x) => !d.ids.includes(x.id)), 6 / sc, S.current.W, S.current.H);
         const lv = {}; d.orig.forEach((o) => { lv[o.id] = { x: R(o.x + sn.dx), y: R(o.y + sn.dy) }; }); liveRef.current = lv; setLive(lv); setGuides(sn.guides);
       } else if (d.mode === 'resize') { const lv = { [d.id]: resizeBox(d.orig, d.dir, dx, dy, e.shiftKey || d.orig.t === 'image') }; liveRef.current = lv; setLive(lv); }
       else setMarq({ x: Math.min(d.p0.x, p.x), y: Math.min(d.p0.y, p.y), w: Math.abs(dx), h: Math.abs(dy) });
@@ -331,7 +361,7 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
       if (show || document.querySelector('.dlg-wrap')) return;
       const k = e.key, ctrl = e.ctrlKey || e.metaKey;
       if (ctrl && k.toLowerCase() === 's') { e.preventDefault(); flush(); return; }
-      if (k === 'F5') { e.preventDefault(); setShow({ start: e.shiftKey ? ci : 0 }); return; }
+      if (k === 'F5' && !poster) { e.preventDefault(); setShow({ start: e.shiftKey ? ci : 0 }); return; }
       if (editing) { if (k === 'Escape') { e.preventDefault(); endEdit(); } return; }
       if (isField(e.target)) return;
       if (ctrl && (k.toLowerCase() === 'z' || k.toLowerCase() === 'y')) { e.preventDefault(); if (k.toLowerCase() === 'y' || e.shiftKey) U.redo(); else U.undo(); return; }
@@ -370,7 +400,8 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
       const t = cd.getData('text/plain'); const c = clip.current;
       if (c && c.slide && t === '[PAL 슬라이드]') { e.preventDefault(); const ns = clone(c.slide); ns.id = uid(); ns.els.forEach((x) => { x.id = uid(); }); setDeck((d) => { d.slides.splice(ci + 1, 0, ns); return d; }); setCur(ci + 1); return; }
       if (c && c.els && (t === '[PAL 개체]' || t === c.els.map((x) => html2plain(x.html || '')).join('\n'))) { e.preventDefault(); c.n++; dupEls(c.els, 16 * c.n); return; }
-      if (t && t.trim()) { e.preventDefault(); const h = plain2html(t.trim()); addEl(T(120, 140, 720, 60, h, { sz: 18, color: th.text })); }
+      const tbl = tsvTable(t); if (tbl) { e.preventDefault(); addTable(tbl, { head: true }); return; }
+      if (t && t.trim()) { e.preventDefault(); const h = plain2html(t.trim()); addEl(T(R(SW * 0.125), R(SH * 0.26), R(SW * 0.75), KR(60), h, { sz: Math.round(18 * K), color: th.text })); }
     };
     document.addEventListener('keydown', kd); document.addEventListener('copy', cp); document.addEventListener('cut', cp); document.addEventListener('paste', ps);
     return () => { document.removeEventListener('keydown', kd); document.removeEventListener('copy', cp); document.removeEventListener('cut', cp); document.removeEventListener('paste', ps); };
@@ -381,14 +412,41 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
 
 
   /* ----- 내보내기 ----- */
-  const exportDeck = () => ({ title, slides: slides.map((sl) => ({ bg: sl.bg, els: sl.els.filter((e) => !(TXT.includes(e.t) && e.t === 'text' && !e.html)) })) });
-  const download = async () => { await flush(); try { AC().download(`${title || '발표'}.pptx`, pptx(exportDeck())); } catch (e) { toast('파일을 만들지 못했습니다: ' + e.message, 'err'); } };
+  const exportDeck = async () => {
+    const out = [];
+    for (const sl of slides) {
+      const els = [];
+      for (const e of sl.els) {
+        if (e.t === 'text' && !e.html) continue;
+        if (e.t === 'table') { const cv = await renderPage({ bg: null, els: [Object.assign({}, e, { x: 0, y: 0 })] }, Math.max(1, e.w), Math.max(1, e.h), 2); els.push({ id: e.id, t: 'image', x: e.x, y: e.y, w: e.w, h: e.h, src: await blobToDataUrl(await canvasBlob(cv)), st: {} }); continue; }
+        els.push(e);
+      }
+      out.push({ bg: sl.bg, els });
+    }
+    return { title, size: Z, slides: out };
+  };
+  const download = async () => { await flush(); try { AC().download(`${title || '발표'}.pptx`, pptx(await exportDeck())); } catch (e) { toast('파일을 만들지 못했습니다: ' + e.message, 'err'); } };
+  const pngScale = Math.max(SW, SH) <= 1300 ? 2 : 1;
+  const fname = (i) => `${title || (poster ? '디자인' : '발표')}${slides.length > 1 ? '-' + (i + 1) : ''}.png`;
+  const savePng = async (all) => {
+    await flush();
+    try { const list = all ? slides.map((_, i) => i) : [ci]; for (const i of list) { const cv = await renderPage(slides[i], SW, SH, pngScale); AC().download(fname(i), await canvasBlob(cv)); } }
+    catch (e) { toast('그림을 만들지 못했습니다: ' + e.message, 'err'); }
+  };
+  const copyPng = async () => {
+    try {
+      if (!navigator.clipboard || !window.ClipboardItem) throw new Error('이 브라우저는 그림 복사를 지원하지 않습니다. [PNG 저장]을 써 주세요.');
+      await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': renderPage(slides[ci], SW, SH, pngScale).then((cv) => canvasBlob(cv)) })]);
+      toast('그림을 복사했습니다. 캔바 · 카카오톡 등에 Ctrl+V 로 붙여 넣으세요.');
+    } catch (e) { toast(e.message || String(e), 'err'); }
+  };
+  const pk = poster ? 1 : 1.3333, pmm = { w: Math.round(SW * pk * 25.4 / 96 * 100) / 100, h: Math.round(SH * pk * 25.4 / 96 * 100) / 100 };
   useEffect(() => {
     if (!printing || !printRef.current) return;
     const html = printRef.current.innerHTML; setPrinting(false);
     const w = window.open('', '_blank'); if (!w) return toast('팝업 차단을 해제해 주세요.', 'err');
     const css = Array.from(document.querySelectorAll('link[rel=stylesheet]')).map((l) => `<link rel="stylesheet" href="${l.href}">`).join('');
-    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title>${css}<style>@page{size:338.67mm 190.5mm;margin:0}html,body{margin:0;background:#fff}.sl-view{break-after:page;overflow:hidden;width:338.67mm!important;height:190.5mm!important}.sl-view .sl-slide{transform:scale(1.3333)!important}.sl-view:last-child{break-after:auto}.sx-in:empty:before{content:none!important}</style></head><body>${html}<script>onload=function(){setTimeout(function(){print()},300)}<\/script></body></html>`);
+    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title>${css}<style>@page{size:${pmm.w}mm ${pmm.h}mm;margin:0}html,body{margin:0;background:#fff}.sl-view{break-after:page;overflow:hidden;width:${pmm.w}mm!important;height:${pmm.h}mm!important}.sl-view .sl-slide{transform:scale(${pk})!important}.sl-view:last-child{break-after:auto}.sx-in:empty:before{content:none!important}</style></head><body>${html}<script>onload=function(){setTimeout(function(){print()},300)}<\/script></body></html>`);
     w.document.close();
   }, [printing]);
 
@@ -399,22 +457,33 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
     else { setDeck((d) => { d.slides.splice(ci + 1, 0, ...ns); return d; }); setCur(ci + 1); }
   };
 
+  /* ----- 포스터 ----- */
+  const onTemplate = (k) => { setSel([]); setEditing(null); setSlide((sl) => Object.assign(sl, templatePage(k, Z), { id: sl.id })); };
+  const onSize = (z) => { if (z.w === SW && z.h === SH) return; setSel([]); setEditing(null); setDeck((d) => { const kx = z.w / SW, ky = z.h / SH; d.slides.forEach((sl) => { sl.els = scaleEls(sl.els, kx, ky); }); d.size = { w: z.w, h: z.h }; return d; }); setZoom(null); };
+  const onDropFile = (e) => { const f = Array.from((e.dataTransfer && e.dataTransfer.files) || []).find((x) => /^image\//.test(x.type)); if (f) { e.preventDefault(); addImage(f); } };
+
   /* ----- 리본 ----- */
   const sizeNow = fst.sz || 18;
   const step = (dir) => { const i = SIZES.findIndex((n) => n >= sizeNow); const j = Math.max(0, Math.min(SIZES.length - 1, (i < 0 ? SIZES.length - 1 : i) + dir)); stPatch({ sz: SIZES[j] }); };
-  const canTxt = targets.length > 0 && slide && slide.els.some((e) => targets.includes(e.id) && TXT.includes(e.t));
+  const canTxt = targets.length > 0 && slide && slide.els.some((e) => targets.includes(e.id) && STY.includes(e.t));
   const layoutMenu = (fn) => LAYOUTS.map(([k, l]) => <MenuItem key={k} icon="slide" label={l} onClick={() => fn(k)} />);
   const shapes = <><Small icon="text" title="텍스트 상자" onClick={addText} /><Small icon="rect" title="사각형" onClick={() => addShape('rect')} /><Small icon="ellipse" title="타원" onClick={() => addShape('ellipse')} /><Small icon="line" title="선" onClick={() => addShape('line')} /></>;
   const symDrop = <Drop button={<Big icon="omega" label="기호 ▾" />}><div className="sym-grid">{SYMBOLS.map((x) => <button key={x} type="button" onClick={() => { if (!editing || !insertText(x)) toast('글상자 안을 먼저 클릭하세요.', 'err'); }}>{x}</button>)}</div></Drop>;
   const ribbon = {
-    file: <>
+    file: poster ? <>
+      <Group label="그림으로 저장"><Big icon="image" label="PNG (이 페이지)" onClick={() => savePng(false)} /><Stack><Small icon="download" label="모든 페이지 PNG" disabled={slides.length < 2} onClick={() => savePng(true)} /><Small icon="copy" label="그림으로 복사" onClick={copyPng} /></Stack></Group>
+      <Group label="인쇄 · 파일"><Big icon="print" label="인쇄 · PDF" onClick={async () => { await flush(); setPrinting(true); }} /><Big icon="ppt" label="파워포인트 (.pptx)" onClick={download} /></Group>
+      <Group label="안내"><div className="rb-note">PNG 그림은 캔바 · PAL 디자인 · 블로그 · 카카오톡에 그대로 올릴 수 있습니다.<br />[그림으로 복사] 후 캔바에서 Ctrl+V 하면 바로 들어갑니다.</div></Group>
+    </> : <>
       <Group label="내려받기"><Big icon="ppt" label="파워포인트 (.pptx)" onClick={download} /><Big icon="print" label="인쇄 · PDF" onClick={async () => { await flush(); setPrinting(true); }} /></Group>
+      <Group label="그림"><Big icon="image" label="PNG (이 슬라이드)" onClick={() => savePng(false)} /><Stack><Small icon="download" label="모든 슬라이드 PNG" onClick={() => savePng(true)} /><Small icon="copy" label="그림으로 복사" onClick={copyPng} /></Stack></Group>
       <Group label="안내"><div className="rb-note">발표자 메모는 .pptx 파일에 들어가지 않습니다.<br />수식은 글자로 바뀌어 들어갑니다.</div></Group>
       <Group label="문서"><Big icon="trash" label="삭제" onClick={onDelete} /></Group>
     </>,
     home: <>
       <Group label="실행 취소"><Stack><Small icon="undo" label="실행 취소" disabled={!U.canUndo} onClick={U.undo} /><Small icon="redo" label="다시 실행" disabled={!U.canRedo} onClick={U.redo} /></Stack></Group>
-      <Group label="슬라이드"><Drop button={<Big icon="slideNew" label="새 슬라이드 ▾" />}>{layoutMenu((k) => addSlide(k))}</Drop><Stack><Drop button={<Small icon="slide" label="레이아웃 ▾" />}>{layoutMenu(relayout)}</Drop><Small icon="copy" label="복제" onClick={() => dupSlide()} /><Small icon="trash" label="삭제" onClick={() => delSlide()} /></Stack></Group>
+      {poster ? <Group label="페이지"><Big icon="slideNew" label="새 페이지" onClick={() => addSlide()} /><Stack><Small icon="copy" label="복제" onClick={() => dupSlide()} /><Small icon="trash" label="삭제" onClick={() => delSlide()} /></Stack></Group>
+        : <Group label="슬라이드"><Drop button={<Big icon="slideNew" label="새 슬라이드 ▾" />}>{layoutMenu((k) => addSlide(k))}</Drop><Stack><Drop button={<Small icon="slide" label="레이아웃 ▾" />}>{layoutMenu(relayout)}</Drop><Small icon="copy" label="복제" onClick={() => dupSlide()} /><Small icon="trash" label="삭제" onClick={() => delSlide()} /></Stack></Group>}
       <Group label="글꼴"><div className="rb-col">
         <Row><select className="rb-sel wide" value={fst.font || '맑은 고딕'} disabled={!canTxt} onChange={(e) => stPatch({ font: e.target.value })} aria-label="글꼴">{FONTS.map((f) => <option key={f}>{f}</option>)}</select><select className="rb-sel" value={sizeNow} disabled={!canTxt} onChange={(e) => stPatch({ sz: Number(e.target.value) })} aria-label="글자 크기">{(SIZES.includes(sizeNow) ? SIZES : SIZES.concat(sizeNow).sort((a, b) => a - b)).map((n) => <option key={n} value={n}>{n}</option>)}</select><Small text="가↑" title="글꼴 크기 크게" disabled={!canTxt} onClick={() => step(1)} /><Small text="가↓" title="글꼴 크기 작게" disabled={!canTxt} onClick={() => step(-1)} /></Row>
         <Row><Small text="가" title="굵게 (Ctrl+B)" active={!editing && fst.b} disabled={!canTxt} onClick={() => inline('bold', null, 'b')} /><Small text="가" title="기울임꼴 (Ctrl+I)" active={!editing && fst.i} disabled={!canTxt} onClick={() => inline('italic', null, 'i')} /><Small text="가" title="밑줄 (Ctrl+U)" active={!editing && fst.u} disabled={!canTxt} onClick={() => inline('underline', null, 'u')} /><Small text="x²" title="위 첨자" disabled={!editing} onClick={() => fmt('superscript')} /><Small text="x₂" title="아래 첨자" disabled={!editing} onClick={() => fmt('subscript')} /><ColorBtn icon="text" label="글꼴 색" value={fst.color} onPick={(c) => { if (editing) fmt('foreColor', '#' + (c || '000000')); else stPatch({ color: c || '000000' }); }} /><Small icon="clear" title="서식 지우기" disabled={!canTxt} onClick={() => { if (editing) fmt('removeFormat'); else updEls(targets, (x) => { if (x.html) x.html = x.html.replace(/<(?!br)[^>]+>/g, ''); x.st = Object.assign({}, x.st, { b: false, i: false, u: false }); }); }} /></Row>
@@ -427,13 +496,18 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
         <Row>{shapes}</Row>
         <Row><ColorBtn icon="fill" label="도형 채우기" value={fst.fill} none="채우기 없음" onPick={(c) => stPatch({ fill: c })} /><ColorBtn icon="border" label="도형 윤곽선" value={fst.line} none="윤곽선 없음" onPick={(c) => stPatch({ line: c })} /><select className="rb-sel" value={fst.lw || 1} disabled={!targets.length} onChange={(e) => stPatch({ lw: Number(e.target.value) })} aria-label="선 굵기">{[0.75, 1, 1.5, 2, 3, 4.5, 6].map((n) => <option key={n} value={n}>{n}pt</option>)}</select></Row>
       </div></Group>
+      {poster && <Group label="모양"><div className="rb-col">
+        <Row><span className="rb-lbl">모서리</span><select className="rb-sel" value={fst.rad || 0} disabled={!targets.length} onChange={(e) => stPatch({ rad: Number(e.target.value) || undefined })} aria-label="모서리 둥글게">{[0, 4, 8, 12, 16, 24, 32, 48, 999].map((n) => <option key={n} value={n}>{n === 999 ? '최대' : n}</option>)}</select></Row>
+        <Row><span className="rb-lbl">투명도</span><select className="rb-sel" value={fst.op == null ? 1 : fst.op} disabled={!targets.length} onChange={(e) => stPatch({ op: Number(e.target.value) === 1 ? undefined : Number(e.target.value) })} aria-label="불투명도">{[1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2].map((n) => <option key={n} value={n}>{Math.round((1 - n) * 100)}%</option>)}</select></Row>
+      </div></Group>}
       <Group label="정렬"><Stack><Small icon="front" label="맨 앞으로" disabled={!sel.length} onClick={() => order('front')} /><Small icon="backward" label="맨 뒤로" disabled={!sel.length} onClick={() => order('back')} />
         <Drop button={<Small icon="alignC" label="맞춤 ▾" disabled={!sel.length} />}>{[['l', '왼쪽 맞춤'], ['c', '가운데 맞춤'], ['r', '오른쪽 맞춤'], ['t', '위쪽 맞춤'], ['m', '중간 맞춤'], ['b', '아래쪽 맞춤']].map(([k, l]) => <MenuItem key={k} label={l} onClick={() => alignEls(k)} />)}<MenuItem label="앞으로 가져오기" onClick={() => order('fwd')} /><MenuItem label="뒤로 보내기" onClick={() => order('bwd')} /></Drop></Stack></Group>
     </>,
     insert: <>
-      <Group label="슬라이드"><Drop button={<Big icon="slideNew" label="새 슬라이드 ▾" />}>{layoutMenu((k) => addSlide(k))}</Drop></Group>
+      {poster ? <Group label="페이지"><Big icon="slideNew" label="새 페이지" onClick={() => addSlide()} /></Group> : <Group label="슬라이드"><Drop button={<Big icon="slideNew" label="새 슬라이드 ▾" />}>{layoutMenu((k) => addSlide(k))}</Drop></Group>}
       <Group label="텍스트"><Big icon="text" label="텍스트 상자" onClick={addText} /></Group>
       <Group label="일러스트레이션"><Big icon="image" label="그림" onClick={() => imgIn.current && imgIn.current.click()} /><Stack><Small icon="rect" label="사각형" onClick={() => addShape('rect')} /><Small icon="ellipse" label="타원" onClick={() => addShape('ellipse')} /><Small icon="line" label="선" onClick={() => addShape('line')} /></Stack></Group>
+      <Group label="표"><Big icon="excel" label="엑셀 표" onClick={() => setPick(true)} /><Small icon="table" label="빈 표" onClick={() => addTable(blankTable(3, 4), { head: true })} /></Group>
       <Group label="기호">{symDrop}<Big icon="eq" label="수식" onClick={() => { if (!editing) return toast('글상자 안을 먼저 클릭하세요.', 'err'); setEq({ insert: true }); }} /></Group>
     </>,
     design: <>
@@ -445,7 +519,7 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
       <Group label="안내"><div className="rb-note">F5 처음부터 · Shift+F5 현재 슬라이드부터<br />→ · Space 다음, ← 이전, Esc 끝내기</div></Group>
     </>,
     view: <>
-      <Group label="표시"><label className="rb-chk"><input type="checkbox" checked={notesOn} onChange={(e) => setNotesOn(e.target.checked)} /> 슬라이드 노트</label></Group>
+      {!poster && <Group label="표시"><label className="rb-chk"><input type="checkbox" checked={notesOn} onChange={(e) => setNotesOn(e.target.checked)} /> 슬라이드 노트</label></Group>}
       <Group label="확대/축소"><Big icon="find" label="창에 맞춤" active={!zoom} onClick={() => setZoom(null)} /><Big icon="pct" label="100%" active={zoom === 100} onClick={() => setZoom(100)} /></Group>
     </>,
     auto: <>
@@ -453,32 +527,40 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
       <Group label="만들기"><Big icon="auto" label="주제로 만들기" onClick={() => setDlg('new')} /><Big icon="clear" label="전체 고치기" onClick={() => setDlg('edit')} /></Group>
     </>,
   };
-  const tabs = [{ id: 'file', label: '파일' }, { id: 'home', label: '홈' }, { id: 'insert', label: '삽입' }, { id: 'design', label: '디자인' }, { id: 'show', label: '슬라이드 쇼' }, { id: 'view', label: '보기' }, { id: 'auto', label: 'AI' }];
+  const tabs = poster ? [{ id: 'file', label: '파일' }, { id: 'home', label: '홈' }, { id: 'insert', label: '삽입' }, { id: 'view', label: '보기' }]
+    : [{ id: 'file', label: '파일' }, { id: 'home', label: '홈' }, { id: 'insert', label: '삽입' }, { id: 'design', label: '디자인' }, { id: 'show', label: '슬라이드 쇼' }, { id: 'view', label: '보기' }, { id: 'auto', label: 'AI' }];
 
   const handles = (e) => { const o = live && live[e.id] ? Object.assign({}, e, live[e.id]) : e; const inv = 1 / s; return <div key={'h' + e.id} className={'sl-selbox' + (editing && editing.id === e.id ? ' ed' : '')} style={{ left: o.x, top: o.y, width: o.w, height: o.h, '--inv': inv }}>{(!editing || editing.id !== e.id) && sel.length === 1 && ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].filter((d) => o.t !== 'line' || d.length === 1 || true).map((d) => <i key={d} className={'hd ' + d} data-h={d} data-for={e.id} />)}</div>; };
 
-  return <Frame app="ppt" appName="프레젠테이션" title={title} onTitle={setTitle} saveState={saveState} onBack={onBack}
-    titleRight={<AiToggle on={aiOn} onClick={toggleAi} />}
-    sideRight={<AiPanel app="slides" open={aiOn} onClose={toggleAi} getContext={aiContext} apply={aiApply} undo={U.undo} hints={SLIDE_HINTS} placeholder="예: 3번 슬라이드 뒤에 예제 풀이 슬라이드 2장 넣어 줘" />}
-    quick={<><button type="button" className="tq" title="저장 (Ctrl+S)" onClick={flush}><Icon n="save" size={15} /></button><button type="button" className="tq" title="실행 취소" disabled={!U.canUndo} onClick={U.undo}><Icon n="undo" size={15} /></button><button type="button" className="tq" title="다시 실행" disabled={!U.canRedo} onClick={U.redo}><Icon n="redo" size={15} /></button><button type="button" className="tq" title="처음부터 슬라이드 쇼 (F5)" onClick={() => setShow({ start: 0 })}><Icon n="play" size={15} /></button></>}
+  const thumbScale = poster ? Math.min(0.17, 86 / SH, 150 / SW) : 0.17;
+  const thumbList = slides.map((sl, i) => <div key={sl.id} className={'sl-th' + (i === ci ? ' on' : '') + (dropAt === i ? ' drop-before' : '') + (dropAt === i + 1 && i === slides.length - 1 ? ' drop-after' : '')} draggable
+    onDragStart={(e) => { dragIdx.current = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); }}
+    onDragOver={(e) => { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setDropAt(i + ((poster ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2) ? 1 : 0)); }}
+    onDrop={(e) => { e.preventDefault(); if (dragIdx.current != null && dropAt != null) moveSlide(dragIdx.current, dropAt); dragIdx.current = null; setDropAt(null); }}
+    onDragEnd={() => { dragIdx.current = null; setDropAt(null); }}
+    onClick={() => setCur(i)} onDoubleClick={() => { if (!poster) setShow({ start: i }); }}>
+    <span className="n">{i + 1}</span><SlideView slide={sl} scale={thumbScale} size={Z} />
+  </div>);
+  const thumbHandlers = { onMouseDown: () => { area.current = 'thumbs'; if (editing) endEdit(); }, onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDropAt(null); } };
+
+  return <Frame app={poster ? 'ppt ofc-poster' : 'ppt'} appName={poster ? '디자인' : '프레젠테이션'} title={title} onTitle={setTitle} saveState={saveState} onBack={onBack}
+    titleRight={poster ? null : <AiToggle on={aiOn} onClick={toggleAi} />}
+    sideRight={poster ? null : <AiPanel app="slides" open={aiOn} onClose={toggleAi} getContext={aiContext} apply={aiApply} undo={U.undo} hints={SLIDE_HINTS} placeholder="예: 3번 슬라이드 뒤에 예제 풀이 슬라이드 2장 넣어 줘" />}
+    quick={<><button type="button" className="tq" title="저장 (Ctrl+S)" onClick={flush}><Icon n="save" size={15} /></button><button type="button" className="tq" title="실행 취소" disabled={!U.canUndo} onClick={U.undo}><Icon n="undo" size={15} /></button><button type="button" className="tq" title="다시 실행" disabled={!U.canRedo} onClick={U.redo}><Icon n="redo" size={15} /></button>{poster ? <button type="button" className="tq" title="PNG 로 저장" onClick={() => savePng(false)}><Icon n="download" size={15} /></button> : <button type="button" className="tq" title="처음부터 슬라이드 쇼 (F5)" onClick={() => setShow({ start: 0 })}><Icon n="play" size={15} /></button>}</>}
     tabs={tabs} tab={tab} onTab={setTab} ribbon={ribbon[tab]}
-    status={<><span>슬라이드 {ci + 1} / {slides.length}</span><span>{th.name}</span><span className="grow" /><button type="button" className={'st-btn' + (notesOn ? ' on' : '')} onClick={() => setNotesOn(!notesOn)}>노트</button><button type="button" className="st-btn" title="슬라이드 쇼" onClick={() => setShow({ start: ci })}><Icon n="play" size={13} /></button><Zoom value={Math.round(s * 100)} onChange={(v) => setZoom(v)} min={20} max={300} /><button type="button" className="st-btn" title="창에 맞춤" onClick={() => setZoom(null)}><Icon n="fullscreen" size={13} /></button></>}>
-    <div className="sl-main">
-      <div className="sl-thumbs" onMouseDown={() => { area.current = 'thumbs'; if (editing) endEdit(); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDropAt(null); }}>
-        {slides.map((sl, i) => <div key={sl.id} className={'sl-th' + (i === ci ? ' on' : '') + (dropAt === i ? ' drop-before' : '') + (dropAt === i + 1 && i === slides.length - 1 ? ' drop-after' : '')} draggable
-          onDragStart={(e) => { dragIdx.current = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); }}
-          onDragOver={(e) => { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setDropAt(i + (e.clientY > r.top + r.height / 2 ? 1 : 0)); }}
-          onDrop={(e) => { e.preventDefault(); if (dragIdx.current != null && dropAt != null) moveSlide(dragIdx.current, dropAt); dragIdx.current = null; setDropAt(null); }}
-          onDragEnd={() => { dragIdx.current = null; setDropAt(null); }}
-          onClick={() => setCur(i)} onDoubleClick={() => setShow({ start: i })}>
-          <span className="n">{i + 1}</span><SlideView slide={sl} scale={0.17} />
-        </div>)}
+    status={<>{poster ? <><span>페이지 {ci + 1} / {slides.length}</span><span>{sizeName(Z)} · {SW}×{SH}</span><span className="grow" /></> : <><span>슬라이드 {ci + 1} / {slides.length}</span><span>{th.name}</span><span className="grow" /><button type="button" className={'st-btn' + (notesOn ? ' on' : '')} onClick={() => setNotesOn(!notesOn)}>노트</button><button type="button" className="st-btn" title="슬라이드 쇼" onClick={() => setShow({ start: ci })}><Icon n="play" size={13} /></button></>}<Zoom value={Math.round(s * 100)} onChange={(v) => setZoom(v)} min={20} max={300} /><button type="button" className="st-btn" title="창에 맞춤" onClick={() => setZoom(null)}><Icon n="fullscreen" size={13} /></button></>}>
+    <div className={'sl-main' + (poster ? ' pz' : '')}>
+      {poster ? <PosterSide tab={side} setTab={setSide} size={Z} bg={slide && slide.bg} onAdd={(el) => { addEl(el); if (el.t === 'text') setEditing({ id: el.id, all: true }); }} onImage={addImage} onTemplate={onTemplate}
+        onBg={(c) => setSlide((sl) => Object.assign(sl, { bg: c }))} onBgAll={() => setDeck((d) => { d.slides.forEach((x) => { x.bg = slide.bg; }); return d; })} onSize={onSize}
+        onSheet={() => setPick(true)} onBlankTable={() => addTable(blankTable(3, 4), { head: true })} />
+        : <div className="sl-thumbs" {...thumbHandlers}>
+        {thumbList}
         <button type="button" className="sl-add" onClick={() => addSlide(null, slides.length)}><Icon n="plus" size={14} /> 새 슬라이드</button>
-      </div>
+      </div>}
       <div className="sl-center">
-        <div className="sl-work" ref={work} onMouseDown={onDown} onDoubleClick={(e) => { const n = e.target.closest('[data-el]'); if (n && (!editing || editing.id !== n.getAttribute('data-el'))) startEdit(n.getAttribute('data-el'), { x: e.clientX, y: e.clientY }); }}>
+        <div className="sl-work" ref={work} onMouseDown={onDown} onDragOver={(e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault(); }} onDrop={onDropFile} onDoubleClick={(e) => { const n = e.target.closest('[data-el]'); if (n && (!editing || editing.id !== n.getAttribute('data-el'))) startEdit(n.getAttribute('data-el'), { x: e.clientX, y: e.clientY }); }}>
           {slide && <div className="sl-stage" style={{ width: SW * s, height: SH * s }}>
-            <div className="sl-slide sl-edit" ref={slideRef} style={{ background: '#' + (slide.bg || 'FFFFFF'), transform: `scale(${s})` }}>
+            <div className="sl-slide sl-edit" ref={slideRef} style={{ width: SW, height: SH, background: '#' + (slide.bg || 'FFFFFF'), transform: `scale(${s})` }}>
               {slide.els.map((el) => <ElView key={el.id} el={el} live={live && live[el.id]} editing={editing && editing.id === el.id ? editing : null} onText={onText(el.id)} />)}
               <div className="sl-over">
                 {selEls.map(handles)}
@@ -489,19 +571,22 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
             </div>
           </div>}
         </div>
-        {notesOn && slide && <textarea className="sl-notes" value={slide.notes || ''} placeholder="슬라이드 노트를 입력하려면 클릭하세요" onMouseDown={() => { area.current = 'notes'; }} onChange={(e) => { const v = e.target.value; setSlide((sl) => Object.assign(sl, { notes: v }), 'notes' + slide.id); }} />}
+        {poster && <div className="pz-pages" {...thumbHandlers}>{thumbList}<button type="button" className="pz-addp" title="새 페이지" onClick={() => addSlide(null, slides.length)}><Icon n="plus" size={18} /></button></div>}
+        {notesOn && !poster && slide && <textarea className="sl-notes" value={slide.notes || ''} placeholder="슬라이드 노트를 입력하려면 클릭하세요" onMouseDown={() => { area.current = 'notes'; }} onChange={(e) => { const v = e.target.value; setSlide((sl) => Object.assign(sl, { notes: v }), 'notes' + slide.id); }} />}
       </div>
     </div>
     <input ref={imgIn} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(e) => { addImage(e.target.files[0]); e.target.value = ''; }} />
-    {printing && createPortal(<div ref={printRef} className="sl-print-src">{slides.map((sl) => <SlideView key={sl.id} slide={sl} scale={1} />)}</div>, document.body)}
-    {show && <Show slides={slides} start={show.start} onClose={(i) => { setShow(null); if (i != null) setCur(Math.min(i, slides.length - 1)); }} />}
+    {printing && createPortal(<div ref={printRef} className="sl-print-src">{slides.map((sl) => <SlideView key={sl.id} slide={sl} scale={1} size={Z} />)}</div>, document.body)}
+    {show && <Show slides={slides} size={Z} start={show.start} onClose={(i) => { setShow(null); if (i != null) setCur(Math.min(i, slides.length - 1)); }} />}
     {eq && <EqDialog initial={eq.tex || ''} onClose={() => setEq(null)} onOk={(tex) => { if (eq.span) { eq.span.setAttribute('data-tex', tex); renderEq(eq.span, tex); const ed = eq.span.closest('[contenteditable="true"]'); if (ed) ed.dispatchEvent(new Event('input', { bubbles: true })); } else if (!insertEq(tex)) toast('글상자 안을 먼저 클릭하세요.', 'err'); }} />}
+    {pick && <SheetPick onClose={() => setPick(false)} onPick={(tb, o) => addTable(tb, o)} />}
+    {tedit && slide && slide.els.find((x) => x.id === tedit) && <TableEdit el={slide.els.find((x) => x.id === tedit)} onClose={() => setTedit(null)} onOk={(tb, st) => updEls([tedit], (x) => { x.tb = tb; x.st = st; })} />}
     {dlg && <AiSlides kind={dlg} title={title} slides={slides} onClose={() => setDlg(null)} onResult={onAi} />}
   </Frame>;
 }
 
 /* ---------- 슬라이드 쇼 ---------- */
-function Show({ slides, start, onClose }) {
+function Show({ slides, size, start, onClose }) {
   const [i, setI] = useState(start || 0); const ref = useRef(null);
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
   const iRef = useRef(i); iRef.current = i;
@@ -521,9 +606,9 @@ function Show({ slides, start, onClose }) {
     else if (k === 'Home') setI(0); else if (k === 'End') setI(slides.length - 1);
     else if (k === 'Escape') onClose(Math.min(i, slides.length - 1));
   };
-  const sc = Math.min(vp.w / SW, vp.h / SH);
+  const sc = Math.min(vp.w / size.w, vp.h / size.h);
   return createPortal(<div className="sl-show" ref={ref} tabIndex={-1} onKeyDown={key} onClick={() => go(1)} onContextMenu={(e) => { e.preventDefault(); go(-1); }}>
-    {i < slides.length ? <SlideView slide={slides[i]} scale={sc} /> : <div className="sl-end">슬라이드 쇼를 마쳤습니다. 클릭하면 끝냅니다.</div>}
+    {i < slides.length ? <SlideView slide={slides[i]} scale={sc} size={size} /> : <div className="sl-end">슬라이드 쇼를 마쳤습니다. 클릭하면 끝냅니다.</div>}
     <div className="sl-show-n">{Math.min(i + 1, slides.length)} / {slides.length}</div>
   </div>, document.body);
 }

@@ -12,11 +12,12 @@
     const quick = (href, t, d) => el('a', { class: 'card quick', href }, el('b', {}, t), el('small', { class: 'muted' }, d));
     const recentBox = el('div', { class: 'card sec' }, el('h2', {}, '최근 포인트'), el('div', { class: 'faint' }, '불러오는 중…'));
     const payBox = AC.canFin() ? el('div', { class: 'card sec' }, el('h2', {}, '이번 달 수납'), el('div', { class: 'faint' }, '불러오는 중…')) : null;
+    const calBox = el('div', { class: 'card sec' }, el('h2', {}, '다가오는 일정'), el('div', { class: 'faint' }, '불러오는 중…'));
     const top = students.filter((s) => s.pt).sort((a, b) => (b.pt || 0) - (a.pt || 0)).slice(0, 5);
     mount(main,
       AC.head(now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }), S.academy.name),
       el('div', { class: 'grid g4 sec' }, AC.stat(classes.length, '반'), AC.stat(students.filter((s) => s.status !== 'trial').length, '재원·휴원 학생'), AC.stat(students.filter((s) => s.status === 'trial').length, '체험 학생'), AC.stat(today.length, '오늘 수업')),
-      el('div', { class: 'grid g4 sec' }, quick('#/timetable', '시간표 · 표', '표 문서 · 주간 시간표'), quick('#/sets', '문제지', '시험지 · 학습지 · 답지 · 풀이'), quick('#/ppt', '발표 자료', '수업용 슬라이드'), quick('#/students', '학생', '포인트 · 성적 · 상담')),
+      el('div', { class: 'grid g4 sec' }, quick('#/timetable', '시간표 · 표', '표 문서 · 주간 시간표'), quick('#/sets', '문제지', '시험지 · 학습지 · 답지 · 풀이'), quick('#/ppt', '발표 자료', '수업용 슬라이드'), quick('#/design', '포스터 · 디자인', '모집 · 특강 · 공지 포스터')),
       el('div', { class: 'grid g2' },
         el('div', { class: 'card sec' }, el('h2', {}, '오늘 수업'),
           today.length ? today.map((t) => { const on = AC.toMin(t.s) <= nowMin && nowMin < AC.toMin(t.e), past = AC.toMin(t.e) <= nowMin;
@@ -24,7 +25,13 @@
             : el('p', { class: 'muted' }, classes.length ? '오늘은 수업이 없어요.' : el('span', {}, '아직 반이 없어요. ', el('a', { href: '#/classes' }, '반 만들기')))),
         el('div', { class: 'card sec' }, el('h2', {}, '포인트 순위'),
           top.length ? top.map((s, i) => el('a', { class: 'list-row', href: '#/student/' + s.id }, el('b', { class: 'rank' }, i + 1), el('span', { class: 'ava sm' }, AC.avaOf(s)), el('span', { class: 'grow' }, s.name), el('b', { class: 'c-pos' }, (s.pt > 0 ? '+' : '') + s.pt))) : el('p', { class: 'muted' }, '아직 포인트 기록이 없어요.')),
-        recentBox, payBox));
+        calBox, recentBox, payBox));
+    (async () => {
+      let evs = []; try { evs = AC.upcomingEvents ? await AC.upcomingEvents(14) : []; } catch (e) { /* 무시 */ }
+      mount(calBox, el('h2', {}, '다가오는 일정 ', el('a', { class: 'faint', href: '#/calendar', style: 'font-size:.85rem' }, '달력')),
+        evs.length ? evs.slice(0, 7).map((e) => el('a', { class: 'list-row', href: e.lead ? '#/leads' : '#/calendar?m=' + e.date.slice(0, 7) }, AC.eventChip(e), el('span', { class: 'grow' }, e.title), el('span', { class: 'muted' }, AC.fmtDate(new Date(e.date + 'T00:00')), e.time ? ' ' + e.time : '')))
+          : el('p', { class: 'muted' }, '2주 안에 예정된 일정이 없어요. ', el('a', { href: '#/calendar' }, '일정 추가')));
+    })();
     // 최근 포인트 (학생별 마지막 기록 몇 개씩)
     (async () => {
       const recs = [];
