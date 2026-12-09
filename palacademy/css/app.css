@@ -199,3 +199,11 @@ a.list-row:hover,.btn-row:hover{background:#F7F8F9}.list-row.past{opacity:.55}
   body{background:#fff}.side,.toolbar,.btn,.tabs,#toasts{display:none!important}
   .shell{display:block}.main{padding:0}.card{border-color:#ccc;break-inside:avoid}
 }
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-width:64px;padding:6px 14px;border:1px solid var(--border);background:#fff;color:var(--text,#222);border-radius:3px;font:inherit;cursor:pointer}
+.chip:hover{border-color:#9aa5b1}
+.chip.on{background:var(--primary,#2F5F9E);border-color:var(--primary,#2F5F9E);color:#fff}
+.chip:disabled{opacity:.6;cursor:default}
+.fld textarea{resize:vertical;min-height:72px}
+.ac-intro{white-space:pre-line;margin:0 0 4px}

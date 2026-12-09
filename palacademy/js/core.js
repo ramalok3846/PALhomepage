@@ -72,7 +72,7 @@
     const inp = el('input', { type: 'text', value: val || '', placeholder: ph || '' });
     return modal(title, el('label', { class: 'fld' }, el('span', {}, label), inp), [{ label: '취소' }, { label: '확인', primary: true }]).then((v) => (v === '확인' ? inp.value.trim() : null));
   }
-  const fld = (label, input, hint) => el('label', { class: 'fld' }, el('span', {}, label), input, hint ? el('small', { class: 'faint' }, hint) : null);
+  const fld = (label, input, hint) => el(input && /^(INPUT|SELECT|TEXTAREA)$/.test(input.tagName) ? 'label' : 'div', { class: 'fld' }, el('span', {}, label), input, hint ? el('small', { class: 'faint' }, hint) : null);
   const busy = async (btn, fn) => { const t = btn.textContent; btn.disabled = true; btn.classList.add('loading'); try { return await fn(); } catch (e) { console.error(e); toast(e.message || String(e), 'err'); } finally { btn.disabled = false; btn.classList.remove('loading'); btn.textContent = t; } };
 
   /* ---------- 날짜 · 숫자 ---------- */
@@ -109,6 +109,21 @@
   const STATUS = { active: '재원', paused: '휴원', left: '퇴원', trial: '체험' };
 
   /* ---------- 상태 ---------- */
+  /* 학원 과목 · 대상 (학원 등록 때 고른 것) */
+  const SUBJECTS = ['국어', '수학', '과학', '영어'];
+  const GRADES = ['초등', '중등', '고등'];
+  const arr = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : []).filter((x) => typeof x === 'string' && x);
+  const subjects = () => { const a = arr(AC.S.academy && AC.S.academy.subjects); return a.length ? a : SUBJECTS.slice(); };
+  const grades = () => arr(AC.S.academy && AC.S.academy.grades);
+  const LV = { 초등: ['초1', '초2', '초3', '초4', '초5', '초6'], 중등: ['중1', '중2', '중3'], 고등: ['고1', '고2', '고3'] };
+  const levelOptions = () => { const g = grades(); return (g.length ? g : GRADES).flatMap((x) => LV[x] || [x]).concat(['기초', '심화', '최상위', '내신', '선행']); };
+  /* 여러 개 고르는 버튼 묶음: chips(['국어',…], ['수학']) → { node, get() } */
+  function chips(options, picked, label) {
+    const on = new Set(picked || []);
+    const node = el('div', { class: 'chips', role: 'group', 'aria-label': label || '' }, options.map((o) => el('button', { type: 'button', class: 'chip' + (on.has(o) ? ' on' : ''), 'aria-pressed': String(on.has(o)), onclick: (e) => { const b = e.currentTarget; if (on.has(o)) on.delete(o); else on.add(o); b.classList.toggle('on', on.has(o)); b.setAttribute('aria-pressed', String(on.has(o))); } }, o)));
+    return { node, get: () => options.filter((o) => on.has(o)), set disabled(v) { node.querySelectorAll('button').forEach((b) => { b.disabled = v; }); } };
+  }
+
   const S = AC.S = { user: null, aid: null, academy: null, role: null, classes: {}, students: {}, skills: {} };
   const db = () => g.acDb;
   const P = (sub) => `palacademy/data/${S.aid}${sub ? '/' + sub : ''}`;
@@ -219,5 +234,5 @@
   const tabs = (items, cur, onPick) => el('div', { class: 'tabs', role: 'tablist' }, items.map(([k, t]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(k === cur), class: k === cur ? 'on' : '', onclick: () => onPick(k) }, t)));
   const stat = (v, label, cls) => el('div', { class: 'card stat ' + (cls || '') }, el('b', {}, v), el('span', {}, label));
 
-  Object.assign(AC, { $, $$, el, mount, esc, toast, modal, confirmBox, prompt1, fld, busy, DAYS, pad, ymd, ym, fmtDate, fmtDT, won, toMin, fromMin, schedText, sessionDates, rid, COLORS, AVAS, avaOf, ROLES, STATUS, DEFAULT_SKILLS, db, P, F, canFin, list, byName, loadBase, classList, studentList, className, givePoint, undoPoint, ai, fileToB64, typeset, download, csv, printHtml, lineChart, barChart, route, onLeave, openEditor, go, render, head, tabs, stat });
+  Object.assign(AC, { SUBJECTS, GRADES, subjects, grades, levelOptions, chips, $, $$, el, mount, esc, toast, modal, confirmBox, prompt1, fld, busy, DAYS, pad, ymd, ym, fmtDate, fmtDT, won, toMin, fromMin, schedText, sessionDates, rid, COLORS, AVAS, avaOf, ROLES, STATUS, DEFAULT_SKILLS, db, P, F, canFin, list, byName, loadBase, classList, studentList, className, givePoint, undoPoint, ai, fileToB64, typeset, download, csv, printHtml, lineChart, barChart, route, onLeave, openEditor, go, render, head, tabs, stat });
 })(window);

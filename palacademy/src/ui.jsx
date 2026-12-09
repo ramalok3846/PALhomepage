@@ -5,6 +5,7 @@ import { fromDom, toDom, renderEq } from './lib.js';
 
 /* ---------- 아이콘 (24×24 선 그림) ---------- */
 const P = {
+  spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5',
   back: 'M15 5l-7 7 7 7',
   save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
   undo: 'M9 7L4 12l5 5M4 12h10a5 5 0 010 10h-2',
@@ -80,13 +81,13 @@ export function ColorBtn({ icon, label, value, onPick, none }) {
 }
 
 /* ---------- 창 틀 ---------- */
-export function Frame({ app, appName, title, onTitle, saveState, onBack, tabs, tab, onTab, ribbon, quick, status, children, sideRight }) {
+export function Frame({ app, appName, title, onTitle, saveState, onBack, tabs, tab, onTab, ribbon, quick, status, children, sideRight, titleRight }) {
   return <div className={'ofc ofc-' + app}>
     <div className="ofc-title">
       <button type="button" className="tb-back" onClick={onBack} title="목록으로"><Icon n="back" size={16} /><span>목록</span></button>
       <div className="tb-quick">{quick}</div>
       <div className="tb-center"><input className="tb-name" value={title} onChange={(e) => onTitle(e.target.value)} aria-label="파일 이름" spellCheck={false} /><span className="tb-app">- {appName}</span></div>
-      <div className="tb-state">{saveState}</div>
+      <div className="tb-state">{saveState}</div>{titleRight}
     </div>
     <div className="ofc-tabs" role="tablist">{tabs.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={(tab === t.id ? 'on' : '') + (t.ctx ? ' ctx' : '')} onClick={() => onTab(t.id)}>{t.label}</button>)}</div>
     <div className="ofc-ribbon">{ribbon}</div>

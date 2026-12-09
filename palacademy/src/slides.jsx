@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { AC, clone, esc, fileForAi, fmt, fromDom, html2plain, insertEq, insertText, plain2html, renderEq, toDom, uid, useAutosave, useUndo } from './lib.js';
 import { Big, Btn, ColorBtn, Dialog, Drop, EqDialog, Field, Frame, Group, Icon, MenuItem, Row, Small, Stack, SYMBOLS, Zoom, toast } from './ui.jsx';
 import { pptx } from './ooxml.js';
+import { AiPanel, AiToggle, aiPanelDefault, rememberAiPanel } from './assist.jsx';
 
 const SW = 960, SH = 540;
 export const THEMES = {
@@ -60,6 +61,53 @@ const outlineOf = (sl) => {
   const t = sl.els.find((e) => e.role === 'title'); const body = sl.els.filter((e) => TXT.includes(e.t) && e.role !== 'title' && e.html);
   return { title: t ? html2plain(t.html) : '', bullets: body.flatMap((e) => html2plain(e.html).split('\n')), notes: sl.notes || '' };
 };
+
+function themeDeck(d, key) {
+  const nt = THEMES[key], old = THEMES[d.theme] || THEMES.white; d.theme = key;
+  d.slides.forEach((sl) => { if (!sl.bg || sl.bg === old.bg) sl.bg = nt.bg; sl.els.forEach((e) => {
+    const st = e.st || (e.st = {});
+    if (e.t === 'line') { if (st.line === old.title) st.line = nt.title; return; }
+    if (!TXT.includes(e.t)) return;
+    if (e.t !== 'text') { if (st.fill === old.accent) st.fill = nt.accent; return; }
+    if (e.role === 'title' || st.color === old.title) st.color = nt.title; else if (e.role === 'sub' || st.color === old.sub) st.color = nt.sub; else if (!st.color || st.color === old.text) st.color = nt.text;
+  }); });
+  return d;
+}
+
+/* AI 도우미 명령 실행: 번호는 실행 전 기준 */
+function applySlideOps(d, ops) {
+  let n = 0, go = null; const ids = d.slides.map((x) => x.id); const idOf = (no) => ids[Math.floor(Number(no)) - 1];
+  const at = (id) => d.slides.findIndex((x) => x.id === id);
+  const H = (x) => plain2html(String(x == null ? '' : x));
+  const arr = (v) => (Array.isArray(v) ? v.map((x) => String(x == null ? '' : x)) : null);
+  for (const o of ops) {
+    if (o.op === 'add' && Array.isArray(o.slides) && o.slides.length) {
+      const ns = o.slides.slice(0, 40).map((x) => { const bl = arr(x.bullets) || []; const lay = x.layout === 'title' || x.layout === 'section' ? x.layout : 'content';
+        const sl = lay === 'content' ? outlineSlide({ title: x.title, bullets: bl, notes: x.notes }, d.theme) : newSlide(lay, d.theme, { title: H(x.title), sub: bl.map(H).join('<br>') });
+        sl.notes = String(x.notes || ''); return sl; });
+      let i = d.slides.length;
+      if (o.after !== undefined && o.after !== null && o.after !== '') { const a = Number(o.after); if (a <= 0) i = 0; else { const k = at(idOf(a)); if (k >= 0) i = k + 1; } }
+      d.slides.splice(i, 0, ...ns); n += ns.length; if (go === null) go = i;
+    } else if (o.op === 'update') {
+      const k = at(idOf(o.no)); if (k < 0) continue; const sl = d.slides[k]; const th = THEMES[d.theme] || THEMES.white;
+      if (typeof o.title === 'string') { let t = sl.els.find((e) => e.role === 'title'); if (!t) { t = layoutEls('titleOnly', th)[0]; sl.els.unshift(t); } t.html = H(o.title); }
+      const bl = arr(o.bullets);
+      if (bl) { let b = sl.els.find((e) => e.role === 'body') || sl.els.find((e) => e.role === 'sub') || sl.els.find((e) => e.t === 'text' && e.role !== 'title');
+        if (!b) { b = layoutEls('content', th)[1]; sl.els.push(b); }
+        b.html = bl.map(H).join('<br>'); const chars = bl.join('').length; if (b.role === 'body') b.st = Object.assign({}, b.st, { sz: bl.length > 8 || chars > 380 ? 16 : bl.length > 6 || chars > 260 ? 18 : 20 }); }
+      if (typeof o.notes === 'string') sl.notes = o.notes;
+      n++; if (go === null) go = k;
+    } else if (o.op === 'delete' && Array.isArray(o.nos)) {
+      const del = o.nos.map(idOf).filter(Boolean); const keep = d.slides.filter((x) => !del.includes(x.id));
+      if (keep.length && keep.length < d.slides.length) { n += d.slides.length - keep.length; d.slides = keep; }
+    } else if (o.op === 'move') {
+      const k = at(idOf(o.no)); if (k < 0) continue; const [x] = d.slides.splice(k, 1); const to = Math.min(d.slides.length, Math.max(0, Math.floor(Number(o.to)) - 1)); d.slides.splice(to, 0, x); n++; go = to;
+    } else if (o.op === 'theme' && THEMES[o.theme]) { themeDeck(d, o.theme); n++; }
+    else if (o.op === 'go') { const k = at(idOf(o.no)); if (k >= 0) go = k; }
+  }
+  return { d, n, go };
+}
+const SLIDE_HINTS = ['이 주제로 수업용 슬라이드 8장을 만들어 줘: ', '지금 슬라이드 글을 더 짧게 줄여 줘', '마지막에 정리 슬라이드를 추가해 줘', '모든 슬라이드에 발표자 메모를 써 줘'];
 
 /* ---------- 그리기 ---------- */
 function paraDom(node, html) {
@@ -167,12 +215,18 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
   const [eq, setEq] = useState(null);
   const [printing, setPrinting] = useState(false);
   const [dropAt, setDropAt] = useState(null);
+  const [aiOn, setAiOn] = useState(aiPanelDefault); const latest = useRef(null);
   const work = useRef(null), slideRef = useRef(null), imgIn = useRef(null), dragIdx = useRef(null), drag = useRef(null), area = useRef('canvas'), clip = useRef(null), printRef = useRef(null);
   const [saveState, flush] = useAutosave((v) => onSave(v.title, v.deck), useMemo(() => ({ title, deck }), [title, deck]));
   const ci = Math.min(cur, slides.length - 1); const slide = slides[ci];
   const s = zoom ? zoom / 100 : fit;
   const th = THEMES[deck.theme] || THEMES.white;
   const setDeck = useCallback((fn, key) => U.set((d) => fn(clone(d)), key), [U.set]);
+  latest.current = { deck, ci };
+  const toggleAi = () => setAiOn((v) => { rememberAiPanel(!v); return !v; });
+  useEffect(() => { const h = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); toggleAi(); } }; document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); }, []);
+  const aiContext = () => { const L = latest.current; return { theme: L.deck.theme, themes: Object.keys(THEMES), current: L.ci + 1, slides: L.deck.slides.map((x, i) => Object.assign({ no: i + 1, layout: x.layout || '' }, outlineOf(x))) }; };
+  const aiApply = (ops) => { const r = applySlideOps(clone(latest.current.deck), ops); if (!r.n && r.go === null) return 0; if (r.n) U.set(r.d); setSel([]); setEditing(null); if (r.go !== null) setCur(r.go); return r.n; };
   const setSlide = (fn, key) => setDeck((d) => { const i = Math.min(cur, d.slides.length - 1); d.slides[i] = fn(d.slides[i]) || d.slides[i]; return d; }, key);
   const updEls = (ids, fn, key) => setSlide((sl) => { sl.els.forEach((e) => { if (ids.includes(e.id)) fn(e); }); return sl; }, key);
   const selEls = slide ? slide.els.filter((e) => sel.includes(e.id)) : [];
@@ -323,17 +377,8 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
   });
 
   /* ----- 테마 ----- */
-  const applyTheme = (key) => setDeck((d) => {
-    const nt = THEMES[key], old = THEMES[d.theme] || THEMES.white; d.theme = key;
-    d.slides.forEach((sl) => { if (!sl.bg || sl.bg === old.bg) sl.bg = nt.bg; sl.els.forEach((e) => {
-      const st = e.st || (e.st = {});
-      if (e.t === 'line') { if (st.line === old.title) st.line = nt.title; return; }
-      if (!TXT.includes(e.t)) return;
-      if (e.t !== 'text') { if (st.fill === old.accent) st.fill = nt.accent; return; }
-      if (e.role === 'title' || st.color === old.title) st.color = nt.title; else if (e.role === 'sub' || st.color === old.sub) st.color = nt.sub; else if (!st.color || st.color === old.text) st.color = nt.text;
-    }); });
-    return d;
-  });
+  const applyTheme = (key) => setDeck((d) => themeDeck(d, key));
+
 
   /* ----- 내보내기 ----- */
   const exportDeck = () => ({ title, slides: slides.map((sl) => ({ bg: sl.bg, els: sl.els.filter((e) => !(TXT.includes(e.t) && e.t === 'text' && !e.html)) })) });
@@ -352,7 +397,6 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
     const ns = (r.slides || []).map((x) => outlineSlide(x, deck.theme));
     if (how === 'replace') { setDeck((d) => { d.slides = [newSlide('title', d.theme, { title: plain2html(r.title || title), sub: [r.subtitle, academy].filter(Boolean).map(plain2html).join('<br>') })].concat(ns); return d; }); setCur(0); if (r.title) setTitle(r.title); }
     else { setDeck((d) => { d.slides.splice(ci + 1, 0, ...ns); return d; }); setCur(ci + 1); }
-    toast(`슬라이드 ${ns.length}장을 넣었습니다. 내용을 검토하세요.`, 'ok');
   };
 
   /* ----- 리본 ----- */
@@ -405,15 +449,17 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
       <Group label="확대/축소"><Big icon="find" label="창에 맞춤" active={!zoom} onClick={() => setZoom(null)} /><Big icon="pct" label="100%" active={zoom === 100} onClick={() => setZoom(100)} /></Group>
     </>,
     auto: <>
+      <Group label="도우미"><Big icon="spark" label="AI 도우미" onClick={() => { if (!aiOn) toggleAi(); }} /></Group>
       <Group label="만들기"><Big icon="auto" label="주제로 만들기" onClick={() => setDlg('new')} /><Big icon="clear" label="전체 고치기" onClick={() => setDlg('edit')} /></Group>
-      <Group label="안내"><div className="rb-note">자동 작성 결과는 틀릴 수 있습니다.<br />사용 전에 반드시 검토하세요.</div></Group>
     </>,
   };
-  const tabs = [{ id: 'file', label: '파일' }, { id: 'home', label: '홈' }, { id: 'insert', label: '삽입' }, { id: 'design', label: '디자인' }, { id: 'show', label: '슬라이드 쇼' }, { id: 'view', label: '보기' }, { id: 'auto', label: '자동 작성' }];
+  const tabs = [{ id: 'file', label: '파일' }, { id: 'home', label: '홈' }, { id: 'insert', label: '삽입' }, { id: 'design', label: '디자인' }, { id: 'show', label: '슬라이드 쇼' }, { id: 'view', label: '보기' }, { id: 'auto', label: 'AI' }];
 
   const handles = (e) => { const o = live && live[e.id] ? Object.assign({}, e, live[e.id]) : e; const inv = 1 / s; return <div key={'h' + e.id} className={'sl-selbox' + (editing && editing.id === e.id ? ' ed' : '')} style={{ left: o.x, top: o.y, width: o.w, height: o.h, '--inv': inv }}>{(!editing || editing.id !== e.id) && sel.length === 1 && ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].filter((d) => o.t !== 'line' || d.length === 1 || true).map((d) => <i key={d} className={'hd ' + d} data-h={d} data-for={e.id} />)}</div>; };
 
   return <Frame app="ppt" appName="프레젠테이션" title={title} onTitle={setTitle} saveState={saveState} onBack={onBack}
+    titleRight={<AiToggle on={aiOn} onClick={toggleAi} />}
+    sideRight={<AiPanel app="slides" open={aiOn} onClose={toggleAi} getContext={aiContext} apply={aiApply} undo={U.undo} hints={SLIDE_HINTS} placeholder="예: 3번 슬라이드 뒤에 예제 풀이 슬라이드 2장 넣어 줘" />}
     quick={<><button type="button" className="tq" title="저장 (Ctrl+S)" onClick={flush}><Icon n="save" size={15} /></button><button type="button" className="tq" title="실행 취소" disabled={!U.canUndo} onClick={U.undo}><Icon n="undo" size={15} /></button><button type="button" className="tq" title="다시 실행" disabled={!U.canRedo} onClick={U.redo}><Icon n="redo" size={15} /></button><button type="button" className="tq" title="처음부터 슬라이드 쇼 (F5)" onClick={() => setShow({ start: 0 })}><Icon n="play" size={15} /></button></>}
     tabs={tabs} tab={tab} onTab={setTab} ribbon={ribbon[tab]}
     status={<><span>슬라이드 {ci + 1} / {slides.length}</span><span>{th.name}</span><span className="grow" /><button type="button" className={'st-btn' + (notesOn ? ' on' : '')} onClick={() => setNotesOn(!notesOn)}>노트</button><button type="button" className="st-btn" title="슬라이드 쇼" onClick={() => setShow({ start: ci })}><Icon n="play" size={13} /></button><Zoom value={Math.round(s * 100)} onChange={(v) => setZoom(v)} min={20} max={300} /><button type="button" className="st-btn" title="창에 맞춤" onClick={() => setZoom(null)}><Icon n="fullscreen" size={13} /></button></>}>

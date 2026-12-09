@@ -49,7 +49,7 @@
         el('td', {}, el('a', { href: `#/student/${b.sid}/pay` }, b.name)), el('td', { class: 'faint' }, (b.items || []).map((i) => i.name).join(', ')), el('td', {}, AC.won(b.amount)),
         el('td', {}, el('span', { class: 'pill pay-' + (b.status || 'unpaid') }, b.status === 'paid' ? '완납' : b.status === 'partial' ? `일부 ${AC.won(b.paid)}` : '미납')),
         el('td', { class: 'faint' }, b.paidAt ? AC.fmtDate(b.paidAt) + ' · ' + (b.method || '') : ''),
-        el('td', {}, b.status !== 'paid' ? el('button', { class: 'btn btn-primary btn-xs', onclick: async () => { if (await payForm(b, ymKey)) { toast('납부를 기록했어요', 'ok'); draw(); } } }, '납부') : null, ' ',
+        el('td', {}, b.status !== 'paid' ? el('button', { class: 'btn btn-primary btn-xs', onclick: async () => { if (await payForm(b, ymKey)) {  draw(); } } }, '납부') : null, ' ',
           b.paid ? el('button', { class: 'btn btn-ghost btn-xs', onclick: async () => { if (await cancelPay(b, ymKey)) { b.paid = 0; b.status = 'unpaid'; b.paidAt = null; draw(); } } }, '취소') : null, ' ',
           el('button', { class: 'btn btn-ghost btn-xs', 'aria-label': '청구 수정', onclick: () => editBill(b) }, '수정')))) : el('tr', {}, el('td', { colspan: 6, class: 'empty' }, bills.length ? '조건에 맞는 청구가 없어요.' : '이번 달 청구가 없어요. "청구서 만들기"를 눌러 반 수강료로 한 번에 만들어요.')));
     };

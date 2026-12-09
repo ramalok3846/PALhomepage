@@ -4,6 +4,7 @@ import { AC, clone, fileForAi, uid, useAutosave, useUndo } from './lib.js';
 import { Big, Btn, ColorBtn, Dialog, Drop, Field, Frame, Group, Icon, MenuItem, Row, Small, Stack, Zoom, toast } from './ui.jsx';
 import { colIndex, colName, display, FUNCS, isErr, isNum, makeCalc, mapRefs, numLike, parseRef, refName, shiftFormula } from './formula.js';
 import { readXlsx, xlsx } from './ooxml.js';
+import { AiPanel, AiToggle, aiPanelDefault, rememberAiPanel } from './assist.jsx';
 
 const DW = 80, DH = 24, HW = 44, HH = 22;
 const K = (r, c) => r + ',' + c;
@@ -122,6 +123,62 @@ const Cells = memo(function Cells({ sh, calc, colX, rowY, rw, cw, rh, win, grid 
 });
 
 /* ---------- 표 편집기 ---------- */
+/* AI 도우미 명령 실행 */
+const HEX = (v) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(v || '')); return m ? m[1].toUpperCase() : undefined; };
+function parseRange(t) { const [a, b] = String(t || '').split(':'); const p = parseRef(a), q = b ? parseRef(b) : p; if (!p || !q) return null; return { r0: Math.min(p.r, q.r), r1: Math.min(Math.max(p.r, q.r), p.r + 2000), c0: Math.min(p.c, q.c), c1: Math.min(Math.max(p.c, q.c), p.c + 200) }; }
+function applySheetOps(b, ops) {
+  let n = 0, cells = 0;
+  const uniq = (name) => { name = String(name || '').replace(/[\\/?*:[\]]/g, ' ').trim().slice(0, 31) || 'Sheet' + (b.sheets.length + 1); let k = 2, out = name; while (b.sheets.some((x) => x.name === out)) out = name.slice(0, 27) + ' (' + k++ + ')'; return out; };
+  for (const o of ops) {
+    if (o.op === 'addSheet') { const i = b.sheets.findIndex((x) => x.name === String(o.name || '')); if (i >= 0) { b.active = i; continue; } b.sheets.push(blankSheet(uniq(o.name))); b.active = b.sheets.length - 1; n++; continue; }
+    if (o.op === 'timetable') {
+      const blocks = (Array.isArray(o.blocks) ? o.blocks : []).slice(0, 150).map((x) => ({ d: Math.min(6, Math.max(0, Math.floor(Number(x && x.d)) || 0)), s: String((x && x.s) || '').padStart(5, '0'), e: String((x && x.e) || '').padStart(5, '0'), title: String((x && x.title) || '').slice(0, 60), sub: String((x && x.sub) || '').slice(0, 160), cat: String((x && (x.cat || x.title)) || '').slice(0, 30) })).filter((x) => /^\d\d:\d\d$/.test(x.s) && /^\d\d:\d\d$/.test(x.e) && x.e > x.s && x.title);
+      if (!blocks.length) continue;
+      const ns = timetableSheet({ title: String(o.title || '주간 시간표').slice(0, 80), sub: String(o.sub || '').slice(0, 160), blocks, name: uniq(o.name || o.title || '시간표') }); ns.name = uniq(ns.name);
+      b.sheets.push(ns); b.active = b.sheets.length - 1; n++; continue;
+    }
+    let i = o.sheet ? b.sheets.findIndex((x) => x.name === String(o.sheet)) : Math.min(b.active || 0, b.sheets.length - 1);
+    if (i < 0) { b.sheets.push(blankSheet(uniq(o.sheet))); i = b.sheets.length - 1; }
+    const sh = b.sheets[i] = Object.assign({}, b.sheets[i], { cells: Object.assign({}, b.sheets[i].cells), merges: (b.sheets[i].merges || []).slice(), cw: Object.assign({}, b.sheets[i].cw) });
+    b.active = i;
+    if (o.op === 'write' && Array.isArray(o.rows)) {
+      const a = parseRef(o.at || 'A1'); if (!a) continue;
+      o.rows.slice(0, 1000).forEach((row, dr) => (Array.isArray(row) ? row : [row]).slice(0, 100).forEach((v, dc) => { if (v === null || v === undefined || cells > 20000) return; cells++; putVal(sh.cells, a.r + dr, a.c + dc, typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v).slice(0, 5000)); }));
+      n++;
+    } else if (o.op === 'clear') {
+      const g = parseRange(o.range); if (!g) continue;
+      for (let r = g.r0; r <= g.r1; r++) for (let c = g.c0; c <= g.c1; c++) putVal(sh.cells, r, c, '');
+      n++;
+    } else if (o.op === 'style') {
+      const g = parseRange(o.range); if (!g) continue;
+      for (let r = g.r0; r <= g.r1; r++) for (let c = g.c0; c <= g.c1; c++) putStyle(sh.cells, r, c, (st) => {
+        ['b', 'i', 'u', 'wrap'].forEach((k) => { if (k in o) st[k] = !!o[k] || undefined; });
+        if ('fill' in o) st.fill = HEX(o.fill); if ('color' in o) st.color = HEX(o.color);
+        if ('align' in o) st.align = ['left', 'center', 'right'].includes(o.align) ? o.align : undefined;
+        if ('sz' in o) { const z = Number(o.sz); st.sz = z >= 6 && z <= 72 ? z : undefined; }
+        if ('fmt' in o) st.fmt = ['comma', 'won', 'pct'].includes(o.fmt) ? o.fmt : undefined;
+        return st; });
+      if (['all', 'outer', 'thick', 'bottom', 'none'].includes(o.border)) { const nb = borderRange(sh, g, o.border); sh.cells = nb.cells; }
+      n++;
+    } else if (o.op === 'merge') {
+      const g = parseRange(o.range); if (!g || (g.r0 === g.r1 && g.c0 === g.c1)) continue;
+      sh.merges = sh.merges.filter((m) => !(m.r <= g.r1 && m.r + m.rs - 1 >= g.r0 && m.c <= g.c1 && m.c + m.cs - 1 >= g.c0));
+      sh.merges.push({ r: g.r0, c: g.c0, rs: g.r1 - g.r0 + 1, cs: g.c1 - g.c0 + 1 }); n++;
+    } else if (o.op === 'width') {
+      const c = /^[A-Za-z]{1,3}$/.test(String(o.col || '')) ? colIndex(o.col) : -1; const px = Number(o.px);
+      if (c >= 0 && px >= 16 && px <= 800) { sh.cw[c] = Math.round(px); n++; }
+    }
+  }
+  return { b, n };
+}
+function sheetContext(book, sel) {
+  const ai = Math.min(book.active || 0, book.sheets.length - 1);
+  const grid = (sh, maxR, maxC) => { const u = used(sh); const R1 = Math.min(u.r1, maxR - 1), C1 = Math.min(u.c1, maxC - 1); const rows = []; for (let r = 0; r <= R1; r++) { const row = []; for (let c = 0; c <= C1; c++) { const x = sh.cells[K(r, c)]; row.push(x && x.v !== '' && x.v != null ? x.v : ''); } rows.push(row); } return { used: u.r1 < 0 ? '' : 'A1:' + refName(u.r1, u.c1), rows, merges: (sh.merges || []).slice(0, 80).map((m) => refName(m.r, m.c) + ':' + refName(m.r + m.rs - 1, m.c + m.cs - 1)) }; };
+  const g = rng(sel); const sh = book.sheets[ai];
+  return { sheets: book.sheets.map((x) => x.name), active: sh.name, selection: refName(g.r0, g.c0) + (g.r0 !== g.r1 || g.c0 !== g.c1 ? ':' + refName(g.r1, g.c1) : ''), current: grid(sh, 150, 30), others: book.sheets.filter((x, i) => i !== ai).slice(0, 6).map((x) => Object.assign({ name: x.name }, grid(x, 15, 15))) };
+}
+const SHEET_HINTS = ['반 수업 시간으로 주간 시간표 시트를 만들어 줘', '학생 이름 · 국어 · 수학 · 영어 · 평균 성적표 틀을 만들어 줘', '선택한 표 아래에 합계와 평균 행을 넣어 줘', '첫 행을 머리글처럼 꾸며 줘'];
+
 export function SheetEditor({ id, initial, title0, onBack, onSave, onDelete }) {
   const H = useUndo(initial);
   const book = H.value; const ai = Math.min(book.active || 0, book.sheets.length - 1); const sh = book.sheets[ai];
@@ -133,11 +190,17 @@ export function SheetEditor({ id, initial, title0, onBack, onSave, onDelete }) {
   const [dlg, setDlg] = useState(null);
   const [scroll, setScroll] = useState({ top: 0, h: 800 });
   const [renaming, setRenaming] = useState(-1);
+  const [aiOn, setAiOn] = useState(aiPanelDefault); const latest = useRef(null);
   const clip = useRef(null);
   const wrap = useRef(null), scroller = useRef(null), editor = useRef(null), barIn = useRef(null);
   const [saveState] = useAutosave((v) => onSave(v.title, v.book), useMemo(() => ({ title, book }), [title, book]));
 
   const setSheet = useCallback((fn, key) => H.set((b) => { const i = Math.min(b.active || 0, b.sheets.length - 1); const sheets = b.sheets.slice(); sheets[i] = fn(sheets[i]); return Object.assign({}, b, { sheets }); }, key), [H.set]);
+  latest.current = { book, sel };
+  const toggleAi = () => setAiOn((v) => { rememberAiPanel(!v); return !v; });
+  useEffect(() => { const h = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); toggleAi(); } }; document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); }, []);
+  const aiContext = () => sheetContext(latest.current.book, latest.current.sel);
+  const aiApply = (ops) => { const r = applySheetOps(clone(latest.current.book), ops); if (!r.n) return 0; setEdit(null); H.set(r.b); return r.n; };
   const calc = useMemo(() => makeCalc(sh.cells), [sh.cells]);
   const u = useMemo(() => used(sh), [sh]);
   const rw = Math.max(sh.cols || 26, u.c1 + 6, sel.fc + 2), rows = Math.max(sh.rows || 100, u.r1 + 20, sel.fr + 10);
@@ -338,7 +401,6 @@ export function SheetEditor({ id, initial, title0, onBack, onSave, onDelete }) {
     if (!f) return; try {
       if (/\.csv$/i.test(f.name)) { const t = await f.text(); const s = blankSheet(f.name.replace(/\.csv$/i, '').slice(0, 31)); t.replace(/\r/g, '').split('\n').forEach((line, r) => { const vals = []; let cur2 = '', q = false; for (let i = 0; i < line.length; i++) { const ch = line[i]; if (q) { if (ch === '"' && line[i + 1] === '"') { cur2 += '"'; i++; } else if (ch === '"') q = false; else cur2 += ch; } else if (ch === '"') q = true; else if (ch === ',') { vals.push(cur2); cur2 = ''; } else cur2 += ch; } vals.push(cur2); vals.forEach((v, c) => { if (v !== '') s.cells[K(r, c)] = { v }; }); }); addSheet(s); }
       else { const shs = await readXlsx(f); if (!shs.length) throw new Error('시트를 찾지 못했습니다.'); shs.forEach((s) => addSheet(Object.assign(blankSheet(s.name), s))); }
-      toast('불러왔습니다.', 'ok');
     } catch (err) { toast(err.message || String(err), 'err'); }
   };
 
@@ -392,10 +454,11 @@ export function SheetEditor({ id, initial, title0, onBack, onSave, onDelete }) {
       <Group label="확대/축소"><Big icon="find" label="100%" onClick={() => setZoom(100)} /><Stack><Small label="75%" onClick={() => setZoom(75)} /><Small label="125%" onClick={() => setZoom(125)} /></Stack></Group>
     </>,
     auto: <>
+      <Group label="도우미"><Big icon="spark" label="AI 도우미" onClick={() => { if (!aiOn) toggleAi(); }} /></Group>
       <Group label="자동 작성"><Big icon="auto" label="설명으로 시간표 만들기" onClick={() => setDlg('ai')} /></Group>
     </>,
   };
-  const tabs = [{ id: 'file', label: '파일' }, { id: 'home', label: '홈' }, { id: 'insert', label: '삽입' }, { id: 'view', label: '보기' }, { id: 'auto', label: '자동 작성' }];
+  const tabs = [{ id: 'file', label: '파일' }, { id: 'home', label: '홈' }, { id: 'insert', label: '삽입' }, { id: 'view', label: '보기' }, { id: 'auto', label: 'AI' }];
 
   /* ----- 렌더 ----- */
   const sx = colX[G.c0], sy = rowY[G.r0], sw = colX[G.c1 + 1] - colX[G.c0], shh = rowY[G.r1 + 1] - rowY[G.r0];
@@ -406,6 +469,8 @@ export function SheetEditor({ id, initial, title0, onBack, onSave, onDelete }) {
   const barValue = edit ? edit.draft : cur ? String(cur.v == null ? '' : cur.v) : '';
 
   return <Frame app="sheet" appName="표" title={title} onTitle={setTitle} saveState={saveState} onBack={onBack}
+    titleRight={<AiToggle on={aiOn} onClick={toggleAi} />}
+    sideRight={<AiPanel app="sheet" open={aiOn} onClose={toggleAi} getContext={aiContext} apply={aiApply} undo={H.undo} hints={SHEET_HINTS} placeholder="예: B열 점수의 평균을 맨 아래에 넣어 줘" />}
     quick={<><button type="button" className="tq" title="실행 취소 (Ctrl+Z)" disabled={!H.canUndo} onClick={H.undo}><Icon n="undo" size={15} /></button><button type="button" className="tq" title="다시 실행 (Ctrl+Y)" disabled={!H.canRedo} onClick={H.redo}><Icon n="redo" size={15} /></button></>}
     tabs={tabs} tab={tab} onTab={setTab} ribbon={ribbon[tab]}
     status={<><span>{edit ? (edit.mode === 'enter' ? '입력' : '편집') : '준비'}</span><span className="grow" />{stats && <span className="st-sum">{stats.n ? `평균: ${display(stats.sum / stats.n)}   ` : ''}개수: {stats.cnt}{stats.n ? `   합계: ${display(stats.sum)}` : ''}</span>}<Zoom value={zoom} onChange={setZoom} /></>}>
@@ -465,7 +530,7 @@ export function SheetEditor({ id, initial, title0, onBack, onSave, onDelete }) {
         {book.sheets.length > 1 && <button type="button" className="xs-deltab" title="현재 시트 삭제" onClick={() => delSheet(ai)}><Icon n="trash" size={13} /></button>}
       </div>
     </div>
-    {dlg === 'ai' && <AiTimetable onClose={() => setDlg(null)} onDone={(r) => { addSheet(timetableSheet({ title: r.title || '시간표', sub: [r.banner, r.note].filter(Boolean).join('  '), blocks: r.blocks, name: (r.title || '시간표').slice(0, 31) })); toast('시간표를 새 시트로 만들었습니다. 내용을 꼭 확인하세요.', 'ok'); }} />}
+    {dlg === 'ai' && <AiTimetable onClose={() => setDlg(null)} onDone={(r) => { addSheet(timetableSheet({ title: r.title || '시간표', sub: [r.banner, r.note].filter(Boolean).join('  '), blocks: r.blocks, name: (r.title || '시간표').slice(0, 31) })); }} />}
   </Frame>;
 }
 

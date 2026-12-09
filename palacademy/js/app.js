@@ -3,7 +3,7 @@
   'use strict';
   const AC = g.AC, { $, el, mount, toast, modal, fld, busy, db, S, ROLES } = AC;
   const LS = 'palacademy:aid';
-  const KINDS = { math: '수학 학원', english: '영어 학원', science: '과학 학원', korean: '국어·논술 학원', all: '종합 학원', study: '공부방·교습소', art: '예체능 학원', etc: '기타' };
+  const KINDS = { academy: '학원', study: '공부방 · 교습소', tutor: '개인 과외', etc: '기타' };
   AC.KINDS = KINDS;
 
   async function waitAuth() {
@@ -37,7 +37,7 @@
   }
   async function createAcademy(f) {
     const aid = AC.rid(12), now = Date.now();
-    await db().set(`palacademy/academies/${aid}`, { name: f.name, kind: f.kind, phone: f.phone || '', address: f.address || '', owner: S.user.uid, createdAt: now });
+    await db().set(`palacademy/academies/${aid}`, { name: f.name, intro: f.intro || '', subjects: f.subjects, grades: f.grades || [], kind: f.kind, phone: f.phone || '', address: f.address || '', owner: S.user.uid, createdAt: now });
     await db().set(`palacademy/members/${aid}/${S.user.uid}`, { role: 'owner', name: S.user.displayName || '', email: S.user.email || '', at: now });
     await db().set(`palacademy/myAcademies/${S.user.uid}/${aid}`, true);
     return aid;
@@ -52,23 +52,30 @@
     return inv.aid;
   }
   function onboarding(list) {
-    const name = el('input', { type: 'text', maxlength: 60, placeholder: '예: 팔 수학학원' });
+    const name = el('input', { type: 'text', maxlength: 60, placeholder: '예: 한빛 학원' });
+    const intro = el('textarea', { maxlength: 300, rows: 3, placeholder: '예: 중·고등 내신과 수능을 함께 준비하는 소규모 학원입니다.' });
+    const subj = AC.chips(AC.SUBJECTS, [], '과목'), grd = AC.chips(AC.GRADES, [], '대상');
     const kind = el('select', {}, Object.entries(KINDS).map(([k, v]) => el('option', { value: k }, v)));
     const phone = el('input', { type: 'tel', maxlength: 20, placeholder: '02-000-0000' });
-    const addr = el('input', { type: 'text', maxlength: 120, placeholder: '학원 주소 (선택)' });
+    const addr = el('input', { type: 'text', maxlength: 120 });
     const code = el('input', { type: 'text', maxlength: 9, placeholder: 'ABCD-1234', style: 'text-transform:uppercase;letter-spacing:.1em' });
     const mk = el('button', { class: 'btn btn-primary', onclick: (e) => busy(e.currentTarget, async () => {
-      if (name.value.trim().length < 2) return toast('학원 이름을 2자 이상 입력해 주세요', 'err');
-      const aid = await createAcademy({ name: name.value.trim(), kind: kind.value, phone: phone.value.trim(), address: addr.value.trim() });
-      localStorage.setItem(LS, aid); toast('학원을 등록했습니다.', 'ok'); start();
-    }) }, '학원 등록하기');
-    const jn = el('button', { class: 'btn btn-ghost', onclick: (e) => busy(e.currentTarget, async () => { const aid = await joinAcademy(code.value); localStorage.setItem(LS, aid); toast('학원에 참여했어요', 'ok'); start(); }) }, '참여하기');
+      if (name.value.trim().length < 2) { name.focus(); return toast('학원 이름을 2자 이상 입력해 주세요', 'err'); }
+      if (!subj.get().length) return toast('과목을 하나 이상 골라 주세요', 'err');
+      const aid = await createAcademy({ name: name.value.trim(), intro: intro.value.trim(), subjects: subj.get(), grades: grd.get(), kind: kind.value, phone: phone.value.trim(), address: addr.value.trim() });
+      localStorage.setItem(LS, aid); start();
+    }) }, '학원 등록');
+    const jn = el('button', { class: 'btn btn-ghost', onclick: (e) => busy(e.currentTarget, async () => { const aid = await joinAcademy(code.value); localStorage.setItem(LS, aid); start(); }) }, '참여');
     mount($('#app'), el('div', { class: 'onb wrap narrow' },
       el('div', { class: 'row between', style: 'margin:18px 0' }, el('a', { class: 'brand', href: './' }, el('span', { class: 'mark' }, 'PAL'), '아카데미'), el('span', { class: 'muted' }, S.user.email || '', ' · ', el('a', { href: '#', onclick: (e) => { e.preventDefault(); g.PalSSO && g.PalSSO.logout().then(() => location.reload()); } }, '로그아웃'))),
       list && list.length ? el('div', { class: 'card sec' }, el('h2', {}, '내 학원'), list.map((a) => el('button', { class: 'list-row btn-row', onclick: () => { localStorage.setItem(LS, a.id); start(); } }, el('b', { class: 'grow' }, a.name), el('span', { class: 'pill' }, ROLES[a.role] || a.role), ''))) : null,
-      el('div', { class: 'card sec' }, el('h2', {}, '학원 등록'), el('p', { class: 'muted' }, '등록한 계정이 원장 권한을 가집니다. 선생님은 설정에서 초대 코드로 추가합니다.'),
-        el('div', { class: 'grid g2' }, fld('학원 이름', name), fld('종류', kind), fld('전화번호', phone), fld('주소', addr)), el('div', { class: 'row', style: 'margin-top:12px' }, mk)),
-      el('div', { class: 'card sec' }, el('h2', {}, '초대 코드로 참여'), el('p', { class: 'muted' }, '받은 8자리 초대 코드를 입력하세요.'), el('div', { class: 'row' }, code, jn))));
+      el('div', { class: 'card sec' }, el('h2', {}, '학원 등록'),
+        fld('학원 이름', name), fld('학원 소개', intro, '수업 방식·대상·특징 등. 자동 작성할 때 참고해요.'),
+        fld('과목 (여러 개 선택)', subj.node), fld('대상 (여러 개 선택)', grd.node),
+        el('div', { class: 'grid g2' }, fld('형태', kind), fld('전화번호', phone)), fld('주소', addr),
+        el('div', { class: 'row', style: 'margin-top:12px' }, mk)),
+      el('div', { class: 'card sec' }, el('h2', {}, '초대 코드로 참여'), el('div', { class: 'row' }, code, jn))));
+    name.focus();
   }
 
   /* ---------- 화면 틀 ---------- */

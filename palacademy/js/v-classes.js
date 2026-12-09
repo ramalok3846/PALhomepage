@@ -12,7 +12,8 @@
     c = c || { color: COLORS[Object.keys(S.classes).length % COLORS.length], sched: [] };
     const ms = await members();
     const name = el('input', { type: 'text', maxlength: 40, value: c.name || '', placeholder: '예: 중등 심화반' });
-    const subject = el('input', { type: 'text', maxlength: 20, value: c.subject || '', placeholder: '수학', list: 'dl-subj' });
+    const subjList = AC.subjects().concat(c.subject && !AC.subjects().includes(c.subject) ? [c.subject] : []);
+    const subject = el('select', {}, subjList.map((v) => el('option', { value: v, selected: v === c.subject }, v)));
     const level = el('input', { type: 'text', maxlength: 30, value: c.level || '', placeholder: '중2 / 심화', list: 'dl-level' });
     const teacher = el('input', { type: 'text', maxlength: 30, value: c.teacher || '', placeholder: '담당 선생님', list: 'dl-teacher' });
     const room = el('input', { type: 'text', maxlength: 20, value: c.room || '', placeholder: '1강의실' });
@@ -25,8 +26,7 @@
     const addRow = (x) => { x = x || { d: 1, s: '16:00', e: '17:30' }; const r = el('div', { class: 'row sched-row' }, el('select', { 'aria-label': '요일' }, DAYS.map((d, i) => el('option', { value: i, selected: i === Number(x.d) }, d + '요일'))), el('input', { type: 'time', value: x.s, step: 300, 'aria-label': '시작' }), '~', el('input', { type: 'time', value: x.e, step: 300, 'aria-label': '끝' }), el('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => r.remove(), 'aria-label': '이 시간 삭제' }, '✕')); rows.appendChild(r); };
     (c.sched && c.sched.length ? c.sched : []).forEach(addRow);
     const body = el('div', {},
-      el('datalist', { id: 'dl-subj' }, ['수학', '영어', '국어', '과학', '사회', '논술', '코딩'].map((v) => el('option', { value: v }))),
-      el('datalist', { id: 'dl-level' }, ['초등', '중1', '중2', '중3', '고1', '고2', '고3', '기초', '심화', '최상위', '내신', '선행'].map((v) => el('option', { value: v }))),
+            el('datalist', { id: 'dl-level' }, AC.levelOptions().map((v) => el('option', { value: v }))),
       el('datalist', { id: 'dl-teacher' }, Object.values(ms).map((m) => el('option', { value: m.name || m.email }))),
       el('div', { class: 'grid g2' }, fld('반 이름', name), fld('과목', subject), fld('학년·수준', level), fld('담당 선생님', teacher), fld('강의실', room), fld('월 수강료', fee, '수납 청구에 쓰여요'), fld('정원', cap)),
       fld('색', sw),
@@ -157,13 +157,13 @@
       await modal('진도표 초안 (자동 작성)', el('div', {}, el('p', { class: 'muted' }, `${c.name} (${[c.subject, c.level].filter(Boolean).join(', ')}) · 결과는 표 아래에 추가됩니다.`), fld('교재·범위', range), el('div', { class: 'grid g2' }, fld('수업 횟수', n), fld('시작일 (반 시간표로 날짜 배정)', start)), fld('추가 요청', ins)), [{ label: '취소' }, { label: '만들기', primary: true, onclick: async () => {
         if (!range.value.trim()) { toast('교재·범위를 적어 주세요', 'err'); return false; }
         const k = Math.max(1, Math.min(60, Number(n.value) || 12)); const dates = c.sched && c.sched.length ? AC.sessionDates(c.sched, start.value, k) : [];
-        toast('AI가 진도표를 만드는 중이에요… (10~30초)');
+        
         const r = await AC.ai('plan', { opts: { className: c.name, subject: c.subject, level: c.level, range: range.value.trim(), sessions: k, dates: dates.join(', '), instruction: ins.value.trim() } });
         const out = (r.rows || []).map((x, i) => Object.assign(x, { date: dates[i] || x.date || '' }));
         const empty = rows.filter((x) => !x.unit && !x.content);
         const fill = empty.slice(0, out.length); fill.forEach((r2, i) => save(r2, { date: out[i].date || r2.date || '', unit: out[i].unit, content: out[i].content, hw: out[i].hw }));
         if (out.length > fill.length) await addRows(out.slice(fill.length)); else draw();
-        toast(`AI 진도표 ${out.length}회를 넣었어요`, 'ok');
+        
       } }], { wide: true });
     }
     function printIt() {
@@ -176,7 +176,7 @@
   async function info(pane, cid) {
     const c = S.classes[cid];
     const all = AC.studentList(null).filter((s) => s.status !== 'left');
-    const box = el('div', { class: 'assign' }, all.length ? all.map((s) => el('label', { class: 'chk' }, el('input', { type: 'checkbox', checked: !!(s.classes && s.classes[cid]), onchange: async (e) => { const on = e.target.checked; await db().set(P(`students/${s.id}/classes/${cid}`), on ? true : null); s.classes = s.classes || {}; if (on) S.students[s.id].classes = Object.assign({}, S.students[s.id].classes, { [cid]: true }); else if (S.students[s.id].classes) delete S.students[s.id].classes[cid]; toast(on ? `${s.name} 학생을 넣었어요` : `${s.name} 학생을 뺐어요`, 'ok'); } }), AC.avaOf(s), ' ', s.name, el('small', { class: 'faint' }, ' ' + [s.school, s.grade].filter(Boolean).join(' ')))) : el('div', { class: 'empty' }, '학생이 없어요. ', el('a', { href: '#/students' }, '학생 메뉴'), '에서 먼저 등록해 주세요.'));
+    const box = el('div', { class: 'assign' }, all.length ? all.map((s) => el('label', { class: 'chk' }, el('input', { type: 'checkbox', checked: !!(s.classes && s.classes[cid]), onchange: async (e) => { const on = e.target.checked; await db().set(P(`students/${s.id}/classes/${cid}`), on ? true : null); s.classes = s.classes || {}; if (on) S.students[s.id].classes = Object.assign({}, S.students[s.id].classes, { [cid]: true }); else if (S.students[s.id].classes) delete S.students[s.id].classes[cid];  } }), AC.avaOf(s), ' ', s.name, el('small', { class: 'faint' }, ' ' + [s.school, s.grade].filter(Boolean).join(' ')))) : el('div', { class: 'empty' }, '학생이 없어요. ', el('a', { href: '#/students' }, '학생 메뉴'), '에서 먼저 등록해 주세요.'));
     mount(pane, el('div', { class: 'grid g2' },
       el('div', { class: 'card' }, el('h3', {}, '반 정보'), el('dl', { class: 'kv' }, [['과목', c.subject], ['학년·수준', c.level], ['담당', c.teacher], ['강의실', c.room], ['수업 시간', AC.schedText(c.sched)], ['월 수강료', c.fee ? AC.won(c.fee) : ''], ['정원', c.cap || ''], ['메모', c.memo]].map(([k, v]) => [el('dt', {}, k), el('dd', {}, v || '-')])),
         el('div', { class: 'row', style: 'margin-top:12px' }, el('button', { class: 'btn btn-primary btn-sm', onclick: async () => { if (await classForm(Object.assign({ id: cid }, c))) AC.render(); } }, '고치기'),

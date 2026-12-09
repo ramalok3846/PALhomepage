@@ -13,7 +13,7 @@
     const kind = el('select', {}, ['단원평가', '월말평가', '모의고사', '내신 대비', '쪽지시험', '학교 시험(내신)', '기타'].map((k) => el('option', { selected: k === t.kind }, k)));
     const memo = el('input', { type: 'text', maxlength: 200, value: t.memo || '', placeholder: '범위·메모' });
     let saved = null;
-    await modal(t.id ? '시험 고치기' : '시험 만들기', el('div', {}, el('datalist', { id: 'dl-subj2' }, ['수학', '영어', '국어', '과학', '사회'].map((v) => el('option', { value: v }))), el('div', { class: 'grid g2' }, fld('시험 이름', name), fld('날짜', date), fld('반', cls), fld('종류', kind), fld('과목', subject), fld('만점', max)), fld('범위·메모', memo)),
+    await modal(t.id ? '시험 고치기' : '시험 만들기', el('div', {}, el('datalist', { id: 'dl-subj2' }, AC.subjects().map((v) => el('option', { value: v }))), el('div', { class: 'grid g2' }, fld('시험 이름', name), fld('날짜', date), fld('반', cls), fld('종류', kind), fld('과목', subject), fld('만점', max)), fld('범위·메모', memo)),
       [{ label: '취소' }, { label: t.id ? '저장' : '만들기', primary: true, onclick: async () => {
         if (!name.value.trim()) { toast('시험 이름을 입력해 주세요', 'err'); return false; }
         const rec = { name: name.value.trim(), date: date.value, cid: cls.value, max: Math.max(1, Number(max.value) || 100), subject: subject.value.trim(), kind: kind.value, memo: memo.value.trim(), createdAt: t.createdAt || Date.now() };

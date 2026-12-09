@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { AC, CIRC, clone, esc, fileForAi, fmt, html2plain, insertEq, insertText, plain2html, renderEq, uid, useAutosave, useUndo } from './lib.js';
 import { Big, Btn, Dialog, Drop, EqDialog, Editable, Field, Frame, Group, Icon, MenuItem, Rich, Row, Small, Stack, SYMBOLS, Zoom, toast } from './ui.jsx';
 import { deckFromOutline } from './slides.jsx';
+import { AiPanel, AiToggle, aiPanelDefault, rememberAiPanel } from './assist.jsx';
 
 export const TYPES = ['객관식', '단답형', '서술형', '증명', 'OX'];
 const VIEWS = [['exam', '시험지'], ['work', '학습지'], ['answers', '답지'], ['sols', '풀이']];
@@ -60,6 +61,43 @@ function paginate(blocks, heights, ncol) {
 }
 
 /* ---------- 문서 편집기 ---------- */
+/* AI 도우미 명령 실행: 번호는 실행 전 문서 기준 */
+const PFIELDS = ['section', 'type', 'stem', 'choices', 'answer', 'sols', 'note', 'difficulty', 'unit', 'source', 'points'];
+function applyDocOps(x, ops) {
+  let n = 0; const ids = x.problems.map((p) => p.id); const idOf = (no) => ids[Math.floor(Number(no)) - 1];
+  const at = (id) => x.problems.findIndex((q) => q.id === id);
+  const meta = {};
+  for (const o of ops) {
+    if (o.op === 'add' && Array.isArray(o.problems) && o.problems.length) {
+      const ps = o.problems.map((p) => fromPlain(p, false));
+      let i = x.problems.length;
+      if (o.after !== undefined && o.after !== null && o.after !== '') { const a = Number(o.after); if (a <= 0) i = 0; else { const k = at(idOf(a)); if (k >= 0) i = k + 1; } }
+      x.problems.splice(i, 0, ...ps); n += ps.length; meta.first = meta.first || ps[0].id;
+    } else if (o.op === 'update' && o.set && typeof o.set === 'object') {
+      const k = at(idOf(o.no)); if (k < 0) continue;
+      const p = x.problems[k]; const keys = Object.keys(o.set).filter((f) => PFIELDS.includes(f)); if (!keys.length) continue;
+      const np = fromPlain(Object.assign(forAi(p), o.set), false);
+      keys.forEach((f) => { p[f] = np[f]; }); if (!TYPES.includes(p.type)) p.type = '단답형'; if (p.type !== '객관식') p.choices = []; p.difficulty = Math.min(5, Math.max(1, Number(p.difficulty) || 3)); p.points = Math.max(0, Number(p.points) || 0);
+      n++; meta.first = meta.first || p.id;
+    } else if (o.op === 'delete' && Array.isArray(o.nos)) {
+      const del = o.nos.map(idOf).filter(Boolean); const before = x.problems.length; x.problems = x.problems.filter((q) => !del.includes(q.id)); n += before - x.problems.length;
+    } else if (o.op === 'move') {
+      const k = at(idOf(o.no)); if (k < 0) continue; const [p] = x.problems.splice(k, 1); const to = Math.min(x.problems.length, Math.max(0, Math.floor(Number(o.to)) - 1)); x.problems.splice(to, 0, p); n++;
+    } else if (o.op === 'doc' && o.set && typeof o.set === 'object') {
+      const m = o.set;
+      if (typeof m.title === 'string' && m.title.trim()) meta.title = m.title.trim().slice(0, 120);
+      ['subtitle', 'subject', 'grade'].forEach((f) => { if (typeof m[f] === 'string') x[f] = m[f].slice(0, 120); });
+      if (typeof m.notice === 'string') x.notice = plain2html(m.notice);
+      if (m.concept && typeof m.concept === 'object') x.concept = { title: String(m.concept.title || '').slice(0, 80), body: plain2html(String(m.concept.body || '')) };
+      n++;
+    } else if (o.op === 'view' && VIEWS.some((v) => v[0] === o.view)) { x.view = o.view; n++; }
+  }
+  return { x, n, meta };
+}
+const DOC_HINTS = ['단원을 정해 새 문제 5개를 추가해 줘', '모든 문항에 풀이를 달아 줘', '1번을 더 어렵게 바꿔 줘', '배점을 합계 100점이 되게 나눠 줘'];
+
+const subjOpts = (cur) => { const l = (window.AC && window.AC.subjects ? window.AC.subjects() : ['국어', '수학', '과학', '영어']); return cur && !l.includes(cur) ? l.concat([cur]) : l; };
+
 export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, openAi }) {
   const U = useUndo(initial);
   const d = U.value;
@@ -72,8 +110,14 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
   const [dlg, setDlg] = useState(openAi ? 'new' : null);
   const [eq, setEq] = useState(null); // {span}
   const refs = useRef({});
+  const [aiOn, setAiOn] = useState(aiPanelDefault); const latest = useRef(null);
   const [saveState, flush] = useAutosave((v) => onSave(v.title, v.d), useMemo(() => ({ title, d }), [title, d]));
   const set = useCallback((fn, key) => U.set((x) => fn(clone(x)), key), [U.set]);
+  latest.current = { d, title, selId };
+  const toggleAi = () => setAiOn((v) => { rememberAiPanel(!v); return !v; });
+  useEffect(() => { const h = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); toggleAi(); } }; document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); }, []);
+  const aiContext = () => { const L = latest.current, x = L.d; const si = x.problems.findIndex((p) => p.id === L.selId); return { title: L.title, subtitle: x.subtitle, subject: x.subject, grade: x.grade, view: x.view, notice: html2plain(x.notice), concept: { title: x.concept.title, body: html2plain(x.concept.body) }, selected: si >= 0 ? si + 1 : null, problems: x.problems.map((p, i) => Object.assign({ no: i + 1 }, forAi(p))) }; };
+  const aiApply = (ops) => { const r = applyDocOps(clone(latest.current.d), ops); if (!r.n) return 0; U.set(r.x); if (r.meta.title) setTitle(r.meta.title); if (r.meta.first) setTimeout(() => { setSelId(r.meta.first); const el = refs.current['p:' + r.meta.first]; if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); return r.n; };
   const updP = (id, patch, key) => set((x) => { const p = x.problems.find((q) => q.id === id); if (p) Object.assign(p, typeof patch === 'function' ? patch(p) : patch); return x; }, key);
   const sel = d.problems.find((p) => p.id === selId) || null;
   const ncol = d.view === 'exam' || d.view === 'answers' ? (d.view === 'exam' ? d.cols || 2 : 2) : 1;
@@ -177,7 +221,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
   const ribbon = {
     file: <>
       <Group label="내려받기"><Big icon="word" label="워드 (.docx)" onClick={docx} /><Big icon="print" label="인쇄 · PDF" onClick={print} /><Stack><Small icon="ppt" label="발표 자료로 만들기" onClick={toPpt} /><Small icon="download" label="JSON" onClick={() => AC().download(`${title || '문제지'}.json`, JSON.stringify({ title, subject: d.subject, grade: d.grade, problems: d.problems.map(forAi) }, null, 2), 'application/json')} /></Stack></Group>
-      <Group label="문서 정보"><div className="rb-col"><Row><label className="rb-lab">과목</label><input className="rb-in" value={d.subject} onChange={(e) => set((x) => Object.assign(x, { subject: e.target.value }), 'subj')} /><label className="rb-lab">학년</label><input className="rb-in sm" value={d.grade} onChange={(e) => set((x) => Object.assign(x, { grade: e.target.value }), 'grade')} /></Row><Row><label className="rb-lab">반</label><select className="rb-sel wide" value={d.cid} onChange={(e) => set((x) => Object.assign(x, { cid: e.target.value }))}><option value="">지정 안 함</option>{AC().classList().map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Row></div></Group>
+      <Group label="문서 정보"><div className="rb-col"><Row><label className="rb-lab">과목</label><select className="rb-sel" value={d.subject} onChange={(e) => set((x) => Object.assign(x, { subject: e.target.value }))}><option value="">-</option>{subjOpts(d.subject).map((s) => <option key={s}>{s}</option>)}</select><label className="rb-lab">학년</label><input className="rb-in sm" value={d.grade} onChange={(e) => set((x) => Object.assign(x, { grade: e.target.value }), 'grade')} /></Row><Row><label className="rb-lab">반</label><select className="rb-sel wide" value={d.cid} onChange={(e) => set((x) => Object.assign(x, { cid: e.target.value }))}><option value="">지정 안 함</option>{AC().classList().map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Row></div></Group>
       <Group label="문서"><Big icon="trash" label="삭제" onClick={onDelete} /></Group>
     </>,
     home: <>
@@ -202,9 +246,9 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
       <Group label="정답"><Stack><label className="rb-chk"><input type="checkbox" checked={!!d.withAnswers} onChange={(e) => set((x) => Object.assign(x, { withAnswers: e.target.checked }))} /> 시험지 끝에 정답 쪽</label><Row><label className="rb-lab">총점</label><input className="rb-in sm" type="number" min="0" value={d.total || ''} placeholder={String(d.problems.reduce((a, p) => a + (Number(p.points) || 0), 0))} onChange={(e) => set((x) => Object.assign(x, { total: Number(e.target.value) || 0 }), 'total')} /></Row><Small label="배점 한 번에" onClick={() => { const v = prompt('총점 (문항 수로 나눠 배점)', '100'); const t = Number(v); if (!t) return; set((x) => { const n = x.problems.length; if (!n) return x; const base = Math.floor(t / n), rest = t - base * n; x.problems.forEach((q, i) => { q.points = base + (i >= n - rest ? 1 : 0); }); return x; }); }} /></Stack></Group>
     </>,
     auto: <>
+      <Group label="도우미"><Big icon="spark" label="AI 도우미" onClick={() => { if (!aiOn) toggleAi(); }} /></Group>
       <Group label="문항 만들기"><Big icon="auto" label="새 문항 생성" onClick={() => setDlg('new')} /><Big icon="open" label="파일에서 가져오기" onClick={() => setDlg('file')} /><Big icon="copy" label="비슷한 문항" disabled={!sel} onClick={() => setDlg('similar')} /></Group>
       <Group label="고치기"><Big icon="clear" label={sel ? '선택 문항 고치기' : '전체 고치기'} onClick={() => setDlg('edit')} /></Group>
-      <Group label="안내"><div className="rb-note">자동 작성 결과는 틀릴 수 있습니다.<br />사용 전에 반드시 검토하세요.</div></Group>
     </>,
     item: sel && <>
       <Group label="유형"><div className="rb-col"><Row><select className="rb-sel wide" value={sel.type} onChange={(e) => updP(sel.id, (q) => ({ type: e.target.value, choices: e.target.value === '객관식' && !(q.choices && q.choices.length) ? ['', '', '', '', ''] : q.choices }))}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></Row><Row><label className="rb-lab">난이도</label><select className="rb-sel" value={sel.difficulty || 3} onChange={(e) => updP(sel.id, { difficulty: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></Row></div></Group>
@@ -214,10 +258,12 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
       <Group label="문항"><Stack><Small icon="up" label="위로" onClick={() => moveP(-1)} /><Small icon="down" label="아래로" onClick={() => moveP(1)} /><Small icon="copy" label="복제" onClick={dupP} /></Stack><Big icon="trash" label="삭제" onClick={delP} /></Group>
     </>,
   };
-  const tabs = [{ id: 'file', label: '파일' }, { id: 'home', label: '홈' }, { id: 'insert', label: '삽입' }, { id: 'layout', label: '레이아웃' }, { id: 'auto', label: '자동 작성' }].concat(sel ? [{ id: 'item', label: '문항', ctx: true }] : []);
+  const tabs = [{ id: 'file', label: '파일' }, { id: 'home', label: '홈' }, { id: 'insert', label: '삽입' }, { id: 'layout', label: '레이아웃' }, { id: 'auto', label: 'AI' }].concat(sel ? [{ id: 'item', label: '문항', ctx: true }] : []);
   const totalPts = d.problems.reduce((a, p) => a + (Number(p.points) || 0), 0);
 
   return <Frame app="doc" appName="문서" title={title} onTitle={setTitle} saveState={saveState} onBack={onBack}
+    titleRight={<AiToggle on={aiOn} onClick={toggleAi} />}
+    sideRight={<AiPanel app="doc" open={aiOn} onClose={toggleAi} getContext={aiContext} apply={aiApply} undo={U.undo} hints={DOC_HINTS} placeholder="예: 3번과 비슷한 문제 2개를 뒤에 넣어 줘" />}
     quick={<><button type="button" className="tq" title="저장 (Ctrl+S)" onClick={flush}><Icon n="save" size={15} /></button><button type="button" className="tq" title="실행 취소" disabled={!U.canUndo} onClick={U.undo}><Icon n="undo" size={15} /></button><button type="button" className="tq" title="다시 실행" disabled={!U.canRedo} onClick={U.redo}><Icon n="redo" size={15} /></button></>}
     tabs={tabs} tab={tab} onTab={setTab} ribbon={ribbon[tab]}
     status={<><span>{pages.length}쪽</span><span>문항 {d.problems.length}개</span><span>배점 합계 {totalPts}점</span><span>{VIEWS.find((v) => v[0] === d.view)[1]}</span><span className="grow" /><Zoom value={zoom} onChange={setZoom} /></>}>
@@ -234,13 +280,13 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
       </div>
     </div>
     {eq && <EqDialog initial={eq.tex || ''} onClose={() => setEq(null)} onOk={(tex) => { if (eq.span) { eq.span.setAttribute('data-tex', tex); renderEq(eq.span, tex); const ed = eq.span.closest('[contenteditable="true"]'); if (ed) ed.dispatchEvent(new Event('input', { bubbles: true })); } else if (!insertEq(tex)) toast('수식을 넣을 위치를 먼저 클릭하세요.', 'err'); }} />}
-    {dlg && <AiDoc kind={dlg} d={d} sel={sel} onClose={() => setDlg(null)} onResult={(r, mode) => { if (mode === 'edit') { addProblems(r.problems, sel ? [sel.id] : d.problems.map((p) => p.id)); } else { applyMeta(r); addProblems(r.problems); } if (r.title && /^새 문서|^새 문제지|^제목 없음/.test(title)) setTitle(r.title); toast(`문항 ${r.problems.length}개를 넣었습니다. 내용을 검토하세요.`, 'ok'); }} />}
+    {dlg && <AiDoc kind={dlg} d={d} sel={sel} onClose={() => setDlg(null)} onResult={(r, mode) => { if (mode === 'edit') { addProblems(r.problems, sel ? [sel.id] : d.problems.map((p) => p.id)); } else { applyMeta(r); addProblems(r.problems); } if (r.title && /^새 문서|^새 문제지|^제목 없음/.test(title)) setTitle(r.title); }} />}
   </Frame>;
 }
 
 /* ---------- 자동 작성 대화상자 ---------- */
 function AiDoc({ kind, d, sel, onClose, onResult }) {
-  const [f, setF] = useState({ grade: d.grade || '', subject: d.subject || '수학', unit: '', difficulty: '3 보통', types: '객관식+단답형', style: d.view === 'sols' ? '풀이 (교과 풀이와 다른 풀이 비교)' : d.view === 'work' ? '학습지 (개념 정리 + 문제)' : '시험지 (대단원 묶음)', count: 10, instruction: '', n: 1 });
+  const [f, setF] = useState({ grade: d.grade || '', subject: d.subject || AC().subjects()[0] || '수학', unit: '', difficulty: '3 보통', types: '객관식+단답형', style: d.view === 'sols' ? '풀이 (교과 풀이와 다른 풀이 비교)' : d.view === 'work' ? '학습지 (개념 정리 + 문제)' : '시험지 (대단원 묶음)', count: 10, instruction: '', n: 1 });
   const [file, setFile] = useState(null); const [busy, setBusy] = useState(false);
   const up = (k) => (e) => setF(Object.assign({}, f, { [k]: e.target.value }));
   const T = { new: '새 문항 생성', file: '파일에서 가져오기', similar: '비슷한 문항 만들기', edit: sel ? '선택 문항 고치기' : '전체 문항 고치기' }[kind];
@@ -262,7 +308,7 @@ function AiDoc({ kind, d, sel, onClose, onResult }) {
   };
   return <Dialog title={T} onClose={onClose} width={540} buttons={<><Btn onClick={onClose}>취소</Btn><Btn primary busy={busy} onClick={run}>실행</Btn></>}>
     {kind === 'new' && <>
-      <div className="fd-row"><Field label="학년"><input value={f.grade} onChange={up('grade')} placeholder="중2" /></Field><Field label="과목"><input value={f.subject} onChange={up('subject')} /></Field><Field label="문항 수"><input type="number" min="1" max="30" value={f.count} onChange={up('count')} /></Field></div>
+      <div className="fd-row"><Field label="학년"><input value={f.grade} onChange={up('grade')} placeholder="중2" /></Field><Field label="과목"><select value={f.subject} onChange={up('subject')}>{subjOpts(f.subject).map((s) => <option key={s}>{s}</option>)}</select></Field><Field label="문항 수"><input type="number" min="1" max="30" value={f.count} onChange={up('count')} /></Field></div>
       <Field label="단원 · 범위"><input value={f.unit} onChange={up('unit')} placeholder="예: 일차함수의 그래프와 기울기" autoFocus /></Field>
       <div className="fd-row"><Field label="난이도"><select value={f.difficulty} onChange={up('difficulty')}>{['1 쉬움', '2 기본', '3 보통', '4 어려움', '5 최상위', '섞어서 (쉬움→어려움)'].map((x) => <option key={x}>{x}</option>)}</select></Field><Field label="유형"><select value={f.types} onChange={up('types')}>{['객관식', '객관식+단답형', '객관식+서술형', '단답형', '서술형', '증명', 'OX', '섞어서'].map((x) => <option key={x}>{x}</option>)}</select></Field></div>
       <Field label="형태"><select value={f.style} onChange={up('style')}>{['시험지 (대단원 묶음)', '학습지 (개념 정리 + 문제)', '풀이 (교과 풀이와 다른 풀이 비교)', '내신 대비', '경시 대비'].map((x) => <option key={x}>{x}</option>)}</select></Field>

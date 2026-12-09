@@ -13,7 +13,7 @@
   AC.route('sets', async (main) => {
     const sets = AC.list(await db().get(P('sets'))).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     const status = await AC.ai('status').catch(() => null);
-    const create = async (ai) => { const id = AC.rid(10); await db().set(P('sets/' + id), { title: '새 문제지', subject: '', grade: '', n: 0, json: JSON.stringify({ fmt: 'html', problems: [] }), updatedAt: Date.now(), by: by() }); AC.go('#/set/' + id + (ai ? '?ai=1' : '')); };
+    const create = async (ai) => { const id = AC.rid(10); await db().set(P('sets/' + id), { title: '새 문제지', subject: AC.subjects().length === 1 ? AC.subjects()[0] : '', grade: '', n: 0, json: JSON.stringify({ fmt: 'html', problems: [] }), updatedAt: Date.now(), by: by() }); AC.go('#/set/' + id + (ai ? '?ai=1' : '')); };
     const viewOf = (s) => { try { return VIEW[JSON.parse(s.json || '{}').view] || ''; } catch (e) { return ''; } };
     mount(main, AC.head('', '문제지',
       el('button', { class: 'btn btn-ghost', onclick: () => create(true) }, '자동 작성으로 시작'),
