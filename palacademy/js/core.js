@@ -97,12 +97,13 @@
   /* ---------- 아이디 · 색 · 아바타 ---------- */
   const CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const rid = (n) => { const a = new Uint32Array(n); g.crypto.getRandomValues(a); return Array.from(a, (v) => CH[v % CH.length]).join(''); };
-  const COLORS = ['#7C5CFC', '#E0457B', '#2FA67E', '#E8A33D', '#3B82F6', '#14B8A6', '#F97316', '#8B5CF6', '#EC4899', '#64748B'];
-  const AVAS = ['🐶', '🐱', '🦊', '🐼', '🐨', '🐯', '🦁', '🐸', '🐵', '🐰', '🐻', '🐧', '🐥', '🦄', '🐙', '🐳', '🦖', '🐢', '🦉', '🐝'];
-  const avaOf = (s) => s.ava || AVAS[Math.abs([...String(s.id || s.name)].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)) % AVAS.length];
+  const COLORS = ['#2F5F9E', '#B5543C', '#3B7D57', '#B88A1E', '#5B6B7F', '#7A4E8C', '#2E7F86', '#9C3D54', '#6B7A2E', '#444B55'];
+  const AVAS = [];
+  // 이름 머리글자 (김민준 → 민준, Alex Kim → AK)
+  const avaOf = (s) => { const n = String((s && s.name) || '?').trim(); if (/^[가-힣]{3,4}$/.test(n)) return n.slice(-2); if (/^[가-힣]{1,2}$/.test(n)) return n; return n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?'; };
   const DEFAULT_SKILLS = [
-    ['문제 풀이', 1, 'pos', '✏️'], ['숙제 완료', 1, 'pos', '📒'], ['발표', 1, 'pos', '🙋'], ['집중', 1, 'pos', '🎯'], ['도움 주기', 1, 'pos', '🤝'], ['오답 정리', 2, 'pos', '📝'], ['만점', 3, 'pos', '🏆'],
-    ['지각', -1, 'neg', '⏰'], ['숙제 안 함', -1, 'neg', '📭'], ['떠들기', -1, 'neg', '💬'], ['준비물 없음', -1, 'neg', '🎒'], ['휴대폰', -2, 'neg', '📱'],
+    ['문제 풀이', 1, 'pos', ''], ['숙제 완료', 1, 'pos', ''], ['발표', 1, 'pos', ''], ['집중', 1, 'pos', ''], ['도움 주기', 1, 'pos', ''], ['오답 정리', 2, 'pos', ''], ['만점', 3, 'pos', ''],
+    ['지각', -1, 'neg', ''], ['숙제 안 함', -1, 'neg', ''], ['떠들기', -1, 'neg', ''], ['준비물 없음', -1, 'neg', ''], ['휴대폰', -2, 'neg', ''],
   ];
   const ROLES = { owner: '원장', manager: '실장', teacher: '선생님' };
   const STATUS = { active: '재원', paused: '휴원', left: '퇴원', trial: '체험' };
@@ -167,7 +168,7 @@
   const csv = (name, rows) => download(name, '﻿' + rows.map((r) => r.map((x) => `"${String(x === undefined || x === null ? '' : x).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
   function printHtml(title, inner, css) {
     const w = g.open('', '_blank'); if (!w) { toast('팝업을 허용해 주세요', 'err'); return; }
-    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="${location.origin}/palmath/vendor/katex/katex.min.css"><style>body{font-family:Pretendard,'Malgun Gothic',system-ui,sans-serif;margin:18mm 14mm;color:#111;font-size:13px}h1{font-size:20px;margin:0 0 4px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top}th{background:#f3f0ff}.muted{color:#666}${css || ''}@media print{.noprint{display:none}}</style></head><body>${inner}<script src="${location.origin}/palmath/vendor/katex/katex.min.js"><\/script><script src="${location.origin}/palmath/vendor/katex/auto-render.min.js"><\/script><script>onload=function(){try{renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}catch(e){}setTimeout(function(){print()},350)}<\/script></body></html>`);
+    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="${location.origin}/palmath/vendor/katex/katex.min.css"><style>body{font-family:'Malgun Gothic',system-ui,sans-serif;margin:18mm 14mm;color:#111;font-size:13px}h1{font-size:20px;margin:0 0 4px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top}th{background:#f3f3f3}.muted{color:#666}${css || ''}@media print{.noprint{display:none}}</style></head><body>${inner}<script src="${location.origin}/palmath/vendor/katex/katex.min.js"><\/script><script src="${location.origin}/palmath/vendor/katex/auto-render.min.js"><\/script><script>onload=function(){try{renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}catch(e){}setTimeout(function(){print()},350)}<\/script></body></html>`);
     w.document.close();
   }
 
@@ -193,19 +194,30 @@
   /* ---------- 화면 전환 (#/경로) ---------- */
   const routes = {};
   const route = (name, fn) => { routes[name] = fn; };
+  // 화면을 떠날 때 할 일 (편집기 닫기 등)
+  let leaves = [];
+  const onLeave = (fn) => { leaves.push(fn); };
   const go = (hash) => { if (location.hash === hash) render(); else location.hash = hash; };
   async function render() {
     const parts = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'home').split('/');
     const fn = routes[parts[0]] || routes.home;
+    const lv = leaves; leaves = []; lv.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
     $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === parts[0] || (parts[0] === 'class' && a.dataset.r === 'classes') || (parts[0] === 'student' && a.dataset.r === 'students') || (parts[0] === 'set' && a.dataset.r === 'sets')));
     const main = $('#main'); main.scrollTop = 0; g.scrollTo(0, 0);
     try { await fn(main, parts.slice(1).map(decodeURIComponent)); } catch (e) { console.error(e); mount(main, el('div', { class: 'card empty' }, '화면을 불러오지 못했어요. ', /permission/i.test(e && (e.code || e.message)) ? '권한이 없거나 데이터베이스 규칙이 아직 게시되지 않았어요.' : (e.message || ''))); }
   }
   g.addEventListener('hashchange', () => { if (S.aid) render(); });
 
+  // 문서·표·발표 편집기(React, js/editors.js)를 화면에 띄워요. 다른 화면으로 가면 닫혀요.
+  async function openEditor(main, kind, props) {
+    if (!g.ACEditors) await new Promise((res) => { g.addEventListener('ac-editors-ready', res, { once: true }); setTimeout(res, 8000); });
+    if (!g.ACEditors) throw new Error('편집기를 불러오지 못했어요. 새로고침해 주세요.');
+    const host = el('div', { class: 'ofc-host' }); mount(main, host);
+    const close = g.ACEditors[kind](host, props); onLeave(close); return close;
+  }
   const head = (kicker, title, ...right) => el('div', { class: 'phead' }, el('div', {}, kicker ? el('div', { class: 'kicker' }, kicker) : null, el('h1', {}, title)), el('div', { class: 'row' }, right));
   const tabs = (items, cur, onPick) => el('div', { class: 'tabs', role: 'tablist' }, items.map(([k, t]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(k === cur), class: k === cur ? 'on' : '', onclick: () => onPick(k) }, t)));
   const stat = (v, label, cls) => el('div', { class: 'card stat ' + (cls || '') }, el('b', {}, v), el('span', {}, label));
 
-  Object.assign(AC, { $, $$, el, mount, esc, toast, modal, confirmBox, prompt1, fld, busy, DAYS, pad, ymd, ym, fmtDate, fmtDT, won, toMin, fromMin, schedText, sessionDates, rid, COLORS, AVAS, avaOf, ROLES, STATUS, DEFAULT_SKILLS, db, P, F, canFin, list, byName, loadBase, classList, studentList, className, givePoint, undoPoint, ai, fileToB64, typeset, download, csv, printHtml, lineChart, barChart, route, go, render, head, tabs, stat });
+  Object.assign(AC, { $, $$, el, mount, esc, toast, modal, confirmBox, prompt1, fld, busy, DAYS, pad, ymd, ym, fmtDate, fmtDT, won, toMin, fromMin, schedText, sessionDates, rid, COLORS, AVAS, avaOf, ROLES, STATUS, DEFAULT_SKILLS, db, P, F, canFin, list, byName, loadBase, classList, studentList, className, givePoint, undoPoint, ai, fileToB64, typeset, download, csv, printHtml, lineChart, barChart, route, onLeave, openEditor, go, render, head, tabs, stat });
 })(window);

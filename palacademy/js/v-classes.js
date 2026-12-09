@@ -79,9 +79,9 @@
     const note = el('input', { type: 'text', maxlength: 100, placeholder: '메모 (선택) — 예: 3번 문제 풀이 발표' });
     let kind = 'pos';
     const grid = el('div', { class: 'skills' });
-    const draw = () => mount(grid, sk.filter((k) => k.kind === kind).map((k) => el('button', { type: 'button', class: 'skill ' + k.kind, onclick: async () => { await onPick(k, note.value.trim()); p.close(); } }, el('span', { class: 'sk-ic' }, k.ico || (k.kind === 'pos' ? '👍' : '⚠️')), el('span', { class: 'sk-name' }, k.name), el('span', { class: 'sk-pt' }, (k.pts > 0 ? '+' : '') + k.pts))), el('a', { class: 'skill add', href: '#/settings/skills' }, el('span', { class: 'sk-ic' }, '＋'), el('span', { class: 'sk-name' }, '항목 편집')));
+    const draw = () => mount(grid, sk.filter((k) => k.kind === kind).map((k) => el('button', { type: 'button', class: 'skill ' + k.kind, onclick: async () => { await onPick(k, note.value.trim()); p.close(); } }, el('span', { class: 'sk-name' }, k.name), el('span', { class: 'sk-pt' }, (k.pts > 0 ? '+' : '') + k.pts))), el('a', { class: 'skill add', href: '#/settings/skills' }, el('span', { class: 'sk-name' }, '항목 편집')));
     const tabsN = el('div', {});
-    const drawTabs = () => mount(tabsN, AC.tabs([['pos', '👍 칭찬'], ['neg', '⚠️ 노력 필요']], kind, (k) => { kind = k; drawTabs(); draw(); }));
+    const drawTabs = () => mount(tabsN, AC.tabs([['pos', '칭찬'], ['neg', '노력 필요']], kind, (k) => { kind = k; drawTabs(); draw(); }));
     drawTabs(); draw();
     const p = modal(title, el('div', {}, tabsN, grid, note), [{ label: '닫기' }], { wide: true, nofocus: true });
     return p;
@@ -98,26 +98,26 @@
         el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm' + (selMode ? ' on' : ''), onclick: () => { selMode = !selMode; sel.clear(); draw(); } }, selMode ? '선택 끝내기' : '여러 명 선택'),
           selMode ? el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { st.forEach((s) => sel.add(s.id)); draw(); } }, '모두 선택') : null,
           selMode && sel.size ? el('button', { class: 'btn btn-primary btn-sm', onclick: () => give([...sel], `${sel.size}명`) }, `선택한 ${sel.size}명에게 포인트`) : null),
-        el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => random(st) }, '🎲 랜덤 뽑기'), el('button', { class: 'btn btn-ghost btn-sm', onclick: timer }, '⏱️ 타이머'), el('a', { class: 'btn btn-ghost btn-sm', href: `#/class/${cid}/info` }, '학생 배정'))),
-        st.length ? el('div', { class: 'board' }, el('button', { type: 'button', class: 'stu whole', onclick: () => give(st.map((s) => s.id), '반 전체') }, el('span', { class: 'ava' }, '👨‍👩‍👧‍👦'), el('span', { class: 'nm' }, '반 전체'), el('span', { class: 'ptb' }, String(st.reduce((a, s) => a + (s.pt || 0), 0)))), st.map(card))
+        el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => random(st) }, '랜덤 뽑기'), el('button', { class: 'btn btn-ghost btn-sm', onclick: timer }, '타이머'), el('a', { class: 'btn btn-ghost btn-sm', href: `#/class/${cid}/info` }, '학생 배정'))),
+        st.length ? el('div', { class: 'board' }, el('button', { type: 'button', class: 'stu whole', onclick: () => give(st.map((s) => s.id), '반 전체') }, el('span', { class: 'ava all' }, '전체'), el('span', { class: 'nm' }, '반 전체'), el('span', { class: 'ptb' }, String(st.reduce((a, s) => a + (s.pt || 0), 0)))), st.map(card))
           : el('div', { class: 'card empty' }, '이 반에 학생이 없어요. ', el('a', { href: `#/class/${cid}/info` }, '학생 배정'), '에서 학생을 넣어 주세요.'),
         el('p', { class: 'faint', style: 'margin-top:10px;font-size:.85rem' }, '학생을 누르면 문제 풀이 +1, 지각 −1처럼 바로 포인트를 줄 수 있어요. 학생 이름을 길게 보고 싶으면 학생 메뉴에서 상세를 열어요.'));
     };
     async function give(ids, label) {
       await skillPicker(`${label} — 포인트 주기`, async (k, note) => {
         for (const sid of ids) await AC.givePoint(sid, k, cid, note);
-        burst(`${k.ico || ''} ${k.pts > 0 ? '+' : ''}${k.pts} ${k.name}${ids.length > 1 ? ' × ' + ids.length : ''}`, k.pts >= 0);
+        burst(`${k.pts > 0 ? '+' : ''}${k.pts} ${k.name}${ids.length > 1 ? ' × ' + ids.length : ''}`, k.pts >= 0);
         sel.clear(); draw();
       });
     }
-    function random(st) { if (!st.length) return; const s = st[Math.floor(Math.random() * st.length)]; modal('🎲 랜덤 뽑기', el('div', { class: 'pick' }, el('div', { class: 'ava big' }, AC.avaOf(s)), el('h2', {}, s.name)), [{ label: '다시 뽑기', onclick: () => { random(st); } }, { label: '포인트 주기', onclick: () => { give([s.id], s.name); } }, { label: '닫기', primary: true }]); }
+    function random(st) { if (!st.length) return; const s = st[Math.floor(Math.random() * st.length)]; modal('랜덤 뽑기', el('div', { class: 'pick' }, el('div', { class: 'ava big' }, AC.avaOf(s)), el('h2', {}, s.name)), [{ label: '다시 뽑기', onclick: () => { random(st); } }, { label: '포인트 주기', onclick: () => { give([s.id], s.name); } }, { label: '닫기', primary: true }]); }
     draw();
   }
   function timer() {
     let left = 300, h = null; const disp = el('div', { class: 'timer' }, '05:00');
     const set = (s) => { left = s; disp.textContent = AC.pad(Math.floor(left / 60)) + ':' + AC.pad(left % 60); };
     const startT = () => { clearInterval(h); h = setInterval(() => { if (left <= 0) { clearInterval(h); disp.classList.add('done'); try { navigator.vibrate && navigator.vibrate(300); } catch (e) {} return; } set(left - 1); }, 1000); };
-    modal('⏱️ 타이머', el('div', { class: 'center' }, disp, el('div', { class: 'row', style: 'justify-content:center' }, [1, 3, 5, 10, 15].map((m) => el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { disp.classList.remove('done'); set(m * 60); } }, m + '분'))), el('div', { class: 'row', style: 'justify-content:center;margin-top:8px' }, el('button', { class: 'btn btn-primary', onclick: startT }, '시작'), el('button', { class: 'btn btn-ghost', onclick: () => clearInterval(h) }, '멈춤'))), [{ label: '닫기', onclick: () => clearInterval(h) }]).then(() => clearInterval(h));
+    modal('타이머', el('div', { class: 'center' }, disp, el('div', { class: 'row', style: 'justify-content:center' }, [1, 3, 5, 10, 15].map((m) => el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { disp.classList.remove('done'); set(m * 60); } }, m + '분'))), el('div', { class: 'row', style: 'justify-content:center;margin-top:8px' }, el('button', { class: 'btn btn-primary', onclick: startT }, '시작'), el('button', { class: 'btn btn-ghost', onclick: () => clearInterval(h) }, '멈춤'))), [{ label: '닫기', onclick: () => clearInterval(h) }]).then(() => clearInterval(h));
   }
 
   /* ---------- 진도표 ---------- */
@@ -133,14 +133,14 @@
         el('div', { class: 'prog' }, el('div', { class: 'prog-bar' }, el('i', { style: { width: (rows.length ? (done / rows.length) * 100 : 0) + '%', background: c.color } })), el('span', { class: 'muted' }, `${done}/${rows.length}회 완료`)),
         el('div', { class: 'row' },
           el('button', { class: 'btn btn-ghost btn-sm', onclick: () => addRows([{ date: '' }]) }, '+ 한 줄'),
-          el('button', { class: 'btn btn-ghost btn-sm', onclick: autoDates }, '📅 수업 날짜로 채우기'),
-          el('button', { class: 'btn btn-primary btn-sm', onclick: aiPlan }, '🤖 AI 진도표 초안'),
+          el('button', { class: 'btn btn-ghost btn-sm', onclick: autoDates }, '수업 날짜로 채우기'),
+          el('button', { class: 'btn btn-primary btn-sm', onclick: aiPlan }, '진도표 초안 (자동 작성)'),
           el('button', { class: 'btn btn-ghost btn-sm', onclick: printIt }, '인쇄'))),
         rows.length ? el('div', { class: 'card tbl-wrap' }, el('table', { class: 'tbl prog-tbl' }, el('thead', {}, el('tr', {}, ['회', '날짜', '단원', '수업 내용', '과제', '완료', ''].map((h) => el('th', {}, h)))),
           el('tbody', {}, rows.map((r, i) => el('tr', { class: (r.done ? 'done' : '') + (r.date === today ? ' today' : '') },
             el('td', { class: 'faint' }, i + 1), el('td', {}, inp(r, 'date', '날짜', 'date')), el('td', {}, inp(r, 'unit', '단원')), el('td', {}, inp(r, 'content', '수업 내용')), el('td', {}, inp(r, 'hw', '과제')),
             el('td', {}, el('input', { type: 'checkbox', checked: !!r.done, 'aria-label': (i + 1) + '회 완료', onchange: (e) => { save(r, { done: e.target.checked }); draw(); } })),
-            el('td', {}, el('button', { class: 'btn btn-ghost btn-xs', 'aria-label': '삭제', onclick: async () => { await db().remove(P(`progress/${cid}/${r.id}`)); rows = rows.filter((x) => x !== r); draw(); } }, '✕'))))))) : el('div', { class: 'card empty' }, '진도표가 비어 있어요. "수업 날짜로 채우기"로 수업 날짜를 자동으로 넣거나, AI에게 초안을 부탁해 보세요.'));
+            el('td', {}, el('button', { class: 'btn btn-ghost btn-xs', 'aria-label': '삭제', onclick: async () => { await db().remove(P(`progress/${cid}/${r.id}`)); rows = rows.filter((x) => x !== r); draw(); } }, '✕'))))))) : el('div', { class: 'card empty' }, '진도표가 비어 있습니다.'));
     };
     async function autoDates() {
       if (!c.sched || !c.sched.length) return toast('반 정보에서 수업 요일·시간을 먼저 정해 주세요.', 'err');
@@ -154,7 +154,7 @@
     }
     async function aiPlan() {
       const range = el('textarea', { rows: 3, placeholder: '교재·범위 (예: 쎈 중2-1 1~3단원, 개념원리 수학(상) 다항식~방정식)' }), n = el('input', { type: 'number', min: 1, max: 60, value: Math.max(8, rows.filter((r) => !r.unit).length || 12) }), ins = el('input', { type: 'text', placeholder: '추가 요청 (예: 4회마다 단원평가, 마지막 2회는 총정리)' }), start = el('input', { type: 'date', value: AC.ymd(new Date()) });
-      await modal('🤖 AI 진도표 초안', el('div', {}, el('p', { class: 'muted' }, `${c.name} (${[c.subject, c.level].filter(Boolean).join(', ')}) 진도표를 AI가 만들어요. 결과는 표에 추가되고 바로 고칠 수 있어요.`), fld('교재·범위', range), el('div', { class: 'grid g2' }, fld('수업 횟수', n), fld('시작일 (반 시간표로 날짜 배정)', start)), fld('추가 요청', ins)), [{ label: '취소' }, { label: '만들기', primary: true, onclick: async () => {
+      await modal('진도표 초안 (자동 작성)', el('div', {}, el('p', { class: 'muted' }, `${c.name} (${[c.subject, c.level].filter(Boolean).join(', ')}) · 결과는 표 아래에 추가됩니다.`), fld('교재·범위', range), el('div', { class: 'grid g2' }, fld('수업 횟수', n), fld('시작일 (반 시간표로 날짜 배정)', start)), fld('추가 요청', ins)), [{ label: '취소' }, { label: '만들기', primary: true, onclick: async () => {
         if (!range.value.trim()) { toast('교재·범위를 적어 주세요', 'err'); return false; }
         const k = Math.max(1, Math.min(60, Number(n.value) || 12)); const dates = c.sched && c.sched.length ? AC.sessionDates(c.sched, start.value, k) : [];
         toast('AI가 진도표를 만드는 중이에요… (10~30초)');
@@ -209,7 +209,7 @@
     };
     const hours = []; for (let m = start; m < end; m += 60) hours.push(m);
     mount(main, AC.head(el('a', { href: '#/timetable' }, '시간표'), '반별 자동 시간표', el('select', { 'aria-label': '보기', onchange: (e) => AC.go('#/timetable/auto?v=' + encodeURIComponent(e.target.value)) }, el('option', { value: 'all' }, '전체'), teachers.length ? el('optgroup', { label: '선생님' }, teachers.map((t) => el('option', { value: 't:' + t, selected: filter === 't:' + t }, t))) : null, rooms.length ? el('optgroup', { label: '강의실' }, rooms.map((r) => el('option', { value: 'r:' + r, selected: filter === 'r:' + r }, r))) : null), el('button', { class: 'btn btn-ghost', onclick: () => g.print() }, '인쇄'), el('a', { class: 'btn btn-primary', href: '#/timetable' }, '포스터 시간표 만들기')),
-      clashes.length ? el('div', { class: 'card warn sec' }, el('b', {}, '⚠️ 겹치는 수업이 있어요'), el('ul', {}, [...new Set(clashes)].map((x) => el('li', {}, x)))) : null,
+      clashes.length ? el('div', { class: 'card warn sec' }, el('b', {}, '겹치는 수업'), el('ul', {}, [...new Set(clashes)].map((x) => el('li', {}, x)))) : null,
       cs.length ? el('div', { class: 'card tt-wrap' }, el('div', { class: 'tt' }, el('div', { class: 'tt-col tt-hours' }, el('div', { class: 'tt-day' }, ''), el('div', { class: 'tt-body', style: { height: (end - start) * PX + 'px' } }, hours.map((m) => el('span', { style: { top: (m - start) * PX + 'px' } }, AC.fromMin(m))))), ORDER.map(col)))
         : el('div', { class: 'card empty' }, '수업 시간이 정해진 반이 없어요. 반 만들기에서 요일·시간을 넣으면 시간표가 자동으로 짜여요.'),
       el('p', { class: 'faint', style: 'font-size:.85rem;margin-top:8px' }, '시간표는 각 반의 "수업 시간"으로 자동으로 만들어져요. 블록을 누르면 반으로 가요.'));

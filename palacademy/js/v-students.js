@@ -12,16 +12,15 @@
       status: el('select', {}, Object.entries(STATUS).map(([k, v]) => el('option', { value: k, selected: k === (s.status || 'active') }, v))),
       joinedAt: el('input', { type: 'date', value: s.joinedAt || AC.ymd(new Date()) }), memo: el('textarea', { rows: 2, maxlength: 500 }, s.memo || ''),
     };
-    const ava = el('select', { 'aria-label': '아바타' }, el('option', { value: '' }, '자동'), AC.AVAS.map((a) => el('option', { value: a, selected: s.ava === a }, a)));
     const cls = el('div', { class: 'assign' }, AC.classList().map((c) => el('label', { class: 'chk' }, el('input', { type: 'checkbox', value: c.id, checked: !!(s.classes && s.classes[c.id]) }), el('span', { class: 'dot', style: { background: c.color } }), c.name)));
     let saved = null;
     await modal(s.id ? '학생 정보 고치기' : '학생 등록', el('div', {}, el('datalist', { id: 'dl-grade' }, ['초1', '초2', '초3', '초4', '초5', '초6', '중1', '중2', '중3', '고1', '고2', '고3', 'N수'].map((v) => el('option', { value: v }))),
-      el('div', { class: 'grid g2' }, fld('이름', f.name), fld('상태', f.status), fld('학교', f.school), fld('학년', f.grade), fld('학생 연락처', f.phone), fld('등록일', f.joinedAt), fld('학부모', f.parent), fld('학부모 연락처', f.parentPhone), fld('아바타', ava)),
+      el('div', { class: 'grid g2' }, fld('이름', f.name), fld('상태', f.status), fld('학교', f.school), fld('학년', f.grade), fld('학생 연락처', f.phone), fld('등록일', f.joinedAt), fld('학부모', f.parent), fld('학부모 연락처', f.parentPhone)),
       el('div', { class: 'fld' }, el('span', {}, '수강 반'), AC.classList().length ? cls : el('span', { class: 'faint' }, '반이 없어요.')), fld('메모', f.memo)),
     [{ label: '취소' }, { label: s.id ? '저장' : '등록', primary: true, onclick: async () => {
       if (!f.name.value.trim()) { toast('이름을 입력해 주세요', 'err'); return false; }
       const classes = {}; cls.querySelectorAll('input:checked').forEach((i) => { classes[i.value] = true; });
-      const rec = { name: f.name.value.trim(), school: f.school.value.trim(), grade: f.grade.value.trim(), phone: f.phone.value.trim(), parent: f.parent.value.trim(), parentPhone: f.parentPhone.value.trim(), status: f.status.value, joinedAt: f.joinedAt.value, memo: f.memo.value.trim(), ava: ava.value, classes };
+      const rec = { name: f.name.value.trim(), school: f.school.value.trim(), grade: f.grade.value.trim(), phone: f.phone.value.trim(), parent: f.parent.value.trim(), parentPhone: f.parentPhone.value.trim(), status: f.status.value, joinedAt: f.joinedAt.value, memo: f.memo.value.trim(), classes };
       if (s.id) { await db().update(P('students/' + s.id), Object.assign({}, rec, { classes: Object.keys(classes).length ? classes : null })); S.students[s.id] = Object.assign({}, S.students[s.id], rec); saved = s.id; }
       else { rec.createdAt = Date.now(); rec.pt = 0; const id = AC.rid(8); await db().set(P('students/' + id), rec); S.students[id] = rec; saved = id; }
     } }], { wide: true });
@@ -70,7 +69,7 @@
   AC.route('student', async (main, [sid, tab]) => {
     const s = S.students[sid]; if (!s) return mount(main, el('div', { class: 'card empty' }, '없는 학생이에요. ', el('a', { href: '#/students' }, '학생 목록')));
     s.id = sid; tab = tab || 'points';
-    const T = [['points', '포인트'], ['scores', '성적'], ['consult', '상담 기록'], ['info', '정보']].concat(AC.canFin() ? [['pay', '수납']] : []).concat([['report', '🤖 리포트']]);
+    const T = [['points', '포인트'], ['scores', '성적'], ['consult', '상담 기록'], ['info', '정보']].concat(AC.canFin() ? [['pay', '수납']] : []).concat([['report', '리포트']]);
     mount(main, el('div', { class: 'phead' }, el('div', { class: 'row' }, el('span', { class: 'ava big' }, AC.avaOf(s)), el('div', {}, el('div', { class: 'kicker' }, el('a', { href: '#/students' }, '학생'), ' › ', [s.school, s.grade].filter(Boolean).join(' ')), el('h1', {}, s.name, ' ', el('span', { class: 'pill st-' + (s.status || 'active') }, STATUS[s.status || 'active'])), el('div', {}, Object.keys(s.classes || {}).filter((c) => S.classes[c]).map((c) => el('a', { class: 'tag', href: '#/class/' + c, style: { borderColor: S.classes[c].color } }, S.classes[c].name))))),
       el('div', { class: 'row' }, el('div', { class: 'ptbig' + ((s.pt || 0) < 0 ? ' neg' : '') }, el('b', {}, String(s.pt || 0)), el('span', {}, '포인트')), el('button', { class: 'btn btn-primary', onclick: () => giveOne(s) }, '+ 포인트 주기'))),
     AC.tabs(T, tab, (k) => AC.go(`#/student/${sid}/${k}`)), el('div', { id: 'pane' }, el('div', { class: 'muted' }, '불러오는 중…')));
@@ -92,8 +91,8 @@
     let dlg;
     const pick = async (k) => { await AC.givePoint(s.id, k, cls.value, note.value.trim()); toast(`${s.name}: ${k.pts > 0 ? '+' : ''}${k.pts} ${k.name}`, k.pts >= 0 ? 'ok' : 'warn'); dlg.close(); AC.render(); };
     dlg = modal(`${s.name} — 포인트 주기`, el('div', {},
-      el('h4', {}, '👍 칭찬'), el('div', { class: 'skills' }, sk.filter((k) => k.kind === 'pos').map((k) => el('button', { type: 'button', class: 'skill pos', onclick: () => pick(k) }, el('span', { class: 'sk-ic' }, k.ico || '👍'), el('span', { class: 'sk-name' }, k.name), el('span', { class: 'sk-pt' }, '+' + k.pts)))),
-      el('h4', {}, '⚠️ 노력 필요'), el('div', { class: 'skills' }, sk.filter((k) => k.kind === 'neg').map((k) => el('button', { type: 'button', class: 'skill neg', onclick: () => pick(k) }, el('span', { class: 'sk-ic' }, k.ico || '⚠️'), el('span', { class: 'sk-name' }, k.name), el('span', { class: 'sk-pt' }, String(k.pts))))),
+      el('h4', {}, '칭찬'), el('div', { class: 'skills' }, sk.filter((k) => k.kind === 'pos').map((k) => el('button', { type: 'button', class: 'skill pos', onclick: () => pick(k) }, el('span', { class: 'sk-name' }, k.name), el('span', { class: 'sk-pt' }, '+' + k.pts)))),
+      el('h4', {}, '노력 필요'), el('div', { class: 'skills' }, sk.filter((k) => k.kind === 'neg').map((k) => el('button', { type: 'button', class: 'skill neg', onclick: () => pick(k) }, el('span', { class: 'sk-name' }, k.name), el('span', { class: 'sk-pt' }, String(k.pts))))),
       el('div', { class: 'grid g2' }, fld('어느 반에서', cls), fld('메모', note)),
       el('div', { class: 'row' }, customName, custom, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { const v = Math.round(Number(custom.value)); if (!v || !customName.value.trim()) return toast('항목 이름과 점수를 넣어 주세요', 'err'); pick({ id: '', name: customName.value.trim(), pts: v }); } }, '직접 주기'))),
     [{ label: '닫기' }], { wide: true, nofocus: true });
@@ -153,6 +152,6 @@
     const tone = el('select', {}, ['따뜻하고 정중하게', '간결하게', '격려 위주로', '개선점을 분명하게'].map((t) => el('option', {}, t)));
     mount(pane, el('div', { class: 'card' }, el('h3', {}, '학부모 리포트 코멘트'), el('p', { class: 'muted', style: 'font-size:.88rem' }, '최근 한 달 포인트 기록과 최근 시험 점수로 AI(Gemini)가 코멘트 초안을 써요. 개인정보는 이름·학년·기록만 보내요.'),
       el('details', {}, el('summary', { class: 'faint' }, 'AI에게 보내는 내용 보기'), el('pre', { class: 'pre code' }, JSON.stringify(summary, null, 2))),
-      el('div', { class: 'row', style: 'margin:10px 0' }, tone, el('button', { class: 'btn btn-primary btn-sm', onclick: (e) => busy(e.currentTarget, async () => { const r = await AC.ai('comment', { student: summary, tone: tone.value }); out.value = r.comment || ''; }) }, '🤖 코멘트 만들기'), el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(out.value); toast('복사했어요', 'ok'); } catch (e) { toast('복사하지 못했어요', 'err'); } } }, '복사')), out));
+      el('div', { class: 'row', style: 'margin:10px 0' }, tone, el('button', { class: 'btn btn-primary btn-sm', onclick: (e) => busy(e.currentTarget, async () => { const r = await AC.ai('comment', { student: summary, tone: tone.value }); out.value = r.comment || ''; }) }, '코멘트 초안 (자동 작성)'), el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(out.value); toast('복사했어요', 'ok'); } catch (e) { toast('복사하지 못했어요', 'err'); } } }, '복사')), out));
   }
 })(window);

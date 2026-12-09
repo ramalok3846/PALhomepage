@@ -9,7 +9,9 @@
   const KINDS = { exam: '시험지', work: '학습지', answers: '답지', sols: '풀이' };
   const CIRC = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
   const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const tx = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  let HTML = false; // 편집기 형식(fmt:'html')은 허용한 태그만 남겨 그대로 써요
+  const clean = (s) => String(s || '').replace(/<(?!\/?(?:b|i|u|sup|sub|br)\s*\/?>|span style="color:#[0-9A-Fa-f]{6}">|\/span>)[^>]*>/g, '');
+  const tx = (s) => (HTML ? clean(s) : esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'));
   const ansOf = (p) => (p.type === '객관식' && /^\d$/.test(String(p.answer || '').trim()) ? CIRC[Number(p.answer) - 1] || p.answer : (p.answer || (p.type === '증명' ? '증명' : '')));
   function norm(p) {
     p = Object.assign({ section: '', type: '단답형', stem: '', choices: [], answer: '', sols: [], note: '', difficulty: 3, unit: '', source: '', points: 0 }, p);
@@ -76,7 +78,7 @@
     }).join('')}`).join('');
   }
   function page(set, kind, opts) {
-    opts = opts || {};
+    opts = opts || {}; HTML = set.fmt === 'html';
     set = Object.assign({ title: '', problems: [] }, set, { problems: (set.problems || []).map(norm) });
     const K = location.origin + '/palmath/vendor/katex/';
     return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(set.title)} ${KINDS[kind] || ''}</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css"><link rel="stylesheet" href="${K}katex.min.css"><style>${CSS}</style></head><body>${head(set, kind, opts)}${body(set, kind, opts)}<script src="${K}katex.min.js"><\/script><script src="${K}auto-render.min.js"><\/script><script>window.onload=function(){try{renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\\\(',right:'\\\\)',display:false}],throwOnError:false})}catch(e){}${opts.print ? 'setTimeout(function(){print()},400)' : ''}}<\/script></body></html>`;

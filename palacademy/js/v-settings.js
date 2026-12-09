@@ -48,19 +48,19 @@
   async function skills(box) {
     const ks = AC.list(S.skills).sort((a, b) => (b.kind === 'pos') - (a.kind === 'pos') || Math.abs(a.pts) - Math.abs(b.pts) || String(a.name).localeCompare(b.name, 'ko'));
     const form = async (k) => {
-      k = k || { name: '', pts: 1, kind: 'pos', ico: '⭐' };
-      const f = { name: el('input', { type: 'text', maxlength: 20, value: k.name }), pts: el('input', { type: 'number', min: 1, max: 20, value: Math.abs(k.pts) || 1 }), kind: el('select', {}, el('option', { value: 'pos', selected: k.kind !== 'neg' }, '칭찬 (+)'), el('option', { value: 'neg', selected: k.kind === 'neg' }, '고칠 점 (−)')), ico: el('input', { type: 'text', maxlength: 4, value: k.ico || '' }) };
+      k = k || { name: '', pts: 1, kind: 'pos', ico: '' };
+      const f = { name: el('input', { type: 'text', maxlength: 20, value: k.name }), pts: el('input', { type: 'number', min: 1, max: 20, value: Math.abs(k.pts) || 1 }), kind: el('select', {}, el('option', { value: 'pos', selected: k.kind !== 'neg' }, '칭찬 (+)'), el('option', { value: 'neg', selected: k.kind === 'neg' }, '고칠 점 (−)')) };
       const btns = [{ label: '취소' }, { label: '저장', primary: true, onclick: async () => {
         const name = f.name.value.trim(); if (!name) { toast('이름을 넣어 주세요', 'err'); return false; }
         const pts = Math.max(1, Math.min(20, Math.round(Number(f.pts.value) || 1))) * (f.kind.value === 'neg' ? -1 : 1);
-        const v = { name, pts, kind: f.kind.value, ico: f.ico.value.trim() || (pts > 0 ? '⭐' : '⚠️') }; const id = k.id || 'k' + AC.rid(6);
+        const v = { name, pts, kind: f.kind.value, ico: '' }; const id = k.id || 'k' + AC.rid(6);
         await db().set(P('skills/' + id), v); S.skills[id] = v;
       } }];
       if (k.id) btns.unshift({ label: '삭제', danger: true, onclick: async () => { await db().remove(P('skills/' + k.id)); delete S.skills[k.id]; } });
-      await modal(k.id ? '포인트 항목 고치기' : '포인트 항목 추가', el('div', { class: 'grid g2' }, fld('이름', f.name), fld('아이콘(이모지)', f.ico), fld('종류', f.kind), fld('점수', f.pts)), btns);
+      await modal(k.id ? '포인트 항목 고치기' : '포인트 항목 추가', el('div', { class: 'grid g2' }, fld('이름', f.name), fld('종류', f.kind), fld('점수', f.pts)), btns);
       skills(box);
     };
-    const chip = (k) => el('button', { class: 'skill ' + (k.kind === 'neg' ? 'neg' : 'pos'), onclick: () => form(k) }, el('span', { class: 'ico' }, k.ico || ''), el('b', {}, k.name), el('span', { class: 'pts' }, (k.pts > 0 ? '+' : '') + k.pts));
+    const chip = (k) => el('button', { class: 'skill ' + (k.kind === 'neg' ? 'neg' : 'pos'), onclick: () => form(k) }, el('b', {}, k.name), el('span', { class: 'pts' }, (k.pts > 0 ? '+' : '') + k.pts));
     mount(box, el('div', { class: 'card sec' }, el('div', { class: 'row between' }, el('h2', {}, '포인트 항목'), el('button', { class: 'btn btn-primary btn-sm', onclick: () => form() }, '+ 항목 추가')),
       el('p', { class: 'muted' }, '반 화면에서 학생을 누르면 나오는 항목이에요. 눌러서 고치거나 지울 수 있어요.'),
       el('h3', {}, '칭찬'), el('div', { class: 'skills' }, ks.filter((k) => k.kind !== 'neg').map(chip)),

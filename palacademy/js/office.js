@@ -147,9 +147,26 @@
   /* ---------- 워드(DOCX) 만들기 — 시험지 · 학습지 · 답지 · 풀이 ---------- */
   const xe = (s) => String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
   const W = 9864; // A4 본문 폭(dxa)
-  const run = (t, o) => { o = o || {}; const rpr = (o.b ? '<w:b/>' : '') + (o.color ? `<w:color w:val="${o.color}"/>` : '') + (o.sz ? `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>` : '') + (o.u ? '<w:u w:val="single"/>' : ''); return String(t).split('\n').map((ln, k) => (k ? '<w:r><w:br/></w:r>' : '') + `<w:r>${rpr ? '<w:rPr>' + rpr + '</w:rPr>' : ''}<w:t xml:space="preserve">${xe(ln)}</w:t></w:r>`).join(''); };
+  const run = (t, o) => { o = o || {}; const rpr = (o.b ? '<w:b/>' : '') + (o.i ? '<w:i/>' : '') + (o.color ? `<w:color w:val="${o.color}"/>` : '') + (o.sz ? `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>` : '') + (o.u ? '<w:u w:val="single"/>' : '') + (o.va ? `<w:vertAlign w:val="${o.va}"/>` : ''); return String(t).split('\n').map((ln, k) => (k ? '<w:r><w:br/></w:r>' : '') + `<w:r>${rpr ? '<w:rPr>' + rpr + '</w:rPr>' : ''}<w:t xml:space="preserve">${xe(ln)}</w:t></w:r>`).join(''); };
   // **굵게** 표시를 살린 글 (수식은 글자로)
-  const rich = (t, o) => String(tex2txt(t || '')).split(/(\*\*[^*]+\*\*)/).map((x) => (/^\*\*.+\*\*$/.test(x) ? run(x.slice(2, -2), Object.assign({}, o, { b: true })) : x ? run(x, o) : '')).join('');
+  // 편집기 형식(fmt:'html'): b·i·u·sup·sub·br·글자색 → 워드 글자 단위
+  let HTML = false;
+  const richH = (h, o) => {
+    const tpl = document.createElement('template'); tpl.innerHTML = String(h || ''); let out = '';
+    const walk = (n, st) => n.childNodes.forEach((c) => {
+      if (c.nodeType === 3) { const t = c.nodeValue.replace(/\u200b/g, ''); if (t) out += run(tex2txt(t), st); return; }
+      if (c.nodeType !== 1) return; const t = c.tagName.toLowerCase();
+      if (t === 'br') { out += '<w:r><w:br/></w:r>'; return; }
+      const ns = Object.assign({}, st);
+      if (t === 'b' || t === 'strong') ns.b = true; if (t === 'i' || t === 'em') ns.i = true; if (t === 'u') ns.u = true;
+      if (t === 'sup') ns.va = 'superscript'; if (t === 'sub') ns.va = 'subscript';
+      const cm = /color:\s*#([0-9a-f]{6})/i.exec(c.getAttribute('style') || ''); if (cm) ns.color = cm[1].toUpperCase();
+      walk(c, ns);
+    });
+    walk(tpl.content, Object.assign({}, o)); return out;
+  };
+  const rich = (t, o) => (HTML ? richH(t, o) : richP(t, o));
+  const richP = (t, o) => String(tex2txt(t || '')).split(/(\*\*[^*]+\*\*)/).map((x) => (/^\*\*.+\*\*$/.test(x) ? run(x.slice(2, -2), Object.assign({}, o, { b: true })) : x ? run(x, o) : '')).join('');
   const para = (runs, o) => { o = o || {}; return `<w:p><w:pPr>${o.keep ? '<w:keepNext/>' : ''}${o.bottom ? `<w:pBdr><w:bottom w:val="single" w:sz="${o.bottom}" w:space="4" w:color="111111"/></w:pBdr>` : ''}${o.tabR ? `<w:tabs><w:tab w:val="right" w:pos="${o.tabR}"/></w:tabs>` : ''}<w:spacing w:before="${o.before || 0}" w:after="${o.after === undefined ? 60 : o.after}"/>${o.ind ? `<w:ind w:left="${o.ind}"${o.hang ? ` w:hanging="${o.hang}"` : ''}/>` : ''}${o.jc ? `<w:jc w:val="${o.jc}"/>` : ''}</w:pPr>${runs || ''}</w:p>`; };
   const sect = (cols, last) => `<w:sectPr><w:type w:val="continuous"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1021" w:right="1021" w:bottom="1021" w:left="1021" w:header="567" w:footer="567" w:gutter="0"/><w:cols w:num="${cols}" w:space="567"${cols > 1 ? ' w:sep="1"' : ''}/></w:sectPr>`;
   const endSect = (cols) => `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/>${sect(cols)}</w:pPr></w:p>`;
@@ -163,7 +180,7 @@
     return `<w:tbl><w:tblPr><w:tblW w:w="${total + gap * (cells.length - 1)}" w:type="dxa"/>${o.center ? '<w:jc w:val="center"/>' : ''}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="70" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>${row}</w:tr></w:tbl>` + para('', { after: 40 });
   }
   const CIRC = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
-  const ansOf = (p) => (p.type === '객관식' && /^\d$/.test(String(p.answer || '').trim()) ? CIRC[Number(p.answer) - 1] || p.answer : (p.answer || (p.type === '증명' ? '증명' : '')));
+  const ansOf = (p) => (p.type === '객관식' && /^\d$/.test(String(p.answer || '').replace(/<[^>]+>/g, '').trim()) ? CIRC[Number(String(p.answer).replace(/<[^>]+>/g, '')) - 1] || p.answer : (p.answer || (p.type === '증명' ? '증명' : '')));
   const choicesX = (p, ind) => (p.type === '객관식' && p.choices && p.choices.length ? para(p.choices.filter((c) => c !== '').map((c, k) => run(`${CIRC[k]} `) + rich(c) + run('    ')).join(''), { ind: ind || 300, after: 60 }) : p.type === 'OX' ? para(run('(  O  /  X  )'), { ind: ind || 300 }) : '');
   function answersX(set, groups) {
     let x = para(run('정답', { b: true, sz: 30 }), { jc: 'center', after: 40 });
@@ -173,7 +190,7 @@
     return x;
   }
   function docx(set, kind, opts) {
-    opts = opts || {}; kind = kind || 'exam';
+    opts = opts || {}; kind = kind || 'exam'; HTML = set.fmt === 'html';
     const S = AC.sheets; const ps = (set.problems || []).map(S.norm); set = Object.assign({}, set, { problems: ps });
     const groups = S.groups(ps), ac = opts.academy || '';
     const tot = set.total || ps.reduce((a, p) => a + (Number(p.points) || 0), 0) || '';
@@ -211,7 +228,7 @@
             if (kind === 'work') { for (let i = 0; i < 7; i++) body += para('', { after: 0 }); return; }
             if (p.answer && p.type !== '증명') body += para(run('답: ', { b: true }) + rich(ansOf(p), { b: true }), { after: 60 });
             const sols = (p.sols || []).slice(0, 2);
-            const solX = (s) => (s.title ? para(run(s.title, { b: true }), { bottom: 8, after: 60 }) : '') + String(s.body || '').split('\n').map((ln) => para(rich(ln), { after: 30 })).join('');
+            const solX = (s) => (s.title ? para(run(s.title, { b: true }), { bottom: 8, after: 60 }) : '') + (HTML ? [s.body || ''] : String(s.body || '').split('\n')).map((ln) => para(rich(ln), { after: 30 })).join('');
             if (sols.length === 2) body += table(sols.map((s) => ({ w: 4700, xml: solX(s) })), { gap: 464 });
             else if (sols.length === 1) body += table([{ w: W, xml: solX(sols[0]) }]);
             if (p.note) body += table([{ w: W, left: true, fill: 'F1F1F1', xml: para(run(sols.length > 1 ? '비교  ' : '포인트  ', { b: true }) + rich(p.note), { after: 0 }) }]);
