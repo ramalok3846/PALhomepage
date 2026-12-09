@@ -994,10 +994,11 @@ addEventListener('keydown',e=>{
   keys[e.code]=true; if(e.repeat) return;
   if(e.code==='Tab'){ e.preventDefault(); document.body.classList.toggle('zen'); return; }
   if(e.code==='Space'){ e.preventDefault(); if(appMode==='drone'){ dropFromDrone(); fireT=.45; } return; }
-  if(/^Digit[0-9]$/.test(e.code)){ setTier(e.code==='Digit0'?10:+e.code.slice(5)); return; }
+  if(/^Digit[0-9]$/.test(e.code)){ if(payMode!=='bomb') setPayMode('bomb'); setTier(e.code==='Digit0'?10:+e.code.slice(5)); return; }
   switch(e.code){
     case 'BracketRight': setTier(Math.min(TMAX,selTier+1)); break;
     case 'BracketLeft': setTier(Math.max(1,selTier-1)); break;
+    case 'KeyI': setPayMode(payMode==='bomb'?'item':'bomb'); break;
     case 'KeyB': setMode(mode==='strike'?'del':'strike'); break;
     case 'KeyG': if(appMode==='drone') $('manual').click(); break;
     case 'KeyH': if(appMode==='drone') $('rtl').click(); break;   // car mode: horn (held, see soundTick)
@@ -1257,6 +1258,8 @@ function clearFx(){
   debris.forEach(o=>scene.remove(o)); debris.length=0;
   chunks.forEach(c=>scene.remove(c.m)); chunks.length=0; collapses.length=0; timers.length=0; smoulder.length=0;
   bombs.forEach(b=>{ scene.remove(b.m); if(b.mark){ scene.remove(b.mark.g); map.removeLayer(b.mark.lm); } }); bombs.length=0;
+  itemsFlying.forEach(b=>{ scene.remove(b.m); if(b.mark){ scene.remove(b.mark.g); map.removeLayer(b.mark.lm); } }); itemsFlying.length=0;
+  landedItems.forEach(o=>scene.remove(o)); landedItems.length=0;
   dormant.slice().forEach(removeDormant);
   for(const s of structs.slice()){ if(s.kind==='station'||s.kind==='hub') continue; s.objs.forEach(o=>o&&o.parent&&o.parent.remove(o)); structs.splice(structs.indexOf(s),1); }
   restoreBuildings(); shake=0; resetGroundDamage();
@@ -1964,16 +1967,64 @@ function makeBombMesh(tier){
 }
 function dropBomb(P,v,tier,opts={}){
   const m=makeBombMesh(tier); m.position.copy(P); scene.add(m);
-  const b={m,v:v.clone(),tier,t:0,mark:opts.mark||null}; bombs.push(b); SFX.release(P);
+  const b={m,v:v.clone(),tier,t:0,mark:opts.mark||null,fuse:opts.fuse||0}; bombs.push(b); SFX.release(P);
   if(opts.cam&&autoCam()&&$('bombcam').checked&&(!ctl.manual||tier>=4)) setCam('bomb');
   return b;
 }
 function dropFromDrone(){
   if(droneDead){ return; } if(grounded){ SFX.deny(); logMsg('이륙한 뒤에 투하할 수 있습니다 (R로 상승)'); return; }
-  if(selTier===UNSU&&!unsuOK){ askUnsu(dropFromDrone); return; }
-  if(bombs.length>=60){ SFX.deny(); return; } const T=TIERS[selTier]; const P=drone.position.clone(); P.y-=2;
-  dropBomb(P,new THREE.Vector3(vel.x,Math.min(vel.y,0)-1,vel.z),selTier,{cam:true});
-  logMsg(`💣 ${T.n} 원격 투하 (${T.kg} · 반경 ${fmtR(T.R)})`);
+  if(payMode==='bomb'&&selTier===UNSU&&!unsuOK){ askUnsu(dropFromDrone); return; }
+  if(payFull()){ SFX.deny(); return; } const T=TIERS[selTier]; const P=drone.position.clone(); P.y-=2;
+  const N=payN(), sec=payS(), V0=new THREE.Vector3(vel.x,Math.min(vel.y,0)-1,vel.z), spr=payMode==='bomb'?Math.max(2,Math.min(T.R*.25,80)):1.2;
+  for(let i=0;i<N;i++){
+    const go=()=>{ const Q=droneDead?P.clone():drone.position.clone(); if(!droneDead) Q.y-=2; const a=i*2.4, r=i?spr*Math.sqrt(i):0; Q.x+=Math.cos(a)*r; Q.z+=Math.sin(a)*r; spawnPayload(Q,V0,i===0,sec); };
+    if(i) after(i*.1,go); else go();
+  }
+  logMsg(payMode==='bomb'?`💣 ${T.n} ×${N} 원격 투하${sec?` · ⏱ ${sec}초 타이머`:''} (${T.kg})`:`📦 ${$('itemtype').value||'물품'} ×${N} 투하${sec?` · ⏱ ${sec}초 후 작동`:''}`);
+}
+// ===== 물품/폭탄 투하: 개수 · 타이머 =====
+let payMode='bomb'; const itemsFlying=[], landedItems=[];
+const payN=()=>Math.max(1,Math.min(50,Math.floor(+$('dropN').value)||1));
+const payS=()=>Math.max(0,Math.min(60,+$('dropSec').value||0));
+const payFull=()=>payMode==='bomb'?bombs.length>=60:itemsFlying.length>=80;
+function spawnPayload(P,v,first,sec,mark){
+  if(payMode==='bomb') dropBomb(P,v,selTier,{cam:first,fuse:sec,mark});
+  else dropItem(P,v,$('itemtype').value||'택배박스',sec,{mark});
+}
+function landFused(P,tier,sec){   // 타이머가 있는 폭탄: 땅에 박혀 카운트다운 후 작동
+  const T=TIERS[tier], text=T.e+' 폭탄', m=makeItemMesh(text); m.scale.setScalar(S); m.position.set(P.x,P.y+.45*S,P.z); scene.add(m);
+  triggerEffect({item:text,tier,pkg:m,sec,quiet:true});
+}
+function dropItem(P,v,text,sec,opts={}){
+  const m=makeItemMesh(text); m.scale.setScalar(S); m.position.copy(P); scene.add(m);
+  itemsFlying.push({m,v:v.clone(),text,sec,t:0,mark:opts.mark||null,spin:new THREE.Vector3(rnd(-2,2),rnd(-2,2),rnd(-2,2))}); SFX.release(P);
+}
+function updateItems(dt){
+  for(let i=itemsFlying.length-1;i>=0;i--){
+    const b=itemsFlying[i], m=b.m; b.t+=dt; b.v.y-=24*dt; b.v.multiplyScalar(1-.1*dt); m.position.addScaledVector(b.v,dt);
+    m.rotation.x+=b.spin.x*dt; m.rotation.z+=b.spin.z*dt;
+    if(b.mark) b.mark.g.children[0].material.opacity=.4+.5*Math.abs(Math.sin(b.t*8));
+    const gy=surfaceAt(m.position.x,m.position.z);
+    if(m.position.y<=gy+.45*S||b.t>40){
+      itemsFlying.splice(i,1); if(b.mark){ scene.remove(b.mark.g); map.removeLayer(b.mark.lm); }
+      landItem(b,gy);
+    }
+  }
+}
+function landItem(b,gy){
+  const m=b.m, P=m.position;
+  if(isWater(P.x,P.z)){ splash(P); scene.remove(m); logMsg(`💧 ${b.text} 이(가) 물에 빠졌습니다`); return; }
+  m.rotation.set(0,m.rotation.y,0); m.position.y=gy+.45*S; SFX.thud(m.position,.3);
+  const sp=resolveItem(b.text), d={item:b.text,tier:sp.tier||selTier,pkg:m,sec:b.sec,quiet:true};
+  landedItems.push(m); while(landedItems.length>100){ const o=landedItems.shift(); scene.remove(o); }
+  if(sp.kind==='bomb'||!(b.sec>0)){ triggerEffect(d); return; }
+  const lab=makeTimerSprite(); lab.position.set(P.x,P.y+6,P.z); scene.add(lab);
+  fxList.push({t:0,update(dt){ this.t+=dt; const left=Math.max(0,b.sec-this.t); setTimerSprite(lab,left>=10?left.toFixed(0):left.toFixed(1),left<3?'#ff1744':'#4fc3f7'); if(left<=0){ scene.remove(lab); triggerEffect(d); return true; } return false; },cleanup(){ scene.remove(lab); }});
+}
+function setPayMode(m){
+  payMode=m; document.body.classList.toggle('pay-item',m==='item'); $('pay-bomb').classList.toggle('on',m==='bomb'); $('pay-item').classList.toggle('on',m==='item');
+  $('dropl').textContent=m==='item'?'📦 투하':'💣 투하'; $('strl').textContent=m==='item'?'🎯 지점 투하':'🎯 폭격지정'; $('padDropI').textContent=m==='item'?'📦':'💣';
+  setTier(selTier);
 }
 // 꾹 누르면 연속 투하 (쿨타임 없음 — 간격만 폭탄 등급에 맞춰 조절)
 let fireT=0, unsuOK=false, askGo=null, unsuNameT=0;
@@ -1986,18 +2037,23 @@ function answerUnsu(yes){
 }
 $('conf-y').onclick=()=>answerUnsu(true); $('conf-n').onclick=()=>answerUnsu(false);
 function autoFire(dt){
-  fireT-=dt; if(fireT>0||appMode!=='drone'||droneDead||homeOpen()||askGo||selTier===UNSU) return;
-  if(keys.Space||DGI.drop){ dropFromDrone(); fireT=Math.max(.1,TIERS[selTier].cd*.6); }
+  fireT-=dt; if(fireT>0||appMode!=='drone'||droneDead||homeOpen()||askGo||(payMode==='bomb'&&selTier===UNSU)) return;
+  if(keys.Space||DGI.drop){ dropFromDrone(); fireT=payMode==='item'?Math.max(.25,payN()*.1+.2):Math.max(.1,TIERS[selTier].cd*.6); }
 }
 function strikeAt(x,z){
-  if(selTier===UNSU&&!unsuOK){ askUnsu(()=>strikeAt(x,z)); return; }
-  if(bombs.length>=60){ SFX.deny(); return; } const T=TIERS[selTier]; SFX.lock(); const gy=surfaceAt(x,z), eq=T.eq||selTier, H=eq>=7?700:eq>=5?420:260;
+  if(payMode==='bomb'&&selTier===UNSU&&!unsuOK){ askUnsu(()=>strikeAt(x,z)); return; }
+  if(payFull()){ SFX.deny(); return; } const T=TIERS[selTier]; SFX.lock(); const gy=surfaceAt(x,z), eq=T.eq||selTier, H=eq>=7?700:eq>=5?420:260;
   const g=new THREE.Group(); g.position.set(x,gy,z);
   const rg=new THREE.Mesh(new THREE.RingGeometry(Math.max(2,T.R*.12),Math.max(3,T.R*.12)+1.2,40),new THREE.MeshBasicMaterial({color:0xff1744,side:THREE.DoubleSide,transparent:true,opacity:.9,depthWrite:false})); rg.rotation.x=-Math.PI/2; rg.position.y=.6; g.add(rg);
   const bm=makeBeam(0xff1744,Math.min(H,200),.5); g.add(bm); scene.add(g);
   const lm=L.marker(w2ll(x,z),{icon:lIcon('🎯','#d32f2f')}).addTo(map);
-  dropBomb(new THREE.Vector3(x,gy+H,z),new THREE.Vector3(0,-30,0),selTier,{cam:true,mark:{g,lm}});
-  logMsg(`🎯 ${T.n} 폭격 요청 → 하늘에서 투하 (반경 ${fmtR(T.R)})`);
+  const N=payN(), sec=payS(), spr=payMode==='bomb'?Math.max(4,Math.min(T.R*.35,200)):3, HH=payMode==='bomb'?H:140;
+  for(let i=0;i<N;i++){
+    const a=i*2.4, r=i?spr*Math.sqrt(i):0, X=x+Math.cos(a)*r, Z=z+Math.sin(a)*r;
+    const go=()=>spawnPayload(new THREE.Vector3(X,surfaceAt(X,Z)+HH,Z),new THREE.Vector3(0,-30,0),i===0,sec,i===0?{g,lm}:null);
+    if(i) after(i*.12,go); else go();
+  }
+  logMsg(payMode==='bomb'?`🎯 ${T.n} ×${N} 지점 투하 요청${sec?` · ⏱ ${sec}초 타이머`:''}`:`🎯 ${$('itemtype').value||'물품'} ×${N} 지점 투하${sec?` · ⏱ ${sec}초 후 작동`:''}`);
 }
 function updateBombs(dt){
   for(let i=bombs.length-1;i>=0;i--){
@@ -2011,7 +2067,8 @@ function updateBombs(dt){
     const gy=surfaceAt(m.position.x,m.position.z);
     if(m.position.y<=gy+.3||b.t>40){
       scene.remove(m); bombs.splice(i,1); if(b.mark){ scene.remove(b.mark.g); map.removeLayer(b.mark.lm); }
-      impactBomb(new THREE.Vector3(m.position.x,Math.max(m.position.y,gy),m.position.z),b.tier);
+      const IP=new THREE.Vector3(m.position.x,Math.max(m.position.y,gy),m.position.z);
+      if(b.fuse>0) landFused(IP,b.tier,b.fuse); else impactBomb(IP,b.tier);
     }
   }
 }
@@ -2203,12 +2260,12 @@ function setAppMode(m){
 function triggerEffect(d){
   const sp=resolveItem(d.item),m=d.pkg; if(!m)return;
   const P=m.position.clone(),gy=P.y-.45*S;
-  const camfx=()=>{fxPos.copy(P);fxDist=34;fxLook=4;if(autoCam())setCam('fx');};
+  const camfx=()=>{if(d.quiet)return;fxPos.copy(P);fxDist=34;fxLook=4;if(autoCam())setCam('fx');};
   const confetti=[COL(0xff4081),COL(0xffeb3b),COL(0x40c4ff),COL(0x76ff03),COL(0xff9100)];
   const sparkle=(c)=>burst(sparks,new THREE.Vector3(P.x,P.y+2,P.z),70,10,[COL(c),COL(0xffffff)],1.4,6,.5);
   switch(sp.kind){
     case 'bomb': {
-      camfx(); const T=sp.sec; logMsg(`💣 ${TIERS[d.tier||sp.tier||3].n} 설치: ${T}초 후 폭발 (반경 ${fmtR(TIERS[d.tier||sp.tier||3].R)})`);
+      camfx(); const T=d.sec!=null?d.sec:sp.sec; logMsg(`💣 ${TIERS[d.tier||sp.tier||3].n} 설치: ${T}초 후 폭발 (반경 ${fmtR(TIERS[d.tier||sp.tier||3].R)})`);
       const lab=makeTimerSprite();lab.position.set(P.x,P.y+6,P.z);scene.add(lab); SFX.arm(P);
       fxList.push({cam:true,t:0,update(dt){
         this.t+=dt;const left=Math.max(0,T-this.t);
@@ -2429,7 +2486,9 @@ function buildTiers(){
 }
 function setTier(i){
   selTier=i; document.body.classList.toggle('unsu',!!TIERS[i].unsu); document.querySelectorAll('.tier').forEach(e=>e.classList.toggle('on',+e.dataset.t===i)); const T=TIERS[i];
-  $('tinfo').innerHTML=`${T.e} <b style="color:${T.c}">${T.n}</b> · ${T.kg}${T.wb?` · 효과 반경 <b>${fmtR(T.R)}</b>`:` · 폭발 반경 <b>${T.unsu?'5 km 이상':fmtR(T.R)}</b>`}${T.w?' · 💧 물에 닿으면 폭발 / 마른 땅이면 대기':''}${T.R>=300&&!T.wb?' · ⚠ 내 기체도 파괴됩니다':''}`; updateItemPrev();
+  $('tinfo').innerHTML=`${T.e} <b style="color:${T.c}">${T.n}</b> · ${T.kg}${T.wb?` · 효과 반경 <b>${fmtR(T.R)}</b>`:` · 폭발 반경 <b>${T.unsu?'5 km 이상':fmtR(T.R)}</b>`}${T.w?' · 💧 물에 닿으면 폭발 / 마른 땅이면 대기':''}${T.R>=300&&!T.wb?' · ⚠ 내 기체도 파괴됩니다':''}`; if(payN()>1||payS()>0) $('tinfo').innerHTML+=` · <b>×${payN()}</b> · ⏱ <b>${payS()}초</b>`;
+  if(payMode==='item'){ const sp=resolveItem($('itemtype').value); $('tinfo').innerHTML=`${sp.emoji} <b>${$('itemtype').value||'물품'}</b> · <b>×${payN()}</b> · ⏱ ${payS()?'<b>'+payS()+'초</b> 후 작동':'착지 즉시 작동'} · ${KIND_NAME[sp.kind]||''}`; }
+  updateItemPrev();
 }
 function updateItemPrev(){ const s=resolveItem($('itemtype').value); $('itemprev').textContent=s.emoji+' '+KIND_NAME[s.kind]+(s.kind==='bomb'?` · T${s.tier} ${TIERS[s.tier].n} (반경 ${fmtR(TIERS[s.tier].R)}) · ${s.sec}초`:''); }
 $('itemtype').addEventListener('input',updateItemPrev);
@@ -2482,7 +2541,7 @@ function droneFx(dt){
 let dmgUpT=0;
 function extraVisuals(dt){
   if(DGI.active&&appMode==='drone'&&!ctl.manual&&!droneDead&&ready&&!homeOpen()){ $('manual').click(); toast('🕹 조이스틱 수동 조종',1.2); }
-  if(!paused){ updateBombs(dt); updateDormant(dt); autoFire(dt); }
+  if(!paused){ updateBombs(dt); updateItems(dt); updateDormant(dt); autoFire(dt); }
   if(unsuNameT>0){ unsuNameT-=dt; if(unsuNameT<=0){ TIERS[UNSU].n='운수 폭탄'; buildTiers(); setTier(selTier); } }
   if(toastT>0){ toastT-=dt; if(toastT<=0) $('toast').style.display='none'; }
   if(droneDead){ respT-=dt; if(respT<=0&&appMode==='drone') respawnDrone(); else if(respT<=-30) respawnDrone(); }
@@ -2507,7 +2566,11 @@ function extraVisuals(dt){
   if(car.placed){ if(!map.hasLayer(lCar)) lCar.addTo(map); lCar.setLatLng(w2ll(car.x,car.z)); lCar.getElement()&&(lCar.getElement().style.display=car.dead?'none':''); }
 }
 setSun(42); clouds.forEach(c=>c.visible=c.userData.idx<.45);
-buildTiers(); setTier(3); updateHint(); document.body.classList.remove('carmode');
+buildTiers(); setTier(3); updateHint();
+$('pay-bomb').onclick=()=>setPayMode('bomb'); $('pay-item').onclick=()=>setPayMode('item');
+$('dropN').addEventListener('input',()=>setTier(selTier)); $('dropSec').addEventListener('input',()=>setTier(selTier));
+$('itemtype').addEventListener('input',()=>setTier(selTier));
+$('payitem').onchange=()=>{ $('itemtype').value=$('payitem').value; if(payMode!=='item') setPayMode('item'); else setTier(selTier); }; document.body.classList.remove('carmode');
 function applyQuality(){
   Q=PRESETS[presetName()]||PRESETS.high; resScale=1;
   renderer.setPixelRatio(basePR()); renderer.setSize(innerWidth,innerHeight);
@@ -2540,5 +2603,5 @@ function loop(){
   requestAnimationFrame(loop);
 }
 loop();
-window._dbg={drone,dormant,impactBomb,waterBurst,TMAX,mkBoom,get fps(){return fpsNow},get Q(){return Q},weakGPU,renderer,scene,camera,sun,MU,get au(){return AU},get ac(){return ac},get sndEvents(){return sndEvents},get voices(){return voices},SFX,boom,soundTick,triggerEffect,makeItemMesh,addDelivery,deliveries,get ready(){return ready},structs,bombs,TIERS,detonate,dropFromDrone,strikeAt,setTier,killDrone,hitDrone,spawnCar,setAppMode,isWater,buildingAt,terrainY,get binfo(){return binfo},car,get droneHp(){return droneHp},pos,loadWorld,get LIMIT(){return LIMIT}};
+window._dbg={setPayMode,get payMode(){return payMode},itemsFlying,landedItems,drone,dormant,impactBomb,waterBurst,TMAX,mkBoom,get fps(){return fpsNow},get Q(){return Q},weakGPU,renderer,scene,camera,sun,MU,get au(){return AU},get ac(){return ac},get sndEvents(){return sndEvents},get voices(){return voices},SFX,boom,soundTick,triggerEffect,makeItemMesh,addDelivery,deliveries,get ready(){return ready},structs,bombs,TIERS,detonate,dropFromDrone,strikeAt,setTier,killDrone,hitDrone,spawnCar,setAppMode,isWater,buildingAt,terrainY,get binfo(){return binfo},car,get droneHp(){return droneHp},pos,loadWorld,get LIMIT(){return LIMIT}};
 
