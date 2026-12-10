@@ -7,7 +7,7 @@
   'use strict';
   const W = window, D = document;
   const NATIVE = !!W.PALPARENTS_NATIVE || location.protocol === 'capacitor:' || location.protocol === 'ionic:' || (location.hostname === 'localhost' && !location.port);
-  const API = W.PALPARENTS_API || (NATIVE || location.protocol === 'file:' ? 'https://ramalok.kr/api/pal-parents' : '/api/pal-parents');
+  const API = W.PALPARENTS_API || (NATIVE || location.protocol === 'file:' ? 'https://www.ramalok.kr/api/pal-parents' : '/api/pal-parents');
   const API2 = W.PALPARENTS_API2 || 'https://palhomepage.vercel.app/api/pal-parents';
   const LS = 'palparents:kids', LSCUR = 'palparents:cur', LSSEEN = 'palparents:seen:';
   const CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/;
