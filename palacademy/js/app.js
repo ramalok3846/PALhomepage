@@ -3,6 +3,8 @@
   'use strict';
   const AC = g.AC, { $, el, mount, toast, modal, fld, busy, db, S, ROLES } = AC;
   const LS = 'palacademy:aid';
+  const QS = new URLSearchParams(location.search);
+  const MODE = QS.get('mode') === 'attend' ? 'attend' : ''; // ?mode=attend → PAL 출석체크(전체 화면 키오스크, v-kiosk.js)
   const KINDS = { academy: '학원', study: '공부방 · 교습소', tutor: '개인 과외', etc: '기타' };
   AC.KINDS = KINDS;
 
@@ -21,7 +23,7 @@
     mount($('#app'), el('div', { class: 'login-page' },
       el('div', { class: 'login-box' },
         el('div', { class: 'brand' }, el('span', { class: 'mark' }, 'PAL'), 'PAL 아카데미'),
-        el('p', { class: 'muted' }, '학원 운영 · 반 · 시간표 · 학생 · 성적 · 문제지 · 발표 자료 · 수납'),
+        el('p', { class: 'muted' }, MODE ? 'PAL 출석체크 — 학원 입구 태블릿에서 학원 계정(학생 관리 권한)으로 로그인해 두세요.' : '학원 운영 · 반 · 시간표 · 학생 · 성적 · 문제지 · 발표 자료 · 수납'),
         el('button', { class: 'btn btn-primary wfull', onclick: login }, 'PAL 계정으로 로그인'),
         el('a', { class: 'btn btn-ghost wfull', href: '/signup?redirect=' + encodeURIComponent(location.href) }, '회원가입')),
       el('footer', { class: 'login-foot faint' }, el('a', { href: '/' }, 'PAL 홈'), ' · ', el('a', { href: '/terms' }, '이용약관'), ' · ', el('a', { href: '/privacy' }, '개인정보처리방침'))));
@@ -79,7 +81,7 @@
   }
 
   /* ---------- 화면 틀 ---------- */
-  const NAV = [['home', '홈'], ['folders', '폴더'], ['classes', '반'], ['timetable', '시간표 · 표'], ['students', '학생'], ['leads', '상담 · 문의'], ['calendar', '학사 일정'], ['tests', '성적'], ['sets', '문제지'], ['ppt', '발표 자료'], ['design', '포스터 · 디자인'], ['pay', '수납'], ['staff', '직원 · 업무'], ['settings', '설정']];
+  const NAV = [['home', '홈'], ['folders', '폴더'], ['classes', '반'], ['timetable', '시간표 · 표'], ['students', '학생'], ['parents', '학부모 · 출석체크'], ['leads', '상담 · 문의'], ['calendar', '학사 일정'], ['tests', '성적'], ['sets', '문제지'], ['library', '교재 · 기출'], ['ppt', '발표 자료'], ['design', '포스터 · 디자인'], ['pay', '수납'], ['staff', '직원 · 업무'], ['settings', '설정']];
   function shell(list) {
     const sel = list.length > 1 ? el('select', { class: 'ac-pick', 'aria-label': '학원 고르기', onchange: (e) => { if (e.target.value === '+') { localStorage.removeItem(LS); onboarding(list); return; } localStorage.setItem(LS, e.target.value); start(); } }, list.map((a) => el('option', { value: a.id, selected: a.id === S.aid }, a.name)), el('option', { value: '+' }, '+ 학원 추가·참여')) : null;
     mount($('#app'), el('div', { class: 'shell' },
@@ -96,10 +98,12 @@
     let list = [];
     try { list = await myAcademies(); } catch (e) { console.error(e); mount($('#app'), el('div', { class: 'wrap narrow' }, el('div', { class: 'card sec empty' }, '학원 정보를 읽지 못했어요. 데이터베이스 규칙이 아직 게시되지 않았을 수 있어요. ', el('button', { class: 'btn btn-ghost btn-sm', onclick: start }, '다시 시도')))); return; }
     if (!list.length) return onboarding(list);
-    const want = localStorage.getItem(LS); const a = list.find((x) => x.id === want) || list[0];
+    const want = QS.get('aid') || localStorage.getItem(LS); const a = list.find((x) => x.id === want) || list.find((x) => x.id === localStorage.getItem(LS)) || list[0];
     S.aid = a.id; S.role = a.role; S.perm = a.perm; S.academy = a;
     try { await AC.loadBase(); } catch (e) { console.error(e); toast('학원 데이터를 읽지 못했어요: ' + (e.message || e), 'err'); }
+    if (MODE === 'attend' && AC.kiosk) return AC.kiosk(list);
     shell(list);
+    if (AC.parentsBadge) AC.parentsBadge();
     if (!location.hash) location.hash = '#/home'; else AC.render();
   }
 

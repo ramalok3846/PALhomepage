@@ -1,0 +1,21 @@
+{
+  "id": "/palparents/",
+  "name": "PAL edu 패런츠",
+  "short_name": "PAL 패런츠",
+  "description": "PAL 학생번호로 들어와 우리 아이 등원 · 하원, 숙제, 포인트, 성적을 보고 학원과 메시지를 주고받는 학부모 앱",
+  "lang": "ko",
+  "start_url": "/palparents/?source=pwa",
+  "scope": "/palparents/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F6F5",
+  "theme_color": "#14806F",
+  "categories": ["education"],
+  "icons": [
+    { "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "prefer_related_applications": false
+}

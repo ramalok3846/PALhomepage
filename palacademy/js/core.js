@@ -205,8 +205,9 @@
   /* ---------- 내보내기 ---------- */
   function download(name, data, type) { const b = data instanceof Blob ? data : new Blob([data], { type: type || 'text/plain' }); const a = el('a', { href: URL.createObjectURL(b), download: name }); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
   const csv = (name, rows) => download(name, '﻿' + rows.map((r) => r.map((x) => `"${String(x === undefined || x === null ? '' : x).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
-  function printHtml(title, inner, css) {
-    const w = g.open('', '_blank'); if (!w) { toast('팝업을 허용해 주세요', 'err'); return; }
+  // pre: 미리 열어 둔 창 (서버를 기다린 뒤 인쇄할 때 팝업 차단을 피하려고 버튼을 누를 때 먼저 열어요)
+  function printHtml(title, inner, css, pre) {
+    const w = pre || g.open('', '_blank'); if (!w) { toast('팝업을 허용해 주세요', 'err'); return; }
     w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="${location.origin}/palmath/vendor/katex/katex.min.css"><style>body{font-family:'Malgun Gothic',system-ui,sans-serif;margin:18mm 14mm;color:#111;font-size:13px}h1{font-size:20px;margin:0 0 4px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top}th{background:#f3f3f3}.muted{color:#666}${css || ''}@media print{.noprint{display:none}}</style></head><body>${inner}<script src="${location.origin}/palmath/vendor/katex/katex.min.js"><\/script><script src="${location.origin}/palmath/vendor/katex/auto-render.min.js"><\/script><script>onload=function(){try{renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}catch(e){}setTimeout(function(){print()},350)}<\/script></body></html>`);
     w.document.close();
   }
@@ -233,7 +234,7 @@
   /* ---------- 화면 전환 (#/경로) ---------- */
   const routes = {};
   // 화면을 보려면 필요한 권한
-  const ROUTE_PERM = { pay: 'fin', leads: 'leads', sets: 'materials', set: 'materials', ppt: 'materials', design: 'materials' };
+  const ROUTE_PERM = { pay: 'fin', leads: 'leads', sets: 'materials', set: 'materials', ppt: 'materials', design: 'materials', library: 'materials', parents: 'students' };
   AC.ROUTE_PERM = ROUTE_PERM;
   const route = (name, fn) => { routes[name] = fn; };
   // 화면을 떠날 때 할 일 (편집기 닫기 등)
@@ -245,7 +246,7 @@
     const fn = routes[parts[0]] || routes.home;
     const needP = ROUTE_PERM[parts[0]];
     const lv = leaves; leaves = []; lv.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
-    $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === parts[0] || (parts[0] === 'class' && a.dataset.r === 'classes') || (parts[0] === 'student' && a.dataset.r === 'students') || (parts[0] === 'set' && a.dataset.r === 'sets')));
+    $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === parts[0] || (parts[0] === 'class' && a.dataset.r === 'classes') || (parts[0] === 'student' && a.dataset.r === 'students') || (parts[0] === 'set' && a.dataset.r === 'sets') || (parts[0] === 'pdf' && a.dataset.r === 'library')));
     const main = $('#main'); main.scrollTop = 0; g.scrollTo(0, 0);
     if (needP && !can(needP)) { const p = PERMS.find((x) => x[0] === needP); return mount(main, el('div', { class: 'card empty' }, el('b', {}, `'${p[1]}' 권한이 없어요.`), el('p', { class: 'muted' }, '원장님(또는 실장님)께 직원 관리 화면에서 권한을 켜 달라고 요청해 주세요.'))); }
     try { await fn(main, parts.slice(1).map(decodeURIComponent)); } catch (e) { console.error(e); mount(main, el('div', { class: 'card empty' }, '화면을 불러오지 못했어요. ', /permission/i.test(e && (e.code || e.message)) ? '권한이 없거나 데이터베이스 규칙이 아직 게시되지 않았어요.' : (e.message || ''))); }

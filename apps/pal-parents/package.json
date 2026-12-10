@@ -1,0 +1,24 @@
+{
+  "name": "pal-parents-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PAL edu 패런츠 안드로이드 · 아이폰 앱 (Capacitor). 화면은 저장소의 palparents/ 웹앱을 넣어서 만들어요.",
+  "scripts": {
+    "web": "node scripts/copy-web.mjs",
+    "android": "npm run web && cap add android && node scripts/patch-native.mjs android && capacitor-assets generate --android && cap sync android",
+    "ios": "npm run web && cap add ios && node scripts/patch-native.mjs ios && capacitor-assets generate --ios && cap sync ios",
+    "sync": "npm run web && cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/core": "9.1.1",
+    "@capacitor/ios": "9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.1.1"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

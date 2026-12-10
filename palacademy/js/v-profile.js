@@ -264,7 +264,7 @@
     s.id = sid; tab = tab || 'home';
     mount(main, el('div', { class: 'faint' }, '불러오는 중…'));
     const X = await loadAll(s);
-    const T = [['home', '개요'], ['cal', '📅 달력'], ['prog', '진도'], ['attend', '출결'], ['scores', '성적'], ['points', '포인트'], ['consult', '상담 기록'], ['info', '정보']].concat(AC.canFin() ? [['pay', '수납']] : []).concat([['report', '리포트']]);
+    const T = [['home', '개요'], ['cal', '📅 달력'], ['prog', '진도'], ['attend', '출결'], ['scores', '성적'], ['points', '포인트'], ['parent', '학부모 · 메시지'], ['consult', '상담 기록'], ['info', '정보']].concat(AC.canFin() ? [['pay', '수납']] : []).concat([['report', '리포트']]);
     const pane = el('div', { id: 'pane' });
     mount(main, hero(s, X), el('div', { class: 'sp-tabs' }, AC.tabs(T, tab, (k) => AC.go(`#/student/${sid}/${k}`))), pane);
     const ST = AC.studentTabs;
@@ -275,6 +275,7 @@
     if (tab === 'scores') return ST.scores(pane, s);
     if (tab === 'points') return ST.points(pane, s);
     if (tab === 'consult') return ST.consult(pane, s);
+    if (tab === 'parent' && AC.parentTab) return AC.parentTab(pane, s);
     if (tab === 'pay') return AC.studentPay(pane, s);
     if (tab === 'report') return ST.report(pane, s);
     return ST.info(pane, s);
