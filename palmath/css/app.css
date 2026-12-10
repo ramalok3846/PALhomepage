@@ -285,3 +285,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; } table.tb
 @keyframes bbRing { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(3.2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .bb-en { animation: none; opacity: 1; } .bb-ko, .bb-dot, .bb-ring { animation: none; } .bb-ko { opacity: 0; } .bb-ring { opacity: 0; } }
 @media print { .bb-en { animation: none; opacity: 1; transform: none; } .bb-ko, .bb-ring { animation: none; opacity: 0; } .bb-dot { animation: none; } }
+/* 그림·그래프·표: 벡터(SVG)를 크게, 부드럽게(고화질) — 화면·인쇄 모두 */
+.qfig svg, .figs svg, .sub .subfig svg, .keybook svg.fig { width: min(100%, 480px); height: auto; shape-rendering: geometricPrecision; text-rendering: geometricPrecision; }
+.qfig svg text, .figs svg text, .subfig svg text { font-kerning: normal; paint-order: stroke; }
+@media print { .qfig svg, .subfig svg { width: min(100%, 420px); } }
