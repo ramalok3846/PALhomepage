@@ -474,6 +474,7 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
       <Group label="그림으로 저장"><Big icon="image" label="PNG (이 페이지)" onClick={() => savePng(false)} /><Stack><Small icon="download" label="모든 페이지 PNG" disabled={slides.length < 2} onClick={() => savePng(true)} /><Small icon="copy" label="그림으로 복사" onClick={copyPng} /></Stack></Group>
       <Group label="인쇄 · 파일"><Big icon="print" label="인쇄 · PDF" onClick={async () => { await flush(); setPrinting(true); }} /><Big icon="ppt" label="파워포인트 (.pptx)" onClick={download} /></Group>
       <Group label="안내"><div className="rb-note">PNG 그림은 캔바 · PAL 디자인 · 블로그 · 카카오톡에 그대로 올릴 수 있습니다.<br />[그림으로 복사] 후 캔바에서 Ctrl+V 하면 바로 들어갑니다.</div></Group>
+      {onDelete ? <Group label="문서"><Big icon="trash" label="삭제" onClick={onDelete} /></Group> : null}
     </> : <>
       <Group label="내려받기"><Big icon="ppt" label="파워포인트 (.pptx)" onClick={download} /><Big icon="print" label="인쇄 · PDF" onClick={async () => { await flush(); setPrinting(true); }} /></Group>
       <Group label="그림"><Big icon="image" label="PNG (이 슬라이드)" onClick={() => savePng(false)} /><Stack><Small icon="download" label="모든 슬라이드 PNG" onClick={() => savePng(true)} /><Small icon="copy" label="그림으로 복사" onClick={copyPng} /></Stack></Group>

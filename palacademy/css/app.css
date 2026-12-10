@@ -473,3 +473,12 @@ img.ava.face{object-fit:cover;padding:0;background:#ddd}
 @media (max-width:1100px){.sl-wrap{grid-template-columns:1fr}.sl-wrap>.sl-prev{display:none}.sp-grid{grid-template-columns:1fr}.sp-stats{grid-template-columns:repeat(3,1fr)}.sp-stats>div:nth-child(3){border-right:0}}
 @media (max-width:640px){.sp-face{width:96px;height:96px}.sp-facewrap{margin-top:-48px}.spc{min-height:70px;font-size:.66rem}.en-top{flex-direction:column;align-items:center}.sp-themes{grid-template-columns:repeat(3,1fr)}}
 .tbl .ptb,.sl-card .ptb{position:static;display:inline-block}
+/* 문서 ⋯ 메뉴 */
+.deck-card,.dz-card{position:relative}
+.doc-more{border:1px solid var(--border);background:#fff;border-radius:4px;width:30px;height:26px;cursor:pointer;font-size:1rem;line-height:1;color:var(--muted)}
+.doc-more:hover{background:#F1F3F5;color:#111}
+.deck-card>.doc-more,.dz-card>.doc-more{position:absolute;top:6px;right:6px;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.12);opacity:.85}
+.deck-card:hover>.doc-more,.dz-card:hover>.doc-more{opacity:1}
+.doc-acts{display:flex;flex-direction:column;gap:6px;min-width:240px}
+.doc-act{border:1px solid var(--border);background:#fff;border-radius:4px;padding:9px 12px;text-align:left;font:inherit;cursor:pointer}
+.doc-act:hover{background:#F5F8FC}.doc-act.danger{color:#B42318;border-color:#F3C4BE}.doc-act.danger:hover{background:#FDECEA}

@@ -21,7 +21,7 @@
       let deck = null; try { deck = g.ACEditors.loadDeck(d, S.academy.name); } catch (e) {}
       const box = el('div', { class: 'deck-th' });
       if (deck && deck.slides[0]) setTimeout(() => g.ACEditors.thumb(box, deck.slides[0], 0.25), 0);
-      return el('a', { class: 'card deck-card', href: '#/ppt/' + d.id }, box, el('div', { class: 'deck-meta' }, el('b', {}, d.title || '제목 없음'), el('span', { class: 'faint' }, (d.cid && S.classes[d.cid] ? S.classes[d.cid].name + ' · ' : '') + `슬라이드 ${deck ? deck.slides.length : 0}장 · ${AC.fmtDT(d.updatedAt)}`)));
+      return el('a', { class: 'card deck-card', href: '#/ppt/' + d.id }, AC.docMenu('decks', d, () => AC.render()), box, el('div', { class: 'deck-meta' }, el('b', {}, d.title || '제목 없음'), el('span', { class: 'faint' }, (d.cid && S.classes[d.cid] ? S.classes[d.cid].name + ' · ' : '') + `슬라이드 ${deck ? deck.slides.length : 0}장 · ${AC.fmtDT(d.updatedAt)}`)));
     });
     mount(main, AC.head('', '발표 자료',
       el('button', { class: 'btn btn-ghost', onclick: () => create(true) }, '자동 작성으로 시작'),
@@ -40,8 +40,8 @@
     await AC.openEditor(main, 'slides', {
       initial: deck, title0: raw.title || '제목 없음', academy: S.academy.name, openAi,
       onBack: () => AC.go('#/ppt'),
-      onSave: (title, d) => (gone ? Promise.resolve() : db().update(P('decks/' + id), { title: String(title || '').slice(0, 120) || '제목 없음', v: 2, json: JSON.stringify(d), updatedAt: Date.now(), by: by() })),
-      onDelete: async () => { if (await confirmBox('발표 자료 삭제', `"${raw.title}"을(를) 삭제할까요? 되돌릴 수 없습니다.`, '삭제', true)) { gone = true; await db().remove(P('decks/' + id)); AC.go('#/ppt'); } },
+      onSave: (title, d) => (gone ? Promise.resolve() : AC.saveIfAlive('decks', id, () => { gone = true; }, { title: String(title || '').slice(0, 120) || '제목 없음', v: 2, json: JSON.stringify(d), updatedAt: Date.now(), by: by() })),
+      onDelete: () => AC.editorDelete('decks', id, raw.title, () => { gone = true; }),
     });
   }
 })(window);

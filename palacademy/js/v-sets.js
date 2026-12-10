@@ -22,12 +22,12 @@
       el('button', { class: 'btn btn-primary', onclick: () => create(false) }, '새 문서')),
       aiState(status),
       sets.length ? el('div', { class: 'card tbl-wrap' }, el('table', { class: 'tbl' },
-        el('thead', {}, el('tr', {}, el('th', {}, '이름'), el('th', {}, '반'), el('th', {}, '과목 · 학년'), el('th', {}, '문항'), el('th', {}, '종류'), el('th', {}, '고친 날짜'), el('th', {}, '고친 사람'))),
-        el('tbody', {}, sets.map((s) => el('tr', { class: 'click', onclick: () => AC.go('#/set/' + s.id) },
+        el('thead', {}, el('tr', {}, el('th', {}, '이름'), el('th', {}, '반'), el('th', {}, '과목 · 학년'), el('th', {}, '문항'), el('th', {}, '종류'), el('th', {}, '고친 날짜'), el('th', {}, '고친 사람'), el('th', {}, ''))),
+        el('tbody', {}, sets.map((s) => el('tr', { class: 'click', onclick: (e) => { if (!e.target.closest('.doc-more')) AC.go('#/set/' + s.id); } },
           el('td', {}, el('span', { class: 'doc-ic wd' }, 'W'), el('b', {}, s.title || '제목 없음')),
           el('td', {}, s.cid && S.classes[s.cid] ? el('span', { class: 'tag', style: { borderColor: S.classes[s.cid].color } }, S.classes[s.cid].name) : el('span', { class: 'faint' }, '-')),
           el('td', { class: 'muted' }, [s.subject, s.grade].filter(Boolean).join(' · ') || '-'), el('td', { class: 'muted' }, String(s.n || 0)), el('td', { class: 'muted' }, viewOf(s)),
-          el('td', { class: 'muted' }, AC.fmtDT(s.updatedAt)), el('td', { class: 'muted' }, s.by || ''))))))
+          el('td', { class: 'muted' }, AC.fmtDT(s.updatedAt)), el('td', { class: 'muted' }, s.by || ''), el('td', {}, AC.docMenu('sets', s, () => AC.render())))))))
         : el('div', { class: 'card empty' }, '문제지가 없습니다.'));
   });
   const aiState = (st) => el('p', { class: 'faint ai-state' }, st ? (st.configured && st.enabled ? `자동 작성 사용 가능 · 오늘 ${st.used}/${st.limit || '제한 없음'}회` : st.configured ? '자동 작성이 꺼져 있습니다 (관리자 설정).' : '자동 작성 키가 등록되지 않았습니다. 관리자 콘솔 > PAL 아카데미에서 Gemini API 키를 넣어 주세요.') : '자동 작성 상태를 확인하지 못했습니다.');
@@ -48,9 +48,9 @@
         const j = { fmt: 'html', subtitle: d.subtitle || '', notice: d.notice || '', concept: d.concept || { title: '', body: '' }, secNotes: d.secNotes || {}, total: d.total || 0, view: d.view, cols: d.cols, fs: d.fs, withAnswers: !!d.withAnswers, problems: d.problems };
         const js = JSON.stringify(j);
         if (js.length > 790000) { toast('문서가 너무 큽니다. 그림을 줄이거나 빼 주세요.', 'err'); return Promise.reject(new Error('too_large')); }
-        return db().update(P('sets/' + pid), { title: String(title || '').slice(0, 120) || '제목 없음', subject: d.subject || '', grade: d.grade || '', cid: d.cid || '', n: d.problems.length, json: js, updatedAt: Date.now(), by: by() });
+        return AC.saveIfAlive('sets', pid, () => { gone = true; }, { title: String(title || '').slice(0, 120) || '제목 없음', subject: d.subject || '', grade: d.grade || '', cid: d.cid || '', n: d.problems.length, json: js, updatedAt: Date.now(), by: by() });
       },
-      onDelete: async () => { if (await confirmBox('문제지 삭제', `"${raw.title}"을(를) 삭제할까요? 되돌릴 수 없습니다.`, '삭제', true)) { gone = true; await db().remove(P('sets/' + pid)); AC.go('#/sets'); } },
+      onDelete: () => AC.editorDelete('sets', pid, raw.title, () => { gone = true; }),
     });
   });
 })(window);

@@ -38,7 +38,7 @@
       const deck = load(d); const z = deck ? E.sizeOf(deck) : { w: d.w || 794, h: d.h || 1123 };
       const box = el('div', { class: 'dz-th' });
       if (deck) setTimeout(() => { const k = Math.min(box.clientWidth / z.w, box.clientHeight / z.h) || 0.2; E.thumb(box, deck.slides[0], k, z); }, 0);
-      return el('a', { class: 'card dz-card', href: '#/design/' + d.id }, box,
+      return el('a', { class: 'card dz-card', href: '#/design/' + d.id }, AC.docMenu('designs', d, () => AC.render()), box,
         el('div', { class: 'deck-meta' }, el('b', {}, d.title || '제목 없음'), el('span', { class: 'faint' }, `${E.sizeName(z)} · ${(deck ? deck.slides.length : 0)}쪽 · ${AC.fmtDT(d.updatedAt)}`)));
     });
     const quick = el('div', { class: 'dz-quick' }, E.templates.filter((t) => t.k !== 'blank').map((t) => el('button', { type: 'button', class: 'dz-q', onclick: (e) => AC.busy(e.currentTarget, () => create(t.k, E.PSIZES[0])) }, el('i', { style: `background:#${t.bg}` }), t.name)));
@@ -60,9 +60,9 @@
         if (gone) return Promise.resolve();
         const json = JSON.stringify(d);
         if (json.length > 4500000) { AC.toast('디자인이 너무 큽니다. 큰 사진을 줄이거나 빼 주세요.', 'err'); return Promise.resolve(); }
-        return db().update(P('designs/' + id), { title: String(title || '').slice(0, 120) || '제목 없음', json, w: d.size.w, h: d.size.h, n: d.slides.length, updatedAt: Date.now(), by: by() });
+        return AC.saveIfAlive('designs', id, () => { gone = true; }, { title: String(title || '').slice(0, 120) || '제목 없음', json, w: d.size.w, h: d.size.h, n: d.slides.length, updatedAt: Date.now(), by: by() });
       },
-      onDelete: async () => { if (await confirmBox('디자인 삭제', `"${raw.title}"을(를) 삭제할까요? 되돌릴 수 없습니다.`, '삭제', true)) { gone = true; await db().remove(P('designs/' + id)); AC.go('#/design'); } },
+      onDelete: () => AC.editorDelete('designs', id, raw.title, () => { gone = true; }),
     });
   }
 })(window);

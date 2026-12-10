@@ -71,7 +71,7 @@
           el('thead', {}, el('tr', {}, ['이름', '종류', '문항', '고친 날짜', ''].map((h) => el('th', {}, h)))),
           el('tbody', {}, sets.map((s) => el('tr', { class: 'click', onclick: (e) => { if (!e.target.closest('button')) AC.go('#/set/' + s.id); } },
             el('td', {}, el('span', { class: 'doc-ic wd' }, 'W'), el('b', {}, s.title || '제목 없음')), el('td', { class: 'muted' }, viewOf(s) || '-'), el('td', { class: 'muted' }, String(s.n || 0)),
-            el('td', { class: 'muted' }, AC.fmtDT(s.updatedAt)), el('td', {}, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => unlink('sets', s, draw) }, '반에서 빼기')))))))
+            el('td', { class: 'muted' }, AC.fmtDT(s.updatedAt)), el('td', { class: 'nowrap' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => unlink('sets', s, draw) }, '반에서 빼기'), ' ', AC.docMenu('sets', s, draw, { cid })))))))
           : el('div', { class: 'card empty' }, '이 반 프린트가 없어요. [새 프린트]로 만들거나 기존 문제지를 가져오세요.'));
     };
     draw();
@@ -84,7 +84,7 @@
       const cards = decks.map((d) => {
         let deck = null; try { deck = g.ACEditors.loadDeck(d, S.academy.name); } catch (e) { /* 무시 */ }
         const box = el('div', { class: 'deck-th' }); if (deck && deck.slides[0]) setTimeout(() => g.ACEditors.thumb(box, deck.slides[0], 0.25), 0);
-        return el('div', { class: 'card deck-card' }, el('a', { href: '#/ppt/' + d.id }, box), el('div', { class: 'deck-meta' }, el('b', {}, d.title || '제목 없음'),
+        return el('div', { class: 'card deck-card' }, AC.docMenu('decks', d, draw, { cid }), el('a', { href: '#/ppt/' + d.id }, box), el('div', { class: 'deck-meta' }, el('b', {}, d.title || '제목 없음'),
           el('span', { class: 'faint' }, `슬라이드 ${deck ? deck.slides.length : 0}장 · ${AC.fmtDT(d.updatedAt)}`, ' · ', el('a', { href: '#', onclick: (e) => { e.preventDefault(); unlink('decks', d, draw); } }, '반에서 빼기'))));
       });
       mount(pane,
