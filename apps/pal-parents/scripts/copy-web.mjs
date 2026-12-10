@@ -16,7 +16,7 @@ fs.cpSync(src, out, { recursive: true, filter: (p) => !SKIP.has(path.basename(p)
 
 const cfg = {
   PALPARENTS_NATIVE: true,
-  PALPARENTS_API: process.env.PALPARENTS_API || 'https://ramalok.kr/api/pal-parents',
+  PALPARENTS_API: process.env.PALPARENTS_API || 'https://www.ramalok.kr/api/pal-parents',
   PALPARENTS_API2: process.env.PALPARENTS_API2 || 'https://palhomepage.vercel.app/api/pal-parents',
   PALPARENTS_APP_VERSION: pkg.version,
 };

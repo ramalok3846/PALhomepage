@@ -1,8 +1,8 @@
 # PAL edu 패런츠 앱 (안드로이드 · 아이폰)
 
-학부모 앱의 화면은 저장소의 `palparents/`(웹앱, https://ramalok.kr/palparents/)를 그대로 써요.
+학부모 앱의 화면은 저장소의 `palparents/`(웹앱, https://www.ramalok.kr/palparents/)를 그대로 써요.
 이 폴더는 그 화면을 Capacitor 로 감싸서 안드로이드 APK 와 아이폰 앱을 만드는 곳이에요.
-데이터는 `https://ramalok.kr/api/pal-parents` 에서 가져와요. (안 되면 palhomepage.vercel.app 으로 다시 시도)
+데이터는 `https://www.ramalok.kr/api/pal-parents` 에서 가져와요. (안 되면 palhomepage.vercel.app 으로 다시 시도)
 
 ## APK 받기
 - `palparents/` 나 이 폴더를 고쳐서 push 하면 GitHub Actions 의 **pal-parents-app** 이 APK 를 만들어요.
