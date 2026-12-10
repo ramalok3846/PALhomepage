@@ -147,7 +147,10 @@ export function pptx(deck) {
   const slides = deck.slides || []; const media = [];
   const slideX = slides.map((s, si) => {
     let id = 2; const rl = [['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml']];
-    const inner = (s.els || []).map((el) => {
+    const inner = (s.els || []).map((el0) => {
+      // 동영상: PowerPoint 에서는 주소가 적힌 검은 상자로 (누르면 열리게 주소를 남겨요)
+      const vurl = el0.t === 'video' && el0.v ? (el0.v.kind === 'yt' ? 'https://youtu.be/' + el0.v.id + (el0.v.start ? '?t=' + el0.v.start : '') : el0.v.url || '') : '';
+      const el = el0.t === 'video' ? Object.assign({}, el0, { t: 'rect', html: '▶ 동영상<br>' + String(vurl).replace(/&/g, '&amp;').replace(/</g, '&lt;'), st: { fill: '16181C', color: 'FFFFFF', sz: 14, align: 'center', va: 'middle', lh: 1.3 } }) : el0;
       const st = el.st || {}; const off = `<a:xfrm${el.flip ? ' flipV="1"' : ''}><a:off x="${e(el.x)}" y="${e(el.y)}"/><a:ext cx="${e(Math.max(1, el.w))}" cy="${e(Math.max(1, el.h))}"/></a:xfrm>`;
       const fill = st.fill ? `<a:solidFill><a:srgbClr val="${st.fill}"/></a:solidFill>` : '<a:noFill/>';
       const ln = st.line ? `<a:ln w="${Math.round((st.lw || 1) * EMU)}"><a:solidFill><a:srgbClr val="${st.line}"/></a:solidFill></a:ln>` : '<a:ln><a:noFill/></a:ln>';

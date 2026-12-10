@@ -121,6 +121,7 @@
     "/pal-console/",
     "/palmath/",
     "/palacademy/",
+    "/palparents/",
     "/purpletalk/",
     "/korail-lcd/",
     "/dronegame/"
@@ -143,6 +144,7 @@
     "/jjedu-ms-canva",
     "/palmath",
     "/palacademy",
+    "/palparents",
     "/purpletalk",
     "/korail-lcd",
     "/dronegame"
@@ -184,6 +186,10 @@
   },
   "vercelHeaders": [
     { "source": "/korail-lcd/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }] },
+    { "source": "/palparents/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }, { "key": "Service-Worker-Allowed", "value": "/palparents/" }] },
+    { "source": "/palparents/manifest.webmanifest", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }] },
+    { "source": "/palparents/", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }] },
+    { "source": "/palparents/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }] },
     {
       "source": "/purpletalk/sw.js",
       "headers": [

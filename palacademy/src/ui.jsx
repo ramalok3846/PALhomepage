@@ -26,7 +26,7 @@ const P = {
   rect: 'M4 6h16v12H4z', ellipse: 'M12 5c5 0 9 3 9 7s-4 7-9 7-9-3-9-7 4-7 9-7z', line: 'M4 20L20 4',
   slide: 'M3 5h18v12H3zM8 21h8M12 17v4', slideNew: 'M3 5h14v10H3zM19 9v8H7M20 19h-4M18 17v4',
   copy: 'M8 8h12v12H8zM4 16V4h12', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
-  play: 'M7 5v14l11-7z', download: 'M12 4v11M7 10l5 5 5-5M5 20h14', print: 'M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z',
+  play: 'M7 5v14l11-7z', video: 'M3 6h13v12H3zM16 10l5-3v10l-5-3', presenter: 'M3 4h18v11H3zM8 20h8M12 15v5M6 8h7M6 11h4', download: 'M12 4v11M7 10l5 5 5-5M5 20h14', print: 'M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z',
   word: 'M4 4h12l4 4v12H4zM7 11l1.5 6 2-5 2 5 1.5-6', excel: 'M4 4h12l4 4v12H4zM8 11l5 6M13 11l-5 6', ppt: 'M4 4h12l4 4v12H4zM9 18v-7h3a2 2 0 010 4H9',
   eq: 'M6 5h12M6 5l6 7-6 7h12M15 15l4 4M19 15l-4 4', omega: 'M5 19h4v-3a6 6 0 116 0v3h4',
   plus: 'M12 5v14M5 12h14', up: 'M12 19V5M6 11l6-6 6 6', down: 'M12 5v14M6 13l6 6 6-6',

@@ -1,0 +1,21 @@
+{
+  "appId": "kr.ramalok.palparents",
+  "appName": "PAL 패런츠",
+  "webDir": "www",
+  "backgroundColor": "#F3F6F5",
+  "loggingBehavior": "none",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F2F2F7"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
