@@ -1,4 +1,4 @@
-/* PALAttend(테스트) — 학부모 앱: 학생번호 로그인 → 출결 알림 · 학원에 전화(ARS → 상담원) · 학원이 거는 전화 받기
+/* PALAttend(테스트) — 학부모 앱: 이름 + 학부모 전화번호 뒤 4자리 로그인 → 출결 알림 · 학원에 전화(ARS → 상담원) · 학원이 거는 전화 받기
  * 처음 들어오면 [설치 → 알림 허용 → 배터리 최적화 제외] 를 차례로 안내해요. */
 (function (g) {
   'use strict';
@@ -12,10 +12,19 @@
 
   /* ---------- 로그인 ---------- */
   function loginView(msg) {
-    const code = h('input.in.big', { type: 'text', maxlength: 9, placeholder: 'ABCD-2345', autocapitalize: 'characters', autocomplete: 'off', value: new URLSearchParams(location.search).get('code') || '', style: 'text-transform:uppercase;letter-spacing:.12em;text-align:center' });
-    const go = async (e) => { const b = e.currentTarget; b.disabled = true; try { const r = await Lab.parentLogin(code.value); localStorage.setItem(K, JSON.stringify({ token: r.token, exp: r.exp, child: r.child, academy: r.academy })); S.tok = r.token; await enter(); } catch (x) { loginView(x.message); } b.disabled = false; };
-    mount($app, h('div.plogin', h('div.plogo', 'svg:check:36'), h('h1', 'PALAttend'), h('p.muted', '학원에서 받은 PAL 학생번호(8자리)를 입력하면 아이의 등원 · 하원 알림을 받고 학원과 앱으로 전화할 수 있어요.'),
-      code, msg ? h('p.bad', msg) : null, h('button.btn.primary.wide', { onclick: go }, '들어가기'), h('p.faint', '테스트 버전이에요. 전화번호를 알려주지 않아도 돼요.')));
+    const qs = new URLSearchParams(location.search); const saved = load() || {};
+    const aid0 = qs.get('aid') || (S.draft && S.draft.aid) || localStorage.getItem(K + ':aid') || '';
+    const aidIn = h('input.in', { type: 'text', maxlength: 24, placeholder: '학원 코드 (링크로 들어오면 자동)', autocomplete: 'off', value: aid0 });
+    const name = h('input.in', { type: 'text', maxlength: 30, placeholder: '자녀 이름', autocomplete: 'off', value: (S.draft && S.draft.name) || localStorage.getItem(K + ':name') || '' });
+    const p4 = h('input.in.big', { type: 'tel', inputmode: 'numeric', maxlength: 4, placeholder: '0000', autocomplete: 'off', style: 'text-align:center;letter-spacing:.4em' });
+    const go = async (e) => { const b = e.currentTarget; b.disabled = true; S.draft = { aid: aidIn.value.trim(), name: name.value.trim() }; try { const r = await Lab.parentLogin(aidIn.value.trim(), name.value.trim(), p4.value.trim()); localStorage.setItem(K, JSON.stringify({ token: r.token, exp: r.exp, child: r.child, academy: r.academy })); localStorage.setItem(K + ':aid', aidIn.value.trim()); localStorage.setItem(K + ':name', name.value.trim()); S.tok = r.token; await enter(); } catch (x) { loginView(x.message); } b.disabled = false; };
+    p4.addEventListener('input', () => { p4.value = p4.value.replace(/\D/g, '').slice(0, 4); });
+    p4.addEventListener('keydown', (e) => { if (e.key === 'Enter') go({ currentTarget: loginBtn }); });
+    const loginBtn = h('button.btn.primary.wide', { onclick: go }, '들어가기');
+    mount($app, h('div.plogin', h('div.plogo', 'svg:check:36'), h('h1', 'PALAttend'), h('p.muted', '자녀 이름과 학원에 등록한 학부모 전화번호 뒤 4자리로 들어와요. 아이의 등원 · 하원 알림을 받고 학원과 앱으로 전화할 수 있어요.'),
+      aid0 ? null : h('label.fld', '학원 코드', aidIn), name, h('label.fld', '전화번호 뒤 4자리', p4), msg ? h('p.bad', msg) : null, loginBtn,
+      h('p.faint', '실제 전화번호는 알려주지 않아도 돼요 (테스트 버전). 학원에 등록한 번호와 다르면 학원에 문의해 주세요.')));
+    if (aid0) aidIn.type = 'hidden';
   }
   async function enter() {
     try { S.cfg = await api('config', {}); }
@@ -103,7 +112,7 @@
         row('battery', '배터리 최적화 제외', setup().battery ? '설정했다고 표시했어요' : '아직이에요', h('button.btn.mini', { onclick: () => Lab.askBattery().then((r) => { if (r === 'granted') setSetup({ battery: true }); toast(r === 'manual' ? '설정 → 앱 → 배터리 → 제한 없음' : '설정 화면을 열었어요'); view(); }) }, '열기')),
         row('wave', '앱 연결', '3초마다 확인해요. 앱이 닫히면 알림이 늦을 수 있어요.'),
         h('button.btn.ghost.wide', { onclick: () => { setSetup({ hide: false }); S.tab = 'att'; shell(); view(); } }, '설치 · 알림 안내 다시 보기')),
-      h('div.card', h('button.btn.ghost.wide', { onclick: () => { localStorage.removeItem(K); location.reload(); } }, '다른 학생번호로 로그인')));
+      h('div.card', h('button.btn.ghost.wide', { onclick: () => { localStorage.removeItem(K); location.reload(); } }, '다른 학생으로 로그인')));
   }
 
   /* ---------- 알림 확인 (3초) ---------- */

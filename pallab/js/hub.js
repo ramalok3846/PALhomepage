@@ -91,7 +91,7 @@
         chk('early', '수업이 10분 넘게 남았는데 하원하면 조퇴 처리'), chk('notifyIn', '등원 알림을 학부모 앱에 보내기'), chk('notifyOut', '하원 알림을 학부모 앱에 보내기'),
         chk('mirror', '기존 PAL 아카데미 출결·알림에도 같이 기록', '켜면 실제 출결 데이터에 들어가요. 테스트 중에는 꺼 두세요'),
         h('div.row', h('button.btn.primary', { onclick: (e) => busy(e.currentTarget, async () => { await S.api('setSettings', { settings: st }); toast('저장했어요'); }) }, '저장'))),
-      h('div.card', h('h3', 'svg:card:18', ' 학생번호'), h('p', `학생번호가 없는 학생이 ${miss.length}명 있어요. (학부모 앱 로그인 · 키오스크 · QR 카드에 같이 써요)`),
+      h('div.card', h('h3', 'svg:card:18', ' 학생번호 (QR 카드 · 키오스크용)'), h('p', `학생번호가 없는 학생이 ${miss.length}명 있어요. (학부모 앱 로그인 · 키오스크 · QR 카드에 같이 써요)`),
         miss.length ? h('button.btn.primary', { onclick: (e) => busy(e.currentTarget, async () => { const tok = await g.palAuth.getIdToken(false); for (let i = 0; i < miss.length; i += 10) { const r = await fetch(Lab.PARENTS_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'issue', aid: S.aid, sids: miss.slice(i, i + 10).map((s) => s.id) }) }); if (!r.ok) throw new Error('학생번호를 만들지 못했어요'); } toast('학생번호를 만들었어요'); await refresh(); }) }, '없는 학생에게 모두 발급') : null,
         h('div.chips', R.students.map((s) => h('span.chip', s.name, ' ', h('code', s.palNo || '—'))))));
   }
@@ -162,9 +162,9 @@
 
   /* ---------- 학부모 앱 ---------- */
   function parent(m) {
-    const url = location.origin + '/pallab/parent.html'; const d = (S.R && S.R.downloads) || (S.status && S.status.downloads) || {}; const on = Object.keys(S.R.online || {}).length;
+    const url = location.origin + '/pallab/parent.html?aid=' + S.aid; const d = (S.R && S.R.downloads) || (S.status && S.status.downloads) || {}; const on = Object.keys(S.R.online || {}).length;
     const dl = (ic, t, link, note) => h('div.dlrow', h('div.dlic', 'svg:' + ic + ':26'), h('div.grow', h('b', t), h('div.faint', note)), link ? h('a.btn.primary', { href: link, rel: 'noopener' }, 'svg:download:16', ' 받기') : h('span.chip', '준비 중'));
-    mount(m, h('div.card', h('h3', 'svg:bell:18', ' 학부모 앱 (테스트)'), h('p', '학부모는 아래 주소를 열고 PAL 학생번호로 들어와요. 등원·하원·지각·결석 알림과 학원 전화를 이 앱에서 받아요. 처음 들어오면 설치 → 알림 허용 → 배터리 최적화 제외 순서로 안내해요.'),
+    mount(m, h('div.card', h('h3', 'svg:bell:18', ' 학부모 앱 (테스트)'), h('p', '학부모는 아래 주소(학원 코드가 들어 있어요)를 열고 자녀 이름과 학원에 등록된 학부모 전화번호 뒤 4자리로 들어와요. 학생 정보에 학부모 연락처가 있어야 해요. 등원·하원·지각·결석 알림과 학원 전화를 이 앱에서 받아요. 처음 들어오면 설치 → 알림 허용 → 배터리 최적화 제외 순서로 안내해요.'),
         h('div.row', h('input.in.grow', { value: url, readonly: true, onfocus: (e) => e.target.select() }), h('a.btn.primary', { href: url, target: '_blank', rel: 'noopener' }, '열기'), h('button.btn.ghost', { onclick: () => navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast('주소를 복사했어요')) }, '복사')),
         h('p.faint', `지금 앱이 켜져 있는 학생: ${on}명`)),
       h('div.card', h('h3', 'svg:download:18', ' 설치 파일'), dl('android', '안드로이드 (APK)', d.apk, '설치 후 알림 · 배터리 최적화 제외를 안내해요'), dl('desktop', '윈도우 (exe)', d.exe, '컴퓨터에서 알림을 받을 때'), dl('apple', '아이폰 (iOS)', d.ios || '', '나중에 만들 예정이에요 (지금은 사파리 → 홈 화면에 추가)'),

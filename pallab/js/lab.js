@@ -39,7 +39,7 @@
   Lab.staffApi = (aid) => async (action, body) => { const tok = await g.palAuth.getIdToken(false); return post(Lab.API, Object.assign({ action, aid: typeof aid === 'function' ? aid() : aid }, body), tok); };
   /** 학부모: Lab.parentApi(() => token) */
   Lab.parentApi = (getTok) => (action, body) => post(Lab.API, Object.assign({ action, token: getTok() }, body));
-  Lab.parentLogin = (code) => post(Lab.PARENTS_API, { action: 'login', code });
+  Lab.parentLogin = (aid, name, phone4) => post(Lab.API, { action: 'login', aid, name, phone4 });
 
   /* ---------- 소리: 키패드 톤 · 신호음 · 음성 안내 ---------- */
   let actx = null; const ctx = () => { try { actx = actx || new (g.AudioContext || g.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} return actx; };
