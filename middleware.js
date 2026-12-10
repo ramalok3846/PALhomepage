@@ -150,6 +150,7 @@ const SITE = {
     "/jjedu-ms-canva",
     "/palmath",
     "/palacademy",
+    "/palacademy/admin",
     "/palparents",
     "/purpletalk",
     "/korail-lcd",
