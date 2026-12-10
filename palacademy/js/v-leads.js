@@ -10,6 +10,7 @@
   AC.LEAD_STATUS = LS;
 
   async function leadForm(L) {
+    if (!AC.need('leads')) return false;
     L = L || { status: 'new', subjects: [] };
     const f = {
       name: el('input', { type: 'text', maxlength: 30, value: L.name || '', placeholder: '학생 이름' }),

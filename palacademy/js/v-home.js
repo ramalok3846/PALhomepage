@@ -13,6 +13,7 @@
     const recentBox = el('div', { class: 'card sec' }, el('h2', {}, '최근 포인트'), el('div', { class: 'faint' }, '불러오는 중…'));
     const payBox = AC.canFin() ? el('div', { class: 'card sec' }, el('h2', {}, '이번 달 수납'), el('div', { class: 'faint' }, '불러오는 중…')) : null;
     const calBox = el('div', { class: 'card sec' }, el('h2', {}, '학사 일정'), el('div', { class: 'faint' }, '불러오는 중…'));
+    const workBox = el('div', { class: 'card sec' }, el('h2', {}, '내 할 일 · 직원 공지'), el('div', { class: 'faint' }, '불러오는 중…'));
     const top = students.filter((s) => s.pt).sort((a, b) => (b.pt || 0) - (a.pt || 0)).slice(0, 5);
     mount(main,
       AC.head(now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }), S.academy.name),
@@ -25,12 +26,21 @@
             : el('p', { class: 'muted' }, classes.length ? '오늘은 수업이 없어요.' : el('span', {}, '아직 반이 없어요. ', el('a', { href: '#/classes' }, '반 만들기')))),
         el('div', { class: 'card sec' }, el('h2', {}, '포인트 순위'),
           top.length ? top.map((s, i) => el('a', { class: 'list-row', href: '#/student/' + s.id }, el('b', { class: 'rank' }, i + 1), el('span', { class: 'ava sm' }, AC.avaOf(s)), el('span', { class: 'grow' }, s.name), el('b', { class: 'c-pos' }, (s.pt > 0 ? '+' : '') + s.pt))) : el('p', { class: 'muted' }, '아직 포인트 기록이 없어요.')),
-        calBox, recentBox, payBox));
+        calBox, workBox, recentBox, payBox));
     (async () => {
       let evs = []; try { evs = AC.upcomingEvents ? await AC.upcomingEvents(31, 'academy') : []; } catch (e) { /* 무시 */ }
       mount(calBox, el('h2', {}, '학사 일정 ', el('a', { class: 'faint', href: '#/calendar', style: 'font-size:.85rem' }, '달력')),
         evs.length ? evs.slice(0, 8).map((e) => el('a', { class: 'list-row', href: '#/calendar?m=' + e.date.slice(0, 7) }, AC.eventChip(e), el('span', { class: 'grow' }, e.title), el('span', { class: 'muted' }, AC.fmtDate(new Date(e.date + 'T00:00')), e.time ? ' ' + e.time : '')))
           : el('p', { class: 'muted' }, '한 달 안에 예정된 학사 일정이 없어요. ', el('a', { href: '#/calendar' }, '일정 추가')));
+    })();
+    (async () => {
+      let r = null; try { r = AC.staffSummary ? await AC.staffSummary() : null; } catch (e) { /* 무시 */ }
+      if (!r) return workBox.remove();
+      const td = AC.ymd(new Date());
+      mount(workBox, el('h2', {}, '내 할 일 · 직원 공지 ', el('a', { class: 'faint', href: '#/staff/tasks', style: 'font-size:.85rem' }, '업무')),
+        r.unread.length || r.notices.some((n) => n.pin) ? (r.unread.length ? r.unread : r.notices.filter((n) => n.pin)).slice(0, 3).map((n) => el('a', { class: 'list-row', href: '#/staff/notice' }, el('span', { class: 'pill' }, r.unread.includes(n) ? '새 공지' : '공지'), el('b', { class: 'grow' }, n.title), el('span', { class: 'faint' }, AC.fmtDate(n.at)))) : null,
+        r.mine.length ? r.mine.slice(0, 6).map((t) => el('a', { class: 'list-row', href: '#/staff/tasks' }, el('span', { class: 'grow' }, t.title), t.due ? el('span', { class: 'pill' + (t.due < td ? ' st-late' : '') }, t.due < td ? '지남' : t.due === td ? '오늘' : t.due.slice(5)) : null))
+          : el('p', { class: 'muted' }, '맡은 일이 없어요. ', el('a', { href: '#/staff/tasks' }, '할 일 추가')));
     })();
     // 최근 포인트 (학생별 마지막 기록 몇 개씩)
     (async () => {

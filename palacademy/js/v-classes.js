@@ -9,6 +9,7 @@
 
   /* ---------- 반 만들기/고치기 ---------- */
   async function classForm(c) {
+    if (!AC.need('classes')) return false;
     c = c || { color: COLORS[Object.keys(S.classes).length % COLORS.length], sched: [] };
     const ms = await members();
     const name = el('input', { type: 'text', maxlength: 40, value: c.name || '', placeholder: '예: 중등 심화반' });
@@ -63,12 +64,13 @@
   AC.route('class', async (main, [cid, tab]) => {
     const c = S.classes[cid]; if (!c) return mount(main, el('div', { class: 'card empty' }, '없는 반이에요. ', el('a', { href: '#/classes' }, '반 목록으로')));
     tab = tab || 'board';
-    const T = [['board', '학생 · 포인트'], ['sched', '반 일정'], ['prints', '프린트'], ['ppt', 'PPT'], ['files', '반 폴더'], ['progress', '진도표'], ['tests', '성적'], ['info', '반 정보 · 학생 배정']];
+    const T = [['board', '학생 · 포인트'], ['sched', '반 일정'], ['prints', '프린트'], ['ppt', 'PPT'], ['files', '반 폴더'], ['attend', '출석부'], ['progress', '진도표'], ['tests', '성적'], ['info', '반 정보 · 학생 배정']];
     mount(main, el('div', { class: 'phead' }, el('div', {}, el('div', { class: 'kicker' }, el('a', { href: '#/classes' }, '반'), ' › ', c.subject || ''), el('h1', {}, el('span', { class: 'dot', style: { background: c.color } }), c.name), el('div', { class: 'muted' }, [c.level, c.teacher, c.room, AC.schedText(c.sched)].filter(Boolean).join(' · '))), null),
       AC.tabs(T, tab, (k) => AC.go(`#/class/${cid}/${k}`)), el('div', { id: 'pane' }, el('div', { class: 'muted' }, '불러오는 중…')));
     const pane = $('#pane');
     if (tab === 'board') return board(pane, cid);
     if (tab === 'progress') return progress(pane, cid);
+    if (tab === 'attend') return AC.classAttend(pane, cid);
     if (tab === 'tests') return AC.testsOfClass(pane, cid);
     if (tab === 'sched') return AC.classSched(pane, cid);
     if (tab === 'prints') return AC.classPrints(pane, cid);

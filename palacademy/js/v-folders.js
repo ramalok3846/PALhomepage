@@ -58,6 +58,7 @@
     return '';
   }
   async function upload(files, folder, onDone) {
+    if (!AC.need('folders')) return;
     const list = Array.from(files || []); if (!list.length) return;
     const big = list.filter((f) => f.size > MAX); if (big.length) toast(`10MB 넘는 파일은 올릴 수 없어요: ${big.map((f) => f.name).join(', ')}`, 'err');
     const ok = list.filter((f) => f.size <= MAX); let done = 0;

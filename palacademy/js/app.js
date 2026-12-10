@@ -31,7 +31,7 @@
   async function myAcademies() {
     const m = await db().get(`palacademy/myAcademies/${S.user.uid}`); const out = [];
     for (const aid of Object.keys(m || {})) {
-      try { const a = await db().get(`palacademy/academies/${aid}`); const me = await db().get(`palacademy/members/${aid}/${S.user.uid}`); if (a && me) out.push(Object.assign({ id: aid, role: me.role }, a)); else if (!me) await db().remove(`palacademy/myAcademies/${S.user.uid}/${aid}`); } catch (e) {}
+      try { const a = await db().get(`palacademy/academies/${aid}`); const me = await db().get(`palacademy/members/${aid}/${S.user.uid}`); if (a && me) out.push(Object.assign({ id: aid, role: me.role, perm: me.perm || null }, a)); else if (!me) await db().remove(`palacademy/myAcademies/${S.user.uid}/${aid}`); } catch (e) {}
     }
     return out;
   }
@@ -79,14 +79,14 @@
   }
 
   /* ---------- 화면 틀 ---------- */
-  const NAV = [['home', '홈'], ['folders', '폴더'], ['classes', '반'], ['timetable', '시간표 · 표'], ['students', '학생'], ['leads', '상담 · 문의'], ['calendar', '학사 일정'], ['tests', '성적'], ['sets', '문제지'], ['ppt', '발표 자료'], ['design', '포스터 · 디자인'], ['pay', '수납', 'fin'], ['settings', '설정']];
+  const NAV = [['home', '홈'], ['folders', '폴더'], ['classes', '반'], ['timetable', '시간표 · 표'], ['students', '학생'], ['leads', '상담 · 문의'], ['calendar', '학사 일정'], ['tests', '성적'], ['sets', '문제지'], ['ppt', '발표 자료'], ['design', '포스터 · 디자인'], ['pay', '수납'], ['staff', '직원 · 업무'], ['settings', '설정']];
   function shell(list) {
     const sel = list.length > 1 ? el('select', { class: 'ac-pick', 'aria-label': '학원 고르기', onchange: (e) => { if (e.target.value === '+') { localStorage.removeItem(LS); onboarding(list); return; } localStorage.setItem(LS, e.target.value); start(); } }, list.map((a) => el('option', { value: a.id, selected: a.id === S.aid }, a.name)), el('option', { value: '+' }, '+ 학원 추가·참여')) : null;
     mount($('#app'), el('div', { class: 'shell' },
       el('aside', { class: 'side' },
         el('a', { class: 'brand', href: '#/home' }, el('span', { class: 'mark' }, 'PAL'), el('span', {}, '아카데미')),
         el('div', { class: 'ac-name' }, sel || el('b', {}, S.academy.name), el('span', { class: 'pill' }, ROLES[S.role] || '')),
-        el('nav', { class: 'nav', 'aria-label': '메뉴' }, NAV.filter((n) => n[2] !== 'fin' || AC.canFin()).map(([r, t]) => el('a', { href: '#/' + r, 'data-r': r }, t))),
+        el('nav', { class: 'nav', 'aria-label': '메뉴' }, NAV.filter((n) => !AC.ROUTE_PERM[n[0]] || AC.can(AC.ROUTE_PERM[n[0]])).map(([r, t]) => el('a', { href: '#/' + r, 'data-r': r }, t))),
         el('div', { class: 'side-foot' }, el('span', { class: 'faint' }, S.user.displayName || S.user.email), el('div', { class: 'row' }, el('a', { href: '/palmath/', class: 'faint' }, 'PAL Math'), el('a', { href: '#', class: 'faint', onclick: (e) => { e.preventDefault(); if (list.length < 2) { localStorage.removeItem(LS); onboarding(list); } else $('.ac-pick').focus(); } }, '학원 추가'), el('a', { href: '#', class: 'faint', onclick: (e) => { e.preventDefault(); g.PalSSO && g.PalSSO.logout().then(() => location.reload()); } }, '로그아웃')))),
       el('main', { id: 'main', class: 'main', tabindex: '-1' })));
   }
@@ -97,7 +97,7 @@
     try { list = await myAcademies(); } catch (e) { console.error(e); mount($('#app'), el('div', { class: 'wrap narrow' }, el('div', { class: 'card sec empty' }, '학원 정보를 읽지 못했어요. 데이터베이스 규칙이 아직 게시되지 않았을 수 있어요. ', el('button', { class: 'btn btn-ghost btn-sm', onclick: start }, '다시 시도')))); return; }
     if (!list.length) return onboarding(list);
     const want = localStorage.getItem(LS); const a = list.find((x) => x.id === want) || list[0];
-    S.aid = a.id; S.role = a.role; S.academy = a;
+    S.aid = a.id; S.role = a.role; S.perm = a.perm; S.academy = a;
     try { await AC.loadBase(); } catch (e) { console.error(e); toast('학원 데이터를 읽지 못했어요: ' + (e.message || e), 'err'); }
     shell(list);
     if (!location.hash) location.hash = '#/home'; else AC.render();

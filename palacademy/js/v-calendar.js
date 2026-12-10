@@ -40,6 +40,7 @@
 
   async function form(e) {
     e = e || {};
+    if (!AC.need('calendar')) return false;
     const f = {
       title: el('input', { type: 'text', maxlength: 60, value: e.title || '', placeholder: e.cls ? '예: 3단원 단원평가 · 보강 · 숙제 검사' : '예: 2학기 중간고사 (○○중)' }),
       cat: el('select', {}, Object.entries(CATS).map(([k, [n]]) => el('option', { value: k, selected: k === (e.cat || 'etc') }, n))),
@@ -97,7 +98,7 @@
     let dragEv = null;
     const dragAttrs = (e) => (e.lead ? {} : { draggable: 'true', ondragstart: (ev) => { dragEv = e; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', e.id); ev.stopPropagation(); }, ondragend: () => { dragEv = null; view.querySelectorAll('.drop').forEach((x) => x.classList.remove('drop')); } });
     const dropAttrs = (k) => ({ ondragover: (ev) => { if (dragEv) { ev.preventDefault(); ev.currentTarget.classList.add('drop'); } }, ondragleave: (ev) => ev.currentTarget.classList.remove('drop'),
-      ondrop: async (ev) => { ev.preventDefault(); ev.currentTarget.classList.remove('drop'); const e = dragEv; dragEv = null; if (!e || e.date === k) return;
+      ondrop: async (ev) => { ev.preventDefault(); ev.currentTarget.classList.remove('drop'); const e = dragEv; dragEv = null; if (!e || e.date === k || !AC.need('calendar')) return;
         const n = Math.round((D(k) - D(e.date)) / 864e5); const up = { date: k, end: e.end ? addDays(e.end, n) : '', updatedAt: Date.now() };
         Object.assign(e, up); draw(); await db().update(P('events/' + e.id), up); toast(`"${e.title}"을(를) ${AC.fmtDate(D(k))}(으)로 옮겼어요`, 'ok'); } });
     // 하루 보기
