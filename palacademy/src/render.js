@@ -109,6 +109,13 @@ export async function renderPage(page, W, H, scale) {
     if (el.t === 'image') { const im = await loadImg(el.src); if (im) { if (st.rad) { rrect(cx, el.x, el.y, el.w, el.h, st.rad); cx.clip(); } cx.drawImage(im, el.x, el.y, el.w, el.h); } }
     else if (el.t === 'line') { cx.strokeStyle = '#' + (st.line || '000000'); cx.lineWidth = st.lw || 2; cx.beginPath(); cx.moveTo(el.x, el.flip ? el.y + el.h : el.y); cx.lineTo(el.x + el.w, el.flip ? el.y : el.y + el.h); cx.stroke(); }
     else if (el.t === 'table') drawTable(cx, el);
+    else if (el.t === 'video') { // 그림으로 저장할 때는 재생 표시만 (유튜브 그림은 다른 사이트라 캔버스에 못 그려요)
+      cx.fillStyle = '#16181C'; cx.fillRect(el.x, el.y, el.w, el.h);
+      const r = Math.min(el.w, el.h) * 0.13, mx = el.x + el.w / 2, my = el.y + el.h / 2;
+      cx.fillStyle = 'rgba(255,255,255,.92)'; cx.beginPath(); cx.arc(mx, my, r, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = '#16181C'; cx.beginPath(); cx.moveTo(mx - r * 0.32, my - r * 0.45); cx.lineTo(mx + r * 0.5, my); cx.lineTo(mx - r * 0.32, my + r * 0.45); cx.closePath(); cx.fill();
+      cx.fillStyle = 'rgba(255,255,255,.75)'; cx.font = `${Math.max(10, Math.round(el.h * 0.06))}px 'Malgun Gothic', sans-serif`; cx.textAlign = 'center'; cx.fillText(el.v && el.v.kind === 'yt' ? 'YouTube 동영상' : '동영상', mx, my + r + Math.max(14, el.h * 0.09));
+    }
     else {
       if (el.t === 'rect' || el.t === 'ellipse' || st.fill || st.line) {
         cx.beginPath();
