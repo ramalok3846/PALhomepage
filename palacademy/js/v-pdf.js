@@ -790,22 +790,37 @@
     const reload = async () => { [data, D] = await Promise.all([db().get(P('exams')), AC.fileStore.loadAll()]); data = data || {}; draw(); };
     const grid = el('div');
     const filesOf = (ex) => AC.list(((data[ex.id] || {}).files) || {}).sort((a, b) => (a.kind === b.kind ? (a.at || 0) - (b.at || 0) : a.kind === 'q' ? -1 : b.kind === 'q' ? 1 : a.kind === 'a' ? -1 : 1));
+    let only = localStorage.getItem('palacademy:exonly') === '1';
+    const TAG = { csat: '수능', kice: '모평', edu: '학평' };
     function draw() {
       const years = yearsList(); let linked = 0, all = 0;
-      const head = el('tr', {}, el('th', {}, '시행 연도'), SESS[gr].map(([m, kind]) => el('th', {}, kind === 'csat' ? '수능 (11월)' : `${m}월 ${kind === 'kice' ? '모의평가' : '학력평가'}`)));
-      const rows = years.map((y) => el('tr', {}, el('th', { class: 'ex-y' }, `${y}년`, gr === 'g3' ? el('small', {}, `${y + 1}학년도`) : null),
-        SESS[gr].map(([m, kind]) => {
-          const ex = examInfo(y, gr, m, kind), fs = filesOf(ex), q = fs.filter((x) => x.kind === 'q').length, a = fs.filter((x) => x.kind === 'a').length;
-          if (!ex.soon) all++; if (fs.length) linked++;
-          return el('td', {}, el('button', { type: 'button', class: 'ex-cell' + (fs.length ? ' has' : '') + (ex.soon ? ' soon' : ''), title: ex.name, onclick: () => examModal(ex) },
-            el('span', { class: 'ex-s' }, ex.short), ex.soon ? el('small', { class: 'faint' }, '예정') : el('span', { class: 'ex-st' }, el('i', { class: q ? 'on' : '' }, '문제'), el('i', { class: a ? 'on' : '' }, '정답'))));
-        })));
+      const cards = years.map((y) => {
+        let has = 0, done = 0;
+        const items = SESS[gr].map(([m, kind]) => {
+          const ex = examInfo(y, gr, m, kind), fs = filesOf(ex), q = fs.some((x) => x.kind === 'q'), a = fs.some((x) => x.kind === 'a');
+          if (!ex.soon) { all++; done++; } if (fs.length) { linked++; has++; }
+          if (only && !fs.length) return null;
+          const title = kind === 'csat' ? '대학수학능력시험' : `${m}월 ${kind === 'kice' ? '모의평가' : '학력평가'}`;
+          const st = ex.soon ? el('span', { class: 'ex-stat soon' }, '예정') : fs.length ? el('span', { class: 'ex-stat ok' }, [q ? '문제' : null, a ? '정답' : null, !q && !a ? '파일 ' + fs.length : null].filter(Boolean).join(' · ')) : el('span', { class: 'ex-stat' }, 'PDF 없음');
+          return el('button', { type: 'button', class: 'ex-row' + (ex.soon ? ' soon' : ''), title: ex.name, onclick: () => examModal(ex) },
+            el('span', { class: 'ex-tag ' + kind }, kind === 'csat' ? '수능' : m + '월'),
+            el('span', { class: 'ex-tt' }, el('b', {}, title), el('small', {}, kind === 'edu' ? '교육청' : '평가원')),
+            st, el('span', { class: 'ex-chev', 'aria-hidden': 'true' }));
+        }).filter(Boolean);
+        if (only && !items.length) return null;
+        return el('section', { class: 'ex-year' },
+          el('header', {}, el('b', {}, `${y}년`), gr === 'g3' ? el('span', {}, `${y + 1}학년도`) : null, el('span', { class: 'grow' }), done ? el('span', { class: 'ex-cnt' + (has ? ' on' : '') }, `${has}/${done}`) : null),
+          el('div', { class: 'ex-rows' }, items));
+      }).filter(Boolean);
       mount(grid,
-        el('div', { class: 'ex-top' }, el('div', { class: 'seg', role: 'group', 'aria-label': '학년' }, ['g3', 'g2', 'g1'].map((k) => el('button', { type: 'button', class: k === gr ? 'on' : '', onclick: () => { gr = k; localStorage.setItem('palacademy:exgr', k); draw(); } }, GR[k]))),
-          el('span', { class: 'muted' }, `PDF를 연결한 시험 ${linked}개 / ${all}개`), el('span', { class: 'grow' }),
-          el('button', { class: 'btn btn-ghost', onclick: () => { if (AC.need('folders')) bulkIn.click(); } }, '여러 파일 한꺼번에 올리기'), bulkIn),
-        el('div', { class: 'card tbl-wrap' }, el('table', { class: 'tbl ex-tbl' }, el('thead', {}, head), el('tbody', {}, rows))),
-        el('p', { class: 'faint' }, gr === 'g3' ? '고3: 3 · 4 · 7 · 10월은 교육청 학력평가, 6 · 9월은 평가원 모의평가, 11월은 수능이에요. 수학은 2021학년도까지 가형 · 나형, 2022학년도부터 공통 + 선택(확률과 통계 · 미적분 · 기하)이에요.' : `${GR[gr]}: 3 · 6 · 9 · 11월 전국연합학력평가(교육청)예요.`, ' 해마다 시행 날짜가 조금씩 달라질 수 있어요.'));
+        el('div', { class: 'ex-bar' },
+          el('div', { class: 'ex-seg', role: 'tablist', 'aria-label': '학년' }, ['g3', 'g2', 'g1'].map((k) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(k === gr), class: k === gr ? 'on' : '', onclick: () => { gr = k; localStorage.setItem('palacademy:exgr', k); draw(); } }, GR[k]))),
+          el('label', { class: 'ex-only' }, el('input', { type: 'checkbox', checked: only, onchange: (e) => { only = e.target.checked; localStorage.setItem('palacademy:exonly', only ? '1' : '0'); draw(); } }), ' 올린 시험만'),
+          el('span', { class: 'grow' }),
+          el('span', { class: 'ex-sum' }, `${linked}/${all}개 연결`),
+          el('button', { class: 'btn btn-primary btn-sm', onclick: () => { if (AC.need('folders')) bulkIn.click(); } }, 'PDF 올리기'), bulkIn),
+        cards.length ? el('div', { class: 'ex-years' }, cards) : el('div', { class: 'card empty' }, '아직 올린 시험 PDF가 없어요.'),
+        el('p', { class: 'faint ex-note' }, gr === 'g3' ? '고3 — 3 · 4 · 7 · 10월 교육청 학력평가, 6 · 9월 평가원 모의평가, 11월 수능. 수학은 2021학년도까지 가형 · 나형, 2022학년도부터 공통 + 선택이에요.' : `${GR[gr]} — 3 · 6 · 9 · 11월 교육청 전국연합학력평가예요.`));
     }
     async function upload(ex, fl, kind, label) {
       if (!/\.pdf$/i.test(fl.name)) { toast('PDF 파일만 올릴 수 있어요: ' + fl.name, 'err'); return null; }
@@ -872,8 +887,8 @@
       }
       toast(`${n}개 시험 PDF를 연결했어요`, 'ok'); await reload();
     }
-    mount(body, el('div', { class: 'card ex-info' }, el('b', {}, '최근 10년 수학 모의고사 · 수능'), el('p', { class: 'muted' }, '시험 칸을 눌러 문제지 · 정답 PDF를 올리거나 연결하세요. 연결한 PDF는 바로 열어 쪽 뽑기 · 고치기 · 문제 가져오기(문제지 만들기)를 할 수 있어요.'),
-      el('div', { class: 'ex-links' }, LINKS.map(([t, u]) => el('a', { class: 'btn btn-ghost btn-sm', href: u, target: '_blank', rel: 'noopener' }, t, ' ↗')))), grid);
+    mount(body, grid,
+      el('div', { class: 'ex-links ex-foot' }, el('span', { class: 'faint' }, '시험지 받기'), LINKS.map(([t, u]) => el('a', { href: u, target: '_blank', rel: 'noopener' }, t.replace(/ \(.*\)$/, ''), ' ↗')), el('span', { class: 'faint' }, '· 받은 PDF를 한 번 올리면 학원 선생님 모두 바로 열고 쪽 뽑기 · 문제 가져오기를 할 수 있어요.')));
     draw();
   }
 

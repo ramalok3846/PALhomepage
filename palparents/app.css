@@ -40,8 +40,18 @@ p{margin:0 0 8px}
 .login-box{width:100%;max-width:400px;background:#fff;border-radius:16px;padding:28px 22px;border:1px solid var(--line)}
 .app-ic{width:56px;height:56px;border-radius:13px;display:block}
 .login h1{font-size:1.35rem;margin:14px 0 4px}
-.code-in{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.45rem;font-weight:700;letter-spacing:.14em;text-align:center;text-transform:uppercase;padding:14px 10px;border:2px solid var(--line);border-radius:14px;background:#FAFCFB;margin:16px 0 10px;outline:none}
-.code-in:focus{border-color:var(--pri);background:#fff}
+.f-lb{display:block;font-size:.82rem;color:var(--muted);margin:12px 0 6px}
+.f-in{width:100%;font:inherit;font-size:1rem;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#FAFCFB;outline:none;-webkit-appearance:none;appearance:none}
+.f-in:focus{border-color:var(--pri);background:#fff}
+.login-box>.f-in[type=search]{margin:16px 0 8px}
+.f-in.tail{font-size:1.3rem;font-weight:700;letter-spacing:.4em;text-align:center;font-variant-numeric:tabular-nums}
+.login .btn.wide{width:100%;margin-top:4px}
+.ac-list{display:flex;flex-direction:column;margin-bottom:6px}
+.ac-list .empty{font-size:.9rem;color:var(--muted);text-align:center;margin:12px 0}
+.ac-item{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 4px;text-align:left;cursor:pointer;font:inherit}
+.ac-item:last-child{border-bottom:0}.ac-item:active{background:var(--pri-soft)}
+.ac-chosen{display:flex;align-items:center;gap:10px;width:100%;margin-top:16px;padding:12px 14px;border:0;border-radius:12px;background:var(--pri-soft);text-align:left;cursor:pointer;font:inherit}
+.ac-chosen small{display:block;font-size:.75rem;color:var(--muted)}.ac-chosen .link{color:var(--pri);font-size:.88rem}
 .login .err{color:var(--absent);font-size:.9rem;min-height:1.4em;margin:0 0 10px}
 .login-help{margin-top:18px;font-size:.84rem;color:var(--muted)}.login-help li{margin:4px 0}
 .saved{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
@@ -173,7 +183,7 @@ html.ios body{font-family:-apple-system,'SF Pro Text','Apple SD Gothic Neo',sans
 .ios .tab .ti{width:26px;height:26px}
 .ios .tab .bd{background:#FF3B30;top:2px}
 .ios .login{background:#F2F2F7}.ios .login-box{border:0;border-radius:14px}
-.ios .code-in{border:0;background:rgba(118,118,128,.12);border-radius:10px}.ios .code-in:focus{background:rgba(118,118,128,.16)}
+.ios .f-in{border:0;background:rgba(118,118,128,.12);border-radius:10px}.ios .f-in:focus{background:rgba(118,118,128,.16)}.ios .ac-item{border-bottom:.5px solid var(--line)}
 .ios .saved{border-top:.5px solid var(--line)}
 /* 메시지 (iMessage 처럼) */
 .ios .chat{border:0;border-radius:12px;height:calc(100dvh - 150px - var(--safe-t) - var(--safe-b))}

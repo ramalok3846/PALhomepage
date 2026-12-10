@@ -1,5 +1,5 @@
 /* PAL 출석체크 — 학원 입구 태블릿용 전체 화면 키오스크 (/palacademy/?mode=attend&aid=학원)
- * 학생이 PAL 학생번호(8자리) · QR 학생 카드(카메라 · 바코드 스캐너) · 전화번호 뒤 4자리로 등원 · 하원을 찍어요.
+ * 학생이 전화번호 뒤 4자리 · QR 학생 카드(카메라 · 바코드 스캐너)로 등원 · 하원을 찍어요.
  *  - 처음 찍으면 등원: 지금 하는 수업과 곧(설정: 120분 안) 시작하는 수업을 반 출석부에 출석 · 지각(n분)으로 넣어요.
  *  - 10분이 지나 다시 찍으면 하원: 수업이 10분 넘게 남았으면 조퇴로 바꾸고(설정), 아직 시작 안 한 수업 체크는 지워요.
  *  - 학부모 앱(PAL edu 패런츠)에 "16:02 등원했어요" 같은 소식을 남겨요 (data/{aid}/pfeed/{sid}).
@@ -9,15 +9,13 @@
 (function (g) {
   'use strict';
   const AC = g.AC, { el, mount, db, P, S } = AC;
-  const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/;
   const VBASE = (() => { try { return new URL('../vendor/', document.currentScript.src).href; } catch (e) { return location.origin + '/palacademy/vendor/'; } })();
   const hm = (t) => { const d = new Date(t); return AC.pad(d.getHours()) + ':' + AC.pad(d.getMinutes()); };
   const minOf = (d) => d.getHours() * 60 + d.getMinutes();
   const digits = (v) => String(v || '').replace(/\D/g, '');
   const mask = (n) => { n = Array.from(String(n || '')); if (n.length <= 1) return n.join(''); if (n.length === 2) return n[0] + '*'; return n[0] + '*'.repeat(n.length - 2) + n[n.length - 1]; };
-  const fmtNo = (c) => (c ? c.slice(0, 4) + '-' + c.slice(4) : '');
-  /** 읽은 글자에서 학생번호 꺼내기: "ABCD-2345", "abcd2345", "https://…/palparents/?code=ABCD2345" 모두 돼요 */
+  /** 읽은 글자에서 QR 카드 코드 꺼내기: "ABCD-2345", "abcd2345", "https://…/palparents/?code=ABCD2345" 모두 돼요 */
   const parseCode = (txt) => { const s = String(txt || ''); const m = /[?&#]code=([A-Za-z0-9-]{8,9})/.exec(s); const c = (m ? m[1] : s).toUpperCase().replace(/[\s-]+/g, ''); return CODE_RE.test(c) ? c : ''; };
   AC.parseKioskCode = parseCode;
 
@@ -103,7 +101,7 @@
     document.body.classList.add('kz-body');
     let cfg = Object.assign({}, AC.KIOSK_DEF, (await db().get(P('kiosk')).catch(() => null)) || {});
     await AC.loadFaces().catch(() => {});
-    let mode = 'code', buf = '', raw = '', busyNow = false, day = AC.ymd(new Date()), chk = {}, offChk = null, overT = null, cam = null, wake = null;
+    let mode = 'phone', buf = '', raw = '', busyNow = false, day = AC.ymd(new Date()), chk = {}, offChk = null, overT = null, cam = null, wake = null;
 
     const clock = el('div', { class: 'kz-clock' }), date = el('div', { class: 'kz-date' });
     const disp = el('div', { class: 'kz-disp', 'aria-live': 'polite' }), hint = el('div', { class: 'kz-hint' });
@@ -114,7 +112,7 @@
     mount(app, el('div', { class: 'kz' },
       el('header', { class: 'kz-top' }, el('div', { class: 'kz-brand' }, el('span', { class: 'kz-mark' }, 'PAL'), el('div', {}, el('b', {}, '출석체크'), el('span', {}, S.academy.name || ''))), el('div', { class: 'kz-time' }, clock, date), fsBtn),
       el('main', { class: 'kz-main' }, el('section', { class: 'kz-pad' }, modes, disp, hint, camBox, keys), side),
-      el('footer', { class: 'kz-foot' }, el('span', {}, '학생번호를 누르거나 QR 학생 카드를 보여 주세요'), el('button', { class: 'kz-admin', type: 'button', onclick: () => askExit() }, '관리')),
+      el('footer', { class: 'kz-foot' }, el('span', {}, '전화번호 뒤 4자리를 누르거나 QR 학생 카드를 보여 주세요'), el('button', { class: 'kz-admin', type: 'button', onclick: () => askExit() }, '관리')),
       over));
 
     /* 시계 · 날짜 바뀜 */
@@ -142,29 +140,25 @@
     /* 입력 칸 · 키패드 */
     const drawDisp = () => {
       if (mode === 'cam') { mount(disp); return; }
-      const n = mode === 'phone' ? 4 : 8;
-      mount(disp, Array.from({ length: n }, (_, i) => el('span', { class: 'kz-box' + (i < buf.length ? ' on' : '') + (i === buf.length ? ' cur' : '') + (mode === 'code' && i === 4 ? ' gap' : '') }, buf[i] || '')));
+      mount(disp, Array.from({ length: 4 }, (_, i) => el('span', { class: 'kz-box' + (i < buf.length ? ' on' : '') + (i === buf.length ? ' cur' : '') }, buf[i] || '')));
     };
     const key = (label, onclick, cls) => el('button', { type: 'button', class: 'kz-key ' + (cls || ''), onclick: (e) => { e.preventDefault(); onclick(); } }, label);
     const drawKeys = () => {
-      if (mode === 'cam') { mount(keys, key('번호로 찍기', () => setMode('code'), 'wide')); return; }
-      if (mode === 'phone') { mount(keys, el('div', { class: 'kz-grid k3' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((c) => key(c, () => push(c))), key('⌫', back, 'fn'), key('0', () => push('0')), key('지우기', clear, 'fn'))); return; }
-      const rows = ['23456789', 'ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'];
-      mount(keys, el('div', { class: 'kz-grid k8' }, rows.join('').split('').map((c) => key(c, () => push(c), /\d/.test(c) ? 'num' : ''))), el('div', { class: 'kz-acts' }, key('⌫ 한 글자', back, 'fn'), key('모두 지우기', clear, 'fn'), key('확인', submit, 'ok')));
+      if (mode === 'cam') { mount(keys, key('전화번호로 찍기', () => setMode('phone'), 'wide')); return; }
+      mount(keys, el('div', { class: 'kz-grid k3' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((c) => key(c, () => push(c))), key('⌫', back, 'fn'), key('0', () => push('0')), key('지우기', clear, 'fn')));
     };
-    const drawModes = () => mount(modes, [['code', '학생번호'], cfg.phone4 ? ['phone', '전화번호 뒤 4자리'] : null, cfg.camera ? ['cam', 'QR 카메라'] : null].filter(Boolean).map(([k, t]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(mode === k), class: 'kz-mode' + (mode === k ? ' on' : ''), onclick: () => setMode(k) }, t)));
-    const setHint = () => { hint.textContent = mode === 'phone' ? '학생 또는 학부모 전화번호 뒤 4자리를 눌러요' : mode === 'cam' ? 'QR 학생 카드를 카메라에 보여 주세요' : 'PAL 학생번호 8자리를 눌러요 (학생 카드에 있어요)'; };
+    const drawModes = () => mount(modes, [['phone', '전화번호 뒤 4자리'], cfg.camera ? ['cam', 'QR 카메라'] : null].filter(Boolean).map(([k, t]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(mode === k), class: 'kz-mode' + (mode === k ? ' on' : ''), onclick: () => setMode(k) }, t)));
+    const setHint = () => { hint.textContent = mode === 'phone' ? '학생 또는 학부모 전화번호 뒤 4자리를 눌러요' : 'QR 학생 카드를 카메라에 보여 주세요'; };
     function setMode(k) { mode = k; buf = ''; raw = ''; drawModes(); drawDisp(); drawKeys(); setHint(); if (k === 'cam') camOn(); else camOff(); }
-    function push(c) { const n = mode === 'phone' ? 4 : 8; if (buf.length >= n) return; buf += c; drawDisp(); if (buf.length === n) setTimeout(submit, 120); }
+    function push(c) { if (buf.length >= 4) return; buf += c; drawDisp(); if (buf.length === 4) setTimeout(submit, 120); }
     function back() { buf = buf.slice(0, -1); drawDisp(); }
     function clear() { buf = ''; raw = ''; drawDisp(); }
 
     async function submit() {
       if (busyNow) return;
       const text = raw.length > 8 ? raw : buf; raw = '';
-      if (mode === 'phone' && !/code=/i.test(text)) { if (buf.length === 4) await byPhone(buf); return; }
-      const code = parseCode(text);
-      if (!code) { if (buf.length) { beep('err'); flash('학생번호 8자리를 모두 눌러 주세요'); } return; }
+      const code = text.length > 8 ? parseCode(text) : '';
+      if (!code) { if (buf.length === 4) await byPhone(buf); else if (buf.length) { beep('err'); flash('전화번호 뒤 4자리를 모두 눌러 주세요'); } return; }
       await byCode(code);
     }
     const findCode = (code) => Object.keys(S.students).find((id) => S.students[id] && S.students[id].palNo === code && S.students[id].status !== 'left');
@@ -173,14 +167,14 @@
       try {
         let sid = findCode(code);
         if (!sid) { try { const fresh = await db().get(P('students')); if (fresh) S.students = fresh; } catch (e) {} sid = findCode(code); }
-        if (!sid) { beep('err'); showMsg('err', '학생번호를 찾지 못했어요', `${fmtNo(code)} — 번호를 다시 확인하거나 선생님께 말해 주세요.`); return; }
+        if (!sid) { beep('err'); showMsg('err', 'QR 카드를 찾지 못했어요', '예전 카드일 수 있어요. 전화번호로 찍거나 선생님께 말해 주세요.'); return; }
         await doCheck(sid);
       } finally { busyNow = false; buf = ''; drawDisp(); }
     }
     async function byPhone(d4) {
       const list = AC.list(S.students).filter((s) => s.status !== 'left' && [s.phone, s.parentPhone, (s.intake || {}).phone2].some((p) => digits(p).length >= 7 && digits(p).endsWith(d4))).sort(AC.byName);
       buf = ''; drawDisp();
-      if (!list.length) { beep('err'); showMsg('err', '찾지 못했어요', `뒤 4자리가 ${d4}인 전화번호가 없어요. 학생번호로 찍거나 선생님께 말해 주세요.`); return; }
+      if (!list.length) { beep('err'); showMsg('err', '찾지 못했어요', `뒤 4자리가 ${d4}인 전화번호가 없어요. QR 카드로 찍거나 선생님께 말해 주세요.`); return; }
       beep('info');
       openOver(el('div', { class: 'kz-pick' }, el('h2', {}, '누구인가요?'), el('p', { class: 'kz-faint' }, `전화번호 뒤 4자리 ${d4}`),
         el('div', { class: 'kz-picks' }, list.slice(0, 12).map((s) => el('button', { type: 'button', class: 'kz-pbtn', onclick: () => { closeOver(); busyNow = true; doCheck(s.id).finally(() => { busyNow = false; }); } }, AC.faceEl(s, 'kz-pface'), el('b', {}, mask(s.name)), el('span', {}, [s.school, s.grade].filter(Boolean).join(' '))))),
@@ -254,9 +248,8 @@
       if (e.key.length !== 1) return;
       raw = (raw + e.key).slice(-200);
       const c = e.key.toUpperCase();
-      if (mode === 'phone') { if (/\d/.test(c) && raw.length <= 4) push(c); return; }
-      if (raw.length > 9 && /^https?:|code=/i.test(raw)) { hint.textContent = 'QR 읽는 중…'; return; }
-      if (CODE_CH.includes(c)) { if (mode === 'cam') { mode = 'code'; camOff(); drawModes(); drawKeys(); setHint(); } push(c); }
+      if (/^https?:|code=/i.test(raw)) { if (raw.length > 9) hint.textContent = 'QR 읽는 중…'; return; } // 바코드 스캐너
+      if (/\d/.test(c)) { if (mode === 'cam') setMode('phone'); push(c); }
     };
     document.addEventListener('keydown', onKey);
 
@@ -287,7 +280,7 @@
         el('div', { class: 'kz-grid k3' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((c) => key(c, () => tap(c))), key('취소', closeOver, 'fn'), key('0', () => tap('0')), key('⌫', () => { pin = pin.slice(0, -1); drawPin(); }, 'fn'))), 30000);
     }
 
-    /* 10분마다 학생 · 반 · 설정 새로 읽기 (새로 만든 학생번호 반영) */
+    /* 10분마다 학생 · 반 · 설정 새로 읽기 (새 전화번호 · QR 카드 반영) */
     const tRefresh = setInterval(async () => { try { await AC.loadBase(); AC.faces = null; await AC.loadFaces(); cfg = Object.assign({}, AC.KIOSK_DEF, (await db().get(P('kiosk'))) || {}); drawModes(); } catch (e) {} }, 10 * 60e3);
 
     drawModes(); drawDisp(); drawKeys(); setHint();

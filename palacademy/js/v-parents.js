@@ -1,11 +1,11 @@
-/* PAL 아카데미 — PAL 학생번호 · 학부모 메시지(PAL edu 패런츠) · 출석체크 설정과 오늘 등하원
- *   data/{aid}/students/{sid}/palNo   PAL 학생번호 (영어 대문자 + 숫자 8자. 서버 /api/pal-parents 가 겹치지 않게 만들어요)
+/* PAL 아카데미 — 학부모 앱(PAL edu 패런츠) 안내 · 학부모 메시지 · 출석체크 설정과 오늘 등하원
+ *   data/{aid}/students/{sid}/palNo   학생 카드 QR 속 비밀 코드 (화면에는 보이지 않아요. 서버 /api/pal-parents 가 겹치지 않게 만들어요)
  *   data/{aid}/msgs/{sid}/{id}        {from: 'parent'|'academy', text, at, by}
  *   data/{aid}/msgMeta/{sid}          {last, lastAt, lastFrom, unreadA(학원이 안 읽은 수), unreadP(학부모가 안 읽은 수)}
  *   data/{aid}/pfeed/{sid}/{id}       {t: 'in'|'out'|'note', text, at}   학부모 앱 소식 (등원 · 하원 · 공지)
  *   data/{aid}/checkins/{날짜}/{sid}   {in, out, n, by}                  출석체크(키오스크) 기록 — v-kiosk.js
  *   data/{aid}/kiosk                  출석체크 설정 {grace, before, early, latePoint, phone4, camera, pin, hello}
- * 학부모 앱: /palparents/ (웹 · 안드로이드 · 아이폰) — 학생번호로 로그인해요.
+ * 학부모 앱: /palparents/ (웹 · 안드로이드 · 아이폰) — 학원 고르기 → 학생 이름 + 학부모 전화번호 뒤 4자리, 또는 학생 카드 QR 로 들어와요.
  */
 (function (g) {
   'use strict';
@@ -15,13 +15,16 @@
   const KIOSK_URL = location.origin + '/palacademy/?mode=attend';
   const KDEF = { grace: 0, before: 120, early: true, latePoint: false, phone4: true, camera: true, pin: '', hello: '' };
   AC.KIOSK_DEF = KDEF;
-  const fmtNo = (c) => (c ? String(c).slice(0, 4) + '-' + String(c).slice(4) : '');
+  const digits = (v) => String(v || '').replace(/\D/g, '');
+  const phonesOf = (s) => [s.parentPhone, s.phone, s.intake && s.intake.phone2, s.parentPhone2].map(digits).filter((d) => d.length >= 8);
+  const tails = (s) => [...new Set(phonesOf(s).map((d) => d.slice(-4)))];
+  const acUrl = () => APP_URL + '?aid=' + encodeURIComponent(S.aid);
   const hm = (t) => { const d = new Date(t); return AC.pad(d.getHours()) + ':' + AC.pad(d.getMinutes()); };
   const clsNames = (s) => Object.keys(s.classes || {}).map(AC.className).filter(Boolean).join(', ');
   const copy = async (t, msg) => { try { await navigator.clipboard.writeText(t); toast(msg || '복사했어요', 'ok'); } catch (e) { toast('복사하지 못했어요', 'err'); } };
-  const guide = (s) => `[${S.academy.name}] ${s.name} 학생의 PAL 학생번호는 ${fmtNo(s.palNo)} 예요. PAL edu 패런츠(${APP_URL})에서 이 번호로 들어오면 등원 · 하원, 숙제, 포인트를 보고 학원에 메시지를 보낼 수 있어요.`;
+  const guide = (s) => `[${S.academy.name}] PAL edu 패런츠(${acUrl()})에서 학원을 고르고 ${s ? s.name : '학생 이름'}${s ? '' : ''} + 학부모 전화번호 뒤 4자리로 들어오면 등원 · 하원, 숙제, 포인트를 보고 학원에 메시지를 보낼 수 있어요.`;
 
-  /* ---------- 서버 (학생번호 만들기 · 지우기) ---------- */
+  /* ---------- 서버 (카드 QR 코드 만들기 · 지우기) ---------- */
   async function api(action, payload) {
     if (!g.palAuth) throw new Error('로그인 정보를 불러오지 못했어요. 새로고침해 주세요.');
     const token = await g.palAuth.getIdToken(false);
@@ -30,13 +33,13 @@
     catch (e) { throw new Error('서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); }
     let j = null; try { j = await r.json(); } catch (e) {}
     if (!r.ok || !j || j.ok !== true) {
-      if (r.status === 404 && !j) throw new Error('학생번호 서버(/api/pal-parents)를 찾지 못했어요. 배포된 주소에서 이용해 주세요.');
+      if (r.status === 404 && !j) throw new Error('학부모 앱 서버(/api/pal-parents)를 찾지 못했어요. 배포된 주소에서 이용해 주세요.');
       if (j && j.error === 'server_misconfigured') throw new Error('서버 설정(Firebase 환경변수)이 아직이에요.');
       throw new Error((j && j.message) || '요청에 실패했어요 (' + ((j && j.error) || r.status) + ')');
     }
     return j;
   }
-  /** 학생번호 만들기 (이미 있으면 새 번호로 바꿔요). 서버 한도 때문에 10명씩 나눠 불러요. */
+  /** QR 카드 코드 만들기 (이미 있으면 새 코드로 바꿔요). 서버 한도 때문에 10명씩 나눠 불러요. */
   async function issue(sids) {
     if (!AC.need('students')) throw new Error('권한이 없어요');
     const out = {};
@@ -47,7 +50,7 @@
     return out;
   }
   async function revoke(sid) { if (!AC.need('students')) return; await api('revoke', { sid }); if (S.students[sid]) delete S.students[sid].palNo; }
-  AC.palNo = { api, issue, revoke, fmt: fmtNo, APP_URL, KIOSK_URL };
+  AC.palNo = { api, issue, revoke, APP_URL, KIOSK_URL };
 
   /* ---------- QR 코드 (학생 카드 · 출석체크 주소) ---------- */
   let qrP = null;
@@ -72,14 +75,13 @@
   async function printCards(list) {
     if (!list.length) return toast('카드를 만들 학생이 없어요', 'err');
     const need = list.filter((s) => !(S.students[s.id] || s).palNo);
-    if (need.length && !(await confirmBox('학생번호 만들기', `${need.length}명은 아직 PAL 학생번호가 없어요. 지금 만들고 카드를 인쇄할까요?`, '만들고 인쇄'))) return;
     const w = g.open('', '_blank'); if (!w) return toast('팝업을 허용해 주세요', 'err');
     try { w.document.write('<p style="font-family:sans-serif">학생 카드를 만드는 중…</p>'); w.document.close(); } catch (e) {} // 닫아 둬야 나중 write 가 새 문서로 들어가요
     try {
       if (need.length) await issue(need.map((s) => s.id));
       const rows = await Promise.all(list.map(async (s) => { const st = S.students[s.id] || s, code = st.palNo; return { s: st, code, svg: code ? await qrSvg(APP_URL + '?code=' + code) : '' }; }));
       const ac = AC.esc(S.academy.name || ''), host = AC.esc(APP_URL.replace(/^https?:\/\//, ''));
-      AC.printHtml('PAL 학생 카드', `<div class="cards">${rows.filter((r) => r.code).map((r) => `<div class="pc"><div class="pc-top"><b>PAL</b> 학생 카드<span>${ac}</span></div><div class="pc-mid"><div class="pc-qr">${r.svg}</div><div><div class="pc-name">${AC.esc(r.s.name)}</div><div class="pc-sub">${AC.esc([r.s.school, r.s.grade].filter(Boolean).join(' '))}</div><div class="pc-lbl">PAL 학생번호</div><div class="pc-no">${fmtNo(r.code)}</div></div></div><div class="pc-foot">출석체크: 번호를 누르거나 QR을 보여 주세요<br>학부모: PAL edu 패런츠(${host})에 이 번호로 로그인</div></div>`).join('')}</div>`, CARD_CSS, w);
+      AC.printHtml('PAL 학생 카드', `<div class="cards">${rows.filter((r) => r.code).map((r) => `<div class="pc"><div class="pc-top"><b>PAL</b> 학생 카드<span>${ac}</span></div><div class="pc-mid"><div class="pc-qr">${r.svg}</div><div><div class="pc-name">${AC.esc(r.s.name)}</div><div class="pc-sub">${AC.esc([r.s.school, r.s.grade].filter(Boolean).join(' '))}</div></div></div><div class="pc-foot">출석체크: QR을 카메라에 보여 주세요<br>학부모: 휴대폰 카메라로 QR을 찍으면 PAL edu 패런츠(${host})에 바로 들어와요</div></div>`).join('')}</div>`, CARD_CSS, w);
     } catch (e) { try { w.close(); } catch (x) {} toast(e.message || String(e), 'err'); }
   }
   AC.printStudentCards = printCards;
@@ -108,14 +110,14 @@
       let last = ''; const items = [];
       msgs.forEach((m) => { const d = AC.ymd(new Date(m.at || 0)); if (d !== last) { items.push(el('div', { class: 'pm-day' }, dayLabel(d))); last = d; }
         items.push(el('div', { class: 'pm-msg ' + (m.from === 'parent' ? 'in' : 'out') }, el('div', { class: 'pm-bub' }, m.text), el('div', { class: 'pm-meta' }, (m.from === 'parent' ? '학부모' : (m.by || '학원')) + ' · ' + hm(m.at || 0)))); });
-      mount(body, items.length ? items : el('p', { class: 'faint center pm-empty' }, s.palNo ? '아직 주고받은 메시지가 없어요. 먼저 인사를 보내 보세요.' : '아직 주고받은 메시지가 없어요. 학부모가 PAL edu 패런츠에 들어오려면 먼저 학생번호를 만들어 주세요.'));
+      mount(body, items.length ? items : el('p', { class: 'faint center pm-empty' }, tails(S.students[sid] || s).length ? '아직 주고받은 메시지가 없어요. 먼저 인사를 보내 보세요.' : '아직 주고받은 메시지가 없어요. 학부모가 PAL edu 패런츠에 들어오려면 학생 정보에 학부모 전화번호를 넣어 주세요.'));
       body.scrollTop = body.scrollHeight;
       if (msgs.length) db().get(P('msgMeta/' + sid + '/unreadA')).then((n) => { if (Number(n) > 0) db().update(P('msgMeta/' + sid), { unreadA: 0, readA: Date.now() }); }).catch(() => {});
     };
     const load = () => db().get(P('msgs/' + sid)).then(draw).catch(() => draw(null));
     const off = db().on ? db().on(P('msgs/' + sid), draw) : (load(), null);
     const node = el('div', { class: 'pm-thread' + (opts.card ? ' card' : '') },
-      opts.head === false ? null : el('div', { class: 'pm-head' }, AC.faceEl(s, 'sm'), el('div', { class: 'grow' }, el('b', {}, s.name), ' ', el('span', { class: 'faint' }, [s.school, s.grade].filter(Boolean).join(' ')), el('div', { class: 'faint pm-sub' }, s.palNo ? `학생번호 ${fmtNo(s.palNo)} · ${clsNames(s) || '반 없음'}` : '학생번호 없음 — 학부모 앱에 들어올 수 없어요')),
+      opts.head === false ? null : el('div', { class: 'pm-head' }, AC.faceEl(s, 'sm'), el('div', { class: 'grow' }, el('b', {}, s.name), ' ', el('span', { class: 'faint' }, [s.school, s.grade].filter(Boolean).join(' ')), el('div', { class: 'faint pm-sub' }, tails(s).length ? (clsNames(s) || '반 없음') : '학부모 전화번호 없음 — 학부모 앱에 들어올 수 없어요')),
         el('a', { class: 'btn btn-ghost btn-sm', href: '#/student/' + sid + '/parent' }, '학생 창')),
       body, el('div', { class: 'pm-send' }, ta, el('div', { class: 'pm-sbtns' }, quick, sendBtn)));
     return { node, close: () => { if (typeof off === 'function') off(); }, focus: () => ta.focus() };
@@ -130,7 +132,7 @@
     const note = el('input', { type: 'checkbox', checked: true });
     const info = el('p', { class: 'faint' });
     const targets = () => AC.studentList('', false).filter((s) => (s.status || 'active') !== 'paused' && (!picked.size || Object.keys(s.classes || {}).some((c) => picked.has(c))));
-    const cnt = () => { const t = targets(); info.textContent = `${picked.size ? '고른 반' : '재원 · 체험 학생 모두'} ${t.length}명 (학생번호가 있는 학생 ${t.filter((s) => s.palNo).length}명)`; };
+    const cnt = () => { const t = targets(); info.textContent = `${picked.size ? '고른 반' : '재원 · 체험 학생 모두'} ${t.length}명 (학부모 전화번호가 있는 학생 ${t.filter((s) => tails(s).length).length}명)`; };
     cnt();
     await modal('여러 학부모에게 보내기', el('div', {}, fld('반 (안 고르면 모두)', cls), fld('보낼 말', ta), el('label', { class: 'row faint' }, note, ' 학부모 앱 첫 화면 소식에도 띄우기'), info),
       [{ label: '취소' }, { label: '보내기', primary: true, onclick: async () => {
@@ -146,7 +148,7 @@
   let unread = 0;
   AC.route('parents', async (main, [tab, arg]) => {
     tab = tab || 'nos';
-    const T = [['nos', 'PAL 학생번호'], ['msgs', '메시지' + (unread ? ` (${unread})` : '')], ['kiosk', '출석체크 · 오늘 등하원']];
+    const T = [['nos', '학부모 앱'], ['msgs', '메시지' + (unread ? ` (${unread})` : '')], ['kiosk', '출석체크 · 오늘 등하원']];
     const pane = el('div', { id: 'pane' });
     mount(main, AC.head('PAL EDU PARENTS', '학부모 · 출석체크', el('a', { class: 'btn btn-ghost', href: APP_URL, target: '_blank', rel: 'noopener' }, '학부모 앱 열어 보기'), el('button', { class: 'btn btn-primary', onclick: openKiosk }, '출석체크 화면 열기')),
       el('div', { class: 'sp-tabs' }, AC.tabs(T, tab, (k) => AC.go('#/parents/' + k))), pane);
@@ -156,45 +158,44 @@
   });
   const openKiosk = () => { location.href = KIOSK_URL + '&aid=' + encodeURIComponent(S.aid); };
 
-  /* 탭: PAL 학생번호 */
+  /* 탭: 학부모 앱 (로그인 안내 · 전화번호 등록 확인 · 학생 카드 인쇄) */
   function numbersTab(pane) {
     let st = 'cur', cid = '', kw = '';
     const pick = new Set(), box = el('div');
     const okSt = (s) => { const v = s.status || 'active'; return st === 'all' || (st === 'cur' ? v === 'active' || v === 'trial' : v === st); };
-    const rows = () => AC.list(S.students).filter((s) => okSt(s) && (!cid || (s.classes && s.classes[cid])) && (!kw || [s.name, s.school, s.grade, s.palNo, fmtNo(s.palNo)].join(' ').toUpperCase().includes(kw.toUpperCase()))).sort(AC.byName);
+    const rows = () => AC.list(S.students).filter((s) => okSt(s) && (!cid || (s.classes && s.classes[cid])) && (!kw || [s.name, s.school, s.grade, s.parent].join(' ').includes(kw))).sort(AC.byName);
     const draw = () => {
-      const list = rows(), none = list.filter((s) => !s.palNo), has = AC.list(S.students).filter((s) => s.palNo).length;
+      const list = rows(), none = list.filter((s) => !tails(s).length);
       [...pick].forEach((id) => { if (!list.some((s) => s.id === id)) pick.delete(id); });
       mount(box,
         el('div', { class: 'row toolbar' },
-          el('button', { class: 'btn btn-primary btn-sm', disabled: !none.length, onclick: (e) => busy(e.currentTarget, async () => { const n = none.length; if (!(await confirmBox('학생번호 만들기', `번호가 없는 ${n}명에게 PAL 학생번호(영어 대문자 + 숫자 8자리)를 만들어요.`, '만들기'))) return; await issue(none.map((s) => s.id)); toast(`${n}명에게 학생번호를 만들었어요`, 'ok'); draw(); }) }, `번호 없는 학생 모두 만들기 (${none.length})`),
-          el('button', { class: 'btn btn-ghost btn-sm', disabled: !list.length, onclick: () => printCards(pick.size ? list.filter((s) => pick.has(s.id)) : list) }, pick.size ? `고른 ${pick.size}명 학생 카드 인쇄` : '보이는 학생 카드 인쇄 (QR)'),
-          el('button', { class: 'btn btn-ghost btn-sm', disabled: !list.length, onclick: () => AC.csv(`PAL학생번호_${AC.ymd(new Date())}.csv`, [['이름', '학교', '학년', '반', 'PAL 학생번호', '학부모', '학부모 연락처', '안내 문구']].concat(list.map((s) => [s.name, s.school, s.grade, clsNames(s), fmtNo(s.palNo), s.parent, s.parentPhone, s.palNo ? guide(s) : '']))) }, 'CSV (안내 문구 포함)'),
-          el('span', { class: 'faint' }, `번호 있는 학생 ${has}명`)),
+          el('button', { class: 'btn btn-ghost btn-sm', disabled: !list.length, onclick: () => printCards(pick.size ? list.filter((s) => pick.has(s.id)) : list).then(draw) }, pick.size ? `고른 ${pick.size}명 QR 카드 인쇄` : '보이는 학생 QR 카드 인쇄'),
+          el('button', { class: 'btn btn-ghost btn-sm', disabled: !list.length, onclick: () => AC.csv(`학부모앱_안내_${AC.ymd(new Date())}.csv`, [['이름', '학교', '학년', '반', '학부모', '학부모 연락처', '로그인 가능', '안내 문구']].concat(list.map((s) => [s.name, s.school, s.grade, clsNames(s), s.parent, s.parentPhone, tails(s).length ? '예' : '전화번호 없음', guide(s)]))) }, 'CSV (안내 문구 포함)'),
+          none.length ? el('span', { class: 'faint' }, `전화번호가 없는 학생 ${none.length}명 — 학생 정보에 학부모 전화번호를 넣어 주세요`) : el('span', { class: 'faint' }, '모든 학생이 로그인할 수 있어요')),
         el('div', { class: 'card tbl-wrap' }, el('table', { class: 'tbl pn-tbl' },
-          el('thead', {}, el('tr', {}, el('th', {}, el('input', { type: 'checkbox', 'aria-label': '모두 고르기', checked: !!list.length && pick.size === list.length, onchange: (e) => { list.forEach((s) => (e.target.checked ? pick.add(s.id) : pick.delete(s.id))); draw(); } })), ['이름', '학교 · 학년', '반', 'PAL 학생번호', ''].map((h) => el('th', {}, h)))),
-          el('tbody', {}, list.length ? list.map((s) => el('tr', {},
+          el('thead', {}, el('tr', {}, el('th', {}, el('input', { type: 'checkbox', 'aria-label': '모두 고르기', checked: !!list.length && pick.size === list.length, onchange: (e) => { list.forEach((s) => (e.target.checked ? pick.add(s.id) : pick.delete(s.id))); draw(); } })), ['이름', '학교 · 학년', '반', '로그인 전화번호', ''].map((h) => el('th', {}, h)))),
+          el('tbody', {}, list.length ? list.map((s) => { const t = tails(s); return el('tr', {},
             el('td', {}, el('input', { type: 'checkbox', checked: pick.has(s.id), 'aria-label': s.name + ' 고르기', onchange: (e) => { if (e.target.checked) pick.add(s.id); else pick.delete(s.id); draw(); } })),
             el('td', {}, AC.faceEl(s, 'sm'), ' ', el('a', { href: '#/student/' + s.id + '/parent' }, el('b', {}, s.name)), s.status && s.status !== 'active' ? el('span', { class: 'pill st-' + s.status }, STATUS[s.status]) : null),
             el('td', { class: 'faint' }, [s.school, s.grade].filter(Boolean).join(' ') || '-'),
             el('td', {}, clsNames(s) || el('span', { class: 'faint' }, '-')),
-            el('td', {}, s.palNo ? el('b', { class: 'pn-no mono' }, fmtNo(s.palNo)) : el('span', { class: 'faint' }, '없음')),
-            el('td', { class: 'pn-act' }, s.palNo ? [
+            el('td', {}, t.length ? el('span', { class: 'pn-ok' }, '뒤 4자리 ' + t.join(' · ')) : el('a', { class: 'pn-miss', href: '#/student/' + s.id }, '전화번호 넣기')),
+            el('td', { class: 'pn-act' },
               el('button', { class: 'btn btn-ghost btn-xs', onclick: () => copy(guide(s), '안내 문구를 복사했어요') }, '안내 복사'),
-              el('button', { class: 'btn btn-ghost btn-xs', onclick: () => printCards([s]) }, '카드'),
-              el('button', { class: 'btn btn-ghost btn-xs', onclick: (e) => busy(e.currentTarget, async () => { if (!(await confirmBox('학생번호 다시 만들기', `${s.name} 학생의 번호를 새로 만들까요? 옛 번호(${fmtNo(s.palNo)})로는 학부모 앱 · 출석체크를 더 쓸 수 없어요.`, '다시 만들기'))) return; await issue([s.id]); toast('새 번호: ' + fmtNo(S.students[s.id].palNo), 'ok'); draw(); }) }, '다시 만들기'),
-              el('button', { class: 'btn btn-ghost btn-xs', onclick: (e) => busy(e.currentTarget, async () => { if (!(await confirmBox('학생번호 지우기', `${s.name} 학생의 번호를 지울까요? 학부모 앱에서 바로 나가져요.`, '지우기', true))) return; await revoke(s.id); draw(); }) }, '지우기')]
-              : el('button', { class: 'btn btn-primary btn-xs', onclick: (e) => busy(e.currentTarget, async () => { await issue([s.id]); draw(); }) }, '만들기')))) : el('tr', {}, el('td', { colspan: 6, class: 'empty' }, '조건에 맞는 학생이 없어요.'))))));
+              el('button', { class: 'btn btn-ghost btn-xs', onclick: () => printCards([s]).then(draw) }, 'QR 카드'),
+              s.palNo ? el('button', { class: 'btn btn-ghost btn-xs', title: '잃어버린 카드는 더 쓸 수 없게 돼요', onclick: (e) => busy(e.currentTarget, async () => { if (!(await confirmBox('QR 카드 새로 만들기', `${s.name} 학생의 QR 카드를 새로 만들까요? 예전 카드로는 학부모 앱 · 출석체크를 쓸 수 없어요.`, '새로 만들기'))) return; await issue([s.id]); toast('새 QR 카드를 만들었어요. 인쇄해 주세요.', 'ok'); draw(); }) }, '카드 바꾸기') : null)); }) : el('tr', {}, el('td', { colspan: 6, class: 'empty' }, '조건에 맞는 학생이 없어요.'))))));
     };
-    const search = el('input', { type: 'search', placeholder: '이름 · 학교 · 번호 검색', oninput: (e) => { kw = e.target.value.trim(); draw(); } });
+    const search = el('input', { type: 'search', placeholder: '이름 · 학교 · 학부모 검색', oninput: (e) => { kw = e.target.value.trim(); draw(); } });
     const stTabs = el('div', { class: 'pn-st' });
     const drawTabs = () => mount(stTabs, AC.tabs([['cur', '재원 · 체험'], ['paused', '휴원'], ['left', '퇴원'], ['all', '전체']], st, (k) => { st = k; drawTabs(); draw(); }));
     drawTabs();
     mount(pane,
       el('div', { class: 'card sec pn-intro' }, el('div', { class: 'pn-ibox' },
-        el('div', {}, el('h3', {}, 'PAL 학생번호란?'), el('p', { class: 'muted' }, '학생마다 하나씩 주는 영어 대문자 + 숫자 8자리 번호예요 (헷갈리는 I · O · 0 · 1은 쓰지 않아요).'),
-          el('ul', { class: 'pn-ul' }, el('li', {}, el('b', {}, '학부모'), ' — PAL edu 패런츠(웹 · 안드로이드 · 아이폰 앱)에 이 번호로 들어와 등원 · 하원, 숙제, 포인트, 성적을 보고 학원에 메시지를 보내요.'), el('li', {}, el('b', {}, '학생'), ' — 학원 입구의 PAL 출석체크에서 번호를 누르거나 QR 학생 카드를 보여 주면 등원 · 하원이 찍혀요.'), el('li', {}, '번호는 비밀번호처럼 다뤄 주세요. 다시 만들면 옛 번호로 받은 로그인은 바로 끝나요.'))),
-        el('figure', { class: 'pn-qfig' }, qrBox(APP_URL, 'pn-qr'), el('figcaption', {}, '학부모 앱 주소')))),
+        el('div', {}, el('h3', {}, '학부모 로그인 방법'),
+          el('ol', { class: 'pn-ul' }, el('li', {}, '오른쪽 QR을 찍거나 PAL edu 패런츠(웹 · 안드로이드 · 아이폰)를 열어요.'), el('li', {}, '학원 이름을 검색해 고르고 (QR로 열면 자동으로 골라져요)'), el('li', {}, '아이 이름 + 학원에 등록된 학부모(또는 학생) 전화번호 뒤 4자리로 들어와요.')),
+          el('p', { class: 'faint' }, '학생 정보의 전화번호를 바꾸거나 퇴원 처리하면 그 휴대폰은 바로 로그아웃돼요. 학생 QR 카드는 휴대폰 카메라로 찍으면 바로 들어오고, 출석체크에도 쓸 수 있어요.'),
+          el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => copy(guide(null), '안내 문구를 복사했어요') }, '전체 안내 문구 복사'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => copy(acUrl(), '주소를 복사했어요') }, '학원 전용 주소 복사'))),
+        el('figure', { class: 'pn-qfig' }, qrBox(acUrl(), 'pn-qr'), el('figcaption', {}, '우리 학원 학부모 앱')))),
       el('div', { class: 'row toolbar' }, stTabs,
         el('select', { 'aria-label': '반', onchange: (e) => { cid = e.target.value; draw(); } }, el('option', { value: '' }, '모든 반'), AC.classList().map((c) => el('option', { value: c.id }, c.name))), search),
       box);
@@ -267,14 +268,14 @@
     mount(pane,
       el('div', { class: 'grid g2 sec' },
         el('div', { class: 'card pk-card' }, el('h3', {}, 'PAL 출석체크 (입구 태블릿)'),
-          el('p', { class: 'muted' }, '학원 입구 태블릿에서 아래 주소를 열어 두세요. 학생이 PAL 학생번호 · QR 학생 카드 · 전화번호 뒤 4자리로 등원 · 하원을 찍으면 반 출석부에 바로 들어가고 학부모 앱에 알림이 가요.'),
+          el('p', { class: 'muted' }, '학원 입구 태블릿에서 아래 주소를 열어 두세요. 학생이 전화번호 뒤 4자리나 QR 학생 카드로 등원 · 하원을 찍으면 반 출석부에 바로 들어가고 학부모 앱에 알림이 가요.'),
           el('div', { class: 'pk-urlrow' }, qrBox(KIOSK_URL + '&aid=' + S.aid, 'pk-qr'), el('div', { class: 'grow' }, el('code', { class: 'pk-url' }, KIOSK_URL + '&aid=' + S.aid), el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'btn btn-primary btn-sm', onclick: openKiosk }, '이 기기에서 열기 (전체 화면)'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => copy(KIOSK_URL + '&aid=' + S.aid) }, '주소 복사')))),
           el('ul', { class: 'pn-ul faint' }, el('li', {}, '태블릿은 \'학생 관리\' 권한이 있는 학원 계정으로 로그인해 두세요.'), el('li', {}, '처음 찍으면 등원, 10분이 지나 다시 찍으면 하원이에요.'), el('li', {}, 'USB · 블루투스 바코드 스캐너로 QR 카드를 읽어도 돼요.'), el('li', {}, '나갈 때는 오른쪽 아래 관리를 눌러요 (잠금 번호를 정하면 그 번호가 필요해요).'))),
         el('div', { class: 'card' }, el('h3', {}, '출석체크 설정'),
           el('div', { class: 'grid g2' }, fld('지각 기준 (수업 시작 후 몇 분까지 출석)', f.grace, '0이면 1분만 늦어도 지각'), fld('등원 인정 (수업 시작 몇 분 전부터)', f.before, '이보다 일찍 온 수업은 나중에 체크')),
           el('label', { class: 'row' }, f.early, ' 수업이 10분 넘게 남았을 때 하원하면 조퇴로 바꾸기'),
           el('label', { class: 'row' }, f.latePoint, ` 지각이면 '지각' 포인트도 주기`, lateSkill ? el('span', { class: 'faint' }, ` (${lateSkill.pts}점)`) : el('span', { class: 'faint' }, ' (포인트 항목에 \'지각\'이 없어요)')),
-          el('label', { class: 'row' }, f.phone4, ' 전화번호 뒤 4자리로도 찍기'), el('label', { class: 'row' }, f.camera, ' 카메라로 QR 학생 카드 읽기'),
+          el('label', { class: 'row' }, f.camera, ' 카메라로 QR 학생 카드 읽기'),
           el('div', { class: 'grid g2', style: 'margin-top:8px' }, fld('화면 잠금 번호 (나갈 때)', f.pin), fld('등원 인사말', f.hello)),
           el('div', { class: 'row' }, save))),
       el('div', { class: 'card sec' }, el('div', { class: 'row between' }, el('h3', {}, `오늘 등하원 · ${dayLabel(today)}`), sum), board));
@@ -285,13 +286,12 @@
     const st = S.students[s.id] || s;
     const noBox = el('div');
     const drawNo = () => {
-      const code = (S.students[s.id] || st).palNo;
-      mount(noBox, code
-        ? el('div', { class: 'pt-no' }, qrBox(APP_URL + '?code=' + code, 'pt-qr'), el('div', { class: 'grow' }, el('div', { class: 'faint' }, 'PAL 학생번호'), el('div', { class: 'pt-code mono' }, fmtNo(code)),
-          el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => copy(code) }, '번호 복사'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => copy(guide(Object.assign({ id: s.id }, S.students[s.id]))) }, '안내 문구 복사'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printCards([Object.assign({ id: s.id }, S.students[s.id])]) }, '학생 카드 인쇄')),
-          el('div', { class: 'row', style: 'margin-top:6px' }, el('button', { class: 'btn btn-ghost btn-xs', onclick: (e) => busy(e.currentTarget, async () => { if (!(await confirmBox('학생번호 다시 만들기', '새 번호를 만들면 옛 번호로는 학부모 앱 · 출석체크를 쓸 수 없어요.', '다시 만들기'))) return; await issue([s.id]); drawNo(); }) }, '다시 만들기'), el('button', { class: 'btn btn-ghost btn-xs', onclick: (e) => busy(e.currentTarget, async () => { if (!(await confirmBox('학생번호 지우기', '지우면 학부모 앱에서 바로 나가져요.', '지우기', true))) return; await revoke(s.id); drawNo(); }) }, '지우기'))))
-        : el('div', { class: 'pt-no' }, el('div', { class: 'grow' }, el('b', {}, '아직 PAL 학생번호가 없어요'), el('p', { class: 'faint' }, '번호를 만들면 학부모가 PAL edu 패런츠에 들어올 수 있고, 학생은 출석체크에서 이 번호로 등원 · 하원을 찍어요.')),
-          el('button', { class: 'btn btn-primary', onclick: (e) => busy(e.currentTarget, async () => { await issue([s.id]); drawNo(); }) }, '학생번호 만들기')));
+      const cur = Object.assign({ id: s.id }, S.students[s.id] || st), t = tails(cur);
+      mount(noBox, el('div', { class: 'pt-no' }, el('div', { class: 'grow' },
+        t.length ? [el('div', { class: 'faint' }, '로그인'), el('p', {}, `학원 고르기 → ${cur.name} + 전화번호 뒤 4자리 `, el('b', {}, t.join(' · ')))]
+          : [el('b', {}, '학부모 전화번호가 없어요'), el('p', { class: 'faint' }, '학생 정보에 학부모 전화번호를 넣으면 학부모가 PAL edu 패런츠에 들어올 수 있어요. QR 카드로도 들어올 수 있어요.')],
+        el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => copy(guide(cur), '안내 문구를 복사했어요') }, '안내 문구 복사'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printCards([cur]).then(drawNo) }, 'QR 카드 인쇄'),
+          cur.palNo ? el('button', { class: 'btn btn-ghost btn-sm', onclick: (e) => busy(e.currentTarget, async () => { if (!(await confirmBox('QR 카드 새로 만들기', '새로 만들면 예전 카드로는 학부모 앱 · 출석체크를 쓸 수 없어요.', '새로 만들기'))) return; await issue([s.id]); toast('새 QR 카드를 만들었어요. 인쇄해 주세요.', 'ok'); drawNo(); }) }, '카드 바꾸기') : null))));
     };
     drawNo();
     const th = threadView(s.id, { head: false });
@@ -301,7 +301,7 @@
     mount(pane, el('div', { class: 'sp-grid' },
       el('div', { class: 'sp-col' }, el('div', { class: 'card' }, el('h3', {}, '학부모 메시지'), th.node)),
       el('div', { class: 'sp-col' },
-        el('div', { class: 'card' }, el('h3', {}, 'PAL 학생번호'), noBox),
+        el('div', { class: 'card' }, el('h3', {}, '학부모 앱'), noBox),
         el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, '오늘 등하원'), AC.kioskCheck ? el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-xs', onclick: async () => { if (!AC.need('students')) return; const cfg = Object.assign({}, KDEF, (await db().get(P('kiosk')).catch(() => null)) || {}); await AC.kioskCheck(s.id, cfg, { force: 'in', by: S.user.displayName || S.user.email || '선생님' }); AC.render(); } }, '등원 처리'), el('button', { class: 'btn btn-ghost btn-xs', onclick: async () => { if (!AC.need('students')) return; const cfg = Object.assign({}, KDEF, (await db().get(P('kiosk')).catch(() => null)) || {}); await AC.kioskCheck(s.id, cfg, { force: 'out', by: S.user.displayName || S.user.email || '선생님' }); AC.render(); } }, '하원 처리')) : null),
           el('p', {}, chk && chk.in ? `등원 ${hm(chk.in)}` + (chk.out && chk.out >= chk.in ? ` · 하원 ${hm(chk.out)}` : ' · 학원에 있어요') : el('span', { class: 'faint' }, '오늘은 아직 등원 기록이 없어요.')),
           el('h4', {}, '학부모 앱에 간 소식'), feed.length ? feed.map((x) => el('div', { class: 'list-row' }, el('span', { class: 'pf-t pf-' + x.t }, x.t === 'in' ? '등원' : x.t === 'out' ? '하원' : '공지'), el('span', { class: 'grow' }, x.text), el('span', { class: 'faint' }, AC.fmtDate(x.at)))) : el('p', { class: 'faint' }, '아직 없어요.')),
