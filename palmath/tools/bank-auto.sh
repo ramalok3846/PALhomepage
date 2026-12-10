@@ -18,4 +18,4 @@ for r in $(seq 1 "${ROUNDS:-1}"); do
 done
 [ -n "${TRUST:-}" ] || node palmath/tools/bank-retier.mjs   # 난이도 1~3 을 추정 어려움으로 다시 나눔(전체 확인 실행에서만)
 node palmath/tools/bank-coverage.mjs | head -3
-[ -n "${SKIPTEST:-}" ] || node palmath/tests/bank.test.js || exit 1
+[ -n "${SKIPTEST:-}" ] || NODE_OPTIONS=--max-old-space-size=6144 node palmath/tests/bank.test.js || exit 1
