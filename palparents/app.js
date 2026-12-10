@@ -1,6 +1,6 @@
 /* PAL edu 패런츠 — 학부모 앱 (웹 · 홈 화면 앱(PWA) · 안드로이드 · 아이폰 앱이 같은 파일을 써요)
- * 학원에서 받은 PAL 학생번호(영어 대문자 + 숫자 8자리)로 로그인하면 서버(/api/pal-parents)가 60일짜리 토큰을 줘요.
- * 이 기기 localStorage 에는 아이별 토큰 · 이름만 저장해요 (여러 아이 가능). 학생번호를 학원이 다시 만들거나 지우면 바로 로그아웃돼요.
+ * 학원 고르기 → 학생 이름 + 학부모 전화번호 뒤 4자리(또는 학생 카드 QR)로 로그인하면 서버(/api/pal-parents)가 60일짜리 토큰을 줘요.
+ * 이 기기 localStorage 에는 아이별 토큰 · 이름만 저장해요 (여러 아이 가능). 학원에서 전화번호를 바꾸거나 퇴원 처리하면 바로 로그아웃돼요.
  * 화면: 홈(오늘 등원 · 하원, 오늘 수업, 소식) · 출결 · 숙제 · 포인트 · 메시지(학원과 주고받기)
  */
 (function () {
@@ -68,7 +68,6 @@
   const short = (k) => `${Number(k.slice(5, 7))}/${Number(k.slice(8, 10))}`;
   const whenOf = (t, now) => { const k = dayKey(t); if (k === dayKey(now)) return hm(t); if (k === dayKey(now - 864e5)) return '어제 ' + hm(t); return short(k); };
   const initials = (n) => { n = String(n || '?'); return n.length >= 3 ? n.slice(1, 3) : n; };
-  const fmtCode = (v) => (v.length > 4 ? v.slice(0, 4) + '-' + v.slice(4) : v);
   const safeImg = (s) => (typeof s === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(s) ? s : '');
 
   /* ---------- 아이(로그인) 저장 ---------- */
@@ -94,43 +93,81 @@
     try { return await call(Object.assign({ action, token: me.token }, extra || {})); }
     catch (e) { if (e.status === 401 && me === cur) dropKid(me, e.message); throw e; }
   }
-  async function login(code) {
-    const j = await call({ action: 'login', code });
-    const k = { id: tokenId(j.token), token: j.token, exp: j.exp, name: j.child.name, grade: j.child.grade, academy: j.academy.name, tail: code.slice(-4), at: Date.now() };
+  function saveLogin(j) {
+    const k = { id: tokenId(j.token), token: j.token, exp: j.exp, name: j.child.name, grade: j.child.grade, academy: j.academy.name, at: Date.now() };
     kids = kids.filter((x) => x.id !== k.id).concat(k); saveKids();
     try { localStorage.setItem(LSCUR, k.id); } catch (e) {}
     return k;
   }
+  const login = async (code) => saveLogin(await call({ action: 'login', code })); // 학생 카드 QR
+  const loginPhone = async (aid, name, tail) => saveLogin(await call({ action: 'login2', aid, name, tail }));
   function dropKid(k, msg) {
     kids = kids.filter((x) => x.id !== k.id); saveKids();
     if (cur && cur.id === k.id) { cur = kids[0] || null; data = null; stopTimers(); if (cur) { toast(msg || '로그아웃했어요'); start(); } else loginView(msg); }
   }
   function stopTimers() { clearInterval(tRefresh); clearInterval(tChat); tRefresh = tChat = null; }
 
-  /* ---------- 로그인 화면 ---------- */
-  function loginView(msg, prefill) {
+  /* ---------- 로그인 화면: 학원 고르기 → 학생 이름 + 학부모 전화번호 뒤 4자리 (또는 학생 카드 QR) ---------- */
+  const LSAC = 'palparents:academy';
+  const loadAc = () => { try { const a = JSON.parse(localStorage.getItem(LSAC) || 'null'); return a && a.id ? a : null; } catch (e) { return null; } };
+  function loginView(msg, qrCode, presetAid) {
     stopTimers();
-    const err = el('p', { class: 'err', role: 'alert' }, msg || '');
-    const input = el('input', { class: 'code-in', type: 'text', inputmode: 'text', autocapitalize: 'characters', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', maxlength: 12, placeholder: 'ABCD-2345', 'aria-label': 'PAL 학생번호 8자리' });
-    const fmt = () => {
-      let v = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (/[IO01]/.test(v)) { err.textContent = '학생번호에는 I, O, 0, 1이 쓰이지 않아요.'; v = v.replace(/[IO01]/g, ''); }
-      input.value = fmtCode(v.slice(0, 8));
-    };
-    input.addEventListener('input', fmt);
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); });
-    const go = el('button', { class: 'btn pri wide', type: 'button', onclick: async () => {
-      const code = input.value.replace(/-/g, '');
-      if (!CODE_RE.test(code)) { err.textContent = '학생번호 8자리를 입력하세요.'; input.focus(); return; }
-      err.textContent = '';
-      await busy(go, async () => { try { cur = await login(code); data = null; view = 'home'; if (location.hash !== '#/home') history.replaceState(null, '', location.pathname + '#/home'); start(); } catch (e) { err.textContent = e.message; } });
-    } }, '들어가기');
-    mount(app, el('div', { class: 'login' }, el('div', { class: 'login-box' },
-      el('img', { class: 'app-ic', src: 'img/icon-192.png', alt: '' }), el('h1', {}, 'PAL edu 패런츠'), el('p', { class: 'muted' }, '학원에서 받은 학생번호를 입력하세요.'),
-      input, err, go,
-      kids.length ? el('div', { class: 'saved' }, el('div', { class: 'faint' }, '최근 로그인'), kids.map((k) => el('button', { type: 'button', onclick: () => { cur = k; try { localStorage.setItem(LSCUR, k.id); } catch (e) {} data = null; start(); } }, el('span', { class: 'ava' }, initials(k.name)), el('div', { class: 'grow' }, el('b', {}, k.name), el('div', { class: 'faint' }, k.academy || '')), ic('right', 'sm faint')))) : null,
-      el('ul', { class: 'login-help' }, el('li', {}, '학생 카드의 QR 코드로도 로그인할 수 있어요.'), el('li', {}, '번호를 모르면 학원에 문의하세요.')))));
-    if (prefill) { input.value = prefill; fmt(); setTimeout(() => go.click(), 60); } else if (!('ontouchstart' in W)) setTimeout(() => input.focus(), 60);
+    let ac = loadAc();
+    const box = el('div', { class: 'login-box' });
+    const entered = async (fn) => { cur = await fn(); data = null; view = 'home'; if (location.hash !== '#/home') history.replaceState(null, '', location.pathname + '#/home'); start(); };
+    const savedList = () => kids.length ? el('div', { class: 'saved' }, el('div', { class: 'faint' }, '최근 로그인'), kids.map((k) => el('button', { type: 'button', onclick: () => { cur = k; try { localStorage.setItem(LSCUR, k.id); } catch (e) {} data = null; start(); } }, el('span', { class: 'ava' }, initials(k.name)), el('div', { class: 'grow' }, el('b', {}, k.name), el('div', { class: 'faint' }, k.academy || '')), ic('right', 'sm faint')))) : null;
+    const head = (sub) => [el('img', { class: 'app-ic', src: 'img/icon-192.png', alt: '' }), el('h1', {}, 'PAL edu 패런츠'), sub ? el('p', { class: 'muted' }, sub) : null];
+    // 1) 학원 고르기
+    function pickAcademy(m) {
+      const err = el('p', { class: 'err', role: 'alert' }, m || '');
+      const q = el('input', { class: 'f-in', type: 'search', placeholder: '학원 이름', 'aria-label': '학원 이름', autocomplete: 'off', enterkeyhint: 'search' });
+      const list = el('div', { class: 'ac-list' });
+      let t = null, seq = 0;
+      const find = async () => {
+        const v = q.value.trim(); const my = ++seq;
+        if (v.length < 2) { mount(list); return; }
+        try { const j = await call({ action: 'academies', q: v }); if (my !== seq) return; err.textContent = '';
+          mount(list, j.academies.length ? j.academies.map((a) => el('button', { type: 'button', class: 'ac-item', onclick: () => { ac = a; try { localStorage.setItem(LSAC, JSON.stringify(a)); } catch (e) {} who(); } }, el('div', { class: 'grow' }, el('b', {}, a.name), a.area ? el('div', { class: 'faint' }, a.area) : null), ic('right', 'sm faint'))) : el('p', { class: 'empty' }, '찾는 학원이 없어요.'));
+        } catch (e) { if (my === seq) err.textContent = e.message; }
+      };
+      q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(find, 250); });
+      q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(t); find(); } });
+      mount(box, head('다니는 학원을 찾아 주세요.'), q, list, err, savedList(), el('p', { class: 'login-help' }, '학원에서 받은 QR 코드를 휴대폰 카메라로 찍으면 바로 들어올 수 있어요.'));
+      if (!('ontouchstart' in W)) setTimeout(() => q.focus(), 60);
+    }
+    // 2) 학생 이름 + 전화번호 뒤 4자리
+    function who(m) {
+      const err = el('p', { class: 'err', role: 'alert' }, m || '');
+      const nm = el('input', { class: 'f-in', type: 'text', placeholder: '학생 이름', 'aria-label': '학생 이름', autocomplete: 'off', maxlength: 30 });
+      const tl = el('input', { class: 'f-in tail', type: 'tel', inputmode: 'numeric', placeholder: '0000', 'aria-label': '학부모 전화번호 뒤 4자리', maxlength: 4, autocomplete: 'off' });
+      tl.addEventListener('input', () => { tl.value = tl.value.replace(/\D/g, '').slice(0, 4); });
+      const go = el('button', { class: 'btn pri wide', type: 'button', onclick: async () => {
+        if (!nm.value.trim()) { err.textContent = '학생 이름을 넣어 주세요.'; nm.focus(); return; }
+        if (tl.value.length !== 4) { err.textContent = '전화번호 뒤 4자리를 넣어 주세요.'; tl.focus(); return; }
+        err.textContent = '';
+        await busy(go, async () => { try { await entered(() => loginPhone(ac.id, nm.value.trim(), tl.value)); } catch (e) { err.textContent = e.message; } });
+      } }, '들어가기');
+      [nm, tl].forEach((x) => x.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); }));
+      mount(box, head(),
+        el('button', { type: 'button', class: 'ac-chosen', onclick: () => pickAcademy() }, el('div', { class: 'grow' }, el('small', {}, '학원'), el('b', {}, ac.name)), el('span', { class: 'link' }, '바꾸기')),
+        el('label', { class: 'f-lb' }, '학생 이름'), nm,
+        el('label', { class: 'f-lb' }, '학부모 전화번호 뒤 4자리'), tl,
+        err, go, savedList(),
+        el('p', { class: 'login-help' }, '학원에 등록된 학부모(또는 학생) 전화번호로 들어와요. 들어가지지 않으면 학원에 번호를 확인해 주세요.'));
+      if (!('ontouchstart' in W)) setTimeout(() => nm.focus(), 60);
+    }
+    mount(app, el('div', { class: 'login' }, box));
+    if (qrCode) { // 학생 카드 QR
+      mount(box, head('들어가는 중…'), el('div', { class: 'spin', style: 'margin:16px auto' }));
+      entered(() => login(qrCode)).catch((e) => { ac ? who(e.message) : pickAcademy(e.message); });
+      return;
+    }
+    if (presetAid && (!ac || ac.id !== presetAid)) { // 학원 QR
+      mount(box, head(), el('div', { class: 'spin', style: 'margin:16px auto' }));
+      call({ action: 'academies', id: presetAid }).then((j) => { const a = j.academies[0]; if (a) { ac = a; try { localStorage.setItem(LSAC, JSON.stringify(a)); } catch (e) {} who(msg); } else pickAcademy(msg); }).catch(() => pickAcademy(msg));
+      return;
+    }
+    ac ? who(msg) : pickAcademy(msg);
   }
 
   /* ---------- 앱 틀 ---------- */
@@ -331,7 +368,7 @@
     const canNotify = 'Notification' in W && Notification.permission === 'default' && !NATIVE;
     sheet('설정', [
       ...kids.map((k) => ({ icon: k.id === cur.id ? 'check' : 'user', label: k.name, sub: [k.grade, k.academy].filter(Boolean).join(' · '), cls: k.id === cur.id ? 'on' : '', on: () => { if (k.id === cur.id) return; cur = k; try { localStorage.setItem(LSCUR, k.id); } catch (e) {} data = null; start(); } })),
-      { icon: 'plus', label: '아이 추가', sub: null, on: () => loginView() },
+      { icon: 'plus', label: '아이 추가', on: () => loginView() },
       canNotify ? { icon: 'bell', label: '알림 켜기', sub: '등하원, 새 메시지', on: async () => { try { const p = await Notification.requestPermission(); toast(p === 'granted' ? '알림을 켰어요' : '알림을 허용하지 않았어요'); } catch (e) {} } } : null,
       installEvt ? { icon: 'install', label: '홈 화면에 앱으로 설치', on: async () => { try { installEvt.prompt(); await installEvt.userChoice; } catch (e) {} installEvt = null; } } : null,
       isIOS() && !standalone() && !NATIVE ? { icon: 'share', label: '홈 화면에 추가하는 법', sub: null, on: () => toast('공유 버튼 → 홈 화면에 추가') } : null,
@@ -344,8 +381,9 @@
 
   /* ---------- 시작 ---------- */
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !NATIVE) W.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
-  const qs = new URLSearchParams(location.search), qcode = (qs.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (qs.has('code')) history.replaceState(null, '', location.pathname + location.hash);
+  const qs = new URLSearchParams(location.search), qcode = (qs.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), qaid = (qs.get('aid') || '').replace(/[^A-Za-z0-9]/g, '');
+  if (qs.has('code') || qs.has('aid')) history.replaceState(null, '', location.pathname + location.hash);
   if (CODE_RE.test(qcode)) loginView('', qcode);
+  else if (qaid && !cur) loginView('', '', qaid);
   else start();
 })();
