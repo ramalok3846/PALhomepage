@@ -1,28 +1,31 @@
 /* PAL 아카데미 — 문제지 (워드처럼 쪽 위에서 고치는 문서 편집기)
  * 저장: data/{aid}/sets/{id} = { title, subject, grade, cid, n, json, updatedAt, by }
  *   json = { fmt:'html', subtitle, notice, concept:{title, body}, secNotes, total, view, cols, fs, withAnswers,
- *            problems:[{id, section, type, stem, choices, answer, sols:[{title, body}], note, difficulty, unit, source, points}] }
+ *            problems:[{id, section, type, stem, choices, answer, sols:[{title, body}], note, difficulty, unit, source, points, fig?, bank?}] }
+ *   fig = 문항 그림(SVG 또는 data URL), bank = PAL 수학 문제은행 문제 번호(지문 해시)
  *   fmt:'html' 이면 글은 b·i·u·sup·sub·br 만 쓰는 HTML, 수식은 $…$. (예전 문제지는 글 형식 — 열 때 바꿔요)
  * 문항 구조를 그대로 두어 나중에 학생 태블릿 풀이·채점에 쓸 수 있어요. */
 (function (g) {
   'use strict';
-  const AC = g.AC, { el, mount, confirmBox, db, P, S } = AC;
+  const AC = g.AC, { el, mount, confirmBox, toast, db, P, S } = AC;
   const by = () => S.user.displayName || S.user.email || '';
   const VIEW = { exam: '시험지', work: '학습지', answers: '답지', sols: '풀이' };
 
   AC.route('sets', async (main) => {
     const sets = AC.list(await db().get(P('sets'))).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     const status = await AC.ai('status').catch(() => null);
-    const create = async (ai) => { const id = AC.rid(10); await db().set(P('sets/' + id), { title: '새 문제지', subject: AC.subjects().length === 1 ? AC.subjects()[0] : '', grade: '', n: 0, json: JSON.stringify({ fmt: 'html', problems: [] }), updatedAt: Date.now(), by: by() }); AC.go('#/set/' + id + (ai ? '?ai=1' : '')); };
+    const create = async (mode) => { const id = AC.rid(10); await db().set(P('sets/' + id), { title: '새 문제지', subject: AC.subjects().length === 1 ? AC.subjects()[0] : '', grade: '', n: 0, json: JSON.stringify({ fmt: 'html', problems: [] }), updatedAt: Date.now(), by: by() }); AC.go('#/set/' + id + (mode ? '?' + mode + '=1' : '')); };
     const viewOf = (s) => { try { return VIEW[JSON.parse(s.json || '{}').view] || ''; } catch (e) { return ''; } };
     mount(main, AC.head('', '문제지',
-      el('button', { class: 'btn btn-ghost', onclick: () => create(true) }, '자동 작성으로 시작'),
+      el('button', { class: 'btn btn-ghost', onclick: () => create('bank') }, '문제은행에서 시작'),
+      el('button', { class: 'btn btn-ghost', onclick: () => create('ai') }, '자동 작성으로 시작'),
       el('button', { class: 'btn btn-primary', onclick: () => create(false) }, '새 문서')),
       aiState(status),
       sets.length ? el('div', { class: 'card tbl-wrap' }, el('table', { class: 'tbl' },
-        el('thead', {}, el('tr', {}, el('th', {}, '이름'), el('th', {}, '과목 · 학년'), el('th', {}, '문항'), el('th', {}, '종류'), el('th', {}, '고친 날짜'), el('th', {}, '고친 사람'))),
+        el('thead', {}, el('tr', {}, el('th', {}, '이름'), el('th', {}, '반'), el('th', {}, '과목 · 학년'), el('th', {}, '문항'), el('th', {}, '종류'), el('th', {}, '고친 날짜'), el('th', {}, '고친 사람'))),
         el('tbody', {}, sets.map((s) => el('tr', { class: 'click', onclick: () => AC.go('#/set/' + s.id) },
           el('td', {}, el('span', { class: 'doc-ic wd' }, 'W'), el('b', {}, s.title || '제목 없음')),
+          el('td', {}, s.cid && S.classes[s.cid] ? el('span', { class: 'tag', style: { borderColor: S.classes[s.cid].color } }, S.classes[s.cid].name) : el('span', { class: 'faint' }, '-')),
           el('td', { class: 'muted' }, [s.subject, s.grade].filter(Boolean).join(' · ') || '-'), el('td', { class: 'muted' }, String(s.n || 0)), el('td', { class: 'muted' }, viewOf(s)),
           el('td', { class: 'muted' }, AC.fmtDT(s.updatedAt)), el('td', { class: 'muted' }, s.by || ''))))))
         : el('div', { class: 'card empty' }, '문제지가 없습니다.'));
@@ -30,20 +33,22 @@
   const aiState = (st) => el('p', { class: 'faint ai-state' }, st ? (st.configured && st.enabled ? `자동 작성 사용 가능 · 오늘 ${st.used}/${st.limit || '제한 없음'}회` : st.configured ? '자동 작성이 꺼져 있습니다 (관리자 설정).' : '자동 작성 키가 등록되지 않았습니다. 관리자 콘솔 > PAL 아카데미에서 Gemini API 키를 넣어 주세요.') : '자동 작성 상태를 확인하지 못했습니다.');
 
   AC.route('set', async (main, [pid]) => {
-    const openAi = /[?&]ai=1/.test(location.hash);
-    if (openAi) history.replaceState(null, '', location.pathname + location.search + '#/set/' + pid);
+    const openAi = /[?&]ai=1/.test(location.hash), openBank = /[?&]bank=1/.test(location.hash);
+    if (openAi || openBank) history.replaceState(null, '', location.pathname + location.search + '#/set/' + pid);
     if (!g.ACEditors) await new Promise((res) => { g.addEventListener('ac-editors-ready', res, { once: true }); setTimeout(res, 8000); });
     const raw = await db().get(P('sets/' + pid));
     if (!raw) return mount(main, el('div', { class: 'card empty' }, '없는 문제지입니다. ', el('a', { href: '#/sets' }, '목록으로')));
     const initial = g.ACEditors.loadSet(raw);
     let gone = false;
     await AC.openEditor(main, 'doc', {
-      pid, initial, academy: S.academy.name, openAi,
+      pid, initial, academy: S.academy.name, openAi, openBank,
       onBack: () => AC.go('#/sets'),
       onSave: (title, d) => {
         if (gone) return Promise.resolve();
         const j = { fmt: 'html', subtitle: d.subtitle || '', notice: d.notice || '', concept: d.concept || { title: '', body: '' }, secNotes: d.secNotes || {}, total: d.total || 0, view: d.view, cols: d.cols, fs: d.fs, withAnswers: !!d.withAnswers, problems: d.problems };
-        return db().update(P('sets/' + pid), { title: String(title || '').slice(0, 120) || '제목 없음', subject: d.subject || '', grade: d.grade || '', cid: d.cid || '', n: d.problems.length, json: JSON.stringify(j), updatedAt: Date.now(), by: by() });
+        const js = JSON.stringify(j);
+        if (js.length > 790000) { toast('문서가 너무 큽니다. 그림을 줄이거나 빼 주세요.', 'err'); return Promise.reject(new Error('too_large')); }
+        return db().update(P('sets/' + pid), { title: String(title || '').slice(0, 120) || '제목 없음', subject: d.subject || '', grade: d.grade || '', cid: d.cid || '', n: d.problems.length, json: js, updatedAt: Date.now(), by: by() });
       },
       onDelete: async () => { if (await confirmBox('문제지 삭제', `"${raw.title}"을(를) 삭제할까요? 되돌릴 수 없습니다.`, '삭제', true)) { gone = true; await db().remove(P('sets/' + pid)); AC.go('#/sets'); } },
     });

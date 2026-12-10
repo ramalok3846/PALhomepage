@@ -929,6 +929,7 @@ $('reset').onclick=()=>{
   pos.set(0,depot.y+REST_Y,0);vel.set(0,0,0);grounded=true;battery=100;totalDist=0;chargeCount=0;simTime=0;trCount=0;trGeo.setDrawRange(0,0);ropeLoc=0;dockPackage(false);
   clearFx(); if(droneDead) respawnDrone(); pos.set(depot.x,depot.y+REST_Y,depot.z); vel.set(0,0,0); grounded=true; lTrail.setLatLngs([]); renderLists(); setStatus('대기'); logMsg('초기화 완료 (손상된 시설 수리, 파괴된 허브 재건)');
 };
+$('carspd').oninput=()=>{ $('carspdv').textContent=$('carspd').value+'%'; };
 $('simspd').onchange=e=>simSpeedMul=+e.target.value;
 $('spd').oninput=e=>{params.spd=+e.target.value;$('spdv').textContent=e.target.value;};
 $('alt').oninput=e=>{params.alt=+e.target.value;$('altv').textContent=e.target.value;};
@@ -2205,14 +2206,14 @@ function carStep(dt){
   const up=keys.KeyW||keys.ArrowUp||DGI.y>.2, dn=keys.KeyS||keys.ArrowDown||DGI.y<-.2, lf=keys.KeyA||keys.ArrowLeft, rt=keys.KeyD||keys.ArrowRight, hb=keys.Space||DGI.brake, bo=keys.ShiftLeft||keys.ShiftRight||DGI.boost;
   const steerIn=Math.max(-1,Math.min(1,((lf?1:0)-(rt?1:0))-DGI.x));
   const rd=roadAt(car.x,car.z); car.road=rd;
-  const vmax=rd?(bo?46:30):(bo?14:9);
-  let acc=0; if(up) acc=car.v<-.5?20:(rd?11:7); if(dn) acc=car.v>.5?-22:-7;
+  const cm=+$('carspd').value/100, vmax=(bo?78:50)*cm;   // 도로·비포장·어디서나 같은 속도 (설정 탭에서 배율 조절)
+  let acc=0; if(up) acc=car.v<-.5?22:17*Math.max(1,cm*.9); if(dn) acc=car.v>.5?-26:-8;
   car.v+=acc*dt;
-  car.v-=Math.sign(car.v)*Math.min(Math.abs(car.v),((rd?1.2:4)+car.v*car.v*.0012)*dt);
+  car.v-=Math.sign(car.v)*Math.min(Math.abs(car.v),(1.2+car.v*car.v*.0008)*dt);
   if(hb) car.v-=Math.sign(car.v)*Math.min(Math.abs(car.v),24*dt);
   if(car.v>vmax) car.v-=(car.v-vmax)*Math.min(1,dt*2); car.v=Math.max(-6,car.v);
   car.brake=!!(dn&&car.v>.5)||!!hb;
-  const tgt=steerIn*Math.min(car.v<0?.3:.55,Math.atan(39/(car.v*car.v+4))); car.steer+=(tgt-car.steer)*Math.min(1,dt*((lf||rt)?3.2:5.5));   // 속도가 빠를수록 핸들 각도 제한(횡가속도 한계)
+  const tgt=steerIn*Math.min(car.v<0?.3:.55,Math.atan(60/(car.v*car.v+4))); car.steer+=(tgt-car.steer)*Math.min(1,dt*((lf||rt)?3.2:5.5));   // 속도가 빠를수록 핸들 각도 제한(횡가속도 한계)
   car.h+=car.v/2.8*Math.tan(car.steer)*dt;
   const sn=Math.sin(car.h), cs=Math.cos(car.h), nx=car.x+sn*car.v*dt, nz=car.z+cs*car.v*dt;
   let hit=null;
@@ -2488,7 +2489,7 @@ function setTier(i){
   selTier=i; document.body.classList.toggle('unsu',!!TIERS[i].unsu); document.querySelectorAll('.tier').forEach(e=>e.classList.toggle('on',+e.dataset.t===i)); const T=TIERS[i];
   $('tinfo').innerHTML=`${T.e} <b style="color:${T.c}">${T.n}</b> · ${T.kg}${T.wb?` · 효과 반경 <b>${fmtR(T.R)}</b>`:` · 폭발 반경 <b>${T.unsu?'5 km 이상':fmtR(T.R)}</b>`}${T.w?' · 💧 물에 닿으면 폭발 / 마른 땅이면 대기':''}${T.R>=300&&!T.wb?' · ⚠ 내 기체도 파괴됩니다':''}`; if(payN()>1||payS()>0) $('tinfo').innerHTML+=` · <b>×${payN()}</b> · ⏱ <b>${payS()}초</b>`;
   if(payMode==='item'){ const sp=resolveItem($('itemtype').value); $('tinfo').innerHTML=`${sp.emoji} <b>${$('itemtype').value||'물품'}</b> · <b>×${payN()}</b> · ⏱ ${payS()?'<b>'+payS()+'초</b> 후 작동':'착지 즉시 작동'} · ${KIND_NAME[sp.kind]||''}`; }
-  updateItemPrev();
+  updateItemPrev(); markItemCards();
 }
 function updateItemPrev(){ const s=resolveItem($('itemtype').value); $('itemprev').textContent=s.emoji+' '+KIND_NAME[s.kind]+(s.kind==='bomb'?` · T${s.tier} ${TIERS[s.tier].n} (반경 ${fmtR(TIERS[s.tier].R)}) · ${s.sec}초`:''); }
 $('itemtype').addEventListener('input',updateItemPrev);
@@ -2570,7 +2571,19 @@ buildTiers(); setTier(3); updateHint();
 $('pay-bomb').onclick=()=>setPayMode('bomb'); $('pay-item').onclick=()=>setPayMode('item');
 $('dropN').addEventListener('input',()=>setTier(selTier)); $('dropSec').addEventListener('input',()=>setTier(selTier));
 $('itemtype').addEventListener('input',()=>setTier(selTier));
-$('payitem').onchange=()=>{ $('itemtype').value=$('payitem').value; if(payMode!=='item') setPayMode('item'); else setTier(selTier); }; document.body.classList.remove('carmode');
+// 도크 물품 카드: 설정 탭 '물품' 목록(datalist)의 모든 물품·폭탄을 그대로 보여 줌
+function buildItemCards(){
+  const c=$('itemcards'); c.innerHTML='';
+  for(const o of document.querySelectorAll('#itemlist option')){
+    const v=o.value, sp=resolveItem(v), name=v.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,'')||v, d=document.createElement('div');
+    d.className='tier icard'+(sp.kind==='bomb'?' ibomb':''); d.dataset.v=v; d.title=`${v} · ${KIND_NAME[sp.kind]||''}`;
+    d.innerHTML=`<i>${sp.emoji}</i><b>${name}</b>`;
+    d.onclick=()=>{ $('itemtype').value=v; if(payMode!=='item') setPayMode('item'); else setTier(selTier); };
+    c.appendChild(d);
+  }
+}
+function markItemCards(){ const v=$('itemtype').value.trim(); document.querySelectorAll('.icard').forEach(e=>e.classList.toggle('on',e.dataset.v===v)); }
+buildItemCards(); document.body.classList.remove('carmode');
 function applyQuality(){
   Q=PRESETS[presetName()]||PRESETS.high; resScale=1;
   renderer.setPixelRatio(basePR()); renderer.setSize(innerWidth,innerHeight);

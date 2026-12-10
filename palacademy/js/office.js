@@ -180,7 +180,7 @@
     return `<w:tbl><w:tblPr><w:tblW w:w="${total + gap * (cells.length - 1)}" w:type="dxa"/>${o.center ? '<w:jc w:val="center"/>' : ''}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="70" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>${row}</w:tr></w:tbl>` + para('', { after: 40 });
   }
   const CIRC = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
-  const ansOf = (p) => (p.type === '객관식' && /^\d$/.test(String(p.answer || '').replace(/<[^>]+>/g, '').trim()) ? CIRC[Number(String(p.answer).replace(/<[^>]+>/g, '')) - 1] || p.answer : (p.answer || (p.type === '증명' ? '증명' : '')));
+  const ansOf = (p) => { const a = String(p.answer || '').replace(/<[^>]+>/g, '').trim(); if (p.type === '객관식' && /^\d(\s*,\s*\d)*$/.test(a)) return a.split(',').map((x) => CIRC[Number(x) - 1] || x.trim()).join(', '); return p.answer || (p.type === '증명' ? '증명' : ''); };
   const choicesX = (p, ind) => (p.type === '객관식' && p.choices && p.choices.length ? para(p.choices.filter((c) => c !== '').map((c, k) => run(`${CIRC[k]} `) + rich(c) + run('    ')).join(''), { ind: ind || 300, after: 60 }) : p.type === 'OX' ? para(run('(  O  /  X  )'), { ind: ind || 300 }) : '');
   function answersX(set, groups) {
     let x = para(run('정답', { b: true, sz: 30 }), { jc: 'center', after: 40 });
@@ -189,8 +189,16 @@
     groups.forEach((gr) => { if (gr.sec) x += para(run(gr.sec, { b: true }), { before: 80, keep: true }); gr.items.forEach(({ p, n }) => { x += para(run(`${n}.\t`) + rich(ansOf(p)), { ind: 520, hang: 520, after: 0 }); }); });
     return x;
   }
+  /* 그림(문항 그림 → PNG) — opts.figs = { 문항 id: [{ data: Uint8Array, w, h }] } */
+  let MEDIA = [], FIGS = {};
+  const pic = (f, maxW) => {
+    const n = MEDIA.length + 1, rid = 'rIdImg' + n; MEDIA.push({ name: `word/media/image${n}.png`, data: f.data, rid, target: `media/image${n}.png` });
+    const k = Math.min(1, maxW / f.w), cx = Math.round(f.w * k * 9525), cy = Math.round(f.h * k * 9525);
+    return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="그림 ${n}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${n}" name="image${n}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  };
+  const figX = (p, ind, maxW) => { const fs = FIGS[p.id]; if (!fs || !fs.length) return ''; return para(fs.map((f) => pic(f, maxW)).join(run('   ')), { ind, after: 60 }); };
   function docx(set, kind, opts) {
-    opts = opts || {}; kind = kind || 'exam'; HTML = set.fmt === 'html';
+    opts = opts || {}; kind = kind || 'exam'; HTML = set.fmt === 'html'; MEDIA = []; FIGS = opts.figs || {};
     const S = AC.sheets; const ps = (set.problems || []).map(S.norm); set = Object.assign({}, set, { problems: ps });
     const groups = S.groups(ps), ac = opts.academy || '';
     const tot = set.total || ps.reduce((a, p) => a + (Number(p.points) || 0), 0) || '';
@@ -206,6 +214,7 @@
         body += endSect(1);
         gr.items.forEach(({ p, n }) => {
           body += para(run(`${n}.  `, { b: true }) + rich(p.stem) + (p.points ? run(` [${p.points}점]`, { sz: 18, color: '666666' }) : ''), { ind: 400, hang: 400, before: 60, after: 40, keep: true });
+          body += figX(p, 400, 290);
           body += choicesX(p, 400);
           if (p.source) body += para(run(p.source, { sz: 16, color: '333333' }), { jc: 'right', after: 40 });
           const blank = p.type === '서술형' || p.type === '증명' ? 6 : 3; for (let i = 0; i < blank; i++) body += para('', { after: 0 });
@@ -224,7 +233,7 @@
           if (gr.sec) body += para(run(gr.sec, { b: true, sz: 26 }), { before: 160, after: 60, keep: true });
           gr.items.forEach(({ p, n }) => {
             const tags = [p.unit, p.source].filter(Boolean).map((t) => run(`  [${t}]`, { sz: 17, color: '444444' })).join('');
-            body += table([{ w: W, xml: para(run(`${n}.  `, { b: true }) + rich(p.stem) + (p.points ? run(` [${p.points}점]`, { sz: 18, color: '666666' }) : '') + tags, { after: 20 }) + choicesX(p, 300) }]);
+            body += table([{ w: W, xml: para(run(`${n}.  `, { b: true }) + rich(p.stem) + (p.points ? run(` [${p.points}점]`, { sz: 18, color: '666666' }) : '') + tags, { after: 20 }) + figX(p, 300, 560) + choicesX(p, 300) }]);
             if (kind === 'work') { for (let i = 0; i < 7; i++) body += para('', { after: 0 }); return; }
             if (p.answer && p.type !== '증명') body += para(run('답: ', { b: true }) + rich(ansOf(p), { b: true }), { after: 60 });
             const sols = (p.sols || []).slice(0, 2);
@@ -238,19 +247,20 @@
       }
     }
     const last = kind === 'exam' || kind === 'answers' ? 2 : 1;
-    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}${sect(last)}</w:body></w:document>`;
-    return pack('word', set.title || '문제지', doc);
+    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${body}${sect(last)}</w:body></w:document>`;
+    return pack('word', set.title || '문제지', doc, MEDIA);
   }
-  function pack(kindOf, title, doc) {
+  function pack(kindOf, title, doc, media) {
+    media = media || [];
     const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Malgun Gothic" w:hAnsi="Malgun Gothic" w:eastAsia="맑은 고딕" w:cs="Malgun Gothic"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="en-US" w:eastAsia="ko-KR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
     return zip([
-      { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>' },
+      { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>' },
       { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>' },
       { name: 'docProps/core.xml', data: core(title) },
-      { name: 'word/_rels/document.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { name: 'word/_rels/document.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' + media.map((m) => `<Relationship Id="${m.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${m.target}"/>`).join('') + '</Relationships>' },
       { name: 'word/styles.xml', data: styles },
       { name: 'word/document.xml', data: doc },
-    ]);
+    ].concat(media.map((m) => ({ name: m.name, data: m.data }))));
   }
   const core = (title) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xe(title)}</dc:title><dc:creator>PAL 아카데미</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</dcterms:created></cp:coreProperties>`;
 

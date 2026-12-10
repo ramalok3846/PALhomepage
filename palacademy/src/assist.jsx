@@ -40,8 +40,9 @@ export function AiPanel({ app, open, onClose, getContext, apply, undo, hints, pl
       if (extra.file) body.file = extra.file;
       const r = await AC().ai('assist', body);
       let n = 0;
-      if (Array.isArray(r.ops) && r.ops.length) n = apply(r.ops) || 0;
-      setMsgs((m) => m.concat([{ role: 'ai', text: r.reply || (n ? '반영했습니다.' : '바꿀 내용이 없습니다.'), n }]));
+      let note = '';
+      if (Array.isArray(r.ops) && r.ops.length) { const res = await apply(r.ops); if (res && typeof res === 'object') { n = res.n || 0; note = res.note || ''; } else n = res || 0; }
+      setMsgs((m) => m.concat([{ role: 'ai', text: (r.reply || (n ? '반영했습니다.' : '바꿀 내용이 없습니다.')) + (note ? '\n' + note : ''), n }]));
     } catch (e) {
       setMsgs((m) => m.concat([{ role: 'err', text: e.message || String(e) }]));
     } finally { setBusy(false); }
