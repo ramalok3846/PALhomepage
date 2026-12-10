@@ -1,4 +1,4 @@
-/* PAL 출결(테스트) — 공용 도우미: 요소 만들기 · 서버 호출 · 키패드 소리 · 음성 안내(TTS)
+/* PALAttend(테스트) — 공용 도우미: 요소 만들기 · 서버 호출 · 키패드 소리 · 음성 안내(TTS)
  * 이 폴더(pallab/)는 테스트용이라 나중에 통째로 지울 수 있어요. 기존 PAL 아카데미 코드는 건드리지 않아요. */
 (function (g) {
   'use strict';
@@ -32,7 +32,7 @@
   async function post(url, body, token) {
     let r; try { r = await fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}), body: JSON.stringify(body || {}), cache: 'no-store' }); } catch (e) { const er = new Error('인터넷에 연결되지 않았어요.'); er.code = 'offline'; throw er; }
     let j = null; try { j = await r.json(); } catch (e) { j = null; }
-    if (!r.ok || !j || j.ok === false) { const er = new Error((j && j.message) || (r.status === 402 ? '출결 시스템 이용권이 필요해요.' : r.status === 404 && !j ? '서버 기능(/api/pal-attend)이 아직 배포되지 않았어요.' : '요청에 실패했어요 (' + r.status + ')')); er.status = r.status; er.code = (j && j.error) || 'http_' + r.status; throw er; }
+    if (!r.ok || !j || j.ok === false) { const er = new Error((j && j.message) || (r.status === 402 ? '출결 시스템 이용권이 필요해요.' : r.status === 404 && !j ? '서버 기능(/api/pal-attend)이 아직 배포되지 않았어요.' : '요청에 실패했어요 (' + r.status + (j && j.error ? ' ' + j.error + (j.missing ? ' 필요한 환경변수: ' + j.missing.join(', ') : '') : '') + ')')); er.status = r.status; er.code = (j && j.error) || 'http_' + r.status; throw er; }
     return j;
   }
   /** 직원/관리자: Lab.staffApi(aidGetter) → (action, body) => Promise */

@@ -1,4 +1,4 @@
-/* PAL 출결(테스트) — SVG 아이콘 세트. 이모지 대신 이 그림만 써요. PalIcon('mic', 24) → SVG 문자열, PalIcon.el(...) → 요소 */
+/* PALAttend(테스트) — SVG 아이콘 세트. 이모지 대신 이 그림만 써요. PalIcon('mic', 24) → SVG 문자열, PalIcon.el(...) → 요소 */
 (function (g) {
   'use strict';
   const P = {

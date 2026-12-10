@@ -1,4 +1,4 @@
-/* PAL 출결(테스트) 화면 모양 — 학원 화면 · 키오스크 · 학부모 앱 · 전화 화면 공용 */
+/* PALAttend(테스트) 화면 모양 — 학원 화면 · 키오스크 · 학부모 앱 · 전화 화면 공용 */
 :root{--pri:#14806F;--pri-d:#0E6256;--pri-s:#E6F3F0;--ink:#1C2624;--mut:#5C6A67;--faint:#8A9693;--line:#E1E7E5;--bg:#F3F6F5;--card:#fff;--ok:#2E7D4F;--warn:#B07A00;--bad:#C0392B;--blue:#2F6FD0;--r:10px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif}

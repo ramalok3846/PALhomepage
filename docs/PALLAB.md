@@ -1,4 +1,4 @@
-# PAL 출결 시스템 (테스트용 · `pallab/`)
+# PALAttend — PAL 출결 시스템 (테스트용 · `pallab/`)
 
 기존 PAL 아카데미(`/palacademy/`)·패런츠(`/palparents/`)는 건드리지 않고, **따로 만든 테스트 버전**이에요. 나중에 정식으로 옮기거나 없앨 수 있어요.
 

@@ -1,4 +1,4 @@
-/* PAL 출결(테스트) — 학원(직원 · 시스템 관리자) 화면: 오늘 출결 · 키오스크 · 전화 · ARS · 학부모 앱 · 이용권 · 관리자 */
+/* PALAttend(테스트) — 학원(직원 · 시스템 관리자) 화면: 오늘 출결 · 키오스크 · 전화 · ARS · 학부모 앱 · 이용권 · 관리자 */
 (function (g) {
   'use strict';
   const Lab = g.Lab, { h, mount, toast, pad, hm, won } = Lab; const $app = document.getElementById('app');
@@ -18,7 +18,7 @@
   const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { err(e); } finally { btn.disabled = false; } };
 
   function landing() {
-    mount($app, h('div.login', h('div.login-box', h('div.brand', h('span.mark', 'PAL'), '출결 ', h('em.beta', '테스트')), h('p.muted', '학원 직원 또는 시스템 관리자 계정으로 로그인하세요.'), h('button.btn.primary.wide', { onclick: login }, 'PAL 계정으로 로그인'))));
+    mount($app, h('div.login', h('div.login-box', h('div.brand', h('span.mark', 'PAL'), 'Attend ', h('em.beta', '테스트')), h('p.muted', '학원 직원 또는 시스템 관리자 계정으로 로그인하세요.'), h('button.btn.primary.wide', { onclick: login }, 'PAL 계정으로 로그인'))));
   }
 
   /* ---------- 학원 고르기 ---------- */
@@ -49,7 +49,7 @@
     const sel = h('select.in.sm', { 'aria-label': '학원', onchange: (e) => pick(e.target.value) }, S.academies.map((a) => h('option', { value: a.id, selected: a.id === S.aid }, a.name)));
     const sub = S.R && S.R.sub;
     mount($app, h('div.hubwrap',
-      h('header.top', h('div.brand', h('span.mark', 'PAL'), '출결 ', h('em.beta', '테스트')), sel, h('span.grow'),
+      h('header.top', h('div.brand', h('span.mark', 'PAL'), 'Attend ', h('em.beta', '테스트')), sel, h('span.grow'),
         sub && sub.active ? h('span.chip.ok', '이용권 ' + new Date(sub.until).toLocaleDateString('ko-KR') + '까지') : S.isAdmin ? h('span.chip.warn', '이용권 없음 (관리자 권한으로 열람)') : h('span.chip.warn', '이용권 필요'),
         S.rest > Date.now() ? h('span.chip.warn', 'svg:cup:14', ' 휴식 중') : null,
         h('span.faint', S.user.displayName || S.user.email), h('a.btn.ghost.sm', { href: '/palacademy/' }, 'PAL 아카데미')),
@@ -177,7 +177,7 @@
     let st; try { st = await S.api('status', {}); S.status = st; } catch (e) { return mount(m, h('div.card', e.message)); }
     const ok = st.sub.active; const btn = h('button.btn.primary.big', { onclick: (e) => busy(e.currentTarget, async () => {
       if (!g.PalGPay) throw new Error('Google Pay 도구를 불러오지 못했어요.');
-      const token = await g.PalGPay.pay({ test: true, price: st.price, cfg: { merchantName: 'PAL 출결 (테스트)' } });
+      const token = await g.PalGPay.pay({ test: true, price: st.price, cfg: { merchantName: 'PALAttend (테스트)' } });
       const r = await S.api('pay', { token, test: true }); toast('테스트 결제 완료 (청구 없음) · 이용권이 켜졌어요'); await refresh();
     }) }, 'svg:card:18', ` ${won(st.price)} · Google Pay 로 ${st.periodDays}일 이용권 ${ok ? '연장' : '켜기'} (테스트)`);
     mount(m, h('div.card', h('h3', 'svg:card:18', ' 출결 시스템 이용권'), h('div.price', h('b', won(st.price)), h('span', ` / ${st.periodDays}일`)),

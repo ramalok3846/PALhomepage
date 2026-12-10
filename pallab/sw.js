@@ -1,4 +1,4 @@
-/* PAL 출결(테스트) 서비스 워커 — 앱처럼 설치 · 알림 표시 · 알림을 누르면 앱 열기. 서버 요청(/api/)은 건드리지 않아요. */
+/* PALAttend(테스트) 서비스 워커 — 앱처럼 설치 · 알림 표시 · 알림을 누르면 앱 열기. 서버 요청(/api/)은 건드리지 않아요. */
 const V = 'pl-v20261210a';
 const SCOPE = new URL('./', self.location).pathname;
 const SHELL = ['parent.html', 'css/lab.css', 'js/icons.js', 'js/lab.js', 'js/phone.js', 'js/ars.js', 'js/parent.js', 'img/icon.svg'];

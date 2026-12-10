@@ -26,7 +26,7 @@
     const keys = mode === 'phone' ? '123456789'.split('').concat(['clear', '0', 'back']) : 'ABCDEFGH JKLMN PQRSTUVWXYZ 23456789'.replace(/ /g, '').split('').concat(['clear', 'back']);
     const pad_ = h('div.kz-pad' + (mode === 'code' ? '.alpha' : ''), keys.map((k) => h('button.kz-k' + (k === 'clear' || k === 'back' ? '.fn' : ''), { type: 'button', 'aria-label': k === 'back' ? '지우기' : k === 'clear' ? '모두 지우기' : k, onclick: () => press(k) }, k === 'back' ? 'svg:back:26' : k === 'clear' ? '지움' : k)));
     mount($app, h('div.kz',
-      h('header.kz-top', h('div.kz-brand', h('span.mark', 'PAL'), ' 출결 ', h('em.beta', '테스트')), h('div', clock, date)),
+      h('header.kz-top', h('div.kz-brand', h('span.mark', 'PAL'), 'Attend ', h('em.beta', '테스트')), h('div', clock, date)),
       h('div.kz-body',
         h('div.kz-left', h('h1', '등원 · 하원'), h('p', '학생번호 · QR 카드 · 전화번호 뒤 4자리 중 하나로 찍어 주세요.'), msg ? h('div.kz-msg', msg) : null,
           h('div.kz-modes', h('button.kz-mode' + (mode === 'phone' ? '.on' : ''), { type: 'button', onclick: () => { mode = 'phone'; home(); } }, 'svg:phone:20', ' 전화번호 뒤 4자리'), h('button.kz-mode' + (mode === 'code' ? '.on' : ''), { type: 'button', onclick: () => { mode = 'code'; home(); } }, 'svg:card:20', ' 학생번호'), h('button.kz-mode', { type: 'button', onclick: scan }, 'svg:qr:20', ' QR 카드 찍기'))),

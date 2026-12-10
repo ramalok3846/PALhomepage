@@ -1,4 +1,4 @@
-/* PAL 출결(테스트) — 학부모 앱: 학생번호 로그인 → 출결 알림 · 학원에 전화(ARS → 상담원) · 학원이 거는 전화 받기
+/* PALAttend(테스트) — 학부모 앱: 학생번호 로그인 → 출결 알림 · 학원에 전화(ARS → 상담원) · 학원이 거는 전화 받기
  * 처음 들어오면 [설치 → 알림 허용 → 배터리 최적화 제외] 를 차례로 안내해요. */
 (function (g) {
   'use strict';
@@ -14,7 +14,7 @@
   function loginView(msg) {
     const code = h('input.in.big', { type: 'text', maxlength: 9, placeholder: 'ABCD-2345', autocapitalize: 'characters', autocomplete: 'off', value: new URLSearchParams(location.search).get('code') || '', style: 'text-transform:uppercase;letter-spacing:.12em;text-align:center' });
     const go = async (e) => { const b = e.currentTarget; b.disabled = true; try { const r = await Lab.parentLogin(code.value); localStorage.setItem(K, JSON.stringify({ token: r.token, exp: r.exp, child: r.child, academy: r.academy })); S.tok = r.token; await enter(); } catch (x) { loginView(x.message); } b.disabled = false; };
-    mount($app, h('div.plogin', h('div.plogo', 'svg:check:36'), h('h1', 'PAL 출결'), h('p.muted', '학원에서 받은 PAL 학생번호(8자리)를 입력하면 아이의 등원 · 하원 알림을 받고 학원과 앱으로 전화할 수 있어요.'),
+    mount($app, h('div.plogin', h('div.plogo', 'svg:check:36'), h('h1', 'PALAttend'), h('p.muted', '학원에서 받은 PAL 학생번호(8자리)를 입력하면 아이의 등원 · 하원 알림을 받고 학원과 앱으로 전화할 수 있어요.'),
       code, msg ? h('p.bad', msg) : null, h('button.btn.primary.wide', { onclick: go }, '들어가기'), h('p.faint', '테스트 버전이에요. 전화번호를 알려주지 않아도 돼요.')));
   }
   async function enter() {
@@ -53,7 +53,7 @@
       step(2, done.notif, '알림 허용', perm === 'denied' ? '알림이 막혀 있어요. 브라우저/기기 설정에서 이 앱의 알림을 허용해 주세요.' : perm === 'unsupported' ? '이 브라우저는 알림을 지원하지 않아요. 앱을 설치해 주세요.' : '등원 · 하원 · 학원 전화를 알려 드려요.',
         perm === 'default' ? h('button.btn.primary.sm', { onclick: async () => { const r = await Lab.askNotif(); toast(r === 'granted' ? '알림을 켰어요' : '알림이 허용되지 않았어요'); view(); } }, 'svg:bell:16', ' 알림 허용') : null),
       step(3, done.battery, '배터리 최적화 제외', Lab.isIOS() ? '아이폰은 필요 없어요.' : '꺼 두면 앱이 닫혔을 때 알림이 늦거나 안 와요. “제한 없음/최적화 안 함”으로 바꿔 주세요.',
-        h('button.btn.primary.sm', { onclick: async () => { const r = await Lab.askBattery(); if (r === 'granted') { setSetup({ battery: true }); toast('배터리 최적화에서 제외했어요'); view(); } else if (r === 'manual') { toast('설정 → 앱 → PAL 출결 → 배터리 → 제한 없음 으로 바꿔 주세요'); } } }, 'svg:battery:16', ' 설정 열기'), h('button.btn.ghost.sm', { onclick: () => { setSetup({ battery: true }); view(); } }, '설정했어요')),
+        h('button.btn.primary.sm', { onclick: async () => { const r = await Lab.askBattery(); if (r === 'granted') { setSetup({ battery: true }); toast('배터리 최적화에서 제외했어요'); view(); } else if (r === 'manual') { toast('설정 → 앱 → PALAttend → 배터리 → 제한 없음 으로 바꿔 주세요'); } } }, 'svg:battery:16', ' 설정 열기'), h('button.btn.ghost.sm', { onclick: () => { setSetup({ battery: true }); view(); } }, '설정했어요')),
       h('div.row', h('button.btn.ghost.sm', { onclick: () => { setSetup({ hide: true }); view(); } }, '나중에')));
   }
 
