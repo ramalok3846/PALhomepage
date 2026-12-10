@@ -117,6 +117,7 @@ const SITE = {
   "assetPrefixes": [
     "/css/",
     "/js/",
+    "/promo/",
     "/poland-quiz/",
     "/pal-canva/",
     "/doraksil/",

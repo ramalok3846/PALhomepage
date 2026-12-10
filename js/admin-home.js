@@ -1705,11 +1705,11 @@ function setSection(sec) {
     consoleMod.then((api) => api[sec].show()).catch((err) => { console.error(err); toast('화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'security') {
-    if (!securityMod) securityMod = import('./admin-security.js?v=20261201a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
+    if (!securityMod) securityMod = import('./admin-security.js?v=20261209a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     securityMod.then((api) => api.show()).catch((err) => { console.error(err); toast('보안 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'ads') {
-    if (!adsMod) adsMod = import('./admin-ads.js?v=20261208c').then((m) => m.init({ h, $, toast, audit, P, rtdb: { db, ref, get, set } }));
+    if (!adsMod) adsMod = import('./admin-ads.js?v=20261209a').then((m) => m.init({ h, $, toast, audit, P, rtdb: { db, ref, get, set } }));
     adsMod.then((api) => api.show()).catch((err) => { console.error(err); toast('광고 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'notice') {
