@@ -558,6 +558,9 @@ img.ava.face{object-fit:cover;padding:0;background:#ddd}
 .ex-tag.kice{background:#EAF1FB;color:#2F5D9C}.ex-tag.csat{background:#1F2328;color:#fff}
 .ex-tt{flex:1;min-width:0;display:flex;flex-direction:column}.ex-tt b{font-size:.93rem;font-weight:600}.ex-tt small{font-size:.75rem;color:var(--faint)}
 .ex-stat{font-size:.78rem;color:var(--faint);white-space:nowrap}.ex-stat.ok{color:var(--pos);font-weight:600}
+.ex-stat.pal{color:var(--primary);font-weight:600}
+.ex-pal{background:#F3F7FD;border:1px solid #D5E2F4;border-radius:12px;padding:10px 12px;margin:8px 0 12px}.ex-pal p{margin:2px 0 8px;font-size:.82rem}.ex-pal .ex-file{background:#fff;margin-top:6px}
+.ex-file small{font-weight:400}
 .ex-chev{flex:none;width:8px;height:8px;border-top:2px solid #C4C9D0;border-right:2px solid #C4C9D0;transform:rotate(45deg);margin-right:4px}
 .ex-note{margin-top:12px;font-size:.8rem}
 @media (max-width:600px){.ex-years{grid-template-columns:1fr}.ex-seg{flex:1 0 100%;display:flex}.ex-seg button{flex:1;padding:7px 0;white-space:nowrap}.ex-sum{display:none}}

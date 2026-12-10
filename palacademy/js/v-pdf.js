@@ -748,6 +748,45 @@
     return { y: y || new Date().getFullYear(), gr, m: ok ? m : (SESS[gr] || SESS.g3)[0][0], kind, label: label === '확통' ? '확률과 통계' : label, sure: !!ok };
   }
 
+  /* ---------- 공용 자료실 (PAL 제공 · 사이트 관리자만 올려요) ----------
+   * palacademy/shared/exams/{시험id}/files/{id} = { fid, kind, label, name, size, n, at, by }   palacademy/shared/blobs/{fid}/{i} = base64 조각
+   * 읽기: 로그인한 모두 / 쓰기: admins/{uid} === true (database.rules.all.json) */
+  const SH = 'palacademy/shared', SHCH = 700000;
+  const isSiteAdmin = async () => !!(S.user && S.user.uid && (await db().get('admins/' + S.user.uid).catch(() => null)) === true);
+  const sharedFiles = (sh, ex) => AC.list(((sh[ex.id] || {}).files) || {}).sort((a, b) => (a.kind === b.kind ? (a.at || 0) - (b.at || 0) : a.kind === 'q' ? -1 : b.kind === 'q' ? 1 : a.kind === 'a' ? -1 : 1));
+  async function sharedChunks(x) { const parts = []; for (let i = 0; i < (x.n || 1); i++) parts.push((await db().get(`${SH}/blobs/${x.fid}/${i}`)) || ''); return parts; }
+  async function sharedBlob(x) {
+    const bin = atob((await sharedChunks(x)).join('')); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new Blob([u], { type: 'application/pdf' });
+  }
+  /** 공용 PDF 를 우리 학원 폴더에 담고 이 시험에 연결해요 → 내 PDF 처럼 쪽 뽑기 · 고치기 · 문제 가져오기 */
+  async function takeShared(ex, x) {
+    if (!AC.need('folders')) return null;
+    const folder = await ensureFolder('모의고사 · 수능'), id = AC.rid(12), parts = await sharedChunks(x);
+    if (!parts.length || parts.some((c) => !c)) throw new Error('파일을 불러오지 못했어요. 다시 시도해 주세요.');
+    for (let i = 0; i < parts.length; i++) await db().set(P(`blobs/${id}/${i}`), parts[i]);
+    await db().set(P('files/' + id), { name: x.name || `${ex.name} ${KIND[x.kind] || ''}.pdf`, folder, size: x.size || 0, type: 'application/pdf', n: parts.length, at: Date.now(), by: by() });
+    await db().set(P(`exams/${ex.id}/files/${AC.rid(8)}`), { fid: id, kind: x.kind, label: x.label || '', src: x.id, at: Date.now(), by: by() });
+    return id;
+  }
+  async function adminUpload(ex, fl, kind, label) {
+    if (!/\.pdf$/i.test(fl.name)) { toast('PDF 파일만 올릴 수 있어요: ' + fl.name, 'err'); return null; }
+    if (fl.size > AC.fileStore.MAXPDF) { toast('40MB보다 큰 파일은 올릴 수 없어요: ' + fl.name, 'err'); return null; }
+    const id = AC.rid(12), data = b64(new Uint8Array(await fl.arrayBuffer())), n = Math.ceil(data.length / SHCH) || 1;
+    for (let i = 0; i < n; i++) await db().set(`${SH}/blobs/${id}/${i}`, data.slice(i * SHCH, (i + 1) * SHCH));
+    const nm = fileName(`${ex.name} 수학${label ? ' ' + label : ''} ${kind === 'a' ? '정답 해설' : KIND[kind]}.pdf`);
+    await db().set(`${SH}/exams/${ex.id}/files/${AC.rid(8)}`, { fid: id, kind, label: label || '', name: nm, size: fl.size, n, at: Date.now(), by: by() });
+    return id;
+  }
+
+  AC.route('admin', async (main) => {
+    if (!(await isSiteAdmin())) return mount(main, el('div', { class: 'card empty' }, el('b', {}, '사이트 관리자만 열 수 있어요.'), el('p', { class: 'muted' }, '평가원 · 교육청 공용 자료는 관리자 계정으로 로그인했을 때만 올릴 수 있어요.')));
+    const body = el('div');
+    mount(main, AC.head('PAL 관리자', '공용 기출 자료실'), el('div', { class: 'card ex-info' }, el('b', {}, '여기에 올린 PDF는 모든 학원이 받아 갈 수 있어요'),
+      el('p', { class: 'muted' }, '평가원 · 교육청 시험지와 정답 PDF를 시험 칸에 올려 주세요. 학원 선생님은 [교재 · 기출 › 모의고사 · 수능]에서 "PAL 자료"를 내 학원에 담거나 받을 수 있어요. 올리기 전에 이용 조건(저작권)을 꼭 확인해 주세요.')), body);
+    await examsTab(body, true);
+  });
+
   AC.route('library', async (main, [tab]) => {
     tab = tab === 'exams' ? 'exams' : 'pdf';
     const body = el('div');
@@ -782,12 +821,13 @@
     draw();
   }
 
-  async function examsTab(body) {
+  async function examsTab(body, adm) {
     let gr = localStorage.getItem('palacademy:exgr') || 'g3';
-    let [data, D] = await Promise.all([db().get(P('exams')), AC.fileStore.loadAll()]);
-    data = data || {};
+    const loadData = () => Promise.all([db().get(adm ? SH + '/exams' : P('exams')), adm ? { files: [] } : AC.fileStore.loadAll(), adm ? {} : db().get(SH + '/exams').catch(() => null)]);
+    let [data, D, sh] = await loadData();
+    data = data || {}; sh = sh || {};
     const fileById = (id) => D.files.find((x) => x.id === id);
-    const reload = async () => { [data, D] = await Promise.all([db().get(P('exams')), AC.fileStore.loadAll()]); data = data || {}; draw(); };
+    const reload = async () => { [data, D, sh] = await loadData(); data = data || {}; sh = sh || {}; draw(); };
     const grid = el('div');
     const filesOf = (ex) => AC.list(((data[ex.id] || {}).files) || {}).sort((a, b) => (a.kind === b.kind ? (a.at || 0) - (b.at || 0) : a.kind === 'q' ? -1 : b.kind === 'q' ? 1 : a.kind === 'a' ? -1 : 1));
     let only = localStorage.getItem('palacademy:exonly') === '1';
@@ -798,11 +838,12 @@
         let has = 0, done = 0;
         const items = SESS[gr].map(([m, kind]) => {
           const ex = examInfo(y, gr, m, kind), fs = filesOf(ex), q = fs.some((x) => x.kind === 'q'), a = fs.some((x) => x.kind === 'a');
+          const shn = adm ? 0 : sharedFiles(sh, ex).length;
           if (!ex.soon) { all++; done++; } if (fs.length) { linked++; has++; }
-          if (only && !fs.length) return null;
+          if (only && !fs.length && !shn) return null;
           const title = kind === 'csat' ? '대학수학능력시험' : `${m}월 ${kind === 'kice' ? '모의평가' : '학력평가'}`;
-          const st = ex.soon ? el('span', { class: 'ex-stat soon' }, '예정') : fs.length ? el('span', { class: 'ex-stat ok' }, [q ? '문제' : null, a ? '정답' : null, !q && !a ? '파일 ' + fs.length : null].filter(Boolean).join(' · ')) : el('span', { class: 'ex-stat' }, 'PDF 없음');
-          return el('button', { type: 'button', class: 'ex-row' + (ex.soon ? ' soon' : ''), title: ex.name, onclick: () => examModal(ex) },
+          const st = ex.soon ? el('span', { class: 'ex-stat soon' }, '예정') : fs.length ? el('span', { class: 'ex-stat ok' }, [q ? '문제' : null, a ? '정답' : null, !q && !a ? '파일 ' + fs.length : null].filter(Boolean).join(' · ')) : shn ? el('span', { class: 'ex-stat pal' }, 'PAL 자료 있음') : el('span', { class: 'ex-stat' }, 'PDF 없음');
+          return el('button', { type: 'button', class: 'ex-row' + (ex.soon ? ' soon' : ''), title: ex.name, onclick: () => (adm ? adminModal(ex) : examModal(ex)) },
             el('span', { class: 'ex-tag ' + kind }, kind === 'csat' ? '수능' : m + '월'),
             el('span', { class: 'ex-tt' }, el('b', {}, title), el('small', {}, kind === 'edu' ? '교육청' : '평가원')),
             st, el('span', { class: 'ex-chev', 'aria-hidden': 'true' }));
@@ -823,6 +864,7 @@
         el('p', { class: 'faint ex-note' }, gr === 'g3' ? '고3 — 3 · 4 · 7 · 10월 교육청 학력평가, 6 · 9월 평가원 모의평가, 11월 수능. 수학은 2021학년도까지 가형 · 나형, 2022학년도부터 공통 + 선택이에요.' : `${GR[gr]} — 3 · 6 · 9 · 11월 교육청 전국연합학력평가예요.`));
     }
     async function upload(ex, fl, kind, label) {
+      if (adm) return adminUpload(ex, fl, kind, label);
       if (!/\.pdf$/i.test(fl.name)) { toast('PDF 파일만 올릴 수 있어요: ' + fl.name, 'err'); return null; }
       if (!AC.need('folders')) return null;
       const nm = fileName(`${ex.name} 수학${label ? ' ' + label : ''} ${KIND[kind] === '정답 · 해설' ? '정답 해설' : KIND[kind]}.pdf`);
@@ -837,9 +879,14 @@
       const labelIn = el('input', { type: 'text', placeholder: ex.gr === 'g3' ? (ex.y <= 2020 ? '예: 가형' : '예: 미적분 (없으면 비워 두기)') : '(없으면 비워 두기)' });
       const fileIn = el('input', { type: 'file', accept: 'application/pdf,.pdf', hidden: true, onchange: async (e) => { const fl = e.target.files[0]; e.target.value = ''; if (!fl) return; if (await upload(ex, fl, kindSel.value, labelIn.value.trim())) { labelIn.value = ''; await reload(); drawBox(); } } });
       const drawBox = () => {
-        const fs = filesOf(ex);
+        const fs = filesOf(ex), pal = sharedFiles(sh, ex);
         mount(box,
           el('p', { class: 'muted' }, ex.org, ' · ', ex.math),
+          pal.length ? el('div', { class: 'ex-pal' }, el('b', {}, 'PAL 자료'), el('p', { class: 'faint' }, '관리자가 올린 공용 PDF예요. 내 학원에 담으면 내 PDF처럼 쪽 뽑기 · 고치기 · 문제 가져오기를 할 수 있어요.'),
+            pal.map((x) => { const have = fs.some((y) => y.src === x.id);
+              return el('div', { class: 'ex-file' }, el('span', { class: 'pill' }, KIND[x.kind] || '파일'), el('b', { class: 'grow' }, x.label || x.name || '공용 PDF', el('small', { class: 'faint' }, ' ' + AC.fileStore.size(x.size))),
+                have ? el('span', { class: 'faint' }, '담았어요') : el('button', { class: 'btn btn-primary btn-xs', onclick: (e) => busy(e.currentTarget, async () => { try { await takeShared(ex, x); toast('내 학원에 담았어요', 'ok'); await reload(); drawBox(); } catch (err) { toast(err.message || String(err), 'err'); } }) }, '내 학원에 담기'),
+                el('button', { class: 'btn btn-ghost btn-xs', onclick: (e) => busy(e.currentTarget, async () => { try { AC.download(x.name || 'PAL 기출.pdf', await sharedBlob(x)); } catch (err) { toast('받지 못했어요: ' + (err.message || err), 'err'); } }) }, '받기')); })) : null,
           fs.length ? el('div', { class: 'ex-files' }, fs.map((x) => { const f = fileById(x.fid); return el('div', { class: 'ex-file' },
             el('span', { class: 'pill' }, KIND[x.kind] || '파일'), el('b', { class: 'grow' }, x.label || (f ? f.name : '(지운 파일)')),
             f ? el('button', { class: 'btn btn-ghost btn-xs', onclick: () => { m.close(); AC.go(`#/pdf/${x.fid}?exam=${ex.id}`); } }, '열기') : null,
@@ -849,7 +896,7 @@
           el('div', { class: 'ex-up' }, fld('종류', kindSel), fld('이름 (선택)', labelIn),
             el('button', { class: 'btn btn-primary', onclick: () => fileIn.click() }, 'PDF 올리기'), el('button', { class: 'btn btn-ghost', onclick: () => pickExisting() }, '올린 PDF에서 고르기'), fileIn),
           el('div', { class: 'ex-links' }, el('span', { class: 'faint' }, '시험지 받는 곳: '), LINKS.filter((l, i) => i === 0 || ex.kind !== 'edu').map(([t, u]) => el('a', { href: u, target: '_blank', rel: 'noopener' }, t, ' ↗'))),
-          el('p', { class: 'faint', style: 'font-size:.8rem' }, '시험지 · 정답 PDF는 출제 기관에 저작권이 있어 PAL에 미리 넣어 두지 않아요. 공식 사이트에서 받은 파일을 여기에 한 번 올리면 학원 선생님 모두가 바로 열고 쪽 뽑기 · 문제 가져오기를 할 수 있어요.'));
+          el('p', { class: 'faint', style: 'font-size:.8rem' }, 'PAL 자료에 없는 시험은 공식 사이트에서 받은 PDF를 직접 올려 주세요. 올린 PDF는 이 학원 선생님만 볼 수 있고, 바로 열어 쪽 뽑기 · 문제 가져오기를 할 수 있어요.'));
       };
       async function pickExisting() {
         const pdfs = D.files.filter(AC.fileStore.isPdf).sort((a, b) => (b.at || 0) - (a.at || 0));
@@ -862,6 +909,23 @@
       }
       drawBox();
       const m = modal(`${ex.name}${ex.kind === 'edu' ? '' : ' · ' + ex.grade} 수학`, box, [{ label: '닫기', primary: true }], { wide: true });
+    }
+    function adminModal(ex) {
+      const box = el('div');
+      const kindSel = el('select', {}, Object.entries(KIND).map(([k, t]) => el('option', { value: k }, t)));
+      const labelIn = el('input', { type: 'text', placeholder: ex.gr === 'g3' ? (ex.y <= 2020 ? '예: 가형' : '예: 미적분 (없으면 비워 두기)') : '(없으면 비워 두기)' });
+      const fileIn = el('input', { type: 'file', accept: 'application/pdf,.pdf', hidden: true, onchange: async (e) => { const fl = e.target.files[0]; e.target.value = ''; if (!fl) return; toast('올리는 중… ' + fl.name); try { if (await upload(ex, fl, kindSel.value, labelIn.value.trim())) { labelIn.value = ''; toast('올렸어요', 'ok'); await reload(); drawBox(); } } catch (err) { toast(err.message || String(err), 'err'); } } });
+      const drawBox = () => {
+        const fs = filesOf(ex);
+        mount(box, el('p', { class: 'muted' }, ex.org, ' · ', ex.math),
+          fs.length ? el('div', { class: 'ex-files' }, fs.map((x) => el('div', { class: 'ex-file' }, el('span', { class: 'pill' }, KIND[x.kind] || '파일'), el('b', { class: 'grow' }, x.label || x.name || '공용 PDF', el('small', { class: 'faint' }, ' ' + AC.fileStore.size(x.size))),
+            el('button', { class: 'btn btn-ghost btn-xs', onclick: (e) => busy(e.currentTarget, async () => { AC.download(x.name || 'PAL 기출.pdf', await sharedBlob(x)); }) }, '받기'),
+            el('button', { class: 'btn btn-ghost btn-xs', onclick: async () => { if (!(await confirmBox('공용 자료 지우기', '모든 학원에서 이 자료가 사라져요. (이미 내 학원에 담은 파일은 그대로예요)', '지우기', true))) return; await db().remove(`${SH}/exams/${ex.id}/files/${x.id}`); await db().remove(`${SH}/blobs/${x.fid}`); await reload(); drawBox(); } }, '지우기'))))
+            : el('p', { class: 'muted ex-none' }, '아직 올린 공용 PDF가 없어요.'),
+          el('div', { class: 'ex-up' }, fld('종류', kindSel), fld('이름 (선택)', labelIn), el('button', { class: 'btn btn-primary', onclick: () => fileIn.click() }, 'PDF 올리기'), fileIn));
+      };
+      drawBox();
+      modal(`${ex.name} · 공용 자료`, box, [{ label: '닫기', primary: true }], { wide: true });
     }
     const bulkIn = el('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true, onchange: (e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; bulkUpload(fs).catch((err) => toast(err.message || String(err), 'err')); } });
     async function bulkUpload(picked) {

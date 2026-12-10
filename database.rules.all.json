@@ -3250,6 +3250,18 @@
       }
     },
     "palacademy": {
+      "shared": {
+        "_설명": "공용 기출 자료실 — 로그인한 사람은 읽기, 사이트 관리자(admins)만 올리기 · 지우기",
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        "blobs": {
+          "$fid": {
+            "$i": {
+              ".validate": "newData.isString() && newData.val().length <= 800000"
+            }
+          }
+        }
+      },
       "academies": {
         "$aid": {
           ".read": "auth != null && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()",
