@@ -1,0 +1,14 @@
+{
+  "id": "/pallab/parent.html",
+  "name": "PAL 출결 · 학부모 (테스트)",
+  "short_name": "PAL 출결",
+  "description": "아이의 등원·하원 알림을 받고 학원과 앱으로 전화해요",
+  "lang": "ko",
+  "start_url": "/pallab/parent.html?source=pwa",
+  "scope": "/pallab/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F6F5",
+  "theme_color": "#14806F",
+  "icons": [{ "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

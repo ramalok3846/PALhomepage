@@ -1,0 +1,176 @@
+/* PAL 출결(테스트) — ARS(자동응답): 재생 엔진 · 전화 화면 · 학원용 편집기
+ * 학부모가 학원에 전화를 걸면 맨 처음 안내가 나오고(인사말 → 산업안전보건법 고객응대근로자 보호 안내 → 메뉴), 번호를 누르면 그 동작을 해요.
+ *   동작: 하위 메뉴(goto) · 상담원 연결(connect) · 안내 말하기(info) · 메시지 남기기(vm) · 오늘 출결 알려주기(attend) · 끊기(hangup) · 메뉴 다시 듣기(repeat)
+ *   키: 0~9 메뉴 번호, * 이전 메뉴, # 처음 메뉴 (안내 중에 눌러도 바로 넘어가요. 단 법정 안내 문구는 끝까지 나와요)
+ * 음성은 기기의 한국어 음성 합성(TTS)을 써요. 화면에는 같은 내용이 자막으로 나와요. */
+(function (g) {
+  'use strict';
+  const Lab = g.Lab, { h, mount, pad } = Lab;
+  const KEYS = '0123456789*#'.split('');
+  const ATYPES = { goto: '하위 메뉴로 이동', connect: '상담원 연결', info: '안내 말하기', vm: '메시지 남기기', attend: '오늘 출결 알려주기', hangup: '통화 끊기', repeat: '메뉴 다시 듣기' };
+  Lab.ARS_TYPES = ATYPES;
+  const keyName = (k) => (k === '*' ? '별표' : k === '#' ? '샵' : k);
+
+  class ArsPlayer {
+    /** o: { ars, child, say(text, {lock}) → Promise, caption(text), menu(keys|null), today() → Promise<{in,out,items}>, connect(dept) → Promise<{ok}|{reason}>, record() → Promise<bool>, preview } */
+    constructor(o) { Object.assign(this, o); this.buf = null; this.ended = false; this.lock = false; this.cur = null; }
+    inHours() { const a = this.ars.hours; if (!a || !a.on) return true; const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); const t = (s) => { const x = /^(\d+):(\d+)$/.exec(s || ''); return x ? Number(x[1]) * 60 + Number(x[2]) : 0; }; return (a.days || []).includes(d.getDay()) && m >= t(a.start) && m < t(a.end); }
+    async speak(text, lock) { if (this.ended || !text) return; this.caption && this.caption(text); this.lock = !!lock; this.cur = this.say(text); await this.cur; this.cur = null; this.lock = false; }
+    key(k) { if (this.ended) return; if (this.lock) return; if (this.cur && this.cur.stop) this.cur.stop(); if (this._res) { clearTimeout(this._t); const r = this._res; this._res = null; r(k); } else this.buf = k; }
+    wait(ms) { if (this.buf != null) { const k = this.buf; this.buf = null; return Promise.resolve(k); } return new Promise((res) => { this._res = res; this._t = setTimeout(() => { this._res = null; res(null); }, ms); }); }
+    stop() { this.ended = true; if (this.cur && this.cur.stop) this.cur.stop(); if (this._res) { clearTimeout(this._t); const r = this._res; this._res = null; r(null); } }
+    async run() {
+      const A = this.ars, name = this.name || '';
+      if (!A.enabled) return this.finish(await this.doConnect(''));
+      await this.speak(A.greeting, false);
+      if (A.legal && A.legal.on) { await this.speak(A.legal.notice, true); if (A.legal.noRecord) await this.speak(A.legal.noRecordText, true); }
+      if (!this.inHours()) { await this.speak(A.outOfHours); return this.finish(await this.voicemail()); }
+      let stack = ['root'], idle = 0;
+      while (!this.ended) {
+        const node = A.nodes[stack[stack.length - 1]] || A.nodes.root;
+        this.menu && this.menu(Object.keys(node.keys).sort().map((k) => ({ k, label: node.keys[k].label })));
+        this.buf = this.buf; await this.speak(node.say);
+        const k = await this.wait(A.idleSec * 1000); if (this.ended) return;
+        if (k === null) { if (++idle > A.maxRepeat) { await this.speak('입력이 없어 통화를 종료합니다. 이용해 주셔서 감사합니다.'); return this.finish({ end: 'idle' }); } continue; }
+        idle = 0;
+        if (k === '*') { if (stack.length > 1) stack.pop(); continue; }
+        if (k === '#') { stack = ['root']; continue; }
+        const e = node.keys[k]; if (!e) { await this.speak('잘못 누르셨습니다.'); continue; }
+        const a = e.a;
+        if (a.t === 'goto') { if (A.nodes[a.to]) stack.push(a.to); else await this.speak('준비 중인 메뉴입니다.'); }
+        else if (a.t === 'info') { await this.speak(a.say || e.label); }
+        else if (a.t === 'repeat') { /* 다시 */ }
+        else if (a.t === 'hangup') { await this.speak('이용해 주셔서 감사합니다.'); return this.finish({ end: 'hangup' }); }
+        else if (a.t === 'attend') { await this.speak(await this.attendText()); }
+        else if (a.t === 'vm') { const r = await this.voicemail(); if (r.end) return this.finish(r); }
+        else if (a.t === 'connect') {
+          this.menu && this.menu(null); await this.speak(`${a.dept ? a.dept + ' ' : ''}상담 직원을 연결합니다. 잠시만 기다려 주세요.`);
+          const r = await this.doConnect(a.dept || ''); if (r.ok) return this.finish(r); if (this.ended) return;
+          await this.speak(r.reason === 'rejected' ? '상담 직원이 지금 통화할 수 없습니다.' : A.noStaff);
+          const v = await this.voicemail(); if (v.end) return this.finish(v);
+        }
+      }
+    }
+    async doConnect(dept) { try { return await this.connect(dept); } catch (e) { return { reason: 'error' }; } }
+    async attendText() {
+      const nm = (this.child && this.child.name) || '자녀'; let t; try { t = await this.today(); } catch (e) { return '출결 정보를 불러오지 못했습니다.'; }
+      if (!t || !t.in) return `${nm} 학생은 오늘 아직 등원하지 않았습니다.`;
+      const f = (ms) => { const d = new Date(ms); return d.getHours() + '시 ' + d.getMinutes() + '분'; };
+      let s = `${nm} 학생은 오늘 ${f(t.in)}에 등원했습니다.`; if (t.out) s += ` ${f(t.out)}에 하원했습니다.`;
+      const W = { in: '출석', late: '지각', early: '조퇴', absent: '결석', excused: '사유 결석' };
+      (t.items || []).slice(0, 4).forEach((x) => { s += ` ${x.cls} ${W[x.st] || x.st}${x.st === 'late' && x.min ? ' ' + x.min + '분' : ''}.`; });
+      return s;
+    }
+    async voicemail() {
+      this.menu && this.menu(null); await this.speak('삐 소리가 나면 메시지를 남겨 주세요. 말씀을 마치셨으면 샵 버튼을 눌러 주세요.'); Lab.beep();
+      let ok = false; try { ok = await this.record(); } catch (e) { ok = false; }
+      if (this.ended) return { end: 'closed' };
+      await this.speak(ok ? '메시지가 전달되었습니다. 이용해 주셔서 감사합니다.' : '메시지를 남기지 못했습니다. 이용해 주셔서 감사합니다.'); return { end: 'vm' };
+    }
+    finish(r) { if (this.ended) return; this.ended = true; this.onDone && this.onDone(r); }
+  }
+  Lab.ArsPlayer = ArsPlayer;
+
+  /** 짧은 음성 메시지 녹음 (최대 sec 초). 돌려주는 객체: { done: Promise<{audio, secs}|null>, stop() } */
+  Lab.recordVoice = (sec) => {
+    let rec, chunks = [], stream, t0 = Date.now(), timer, stopped = false; let fin;
+    const done = new Promise((r) => { fin = r; });
+    const out = { done, stop: () => { if (rec && rec.state !== 'inactive') rec.stop(); else if (!stopped) { stopped = true; fin(null); } } };
+    (async () => {
+      try {
+        if (!g.MediaRecorder) throw new Error('no');
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((m) => g.MediaRecorder.isTypeSupported && g.MediaRecorder.isTypeSupported(m)) || '';
+        rec = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 24000 }, mime ? { mimeType: mime } : {}));
+        rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = () => { clearTimeout(timer); stream.getTracks().forEach((x) => x.stop()); const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); const fr = new FileReader(); fr.onload = () => { stopped = true; fin(blob.size > 800 && String(fr.result).length < 380000 ? { audio: fr.result, secs: Math.round((Date.now() - t0) / 1000) } : null); }; fr.onerror = () => fin(null); fr.readAsDataURL(blob); };
+        rec.start(); timer = setTimeout(() => out.stop(), sec * 1000);
+      } catch (e) { stopped = true; fin(null); }
+    })();
+    return out;
+  };
+
+  /* ---------- ARS 전화 화면 (학부모 앱 · 편집기 미리듣기 공용) ---------- */
+  Lab.arsPhone = (o) => {
+    // o: { ars, name, child, api(parent), preview, onConnect(dept) → Promise, onClose(result) }
+    const root = h('div.pv-screen.pv-ars'); const cap = h('div.pv-capbox', { 'aria-live': 'polite' }, ''); const menu = h('div.pv-menu'); const state = h('div.pv-sub', o.preview ? '미리 듣기 (실제로 걸리지 않아요)' : '연결됨 · 자동응답');
+    let rec = null; const recBar = h('div.pv-rec.hide');
+    const player = new ArsPlayer({
+      ars: o.ars, child: o.child, name: o.name, say: (t) => Lab.say(t),
+      caption: (t) => { cap.textContent = t; },
+      menu: (list) => { mount(menu, list ? list.map((x) => h('div.pv-mi', h('b', keyName(x.k) === x.k ? x.k : x.k), h('span', x.label || ''))) : []); },
+      today: () => (o.preview ? Promise.resolve({ in: Date.now() - 36e5, out: 0, items: [{ cls: '수학A', st: 'in' }] }) : o.today()),
+      connect: async (dept) => { if (o.preview) { await Lab.sleep(900); return { ok: true }; } state.textContent = '상담 직원을 호출하는 중…'; const r = await o.onConnect(dept); state.textContent = '자동응답'; return r; },
+      record: async () => {
+        if (o.preview) { await Lab.sleep(1200); return true; }
+        recBar.classList.remove('hide'); mount(recBar, h('i.dot'), '녹음 중', h('button.btn-mini', { type: 'button', onclick: () => stop() }, '보내기'));
+        rec = Lab.recordVoice(30); const stop = () => rec && rec.stop(); player.onHash = stop;
+        const r = await rec.done; recBar.classList.add('hide'); rec = null; player.onHash = null;
+        if (!r) { const txt = await Lab.askText('음성 녹음을 쓸 수 없어요. 남기실 말씀을 글로 적어 주세요.'); if (!txt) return false; await o.api('vm', { text: txt }); return true; }
+        await o.api('vm', { audio: r.audio, secs: r.secs }); return true;
+      },
+      onDone: (r) => { if (r.ok) { root.remove(); o.onClose && o.onClose({ connected: true }); } else { state.textContent = '통화가 종료됐어요'; setTimeout(() => { root.remove(); o.onClose && o.onClose({ connected: false, end: r.end }); }, 900); } },
+    });
+    const press = (k) => { if (k === '#' && player.onHash) return player.onHash(); player.key(k); };
+    const pad_ = Lab.dialpad({ onKey: press });
+    const end = () => { player.stop(); if (rec) rec.stop(); Lab.stopSay(); root.remove(); o.onClose && o.onClose({ connected: false, end: 'hangup' }); };
+    mount(root, h('div.pv-top', h('div.pv-name', o.name), state), cap, menu, recBar, pad_, h('div.pv-endrow', h('button.pv-round.red.big', { type: 'button', 'aria-label': '끊기', onclick: end }, 'svg:hangup:32')));
+    document.body.appendChild(root); Lab.audioCtx(); setTimeout(() => player.run(), 400);
+    return { end };
+  };
+
+  /** 글자 한 줄을 받는 작은 창 */
+  Lab.askText = (msg, init) => new Promise((res) => {
+    const ta = h('textarea.in', { rows: 4, maxlength: 500 }, init || ''); const back = h('div.modal-bg');
+    const done = (v) => { back.remove(); res(v); };
+    mount(back, h('div.modal', h('p', msg), ta, h('div.row.end', h('button.btn.ghost', { type: 'button', onclick: () => done('') }, '취소'), h('button.btn.primary', { type: 'button', onclick: () => done(ta.value.trim()) }, '보내기'))));
+    document.body.appendChild(back); ta.focus();
+  });
+
+  /* ---------- 학원용 ARS 편집기 ---------- */
+  Lab.arsEditor = (box, ars, defaults, onSave) => {
+    let A = JSON.parse(JSON.stringify(ars));
+    const inp = (v, on, attrs) => h('input.in', Object.assign({ type: 'text', value: v == null ? '' : v, oninput: (e) => on(e.target.value) }, attrs || {}));
+    const num = (v, on, a, b) => h('input.in.num', { type: 'number', min: a, max: b, value: v, oninput: (e) => on(Number(e.target.value)) });
+    const draw = () => {
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      mount(box,
+        h('div.card',
+          h('h3', 'svg:phone:18', ' 기본'), h('label.chk', h('input', { type: 'checkbox', checked: A.enabled, onchange: (e) => { A.enabled = e.target.checked; } }), ' 자동응답(ARS) 사용  ', h('small.muted', '끄면 걸자마자 상담 직원을 호출해요')),
+          h('label.fld', '첫 인사말', inp(A.greeting, (v) => { A.greeting = v; })),
+          h('div.grid3', h('label.fld', '대기 시간(초)', num(A.waitSec, (v) => { A.waitSec = v; }, 10, 60)), h('label.fld', '무입력 대기(초)', num(A.idleSec, (v) => { A.idleSec = v; }, 4, 20)), h('label.fld', '무입력 반복 횟수', num(A.maxRepeat, (v) => { A.maxRepeat = v; }, 0, 5))),
+          h('label.chk', h('input', { type: 'checkbox', checked: A.hours.on, onchange: (e) => { A.hours.on = e.target.checked; draw(); } }), ' 상담 시간 설정 (밖이면 메시지 남기기로 안내)'),
+          A.hours.on ? h('div.row', inp(A.hours.start, (v) => { A.hours.start = v; }, { type: 'time' }), '~', inp(A.hours.end, (v) => { A.hours.end = v; }, { type: 'time' }), days.map((n, i) => h('label.chk.sm', h('input', { type: 'checkbox', checked: A.hours.days.includes(i), onchange: (e) => { A.hours.days = A.hours.days.filter((x) => x !== i).concat(e.target.checked ? [i] : []); } }), n))) : null,
+          h('label.fld', '상담 시간 밖 안내', inp(A.outOfHours, (v) => { A.outOfHours = v; })),
+          h('label.fld', '상담원 연결이 안 될 때 안내', inp(A.noStaff, (v) => { A.noStaff = v; }))),
+        h('div.card.legal',
+          h('h3', 'svg:shield:18', ' 고객응대근로자 보호 안내 (산업안전보건법 제41조)'),
+          h('p.muted', '사업주는 고객의 폭언 등으로부터 상담 직원을 보호해야 하고, 시행규칙 제41조 제1호는 “폭언 등을 하지 않도록 요청하는 문구 게시 또는 ', h('b', '음성 안내'), '”를 들고 있어요. 전화를 걸면 인사말 바로 뒤에 아래 안내가 자동으로 나오고, 건너뛸 수 없어요. 이 문구는 참고용 기본값이며 법률 자문이 아니에요. 학원 상황에 맞는지는 국가법령정보센터 원문이나 노무 전문가에게 확인하세요.'),
+          h('label.chk', h('input', { type: 'checkbox', checked: A.legal.on, onchange: (e) => { A.legal.on = e.target.checked; draw(); } }), ' 시작 안내 사용'),
+          !A.legal.on ? h('div.warnbox', 'svg:alert:18', ' 끄면 폭언 등을 하지 말아 달라는 음성 안내가 나오지 않아요. 다른 방법(문구 게시 등)으로 조치하고 계신지 확인하세요.') : null,
+          h('label.fld', '시작 안내', h('textarea.in', { rows: 3, maxlength: 400, oninput: (e) => { A.legal.notice = e.target.value; } }, A.legal.notice)),
+          h('label.chk', h('input', { type: 'checkbox', checked: A.legal.noRecord, onchange: (e) => { A.legal.noRecord = e.target.checked; } }), ' “', A.legal.noRecordText, '” 도 안내 (이 시스템은 통화를 녹음하지 않아요)'),
+          h('label.fld', '1차 경고 (상담 직원이 [폭언 대응]을 누르면 상대에게 들려줘요)', h('textarea.in', { rows: 2, maxlength: 300, oninput: (e) => { A.legal.warn1 = e.target.value; } }, A.legal.warn1)),
+          h('label.fld', '2차 경고 (이어서 한 번 더 누르면 들려주고 통화를 끊어요)', h('textarea.in', { rows: 2, maxlength: 300, oninput: (e) => { A.legal.warn2 = e.target.value; } }, A.legal.warn2))),
+        Object.keys(A.nodes).map((id) => nodeCard(id)),
+        h('div.row', h('button.btn.ghost', { type: 'button', onclick: () => { let n = 1; while (A.nodes['menu' + n]) n++; A.nodes['menu' + n] = { say: '', keys: {} }; draw(); } }, 'svg:plus:16', ' 하위 메뉴 추가'),
+          h('button.btn.ghost', { type: 'button', onclick: () => { if (confirm('기본 설정으로 되돌릴까요? (저장하기 전까지는 바뀌지 않아요)')) { A = JSON.parse(JSON.stringify(defaults)); draw(); } } }, '기본값으로'),
+          h('span.grow'), h('button.btn.ghost', { type: 'button', onclick: () => Lab.arsPhone({ ars: A, name: '미리 듣기', child: { name: '김학생' }, preview: true }) }, 'svg:play:16', ' 미리 듣기'),
+          h('button.btn.primary', { type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { await onSave(A); Lab.toast('저장했어요'); } catch (x) { Lab.toast(x.message, 'err'); } e.currentTarget.disabled = false; } }, 'svg:check:16', ' 저장')));
+    };
+    const nodeCard = (id) => {
+      const n = A.nodes[id]; const ids = Object.keys(A.nodes).filter((x) => x !== id);
+      return h('div.card', h('div.row', h('h3.grow', id === 'root' ? 'svg:list:18' : 'svg:list:18', id === 'root' ? ' 첫 메뉴' : ' 하위 메뉴 · ' + id), id !== 'root' ? h('button.btn.ghost.sm', { type: 'button', onclick: () => { delete A.nodes[id]; draw(); } }, 'svg:trash:16', ' 삭제') : null),
+        h('label.fld', '안내 멘트', h('textarea.in', { rows: 3, maxlength: 500, oninput: (e) => { n.say = e.target.value; } }, n.say)),
+        h('div.keys', Object.keys(n.keys).sort().map((k) => {
+          const e = n.keys[k];
+          const sel = h('select.in.sm', { onchange: (ev) => { const t = ev.target.value; e.a = { t }; if (t === 'goto') e.a.to = ids[0] || ''; if (t === 'info') e.a.say = ''; if (t === 'connect') e.a.dept = ''; draw(); } }, Object.entries(ATYPES).map(([v, l]) => h('option', { value: v, selected: e.a.t === v }, l)));
+          const param = e.a.t === 'goto' ? h('select.in.sm', { onchange: (ev) => { e.a.to = ev.target.value; } }, ids.map((x) => h('option', { value: x, selected: e.a.to === x }, x))) : e.a.t === 'info' ? inp(e.a.say, (v) => { e.a.say = v; }, { placeholder: '말할 내용', maxlength: 400 }) : e.a.t === 'connect' ? inp(e.a.dept, (v) => { e.a.dept = v; }, { placeholder: '부서(선택) 예: 상담', maxlength: 20 }) : h('span.faint', '');
+          return h('div.keyrow', h('b.kbadge', k === '*' ? '*' : k), inp(e.label, (v) => { e.label = v; }, { placeholder: '버튼 이름', maxlength: 40 }), sel, param, h('button.btn.ghost.sm', { type: 'button', 'aria-label': '이 번호 지우기', onclick: () => { delete n.keys[k]; draw(); } }, 'svg:close:16'));
+        })),
+        h('div.row', h('select.in.sm', { id: 'add-' + id }, KEYS.filter((k) => !n.keys[k]).map((k) => h('option', { value: k }, keyName(k) + ' 번'))), h('button.btn.ghost.sm', { type: 'button', onclick: () => { const s = box.querySelector('#add-' + id); if (!s || !s.value) return; n.keys[s.value] = { label: '', a: { t: 'info', say: '' } }; draw(); } }, 'svg:plus:16', ' 번호 추가'),
+          h('small.muted', '* 이전 메뉴 · # 처음 메뉴는 늘 쓸 수 있어요')));
+    };
+    draw();
+  };
+})(window);
