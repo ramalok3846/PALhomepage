@@ -507,15 +507,15 @@
   engine.addExt('m_lineq', [
     (c) => { const b = c.rng.int(3, 12), k = c.rng.int(2, 4), x = c.rng.int(2, 15), a = k * (b + x) - x; return make(c, { stem: `현재 아버지의 나이는 $${a}$ 세, 아들의 나이는 $${b}$ 세입니다. 몇 년 후에 아버지의 나이가 아들 나이의 $${k}$ 배가 됩니까?`, answer: N(x, '년'), solution: [`$x$ 년 후 아버지는 $${a} + x$ 세, 아들은 $${b} + x$ 세`, `$${a} + x = ${k}(${b} + x)$ 에서 $x = ${x}$ 이므로 $${x}$ 년 후`] }); },
     (c) => { const v = 6 * c.rng.int(2, 15), m = 10 * c.rng.int(1, 12), d = (v * m) / 60; return make(c, { stem: `시속 $${v}\\text{km}$ 의 일정한 속력으로 $${m}$ 분 동안 달렸습니다. 달린 거리는 몇 km 인가요?`, answer: N(d, 'km'), solution: [`$${m}$ 분 $= \\frac{${m}}{60}$ 시간 (단위를 시간으로 맞춰요)`, `$${v} \\times \\frac{${m}}{60} = ${d}$ km`] }); }
-  ]);
+  ], 3, 2);
   engine.addExt('m_ineq', [
     (c) => { const a = c.rng.int(-9, 4), b = c.rng.int(a + 3, a + 14), lc = c.rng.int(0, 1), uc = c.rng.int(0, 1); const n = b - a - 1 + lc + uc; return make(c, { stem: `부등식 $${a} ${lc ? '\\le' : '<'} x ${uc ? '\\le' : '<'} ${b}$ 을 만족하는 정수 $x$ 는 모두 몇 개인가요?`, answer: N(n, '개'), solution: [`경계 $${a}$, $${b}$ 를 포함하는지 확인해요`, `$${a}$ ${lc ? '부터' : '다음 수부터'} $${b}$ ${uc ? '까지' : '바로 앞 수까지'} 세면 $${n}$ 개`] }); }
-  ]);
+  ], 3, 2);
   engine.addExt('m_simul', [
     (c) => { const r = c.rng.int(2, 12), ch = c.rng.int(2, 12), n = r + ch, L = 4 * r + 2 * ch; return make(c, { stem: `닭과 토끼가 모두 $${n}$ 마리 있고, 다리의 수를 모두 합하면 $${L}$ 개입니다. 토끼는 몇 마리인가요?`, answer: N(r, '마리'), solution: [`토끼를 $x$ 마리, 닭을 $${n} - x$ 마리라 하면 $4x + 2(${n} - x) = ${L}$`, `$2x = ${L - 2 * n}$ 에서 $x = ${r}$ 마리`] }); },
     (c) => { const t = c.rng.int(1, 8), u = c.rng.int(t + 1, 9); return make(c, { stem: `십의 자리 숫자와 일의 자리 숫자의 합이 $${t + u}$ 인 두 자리 자연수가 있습니다. 이 수의 십의 자리와 일의 자리를 바꾼 수는 처음 수보다 $${9 * (u - t)}$ 만큼 큽니다. 처음 수를 구하세요.`, answer: N(10 * t + u), solution: [`십의 자리를 $x$, 일의 자리를 $y$ 라 하면 $x + y = ${t + u}$`, `바꾼 수 $-$ 처음 수 $= 9(y - x) = ${9 * (u - t)}$ 이므로 $y - x = ${u - t}$`, `$x = ${t}$, $y = ${u}$ 이므로 처음 수는 $${10 * t + u}$`] }); }
-  ]);
+  ], 3, 2);
   engine.addExt('m_prob', [
     (c) => { const a = c.rng.int(3, 8), b = c.rng.int(2, 7); const n = a + b; return make(c, { stem: `빨간 공 $${a}$ 개, 파란 공 $${b}$ 개가 들어 있는 주머니에서 공을 한 개씩 두 번 꺼냅니다. 꺼낸 공은 다시 넣지 않을 때, 두 번 모두 빨간 공일 확률은?`, answer: Fr(a * (a - 1), n * (n - 1)), solution: [`첫 번째 빨간 공: $\\frac{${a}}{${n}}$, 꺼낸 공을 넣지 않으므로 두 번째는 $\\frac{${a - 1}}{${n - 1}}$`, `$\\frac{${a}}{${n}} \\times \\frac{${a - 1}}{${n - 1}} = ${tf(a * (a - 1), n * (n - 1))}$`] }); }
-  ]);
+  ], 3, 2);
 })(typeof window !== 'undefined' ? window : globalThis);
