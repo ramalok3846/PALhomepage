@@ -76,6 +76,13 @@
     clear: () => { items.clear(); persist(); lsSet(DK, {}); }
   };
   let mode = (lsGet(MK, 'browse') === 'set' && items.size) ? 'set' : 'browse';
+  const CAP = 300; // 바구니에 담을 수 있는 최대 문제 수 (기기 저장 공간과 한 번에 풀 수 있는 양을 생각한 값)
+  function addMany(arr, label) {
+    let n = 0, full = false;
+    for (const x of arr) { if (basket.has(x.id)) continue; if (basket.size >= CAP) { full = true; break; } basket.add(x); n++; }
+    PM.toast(n ? `${label} 문제 ${n}개를 담았어요 (담은 문제 ${basket.size}개)` + (full ? ` — 최대 ${CAP}개까지만 담겨요` : '') : (full ? `바구니가 가득 찼어요(최대 ${CAP}개). 비운 뒤 담아 주세요` : '이미 모두 담겨 있어요'));
+    draw();
+  }
   const saveMode = () => lsSet(MK, mode);
   // 다른 탭에서 담거나 비우면 이 탭도 바로 따라가요
   window.addEventListener('storage', (e) => { if (e.key === BK) { loadBasket(); if (mode === 'browse') draw(); else bar(); } });
@@ -193,6 +200,8 @@
       el('p', { class: 'lead' }, `Python(sympy)로 따로 다시 풀어 정답이 일치한 문제 ${list.filter((x) => x.lvl === 2).length.toLocaleString()}개와 서술형 ${list.filter((x) => x.lvl === 1).length}개가 들어 있어요. 이용 기록을 바탕으로 새 문제가 자동으로 계속 늘어나고, 문제마다 풀어 본 사람들의 정답률이 쌓여요.`),
       el('div', { class: 'card' }, el('div', { class: 'setgrid' }, sel('level', '학교급', levels), sel('grade', '학년', grades), sel('sem', '학기', [['', '전체'], ['1', '1학기'], ['2', '2학기']]), sel('ch', '단원', [['', '전체']].concat(chapters())), sel('concept', '개념', [['', '전체']].concat(concepts())), sel('tier', '난이도', [['', '전체']].concat([1, 2, 3, 4, 5].map((n) => [String(n), TN[n]]))), sel('kind', '유형', [['', '전체'], ['choice', '객관식'], ['short', '단답형'], ['multi', '정답 多'], ['essay', '서술형']]), sel('rate', '정답률', [['', '전체'], ['low', '40% 미만'], ['mid', '40~75%'], ['high', '75% 이상']]), sel('ver', '검증', [['', '전체'], ['2', '독립 풀이 일치'], ['1', '서술형 구조']]), sel('sort', '정렬', [['order', '기본'], ['low', '정답률 낮은 순'], ['tier', '난이도 순']]))),
       el('div', { class: 'row', style: 'margin:10px 2px;gap:8px;flex-wrap:wrap' }, el('b', {}, rec ? '나에게 맞는 추천 문제' : `${r.length.toLocaleString()}문제`), loadN[0] < loadN[1] ? el('span', { class: 'muted', style: 'font-size:.8rem' }, `불러오는 중 ${loadN[0]}/${loadN[1]}`) : null, el('span', { class: 'grow' }),
+        r.length ? el('button', { class: 'btn btn-ghost btn-sm', title: '지금 보이는 쪽의 문제를 모두 담아요', onclick: () => addMany(r.slice(page * PER, page * PER + PER), '이 쪽') }, '이 쪽 모두 담기') : null,
+        r.length ? el('button', { class: 'btn btn-ghost btn-sm', title: `지금 고른 조건의 문제를 담아요(바구니는 최대 ${CAP}개)`, onclick: () => addMany(r, '조건에 맞는') }, '조건 전체 담기') : null,
         el('button', { class: 'btn btn-ghost btn-sm', title: '학교급·학년·학기·단원·개념·난이도·유형·정답률 필터를 모두 지워요', onclick: () => { Object.assign(F, { level: '', grade: '', sem: '', ch: '', concept: '', tier: '', kind: '', rate: '', ver: '' }); rec = null; page = 0; draw(); } }, '필터 초기화'),
         rec ? el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { rec = null; page = 0; draw(); } }, '전체 보기') : null,
         el('button', { class: 'btn btn-primary btn-sm', onclick: () => { const wr = st.get().wrong.map((w) => w.q && w.q.bankId).filter(Boolean); rec = B.recommend(list, st.get().progress, wr, 10); page = 0; if (!rec.length) { rec = null; PM.toast('추천할 새 문제가 없어요'); } draw(); } }, icon('repeat', 16), rec ? '다시 추천받기' : '나에게 맞는 문제 10개'),
