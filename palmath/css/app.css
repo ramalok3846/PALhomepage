@@ -289,3 +289,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; } table.tb
 .qfig svg, .figs svg, .sub .subfig svg, .keybook svg.fig { width: min(100%, 480px); height: auto; shape-rendering: geometricPrecision; text-rendering: geometricPrecision; }
 .qfig svg text, .figs svg text, .subfig svg text { font-kerning: normal; paint-order: stroke; }
 @media print { .qfig svg, .subfig svg { width: min(100%, 420px); } }
+
+/* 담은 문제 바: 화면 아래에 항상 떠 있게(fixed). 예전에는 sticky 였는데 body 의 overflow-x 때문에 달라붙지 않고 목록 맨 끝에만 있어서 '담은 문제 풀기'를 찾을 수 없었어요 */
+.bankbar { position: fixed !important; left: 50%; transform: translateX(-50%); width: min(960px, calc(100% - 24px)); bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 70; margin: 0 !important; box-shadow: 0 10px 28px rgba(91,63,217,.28); }
+.bankbar[hidden] { display: none !important; }
+.is-m .bankbar { bottom: calc(80px + env(safe-area-inset-bottom)); }

@@ -154,7 +154,7 @@
     return card;
   }
 
-  const barBox = el('div', { class: 'card', style: 'position:sticky;bottom:8px;z-index:5' });
+  const barBox = el('div', { class: 'card bankbar' });
   function bar() {
     barBox.hidden = !basket.size;
     barBox.replaceChildren(el('div', { class: 'row' }, el('b', {}, `담은 문제 ${basket.size}개`), el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary btn-sm', onclick: () => { mode = 'set'; draw(); } }, '담은 문제 풀기'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { basket.clear(); draw(); } }, '비우기')));
@@ -213,7 +213,7 @@
         el('button', { class: 'btn btn-ghost btn-sm', onclick: () => makeExam(Number($('#bankN').value), 'print') }, icon('file', 16), '인쇄용 시험지'))) : null,
       cards.length ? cards : el('div', { class: 'card empty' }, '조건에 맞는 문제가 없어요.'),
       el('div', { class: 'row', style: 'justify-content:center;margin:14px 0' }, el('button', { class: 'btn btn-ghost btn-sm', disabled: page === 0, onclick: () => { page--; draw(); window.scrollTo(0, 0); } }, '이전'), el('span', { class: 'muted' }, `${page + 1} / ${pages}`), el('button', { class: 'btn btn-ghost btn-sm', disabled: page >= pages - 1, onclick: () => { page++; draw(); window.scrollTo(0, 0); } }, '다음')),
-      barBox);
+      el('div', { style: 'height:90px', 'aria-hidden': 'true' }), barBox);
     bar(); PM.typeset(root);
   }
   draw();
