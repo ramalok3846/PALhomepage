@@ -123,7 +123,7 @@
 
   /* ---------- 라우팅·인증 ---------- */
   const NAV = [['home/', '학습', 'book'], ['bank/', 'PALMathBank', 'file'], ['exam/', '시험', 'edit'], ['review/', '복습·오답', 'repeat'], ['streak/', '기록', 'chart'], ['book/', '교재', 'file'], ['org/', '단체', 'users'], ['curriculum-info/', '교육과정', 'map'], ['about/', '소개', 'info']];
-  const MORE = [['book/', '교재 만들기', 'file'], ['org/', '단체·학급', 'users'], ['curriculum-info/', '교육과정', 'map'], ['about/', 'PALMath 소개', 'info'], ['donate/', '자료 기부', 'gift'], ['student/', '학생 코드 로그인', 'key']];
+  const MORE = [['book/', '교재 만들기', 'file'], ['org/', 'PAL 아카데미(단체)', 'users'], ['curriculum-info/', '교육과정', 'map'], ['about/', 'PALMath 소개', 'info'], ['donate/', '자료 기부', 'gift'], ['student/', '학생 코드 로그인', 'key']];
   const studentSession = () => { try { return JSON.parse(localStorage.getItem('palmath:stu') || 'null'); } catch (e) { return null; } };
 
   function renderNav(active) {
@@ -189,7 +189,7 @@
         ['book', '학습', '단원을 고르면 개념 → 예제 → 확인 퀴즈 → 연습 순서로 공부해요. 난이도는 실력에 맞게 자동으로 바뀌어요.', 'home/'],
         ['edit', '시험', '여러 학기·단원·개념을 골라 문항 수·난이도·유형·배점까지 직접 정해 시험지를 만들어요. 시험 코드로 같은 시험을 함께 칠 수 있어요.', 'exam/'],
         ['repeat', '복습·오답', '틀린 문제는 오답노트에 모이고, 단원마다 1·3·7·14·30일 뒤 복습 일정이 잡혀요.', 'review/'],
-        ['users', '단체', '학교·학원·기관은 학급과 학생 계정을 만들고 과제를 내고 진도와 성적을 볼 수 있어요.', 'org/'],
+        ['users', '단체 (PAL 아카데미)', '학교·학원·기관의 학급·학생 계정·과제·성적 관리는 PAL 아카데미에서 해요. 같은 PAL 계정으로 바로 이어져요.', 'org/'],
         ['file', '교재', '단원 개념과 문제를 교재로 묶어 교사용·학생용 PDF로 인쇄해요.', 'book/'],
         ['info', '더 알아보기', '기능 소개 페이지에서 시험지 QR·OMR, 단체 기능, 자료 기부까지 자세히 볼 수 있어요.', 'about/']
       ];
@@ -227,6 +227,15 @@
       if (q.kind === 'essay') return $('textarea', input).value.trim();
       return ain.read();
     };
+    /** 풀던 답을 저장했다가 되돌릴 수 있게: write(값) = read() 와 같은 모양의 값을 입력칸에 채워요, onChange(콜백) = 입력이 바뀔 때마다 호출 */
+    card.write = (v) => {
+      if (v === null || v === undefined) return;
+      if (q.kind === 'choice') { const c = $$('input', input)[Number(v)]; if (c) c.checked = true; }
+      else if (q.kind === 'multi') { const set = new Set((v || []).map(Number)); $$('input', input).forEach((c, i) => { c.checked = set.has(i); }); }
+      else if (q.kind === 'essay') { $('textarea', input).value = String(v); }
+      else if (ain && typeof ain.set === 'function') ain.set(String(v));
+    };
+    card.onChange = (cb) => { card.addEventListener('input', cb); card.addEventListener('change', cb); };
     card.locked = false;
     const fb = el('div', { class: 'feedback', hidden: true }); card.append(fb);
     card.reveal = (resp, ok, extra) => {

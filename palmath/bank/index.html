@@ -60,7 +60,25 @@
   await ensure(F.level, F.grade); // 처음에는 학교급 전체(초기화 버튼으로 언제든 되돌려요)
   const stat = B.cache; let rec = null;
   let page = 0; const PER = 12;
-  const basket = new Set(); let mode = 'browse';
+  /* 담은 문제·풀던 답·화면 상태를 이 기기(localStorage)에 자동 저장해요 — 다른 페이지·탭으로 갔다 와도, 새로고침해도 이어서 풀 수 있고, 여러 탭에서 같은 바구니를 함께 써요 */
+  const BK = 'palmath:bank:basket:v1', DK = 'palmath:bank:draft:v1', MK = 'palmath:bank:mode:v1';
+  const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? d : v; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 공간이 없거나 막힌 브라우저 — 이번 화면에서만 유지돼요 */ } };
+  const items = new Map();
+  const loadBasket = () => { items.clear(); ((lsGet(BK, {}) || {}).items || []).forEach((it) => { if (it && it.id && it.info) items.set(it.id, it); }); };
+  loadBasket();
+  const snap = (x) => ({ id: x.id, info: x.info, ck: x.ck, seed: x.seed, tier: x.tier, kind: x.kind, style: x.style, ci: x.ci, lvl: x.lvl });
+  const persist = () => lsSet(BK, { v: 1, t: Date.now(), items: Array.from(items.values()).slice(-300) });
+  const basket = {
+    get size() { return items.size; }, has: (id) => items.has(id), list: () => Array.from(items.values()),
+    add: (x) => { items.set(x.id, snap(x)); persist(); },
+    delete: (id) => { items.delete(id); persist(); const d = lsGet(DK, {}); if (d[id] !== undefined) { delete d[id]; lsSet(DK, d); } },
+    clear: () => { items.clear(); persist(); lsSet(DK, {}); }
+  };
+  let mode = (lsGet(MK, 'browse') === 'set' && items.size) ? 'set' : 'browse';
+  const saveMode = () => lsSet(MK, mode);
+  // 다른 탭에서 담거나 비우면 이 탭도 바로 따라가요
+  window.addEventListener('storage', (e) => { if (e.key === BK) { loadBasket(); if (mode === 'browse') draw(); else bar(); } });
   const rate = (x) => B.pct(stat[x.id]);
 
   function filtered() {
@@ -121,7 +139,7 @@
       const t = B.twins(list, x, 1)[0]; if (!t) return PM.toast('같은 조건의 다른 검증 문제가 없어요');
       const n = qcard(t, null, true); if (!n) return PM.toast('쌍둥이 문제를 만들지 못했어요');
       card.after(n); PM.typeset(n); tw.hidden = true; }}, icon('repeat', 16), '쌍둥이 문제');
-    const bk = el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { if (basket.has(x.id)) basket.delete(x.id); else basket.add(x.id); bk.textContent = basket.has(x.id) ? '담김 ✓' : '담기'; bar(); } }, basket.has(x.id) ? '담김 ✓' : '담기');
+    const bk = el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { if (basket.has(x.id)) basket.delete(x.id); else basket.add(x); bk.textContent = basket.has(x.id) ? '담김 ✓' : '담기'; bar(); } }, basket.has(x.id) ? '담김 ✓' : '담기');
     const rp = el('button', { class: 'btn btn-ghost btn-sm', title: '문제나 정답이 이상하면 알려 주세요. 여러 명이 신고하면 자동으로 숨겨져요', onclick: async () => {
       if (!PM.user) return PM.toast('신고하려면 PAL 로그인이 필요해요');
       const ok = await B.reportProblem(x.id, PM.user.uid, ''); rp.disabled = true; rp.textContent = ok ? '신고했어요' : '신고 실패'; PM.toast(ok ? '알려 주셔서 고마워요. 확인할게요' : '지금은 신고를 보낼 수 없어요'); } }, '문제 신고');
@@ -135,13 +153,17 @@
     barBox.replaceChildren(el('div', { class: 'row' }, el('b', {}, `담은 문제 ${basket.size}개`), el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary btn-sm', onclick: () => { mode = 'set'; draw(); } }, '담은 문제 풀기'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { basket.clear(); draw(); } }, '비우기')));
   }
   function solveSet() {
-    const items = list.filter((x) => basket.has(x.id)); const res = {}; let done = false;
-    const cards = items.map((x, i) => { const c = qcard(x, i + 1); return c ? { x, c } : null; }).filter(Boolean);
+    const picked = basket.list(); const res = {}; let done = false;
+    if (!picked.length) { mode = 'browse'; return draw(); }
+    const cards = picked.map((x, i) => { const c = qcard(x, i + 1); return c ? { x, c } : null; }).filter(Boolean);
+    const draft = lsGet(DK, {});
+    cards.forEach(({ x, c }) => { if (draft[x.id] !== undefined) c.write(draft[x.id]); c.onChange(() => { const d = lsGet(DK, {}), v = c.read(); if (v === null || v === '' || (Array.isArray(v) && !v.length)) delete d[x.id]; else d[x.id] = v; lsSet(DK, d); }); });
     const out = el('div', { class: 'card', hidden: true });
     const fin = el('button', { class: 'btn btn-primary', onclick: () => {
       let right = 0, tot = 0; const miss = [];
       cards.forEach(({ x, c }) => { if (c.locked) return; const q = B.regen(x), r = c.read(); const empty = r === null || r === '' || (Array.isArray(r) && !r.length); const ok = empty ? false : (q.kind === 'essay' ? null : PAL.check(q, r)); if (ok !== null) { st.recordAnswer(Object.assign({}, x.info), q, ok, { mine: empty ? '' : r }); tot++; if (ok) right++; else miss.push(x); } c.reveal(empty ? null : r, ok, ''); });
       out.hidden = false; PM.mount(out, el('h3', {}, `결과: ${tot}문제 중 ${right}문제 정답 (${tot ? Math.round((right / tot) * 100) : 0}%)`), el('p', { class: 'muted' }, miss.length ? '틀린 문제는 오답노트에 담았어요. 아래 버튼으로 같은 유형의 쌍둥이 문제를 다시 풀어 보세요.' : '모두 맞혔어요!'), miss.length ? el('button', { class: 'btn btn-primary', onclick: () => { basket.clear(); miss.forEach((m) => { const t = B.twins(list, m, 1)[0]; if (t) basket.add(t.id); }); if (!basket.size) { mode = 'browse'; PM.toast('쌍둥이 문제가 없어요'); } draw(); } }, '오답 쌍둥이 재시험') : null, el('button', { class: 'btn btn-ghost', onclick: () => { mode = 'browse'; draw(); } }, '문제은행으로'));
+      const dd = lsGet(DK, {}); cards.forEach(({ x }) => { delete dd[x.id]; }); lsSet(DK, dd); // 채점이 끝난 답은 저장에서 지워요
       fin.hidden = true; out.scrollIntoView({ behavior: 'smooth' });
     } }, '제출하고 채점하기');
     cards.forEach(({ c }) => $$('.q-actions', c).forEach((a) => (a.hidden = true)));
@@ -157,6 +179,7 @@
   }
 
   async function draw() {
+    saveMode();
     if (mode === 'set') return solveSet();
     await ensure(F.level, F.grade);
     if (!rec && (F.rate || F.sort === 'low')) await B.statsAll(); // 정답률로 거르거나 정렬할 때만 전체 통계를 받아요

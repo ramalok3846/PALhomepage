@@ -25,6 +25,16 @@
   const { $, el, icon } = PM;
   const u = await PM.boot({ active: 'org/', require: false, tour: false });
   const root = $('#root'), O = PAL.org, L = PAL.curriculum.LEVELS;
+  /* 단체(학급·학생 계정·과제·성적) 기능은 PAL 아카데미로 옮겼어요. 같은 PAL 계정 세션(허브 로그인)이 그대로 이어져서 다시 로그인하지 않아요.
+     ?legacy=1 은 예전에 이 화면에서 만든 단체·학급·과제를 확인할 때만 열어요. */
+  if (new URLSearchParams(location.search).get('legacy') !== '1') {
+    const hub = (window.PalSSO && PalSSO.hub) || location.origin, go = hub + '/palacademy/';
+    PM.mount(root, el('div', { class: 'card login-box', style: 'margin-top:30px;text-align:center' }, el('div', { class: 'tour-ic', html: icon('users', 30) }), el('h2', { style: 'margin:8px 0' }, '단체 관리는 PAL 아카데미에서 해요'),
+      el('p', { class: 'muted' }, '학교·학원·기관의 학급, 학생 계정, 과제, 성적 관리는 PAL 아카데미로 이어져요. 지금 PAL 로그인 상태 그대로 열려요.'),
+      el('div', { class: 'row', style: 'justify-content:center;gap:8px;margin-top:14px' }, el('a', { class: 'btn btn-primary btn-lg', href: go }, 'PAL 아카데미 열기'), el('a', { class: 'btn btn-ghost btn-sm', href: '?legacy=1', title: '예전에 이 화면에서 만든 단체·학급·과제를 볼 때만 쓰세요' }, '예전 단체 화면'))));
+    setTimeout(() => { if (document.visibilityState === 'visible') location.replace(go); }, 1200);
+    return;
+  }
   if (!PM.user) {
     PM.mount(root, el('div', { class: 'card login-box', style: 'margin-top:30px' }, el('div', { class: 'tour-ic', html: icon('users', 30) }), el('h2', { style: 'margin:8px 0' }, '단체 관리'), el('p', { class: 'muted', style: 'margin-bottom:14px' }, '학교·학원·교육 기관은 PAL 계정으로 로그인해 단체를 만들고, 학급과 학생 계정, 과제, 성적과 진도를 관리할 수 있어요.'), el('div', { class: 'row', style: 'justify-content:center' }, el('button', { class: 'btn btn-primary', onclick: () => PM.login(PM.BASE + 'org/') }, 'PAL 로그인'), el('button', { class: 'btn btn-ghost', onclick: () => PM.signup() }, '회원가입')), el('p', { class: 'faint', style: 'margin-top:14px;font-size:.84rem' }, '학생은 ', el('a', { href: PM.url('student/'), style: 'text-decoration:underline' }, '학생 코드로 로그인'), '하세요.')));
     return;
