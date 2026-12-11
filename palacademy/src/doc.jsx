@@ -222,7 +222,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
     if (b.k === 'ans') return wrap(<div className="ansrow"><b>{b.n}.</b>{ansEl(p)}</div>);
     if (b.k === 'prob') {
       const stem = <Editable className="stem" value={p.stem} placeholder="문제를 입력하세요" onChange={(v) => updP(p.id, { stem: v }, 'stem' + p.id)} />;
-      if (d.view === 'exam') return wrap(<><div className="q"><span className="no">{b.n}.</span><div className="bd"><div className="stemrow">{stem}{pts(p)}</div>{p.fig && <Fig src={p.fig} />}{choicesEl(p)}{p.source && <div className="src">{p.source}</div>}</div></div><div className={'space ' + (p.type === '서술형' || p.type === '증명' ? 'big' : '')} /></>);
+      if (d.view === 'exam') return wrap(<><div className="q"><span className="no">{b.n}.</span><div className="bd"><div className="stemrow">{stem}{pts(p)}</div>{p.fig && <Fig src={p.fig} />}{choicesEl(p)}</div></div><div className={'space ' + (p.type === '서술형' || p.type === '증명' ? 'big' : '')} /></>);
       if (d.view === 'work') return wrap(<><div className="box"><span className="no">{b.n}.</span><div className="stemrow">{stem}{pts(p)}</div>{p.fig && <Fig src={p.fig} />}{tags(p)}{choicesEl(p)}</div><div className="write" /></>);
       return wrap(<>
         <div className="box"><span className="no">{b.n}.</span><div className="stemrow">{stem}{pts(p)}</div>{p.fig && <Fig src={p.fig} />}{tags(p)}{choicesEl(p)}</div>
