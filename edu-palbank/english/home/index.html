@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학습 — PALEnglish</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<script src="../js/icons.js"></script><script src="../js/content.js"></script><script src="../js/store.js"></script><script src="../js/engine.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261129d" defer></script>
+<script src="../js/app.js"></script>
+</head>
+<body>
+<main class="wrap page">
+  <div><h1 id="hello">안녕하세요!</h1><p class="lead">오늘은 어떤 단원을 공부해 볼까요?</p></div>
+  <section class="grid g4 sec" id="stats"></section>
+  <a class="card sec" href="../bank/" style="display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#EDE8FF,#F9E6F4)"><b style="font-size:1.1rem">PALEnglishBank</b><span class="muted grow">매일 새 문제가 쌓이는 문제은행 — 어휘·문법·독해</span><span class="btn btn-primary btn-sm">문제 풀러 가기</span></a>
+  <section class="sec" id="dueSec" hidden><h2>오늘 복습할 단원 <span class="pill due" id="dueCount"></span></h2><div class="chapters" id="dueList"></div></section>
+  <section class="sec">
+    <h2>단원 고르기</h2>
+    <div class="card"><div class="row between"><div class="seg" id="segLevel"></div><div class="seg" id="segType"></div></div></div>
+    <div class="chapters" id="units" style="margin-top:14px"></div>
+  </section>
+</main>
+<script>
+(async () => {
+  const { $, el } = PM;
+  const u = await PM.boot({ active: 'home/' });
+  if (!u) return;
+  const C = PAL.content, st = PAL.store, prof = st.get().profile;
+  const sel = { level: prof.level || 'elementary', type: prof.type || 'all' };
+  function head() {
+    const d = st.get(), lv = st.levelOf(d.xp), cur = st.xpForLevel(lv), nxt = st.xpForLevel(lv + 1);
+    const name = (PM.user && (PM.user.displayName || prof.name)) || '학생';
+    $('#hello').textContent = `${name}님, 안녕하세요!`;
+    const today = d.streak.days[st.dayKey()] || { n: 0, c: 0 };
+    const live = d.streak.last === st.dayKey() || d.streak.last === st.dayKey(st.addDays(new Date(), -1));
+    const known = Object.values(d.words).filter((w) => w.s >= 4).length;
+    $('#stats').innerHTML = `
+      <div class="card stat"><b>${live ? d.streak.cur : 0}일</b><span>연속 학습</span></div>
+      <div class="card stat"><b>Lv.${lv}</b><span>${d.xp} XP · 다음까지 ${nxt - d.xp}</span><div class="bar" style="margin-top:6px"><i style="width:${Math.round(((d.xp - cur) / (nxt - cur)) * 100)}%"></i></div></div>
+      <div class="card stat"><b>${today.n}문제</b><span>오늘 푼 문제 (정답 ${today.c})</span></div>
+      <div class="card stat"><b>${known}개</b><span>익힌 단어 (숙련 4 이상)</span></div>`;
+  }
+  function unitCard(unit) {
+    const m = st.mastery(unit.id);
+    return el('div', { class: 'chap' },
+      el('div', { class: 'ring', style: `--p:${m.pct}` }, el('span', {}, m.pct + '%')),
+      el('div', { class: 'grow' },
+        el('div', { class: 't' }, el('span', { class: 'pill type-pill' }, C.TYPES[unit.type]), unit.title),
+        el('div', { class: 's' }, `${C.LEVELS[unit.level].name} · ${unit.type === 'vocab' ? unit.items.length + '단어' : unit.items.length + '문제'}` + (m.tries ? ` · 최고 ${m.best}점 · 복습 ${m.stage}/5단계` : ' · 아직 시작 전'), m.due ? el('span', { class: 'pill due', style: 'margin-left:6px' }, '복습 시간!') : null),
+        el('div', { class: 'acts' },
+          el('a', { class: 'btn btn-primary btn-sm', href: PM.url('study/', { unit: unit.id }) }, m.tries ? '이어서 학습' : '학습 시작'),
+          el('a', { class: 'btn btn-ghost btn-sm', href: PM.url('study/', { unit: unit.id, step: 'practice' }) }, '바로 문제풀기'))));
+  }
+  function lists() {
+    const due = st.due();
+    $('#dueSec').hidden = !due.length; $('#dueCount').textContent = due.length + '개';
+    $('#dueList').replaceChildren(...due.slice(0, 6).map((p) => C.unit(p.unit.id)).filter(Boolean).map(unitCard));
+  }
+  const save = () => st.setProfile(sel);
+  function picker() {
+    $('#segLevel').replaceChildren(...Object.keys(C.LEVELS).map((k) => el('button', { class: sel.level === k ? 'on' : '', onclick: () => { sel.level = k; save(); picker(); } }, C.LEVELS[k].name)));
+    $('#segType').replaceChildren(...[['all', '전체'], ['vocab', '어휘'], ['grammar', '문법'], ['reading', '독해']].map(([k, t]) => el('button', { class: sel.type === k ? 'on' : '', onclick: () => { sel.type = k; save(); picker(); } }, t)));
+    const us = C.byLevel(sel.level).filter((x) => sel.type === 'all' || x.type === sel.type);
+    $('#units').replaceChildren(...(us.length ? us.map(unitCard) : [el('div', { class: 'empty' }, '이 조건의 단원이 없어요.')]));
+  }
+  head(); lists(); picker(); st.onChange(() => { head(); });
+})();
+</script>
+</body>
+</html>
