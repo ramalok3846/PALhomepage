@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학습 — PALEnglish</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<script src="../js/icons.js"></script><script src="../js/content.js"></script><script src="../js/store.js"></script><script src="../js/engine.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261129d" defer></script>
+<script src="../js/app.js"></script>
+</head>
+<body>
+<main class="wrap narrow page">
+  <div class="row between"><div><span class="pill" id="tp"></span><h1 id="title" style="margin-top:4px"></h1></div><a class="btn btn-ghost btn-sm" href="../home/">단원 목록</a></div>
+  <div class="stepper" id="stepper"></div>
+  <div id="stage"></div>
+</main>
+<script>
+(async () => {
+  const { $, el } = PM;
+  const u = await PM.boot({ active: 'home/' });
+  if (!u) return;
+  const params = new URLSearchParams(location.search), unit = PAL.content.unit(params.get('unit'));
+  if (!unit) { $('#stage').append(el('div', { class: 'empty' }, '단원을 찾을 수 없어요. ', el('a', { href: '../home/', style: 'color:var(--primary-deep);font-weight:700' }, '단원 목록으로'))); return; }
+  const C = PAL.content;
+  $('#tp').textContent = C.LEVELS[unit.level].name + ' · ' + C.TYPES[unit.type]; $('#title').textContent = unit.title; document.title = unit.title + ' — PALEnglish';
+  const steps = unit.type === 'vocab' ? ['단어 카드', '연습'] : unit.type === 'grammar' ? ['핵심 정리', '연습'] : ['지문 읽기', '문제 풀기'];
+  let step = params.get('step') === 'practice' ? 1 : 0;
+  function stepper() { $('#stepper').replaceChildren(...steps.map((t, i) => el('div', { class: 'st' + (i === step ? ' on' : i < step ? ' done' : ''), onclick: () => { step = i; render(); } }, `${i + 1}. ${t}`))); }
+  function practice() {
+    const root = el('div', {}); $('#stage').replaceChildren(root);
+    const start = () => PM.runQuiz(root, unit, PAL.engine.questions(unit), { retry: start });
+    start();
+  }
+  function cards() {
+    const items = PAL.engine.shuffle(unit.items); let i = 0, flipped = false;
+    const face = el('div', { class: 'card face' }), counter = el('b', {}), wrap = el('div', {});
+    function draw() {
+      const [w, ko, ex] = items[i];
+      counter.textContent = `${i + 1} / ${items.length}`;
+      face.replaceChildren(flipped
+        ? el('div', {}, el('div', { class: 'k' }, ko), el('div', { class: 'ex' }, ex), el('div', { class: 'hint' }, '눌러서 영어로 돌아가기'))
+        : el('div', {}, el('div', { class: 'w' }, w), el('div', { style: 'margin-top:10px' }, PM.speakBtn(w)), el('div', { class: 'hint' }, '눌러서 뜻 보기')));
+    }
+    face.onclick = (e) => { if (e.target.closest('.spk')) return; flipped = !flipped; draw(); };
+    const go = (d) => { i = (i + d + items.length) % items.length; flipped = false; draw(); };
+    wrap.append(el('div', { class: 'flash' }, face), el('div', { class: 'row between', style: 'margin-top:14px' },
+      el('button', { class: 'btn btn-ghost', onclick: () => go(-1) }, '이전'), counter, el('button', { class: 'btn btn-ghost', onclick: () => go(1) }, '다음')),
+      el('div', { class: 'row', style: 'justify-content:center;margin-top:16px' }, el('button', { class: 'btn btn-primary', onclick: () => { step = 1; render(); } }, '연습하러 가기')));
+    $('#stage').replaceChildren(wrap); draw();
+  }
+  function tip() {
+    const w = el('div', {});
+    w.append(el('div', { class: 'tipbox' }, unit.tip));
+    w.append(el('h3', { style: 'margin:18px 0 8px' }, '예문으로 확인'));
+    unit.items.slice(0, 3).forEach((it) => w.append(el('div', { class: 'card soft', style: 'margin-bottom:8px' }, el('div', {}, it.s.replace('___', it.c[it.a])), el('div', { class: 'muted', style: 'font-size:.88rem;margin-top:4px' }, it.why))));
+    w.append(el('div', { style: 'margin-top:16px' }, el('button', { class: 'btn btn-primary', onclick: () => { step = 1; render(); } }, '연습하러 가기')));
+    $('#stage').replaceChildren(w);
+  }
+  function passage() {
+    $('#stage').replaceChildren(el('div', { class: 'passage' }, unit.passage), el('p', { class: 'muted', style: 'font-size:.88rem' }, '천천히 읽고 내용을 떠올려 보세요. 문제를 풀 때도 지문이 함께 보여요.'), el('button', { class: 'btn btn-primary', style: 'margin-top:8px', onclick: () => { step = 1; render(); } }, '문제 풀러 가기'));
+  }
+  function render() { stepper(); if (step === 1) practice(); else if (unit.type === 'vocab') cards(); else if (unit.type === 'grammar') tip(); else passage(); }
+  render();
+})();
+</script>
+</body>
+</html>
