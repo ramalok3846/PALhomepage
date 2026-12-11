@@ -42,9 +42,14 @@
         el('div', { class: 'deck-meta' }, el('b', {}, d.title || '제목 없음'), el('span', { class: 'faint' }, `${E.sizeName(z)} · ${(deck ? deck.slides.length : 0)}쪽 · ${AC.fmtDT(d.updatedAt)}`)));
     });
     const quick = el('div', { class: 'dz-quick' }, E.templates.filter((t) => t.k !== 'blank').map((t) => el('button', { type: 'button', class: 'dz-q', onclick: (e) => AC.busy(e.currentTarget, () => create(t.k, E.PSIZES[0])) }, el('i', { style: `background:#${t.bg}` }), t.name)));
-    mount(main, AC.head('', '포스터 · 디자인', el('button', { class: 'btn btn-primary', onclick: picker }, '새 디자인')),
-      el('div', { class: 'card sec' }, el('div', { class: 'row between' }, el('b', {}, '서식으로 바로 만들기 (A4 세로)'), el('span', { class: 'faint', style: 'font-size:.85rem' }, 'PNG 로 저장하면 캔바 · 블로그 · 카카오톡에 그대로 올릴 수 있어요')), quick),
-      items.length ? el('div', { class: 'dz-grid' }, cards) : el('div', { class: 'card empty' }, '만든 디자인이 없습니다. 위 서식을 누르거나 [새 디자인]으로 시작하세요.'));
+    mount(main, AC.head('', '디자인', el('button', { class: 'btn btn-primary', onclick: picker }, '새 포스터 디자인')),
+      el('div', { class: 'card sec dz-tools' },
+        el('div', { class: 'row between' }, el('b', {}, '학생 카드 · 학습지 꾸미기'), el('span', { class: 'faint', style: 'font-size:.85rem' }, '색 · 로고 · 워터마크 · 안내문구를 바꾼 디자인을 저장해 두면 인쇄할 때 골라 쓸 수 있어요')),
+        el('div', { class: 'row', style: 'margin-top:8px' },
+          el('button', { class: 'btn btn-ghost btn-sm', onclick: () => AC.manageCardDesigns && AC.manageCardDesigns() }, '학생 카드 디자인 관리'),
+          el('button', { class: 'btn btn-ghost btn-sm', onclick: () => AC.manageDocDesigns && AC.manageDocDesigns() }, '문제지 · 학습지 디자인 관리'))),
+      el('div', { class: 'card sec' }, el('div', { class: 'row between' }, el('b', {}, '포스터 서식으로 바로 만들기 (A4 세로)'), el('span', { class: 'faint', style: 'font-size:.85rem' }, 'PNG 로 저장하면 캔바 · 블로그 · 카카오톡에 그대로 올릴 수 있어요')), quick),
+      items.length ? el('div', { class: 'dz-grid' }, cards) : el('div', { class: 'card empty' }, '만든 포스터 디자인이 없습니다. 위 서식을 누르거나 [새 포스터 디자인]으로 시작하세요.'));
   });
 
   async function editor(main, id) {

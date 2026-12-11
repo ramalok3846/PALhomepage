@@ -156,12 +156,17 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
   /* ----- 내보내기 ----- */
   const meta = () => Object.assign({}, d, { title, fmt: 'html' });
   const docx = async () => { const figs = {}; for (const p of d.problems) if (p.fig) { try { figs[p.id] = await figToPngs(p.fig); } catch (e) { /* 그림만 빠져요 */ } } AC().download(`${title || '문제지'}_${VIEWS.find((v) => v[0] === d.view)[1]}.docx`, AC().office.docx(meta(), d.view, { academy, withAnswers: d.withAnswers, figs })); };
-  const print = () => {
+  const print = async () => {
     const pagesEl = document.querySelector('.wd-pages'); if (!pagesEl) return;
-    const html = pagesEl.innerHTML.replace(/contenteditable="(true|false)"/g, '').replace(/data-ph="[^"]*"/g, '');
+    let html = pagesEl.innerHTML.replace(/contenteditable="(true|false)"/g, '').replace(/data-ph="[^"]*"/g, '');
+    const saved = AC().docDesigns ? await AC().docDesigns().catch(() => []) : [];
+    const design = saved.length ? await AC().pickDocDesign(saved) : null;
+    if (design === undefined) return; // 취소
+    const extraCss = design ? AC().docDesignCss(design) : '';
+    if (design) html = AC().applyDocFooter(html, design);
     const w = window.open('', '_blank'); if (!w) return toast('팝업 차단을 해제해 주세요.', 'err');
     const css = Array.from(document.querySelectorAll('link[rel=stylesheet]')).map((l) => `<link rel="stylesheet" href="${l.href}">`).join('');
-    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title>${css}<style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}.wd-pages{display:block;padding:0;gap:0}.pg{box-shadow:none!important;margin:0!important;break-after:page}.pg:last-child{break-after:auto}.blk.sel{outline:none!important}.ed:empty:before{content:none!important}</style></head><body class="wd-print" style="--fs:${d.fs}pt"><div class="wd-pages">${html}</div><script>function ready(sel){return Array.from(document.querySelectorAll(sel)).map(function(e){return e.sheet||e.complete?Promise.resolve():new Promise(function(res){e.addEventListener('load',res);e.addEventListener('error',res)})})}function go(){Promise.race([Promise.all(ready('link[rel=stylesheet]').concat(ready('img'))),new Promise(function(res){setTimeout(res,4000)})]).then(function(){print()})}if(document.readyState==='complete')go();else window.addEventListener('load',go)<\/script></body></html>`);
+    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title>${css}<style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}.wd-pages{display:block;padding:0;gap:0}.pg{box-shadow:none!important;margin:0!important;break-after:page}.pg:last-child{break-after:auto}.blk.sel{outline:none!important}.ed:empty:before{content:none!important}${extraCss}</style></head><body class="wd-print" style="--fs:${d.fs}pt"><div class="wd-pages">${html}</div><script>function ready(sel){return Array.from(document.querySelectorAll(sel)).map(function(e){return e.sheet||e.complete?Promise.resolve():new Promise(function(res){e.addEventListener('load',res);e.addEventListener('error',res)})})}function go(){Promise.race([Promise.all(ready('link[rel=stylesheet]').concat(ready('img'))),new Promise(function(res){setTimeout(res,4000)})]).then(function(){print()})}if(document.readyState==='complete')go();else window.addEventListener('load',go)<\/script></body></html>`);
     w.document.close();
   };
   const toPpt = async () => {

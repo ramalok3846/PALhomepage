@@ -65,15 +65,93 @@
   AC.qrSvg = qrSvg;
   const qrBox = (text, cls) => { const b = el('div', { class: 'qr-box ' + (cls || ''), 'aria-label': 'QR 코드' }); qrSvg(text).then((svg) => { b.innerHTML = svg; }).catch((e) => { b.textContent = e.message; }); return b; };
 
+  /* ---------- 학생 카드 디자인 (data/{aid}/cardDesigns/{id} = {name, bg, fg, accent, logo, qrSide, radius, footer, showSchoolGrade, updatedAt, by}) ---------- */
+  const DEF_DESIGN = { id: '', name: '기본', bg: '#ffffff', fg: '#1F2328', accent: '#1F2328', logo: '', qrSide: 'left', radius: 3, footer: '', showSchoolGrade: true };
+  const cardCss = (d) => {
+    const bg = d.bg || '#fff', fg = d.fg || '#1F2328', accent = d.accent || '#1F2328', rad = Number(d.radius) >= 0 ? Number(d.radius) : 3;
+    return '@page{size:A4;margin:9mm}body{margin:0}.cards{display:grid;grid-template-columns:repeat(2,85.6mm);gap:3mm 5mm;justify-content:center}'
+      + `.pc{width:85.6mm;height:54mm;border:1px dashed #999;border-radius:${rad}mm;padding:3.2mm 4mm;box-sizing:border-box;display:flex;flex-direction:column;break-inside:avoid;overflow:hidden;background:${bg};color:${fg}}`
+      + `.pc-top{display:flex;align-items:center;gap:2mm;font-size:7.5pt;color:${fg}}.pc-top b{background:${accent};color:#fff;padding:0 1.4mm;border-radius:1mm;letter-spacing:.04em}.pc-top img{height:4.5mm;max-width:22mm;display:block;object-fit:contain}.pc-top span{margin-left:auto;font-weight:700;max-width:40mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`
+      + `.pc-mid{display:flex;gap:3.5mm;align-items:center;flex:1;min-height:0${d.qrSide === 'right' ? ';flex-direction:row-reverse' : ''}}.pc-qr{width:26mm;height:26mm;flex:none}.pc-qr svg{width:100%;height:100%;display:block}`
+      + `.pc-name{font-size:14pt;font-weight:700;line-height:1.2}.pc-sub{font-size:7.5pt;color:${fg};opacity:.72}.pc-lbl{font-size:6.5pt;color:${fg};opacity:.7;margin-top:1.6mm}.pc-no{font-family:Consolas,Menlo,monospace;font-size:16.5pt;font-weight:700;letter-spacing:.05em;white-space:nowrap}`
+      + `.pc-foot{font-size:6pt;color:${fg};opacity:.78;line-height:1.35;border-top:1px solid #e3e3e3;padding-top:1.2mm}`;
+  };
+  const cardRow = (d, r, ac, host) => {
+    const badge = d.logo ? `<img src="${d.logo}" alt="">` : '<b>PAL</b>';
+    const foot = d.footer ? AC.esc(d.footer).replace(/\n/g, '<br>') : `출석체크: QR을 카메라에 보여 주세요<br>학부모: 휴대폰 카메라로 QR을 찍으면 PAL edu 패런츠(${host})에 바로 들어와요`;
+    const sub = d.showSchoolGrade === false ? '' : `<div class="pc-sub">${AC.esc([r.s.school, r.s.grade].filter(Boolean).join(' '))}</div>`;
+    return `<div class="pc"><div class="pc-top">${badge} 학생 카드<span>${ac}</span></div><div class="pc-mid"><div class="pc-qr">${r.svg}</div><div><div class="pc-name">${AC.esc(r.s.name)}</div>${sub}</div></div><div class="pc-foot">${foot}</div></div>`;
+  };
+  const loadDesigns = () => db().get(P('cardDesigns')).then(AC.list).catch(() => []);
+  async function imgToDataUrl(fl) {
+    if (!/^image\//.test(fl.type)) { toast('그림 파일만 올릴 수 있어요', 'err'); return ''; }
+    const url = URL.createObjectURL(fl);
+    try {
+      const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('그림을 읽지 못했어요')); i.src = url; });
+      const s = Math.min(1, 160 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * s)); c.height = Math.max(1, Math.round(im.naturalHeight * s));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      return c.toDataURL('image/png');
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  /** 디자인 하나를 만들거나 고쳐요. 저장하면 true */
+  async function designEditor(existing) {
+    if (!AC.need('students')) return false;
+    const d = Object.assign({}, DEF_DESIGN, existing || {}, { id: (existing && existing.id) || AC.rid(10), name: (existing && existing.name) || '' });
+    const f = {
+      name: el('input', { type: 'text', maxlength: 30, value: d.name, placeholder: '예) 2026년 카드' }),
+      bg: el('input', { type: 'color', value: d.bg }), fg: el('input', { type: 'color', value: d.fg }), accent: el('input', { type: 'color', value: d.accent }),
+      radius: el('input', { type: 'range', min: 0, max: 6, step: 0.5, value: d.radius }),
+      qrSide: el('select', {}, el('option', { value: 'left', selected: d.qrSide !== 'right' }, 'QR 왼쪽'), el('option', { value: 'right', selected: d.qrSide === 'right' }, 'QR 오른쪽')),
+      showSG: el('input', { type: 'checkbox', checked: d.showSchoolGrade !== false }),
+      footer: el('textarea', { rows: 2, maxlength: 160, value: d.footer || '', placeholder: '비워 두면 기본 안내문이 들어가요' }),
+    };
+    const curD = () => Object.assign({}, d, { name: f.name.value.trim() || '이름 없는 디자인', bg: f.bg.value, fg: f.fg.value, accent: f.accent.value, radius: f.radius.value, qrSide: f.qrSide.value, showSchoolGrade: f.showSG.checked, footer: f.footer.value });
+    const prev = el('div', {});
+    let sampleSvg = '';
+    const refresh = async () => {
+      const cur = curD(); sampleSvg = sampleSvg || await qrSvg(acUrl());
+      mount(prev, el('style', { html: cardCss(cur) }), el('div', { class: 'cards cd-prev', html: `<div class="cards">${cardRow(cur, { s: { name: '홍길동', school: 'PAL중', grade: '2학년' }, svg: sampleSvg }, AC.esc(S.academy.name || '학원'), AC.esc(APP_URL.replace(/^https?:\/\//, '')))}</div>` }));
+    };
+    const logoBox = el('div', { class: 'row' });
+    const drawLogo = () => mount(logoBox, d.logo ? [el('img', { src: d.logo, style: 'height:28px;border:1px solid #ddd;border-radius:4px' }), el('button', { type: 'button', class: 'btn btn-ghost btn-xs', onclick: () => { d.logo = ''; drawLogo(); refresh(); } }, '로고 지우기')]
+      : el('button', { type: 'button', class: 'btn btn-ghost btn-xs', onclick: async () => { const fl = await AC.pickFile('image/*'); if (!fl) return; d.logo = await imgToDataUrl(fl); drawLogo(); refresh(); } }, '로고 올리기 (선택, 안 올리면 PAL 글자)'));
+    drawLogo();
+    [f.name, f.bg, f.fg, f.accent, f.radius, f.qrSide, f.showSG, f.footer].forEach((n) => n.addEventListener('input', refresh));
+    refresh();
+    const body = el('div', { class: 'grid g2' },
+      el('div', {}, fld('디자인 이름', f.name), fld('배경색', f.bg), fld('글자색', f.fg), fld('강조색 (PAL 배지)', f.accent), fld('모서리 둥글기', f.radius), fld('QR 위치', f.qrSide), el('label', { class: 'row', style: 'margin-top:4px' }, f.showSG, ' 학교 · 학년 보이기'), fld('로고', logoBox), fld('하단 안내문구', f.footer)),
+      el('div', {}, el('p', { class: 'faint', style: 'font-size:.85rem;margin-bottom:6px' }, '미리보기'), prev));
+    const v = await modal(existing ? '카드 디자인 고치기' : '새 카드 디자인', body, [{ label: '취소' }, { label: '저장', primary: true }], { wide: true });
+    if (v !== '저장') return false;
+    const save = curD();
+    await db().set(P('cardDesigns/' + d.id), { name: save.name, bg: save.bg, fg: save.fg, accent: save.accent, logo: d.logo, qrSide: save.qrSide, radius: save.radius, footer: save.footer.trim(), showSchoolGrade: save.showSchoolGrade, updatedAt: Date.now(), by: S.user.displayName || S.user.email || '' });
+    return true;
+  }
+  /** 카드 디자인 목록 관리 (만들기 · 고치기 · 지우기) */
+  async function manageDesigns() {
+    if (!AC.need('students')) return;
+    const box = el('div', { class: 'cd-list' });
+    const draw = async () => {
+      const saved = await loadDesigns();
+      mount(box,
+        el('div', { class: 'row between cd-row' }, el('b', {}, '기본'), el('span', { class: 'faint' }, '꾸미지 않은 기본 카드')),
+        saved.map((d) => el('div', { class: 'row between cd-row' }, el('b', {}, d.name || '이름 없음'),
+          el('div', { class: 'row' },
+            el('button', { class: 'btn btn-ghost btn-xs', onclick: async () => { if (await designEditor(d)) draw(); } }, '고치기'),
+            el('button', { class: 'btn btn-ghost btn-xs', onclick: async () => { if (!(await confirmBox('디자인 지우기', `'${d.name || '이름 없음'}' 디자인을 지울까요?`, '지우기', true))) return; await db().remove(P('cardDesigns/' + d.id)); draw(); } }, '지우기')))),
+        el('button', { class: 'btn btn-ghost btn-sm wfull', style: 'margin-top:8px', onclick: async () => { if (await designEditor(null)) draw(); } }, '+ 새 디자인 만들기'));
+    };
+    await draw();
+    modal('카드 디자인 관리', box, [{ label: '닫기' }], { wide: true });
+  }
+  AC.manageCardDesigns = manageDesigns;
+
   /* ---------- 학생 카드 인쇄 (신용카드 크기 · A4 한 장에 10장) ---------- */
-  const CARD_CSS = '@page{size:A4;margin:9mm}body{margin:0}.cards{display:grid;grid-template-columns:repeat(2,85.6mm);gap:3mm 5mm;justify-content:center}'
-    + '.pc{width:85.6mm;height:54mm;border:1px dashed #999;border-radius:3mm;padding:3.2mm 4mm;box-sizing:border-box;display:flex;flex-direction:column;break-inside:avoid;overflow:hidden}'
-    + '.pc-top{display:flex;align-items:center;gap:2mm;font-size:7.5pt;color:#333}.pc-top b{background:#1F2328;color:#fff;padding:0 1.4mm;border-radius:1mm;letter-spacing:.04em}.pc-top span{margin-left:auto;font-weight:700;max-width:40mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.pc-mid{display:flex;gap:3.5mm;align-items:center;flex:1;min-height:0}.pc-qr{width:26mm;height:26mm;flex:none}.pc-qr svg{width:100%;height:100%;display:block}'
-    + '.pc-name{font-size:14pt;font-weight:700;line-height:1.2}.pc-sub{font-size:7.5pt;color:#666}.pc-lbl{font-size:6.5pt;color:#666;margin-top:1.6mm}.pc-no{font-family:Consolas,Menlo,monospace;font-size:16.5pt;font-weight:700;letter-spacing:.05em;white-space:nowrap}'
-    + '.pc-foot{font-size:6pt;color:#555;line-height:1.35;border-top:1px solid #e3e3e3;padding-top:1.2mm}';
-  async function printCards(list) {
+  async function printCards(list, design) {
     if (!list.length) return toast('카드를 만들 학생이 없어요', 'err');
+    const d = design || DEF_DESIGN;
     const need = list.filter((s) => !(S.students[s.id] || s).palNo);
     const w = g.open('', '_blank'); if (!w) return toast('팝업을 허용해 주세요', 'err');
     try { w.document.write('<p style="font-family:sans-serif">학생 카드를 만드는 중…</p>'); w.document.close(); } catch (e) {} // 닫아 둬야 나중 write 가 새 문서로 들어가요
@@ -81,10 +159,21 @@
       if (need.length) await issue(need.map((s) => s.id));
       const rows = await Promise.all(list.map(async (s) => { const st = S.students[s.id] || s, code = st.palNo; return { s: st, code, svg: code ? await qrSvg(APP_URL + '?code=' + code) : '' }; }));
       const ac = AC.esc(S.academy.name || ''), host = AC.esc(APP_URL.replace(/^https?:\/\//, ''));
-      AC.printHtml('PAL 학생 카드', `<div class="cards">${rows.filter((r) => r.code).map((r) => `<div class="pc"><div class="pc-top"><b>PAL</b> 학생 카드<span>${ac}</span></div><div class="pc-mid"><div class="pc-qr">${r.svg}</div><div><div class="pc-name">${AC.esc(r.s.name)}</div><div class="pc-sub">${AC.esc([r.s.school, r.s.grade].filter(Boolean).join(' '))}</div></div></div><div class="pc-foot">출석체크: QR을 카메라에 보여 주세요<br>학부모: 휴대폰 카메라로 QR을 찍으면 PAL edu 패런츠(${host})에 바로 들어와요</div></div>`).join('')}</div>`, CARD_CSS, w);
+      AC.printHtml('PAL 학생 카드', `<div class="cards">${rows.filter((r) => r.code).map((r) => cardRow(d, r, ac, host)).join('')}</div>`, cardCss(d), w);
     } catch (e) { try { w.close(); } catch (x) {} toast(e.message || String(e), 'err'); }
   }
   AC.printStudentCards = printCards;
+  /** 저장된 디자인이 있으면 어떤 디자인으로 인쇄할지 물어보고, 없으면 바로 인쇄해요 */
+  async function pickDesignAndPrint(list) {
+    const saved = await loadDesigns();
+    if (!saved.length) return printCards(list);
+    let chosen = DEF_DESIGN;
+    const opts = [DEF_DESIGN].concat(saved);
+    const body = el('div', { class: 'grid g2' }, opts.map((d, i) => el('label', { class: 'chk cd-pick' }, el('input', { type: 'radio', name: 'cd-pick', checked: i === 0, onchange: () => { chosen = d; } }), ' ', d.name || '이름 없음')));
+    const v = await modal('어떤 카드 디자인으로 인쇄할까요?', body, [{ label: '취소' }, { label: '인쇄', primary: true }]);
+    if (v !== '인쇄') return;
+    return printCards(list, chosen);
+  }
 
   /* ---------- 메시지 ---------- */
   async function sendTo(sid, text) {
@@ -169,7 +258,8 @@
       [...pick].forEach((id) => { if (!list.some((s) => s.id === id)) pick.delete(id); });
       mount(box,
         el('div', { class: 'row toolbar' },
-          el('button', { class: 'btn btn-ghost btn-sm', disabled: !list.length, onclick: () => printCards(pick.size ? list.filter((s) => pick.has(s.id)) : list).then(draw) }, pick.size ? `고른 ${pick.size}명 QR 카드 인쇄` : '보이는 학생 QR 카드 인쇄'),
+          el('button', { class: 'btn btn-ghost btn-sm', disabled: !list.length, onclick: () => pickDesignAndPrint(pick.size ? list.filter((s) => pick.has(s.id)) : list).then(draw) }, pick.size ? `고른 ${pick.size}명 QR 카드 인쇄` : '보이는 학생 QR 카드 인쇄'),
+          el('a', { class: 'btn btn-ghost btn-sm', href: '#/design' }, '카드 디자인 관리'),
           el('button', { class: 'btn btn-ghost btn-sm', disabled: !list.length, onclick: () => AC.csv(`학부모앱_안내_${AC.ymd(new Date())}.csv`, [['이름', '학교', '학년', '반', '학부모', '학부모 연락처', '로그인 가능', '안내 문구']].concat(list.map((s) => [s.name, s.school, s.grade, clsNames(s), s.parent, s.parentPhone, tails(s).length ? '예' : '전화번호 없음', guide(s)]))) }, 'CSV (안내 문구 포함)'),
           none.length ? el('span', { class: 'faint' }, `전화번호가 없는 학생 ${none.length}명 — 학생 정보에 학부모 전화번호를 넣어 주세요`) : el('span', { class: 'faint' }, '모든 학생이 로그인할 수 있어요')),
         el('div', { class: 'card tbl-wrap' }, el('table', { class: 'tbl pn-tbl' },
@@ -182,7 +272,7 @@
             el('td', {}, t.length ? el('span', { class: 'pn-ok' }, '뒤 4자리 ' + t.join(' · ')) : el('a', { class: 'pn-miss', href: '#/student/' + s.id }, '전화번호 넣기')),
             el('td', { class: 'pn-act' },
               el('button', { class: 'btn btn-ghost btn-xs', onclick: () => copy(guide(s), '안내 문구를 복사했어요') }, '안내 복사'),
-              el('button', { class: 'btn btn-ghost btn-xs', onclick: () => printCards([s]).then(draw) }, 'QR 카드'),
+              el('button', { class: 'btn btn-ghost btn-xs', onclick: () => pickDesignAndPrint([s]).then(draw) }, 'QR 카드'),
               s.palNo ? el('button', { class: 'btn btn-ghost btn-xs', title: '잃어버린 카드는 더 쓸 수 없게 돼요', onclick: (e) => busy(e.currentTarget, async () => { if (!(await confirmBox('QR 카드 새로 만들기', `${s.name} 학생의 QR 카드를 새로 만들까요? 예전 카드로는 학부모 앱 · 출석체크를 쓸 수 없어요.`, '새로 만들기'))) return; await issue([s.id]); toast('새 QR 카드를 만들었어요. 인쇄해 주세요.', 'ok'); draw(); }) }, '카드 바꾸기') : null)); }) : el('tr', {}, el('td', { colspan: 6, class: 'empty' }, '조건에 맞는 학생이 없어요.'))))));
     };
     const search = el('input', { type: 'search', placeholder: '이름 · 학교 · 학부모 검색', oninput: (e) => { kw = e.target.value.trim(); draw(); } });
@@ -290,7 +380,7 @@
       mount(noBox, el('div', { class: 'pt-no' }, el('div', { class: 'grow' },
         t.length ? [el('div', { class: 'faint' }, '로그인'), el('p', {}, `학원 고르기 → ${cur.name} + 전화번호 뒤 4자리 `, el('b', {}, t.join(' · ')))]
           : [el('b', {}, '학부모 전화번호가 없어요'), el('p', { class: 'faint' }, '학생 정보에 학부모 전화번호를 넣으면 학부모가 PAL edu 패런츠에 들어올 수 있어요. QR 카드로도 들어올 수 있어요.')],
-        el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => copy(guide(cur), '안내 문구를 복사했어요') }, '안내 문구 복사'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printCards([cur]).then(drawNo) }, 'QR 카드 인쇄'),
+        el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => copy(guide(cur), '안내 문구를 복사했어요') }, '안내 문구 복사'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => pickDesignAndPrint([cur]).then(drawNo) }, 'QR 카드 인쇄'),
           cur.palNo ? el('button', { class: 'btn btn-ghost btn-sm', onclick: (e) => busy(e.currentTarget, async () => { if (!(await confirmBox('QR 카드 새로 만들기', '새로 만들면 예전 카드로는 학부모 앱 · 출석체크를 쓸 수 없어요.', '새로 만들기'))) return; await issue([s.id]); toast('새 QR 카드를 만들었어요. 인쇄해 주세요.', 'ok'); drawNo(); }) }, '카드 바꾸기') : null))));
     };
     drawNo();
