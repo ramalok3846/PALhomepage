@@ -107,6 +107,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
   const [selId, setSelId] = useState(null);
   const [zoom, setZoom] = useState(100);
   const [heights, setHeights] = useState({});
+  const [, remeasure] = useState(0);
   const [frozen, setFrozen] = useState(false);
   const [dlg, setDlg] = useState(openAi ? 'new' : null);
   const [eq, setEq] = useState(null); // {span}
@@ -160,7 +161,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
     const html = pagesEl.innerHTML.replace(/contenteditable="(true|false)"/g, '').replace(/data-ph="[^"]*"/g, '');
     const w = window.open('', '_blank'); if (!w) return toast('팝업 차단을 해제해 주세요.', 'err');
     const css = Array.from(document.querySelectorAll('link[rel=stylesheet]')).map((l) => `<link rel="stylesheet" href="${l.href}">`).join('');
-    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title>${css}<style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}.wd-pages{display:block;padding:0;gap:0}.pg{box-shadow:none!important;margin:0!important;break-after:page}.pg:last-child{break-after:auto}.blk.sel{outline:none!important}.ed:empty:before{content:none!important}</style></head><body class="wd-print" style="--fs:${d.fs}pt"><div class="wd-pages">${html}</div><script>onload=function(){setTimeout(function(){print()},300)}<\/script></body></html>`);
+    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title>${css}<style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}.wd-pages{display:block;padding:0;gap:0}.pg{box-shadow:none!important;margin:0!important;break-after:page}.pg:last-child{break-after:auto}.blk.sel{outline:none!important}.ed:empty:before{content:none!important}</style></head><body class="wd-print" style="--fs:${d.fs}pt"><div class="wd-pages">${html}</div><script>function ready(sel){return Array.from(document.querySelectorAll(sel)).map(function(e){return e.sheet||e.complete?Promise.resolve():new Promise(function(res){e.addEventListener('load',res);e.addEventListener('error',res)})})}function go(){Promise.race([Promise.all(ready('link[rel=stylesheet]').concat(ready('img'))),new Promise(function(res){setTimeout(res,4000)})]).then(function(){print()})}if(document.readyState==='complete')go();else window.addEventListener('load',go)<\/script></body></html>`);
     w.document.close();
   };
   const toPpt = async () => {
@@ -222,7 +223,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
     if (b.k === 'ans') return wrap(<div className="ansrow"><b>{b.n}.</b>{ansEl(p)}</div>);
     if (b.k === 'prob') {
       const stem = <Editable className="stem" value={p.stem} placeholder="문제를 입력하세요" onChange={(v) => updP(p.id, { stem: v }, 'stem' + p.id)} />;
-      if (d.view === 'exam') return wrap(<><div className="q"><span className="no">{b.n}.</span><div className="bd"><div className="stemrow">{stem}{pts(p)}</div>{p.fig && <Fig src={p.fig} />}{choicesEl(p)}{p.source && <div className="src">{p.source}</div>}</div></div><div className={'space ' + (p.type === '서술형' || p.type === '증명' ? 'big' : '')} /></>);
+      if (d.view === 'exam') return wrap(<><div className="q"><span className="no">{b.n}.</span><div className="bd"><div className="stemrow">{stem}{pts(p)}</div>{p.fig && <Fig src={p.fig} />}{choicesEl(p)}</div></div><div className={'space ' + (p.type === '서술형' || p.type === '증명' ? 'big' : '')} /></>);
       if (d.view === 'work') return wrap(<><div className="box"><span className="no">{b.n}.</span><div className="stemrow">{stem}{pts(p)}</div>{p.fig && <Fig src={p.fig} />}{tags(p)}{choicesEl(p)}</div><div className="write" /></>);
       return wrap(<>
         <div className="box"><span className="no">{b.n}.</span><div className="stemrow">{stem}{pts(p)}</div>{p.fig && <Fig src={p.fig} />}{tags(p)}{choicesEl(p)}</div>
@@ -292,7 +293,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
     status={<><span>{pages.length}쪽</span><span>문항 {d.problems.length}개</span><span>배점 합계 {totalPts}점</span><span>{VIEWS.find((v) => v[0] === d.view)[1]}</span><span className="grow" /><Zoom value={zoom} onChange={setZoom} /></>}>
     <div className="wd-scroll" onMouseDown={(e) => { if (e.target === e.currentTarget || e.target.classList.contains('wd-pages')) setSelId(null); }}>
       <div className="wd-zoom" style={{ zoom: z }}>
-        <div className="wd-pages" style={{ '--fs': d.fs + 'pt' }} onFocusCapture={() => setFrozen(true)} onBlurCapture={() => setTimeout(() => setFrozen(false), 0)}>
+        <div className="wd-pages" style={{ '--fs': d.fs + 'pt' }} onFocusCapture={() => setFrozen(true)} onBlurCapture={() => setTimeout(() => setFrozen(false), 0)} onLoadCapture={() => remeasure((t) => t + 1)}>
           {pages.map((pg, i) => <div key={i} className={'pg v-' + d.view} style={{ width: PW, height: PH, padding: `${PT}px ${PX}px ${PB}px` }}>
             <div className="pg-hd">{i > 0 && <><span>{[academy, title].filter(Boolean).join(' ')}</span><span>{d.subtitle}</span></>}</div>
             {pg.full.map(block)}

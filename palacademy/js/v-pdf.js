@@ -649,6 +649,15 @@
 
     async function cropCanvas(c, cache) {
       const d = await dims(W, c.p); const sc = Math.min(2.6, Math.sqrt(16e6 / (d.w * d.h)));
+      // 작게 묶은 상자는 쪽 전체 배율로 잘라내면 흐려져요 — 그 부분만 더 높은 배율로 다시 그려요
+      if (c.w * c.h * sc * sc < 630000) {
+        const sc2 = Math.min(6, Math.sqrt(630000 / (c.w * c.h)));
+        const page = await W.doc.getPage(c.p); const v = page.getViewport({ scale: sc2 });
+        const out = document.createElement('canvas'); out.width = Math.max(1, Math.round(c.w * sc2)); out.height = Math.max(1, Math.round(c.h * sc2));
+        const x = out.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, out.width, out.height);
+        await page.render({ canvas: out, viewport: v, transform: [1, 0, 0, 1, -c.x * sc2, -c.y * sc2] }).promise;
+        return out;
+      }
       if (cache.no !== c.p) { const page = await W.doc.getPage(c.p); const v = page.getViewport({ scale: sc }); const pc = document.createElement('canvas'); pc.width = Math.ceil(v.width); pc.height = Math.ceil(v.height); await page.render({ canvas: pc, viewport: v }).promise; Object.assign(cache, { no: c.p, cv: pc }); }
       const out = document.createElement('canvas'); out.width = Math.max(1, Math.round(c.w * sc)); out.height = Math.max(1, Math.round(c.h * sc));
       const x = out.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, out.width, out.height); x.drawImage(cache.cv, -c.x * sc, -c.y * sc); return out;
