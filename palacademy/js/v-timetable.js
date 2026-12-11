@@ -48,10 +48,11 @@
       el('button', { class: 'btn btn-ghost', onclick: () => file.click() }, '엑셀 파일 열기'), file,
       el('button', { class: 'btn btn-primary', onclick: async () => { await ready(); create('새 통합 문서', g.ACEditors.blankBook()); } }, '새 통합 문서')),
       rows.length ? el('div', { class: 'card tbl-wrap' }, el('table', { class: 'tbl' },
-        el('thead', {}, el('tr', {}, el('th', {}, '이름'), el('th', {}, '시트'), el('th', {}, '고친 날짜'), el('th', {}, '고친 사람'))),
-        el('tbody', {}, rows.map((b) => el('tr', { class: 'click', onclick: () => AC.go('#/timetable/' + b.id) },
+        el('thead', {}, el('tr', {}, el('th', {}, '이름'), el('th', {}, '시트'), el('th', {}, '고친 날짜'), el('th', {}, '고친 사람'), el('th', {}))),
+        el('tbody', {}, rows.map((b) => el('tr', { class: 'click', onclick: (e) => { if (!e.target.closest('.doc-more')) AC.go('#/timetable/' + b.id); } },
           el('td', {}, el('span', { class: 'doc-ic xl' }, 'X'), el('b', {}, b.title || '제목 없음'), b.old ? el('span', { class: 'tag', style: 'margin-left:6px' }, '이전 형식') : null),
-          el('td', { class: 'muted' }, b.old ? '1' : String(b.n || 1)), el('td', { class: 'muted' }, AC.fmtDT(b.updatedAt)), el('td', { class: 'muted' }, b.by || ''))))))
+          el('td', { class: 'muted' }, b.old ? '1' : String(b.n || 1)), el('td', { class: 'muted' }, AC.fmtDT(b.updatedAt)), el('td', { class: 'muted' }, b.by || ''),
+          el('td', { class: 'nowrap' }, b.old ? null : AC.docMenu('books', b, () => AC.render())))))))
         : el('div', { class: 'card empty' }, '표 문서가 없습니다.'));
   });
 
