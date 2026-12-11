@@ -181,7 +181,7 @@
   /* ---------- 반 정보 · 학생 배정 ---------- */
   async function info(pane, cid) {
     const c = S.classes[cid];
-    const all = AC.studentList(null).filter((s) => s.status !== 'left');
+    const all = AC.studentList(null).filter((s) => s.status !== 'left' && s.status !== 'expelled');
     const box = el('div', { class: 'assign' }, all.length ? all.map((s) => el('label', { class: 'chk' }, el('input', { type: 'checkbox', checked: !!(s.classes && s.classes[cid]), onchange: async (e) => { const on = e.target.checked; await db().set(P(`students/${s.id}/classes/${cid}`), on ? true : null); s.classes = s.classes || {}; if (on) S.students[s.id].classes = Object.assign({}, S.students[s.id].classes, { [cid]: true }); else if (S.students[s.id].classes) delete S.students[s.id].classes[cid];  } }), AC.avaOf(s), ' ', s.name, el('small', { class: 'faint' }, ' ' + [s.school, s.grade].filter(Boolean).join(' ')))) : el('div', { class: 'empty' }, '학생이 없어요. ', el('a', { href: '#/students' }, '학생 메뉴'), '에서 먼저 등록해 주세요.'));
     mount(pane, el('div', { class: 'grid g2' },
       el('div', { class: 'card' }, el('h3', {}, '반 정보'), el('dl', { class: 'kv' }, [['과목', c.subject], ['학년·수준', c.level], ['담당', c.teacher], ['강의실', c.room], ['수업 시간', AC.schedText(c.sched)], ['월 수강료', c.fee ? AC.won(c.fee) : ''], ['정원', c.cap || ''], ['메모', c.memo]].map(([k, v]) => [el('dt', {}, k), el('dd', {}, v || '-')])),

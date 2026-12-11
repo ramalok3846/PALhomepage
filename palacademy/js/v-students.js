@@ -12,16 +12,21 @@
       parent: el('input', { type: 'text', maxlength: 30, value: s.parent || '', placeholder: '어머니 김○○' }), parentPhone: el('input', { type: 'tel', maxlength: 20, value: s.parentPhone || '' }),
       status: el('select', {}, Object.entries(STATUS).map(([k, v]) => el('option', { value: k, selected: k === (s.status || 'active') }, v))),
       joinedAt: el('input', { type: 'date', value: s.joinedAt || AC.ymd(new Date()) }), memo: el('textarea', { rows: 2, maxlength: 500 }, s.memo || ''),
+      expelReason: el('textarea', { rows: 2, maxlength: 300, placeholder: '예: 수업 태도 · 교우 관계 문제로 학원에서 내보냄' }, s.expelledReason || ''),
     };
+    const expelWrap = fld('퇴학 사유', f.expelReason, '퇴원과 달리 징계로 내보낸 경우예요.');
+    expelWrap.style.display = f.status.value === 'expelled' ? '' : 'none';
+    f.status.addEventListener('change', () => { expelWrap.style.display = f.status.value === 'expelled' ? '' : 'none'; });
     const cls = el('div', { class: 'assign' }, AC.classList().map((c) => el('label', { class: 'chk' }, el('input', { type: 'checkbox', value: c.id, checked: !!(s.classes && s.classes[c.id]) }), el('span', { class: 'dot', style: { background: c.color } }), c.name)));
     let saved = null;
     await modal(s.id ? '학생 정보 고치기' : '학생 등록', el('div', {}, el('datalist', { id: 'dl-grade' }, ['초1', '초2', '초3', '초4', '초5', '초6', '중1', '중2', '중3', '고1', '고2', '고3', 'N수'].map((v) => el('option', { value: v }))),
       el('div', { class: 'grid g2' }, fld('이름', f.name), fld('상태', f.status), fld('학교', f.school), fld('학년', f.grade), fld('학생 연락처', f.phone), fld('등록일', f.joinedAt), fld('학부모', f.parent), fld('학부모 연락처', f.parentPhone)),
-      el('div', { class: 'fld' }, el('span', {}, '수강 반'), AC.classList().length ? cls : el('span', { class: 'faint' }, '반이 없어요.')), fld('메모', f.memo)),
+      expelWrap, el('div', { class: 'fld' }, el('span', {}, '수강 반'), AC.classList().length ? cls : el('span', { class: 'faint' }, '반이 없어요.')), fld('메모', f.memo)),
     [{ label: '취소' }, { label: s.id ? '저장' : '등록', primary: true, onclick: async () => {
       if (!f.name.value.trim()) { toast('이름을 입력해 주세요', 'err'); return false; }
       const classes = {}; cls.querySelectorAll('input:checked').forEach((i) => { classes[i.value] = true; });
       const rec = { name: f.name.value.trim(), school: f.school.value.trim(), grade: f.grade.value.trim(), phone: f.phone.value.trim(), parent: f.parent.value.trim(), parentPhone: f.parentPhone.value.trim(), status: f.status.value, joinedAt: f.joinedAt.value, memo: f.memo.value.trim(), classes };
+      if (f.status.value === 'expelled') Object.assign(rec, { expelledReason: f.expelReason.value.trim().slice(0, 300), expelledAt: (s.status === 'expelled' && s.expelledAt) || Date.now(), expelledBy: S.user.displayName || S.user.email || '' });
       if (s.id) { await db().update(P('students/' + s.id), Object.assign({}, rec, { classes: Object.keys(classes).length ? classes : null })); S.students[s.id] = Object.assign({}, S.students[s.id], rec); saved = s.id; }
       else { rec.createdAt = Date.now(); rec.pt = 0; const id = AC.rid(8); await db().set(P('students/' + id), rec); S.students[id] = rec; saved = id; }
     } }], { wide: true });
@@ -90,12 +95,12 @@
           return el('div', { class: 'list-row' }, el('span', { class: 'grow' }, x.c.name, el('small', { class: 'faint' }, ` ${x.s}~${x.e}`)), el('div', { class: 'att-btns sm' }, ['in', 'late', 'absent'].map((k) => el('button', { type: 'button', class: 'att-b att-' + k + (r && r.st === k ? ' on' : ''), onclick: async () => { if (!AC.need('students')) return; if (k === 'late') { if (await AC.attendPick(s, today, x.c.id, r)) preview(box, s); return; } await AC.setAttend(s.id, today, x.c.id, r && r.st === k ? null : { st: k, cid: x.c.id }); preview(box, s); } }, AC.ATT[k][0])))); })] : null,
         el('h4', {}, '연락처'), [['학생', s.phone], [s.parent || '학부모', s.parentPhone]].filter(([, v]) => v).map(([k, v]) => el('div', { class: 'list-row' }, el('span', { class: 'faint', style: 'min-width:60px' }, k), el('a', { href: 'tel:' + v }, v))),
         !s.phone && !s.parentPhone ? el('p', { class: 'faint' }, '연락처 없음') : null,
-        el('div', { class: 'sl-pbtns' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => go('cal') }, '📅 달력'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => go('prog') }, '진도'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => go('scores') }, '성적'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => AC.studentTabs.giveOne(s) }, '+ 포인트'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => AC.go('#/enroll/' + s.id) }, '고치기')));
+        el('div', { class: 'sl-pbtns' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => go('cal') }, '달력'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => go('prog') }, '진도'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => go('scores') }, '성적'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => AC.studentTabs.giveOne(s) }, '+ 포인트'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => AC.go('#/enroll/' + s.id) }, '고치기')));
     }
     const search = el('input', { type: 'search', placeholder: '이름·학교·연락처 검색', oninput: (e) => { kw = e.target.value.trim(); draw(); } });
     const vbtn = (k, t) => el('button', { type: 'button', class: view === k ? 'on' : '', 'aria-pressed': String(view === k), onclick: (e) => { view = k; localStorage.setItem('palacademy:sview', k); e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-pressed', String(b === e.currentTarget)); }); draw(); } }, t);
     mount(main, AC.head('STUDENTS', '학생', el('button', { class: 'btn btn-ghost', onclick: bulkAdd }, '여러 명 등록'), el('button', { class: 'btn btn-ghost', onclick: async () => { const id = await studentForm(); if (id) AC.go('#/student/' + id); } }, '빠른 등록'), el('a', { class: 'btn btn-primary', href: '#/enroll' }, '+ 신규 학생 등록')),
-      el('div', { class: 'row toolbar' }, AC.tabs([['active', `재원 ${counts.active || 0}`], ['trial', `체험 ${counts.trial || 0}`], ['paused', `휴원 ${counts.paused || 0}`], ['left', `퇴원 ${counts.left || 0}`], ['all', '전체']], st, (k) => { st = k; AC.go('#/students?st=' + k + (cid ? '&c=' + cid : '')); }),
+      el('div', { class: 'row toolbar' }, AC.tabs([['active', `재원 ${counts.active || 0}`], ['trial', `체험 ${counts.trial || 0}`], ['paused', `휴원 ${counts.paused || 0}`], ['left', `퇴원 ${counts.left || 0}`], ['expelled', `퇴학 ${counts.expelled || 0}`], ['all', '전체']], st, (k) => { st = k; AC.go('#/students?st=' + k + (cid ? '&c=' + cid : '')); }),
         el('select', { 'aria-label': '반', onchange: (e) => { cid = e.target.value; draw(); } }, el('option', { value: '' }, '모든 반'), AC.classList().map((c) => el('option', { value: c.id, selected: c.id === cid }, c.name))), search,
         el('div', { class: 'seg' }, vbtn('tbl', '표'), vbtn('card', '카드')),
         el('button', { class: 'btn btn-ghost btn-sm', onclick: () => AC.csv(`학생명단_${AC.ymd(new Date())}.csv`, [['이름', '학교', '학년', '반', '포인트', '학생 연락처', '학부모', '학부모 연락처', '상태', '등록일']].concat(AC.list(S.students).sort(AC.byName).map((s) => [s.name, s.school, s.grade, Object.keys(s.classes || {}).map(AC.className).filter(Boolean).join('/'), s.pt || 0, s.phone, s.parent, s.parentPhone, STATUS[s.status || 'active'], s.joinedAt]))) }, 'CSV')),
@@ -159,7 +164,7 @@
   }
 
   function infoTab(pane, s) {
-    mount(pane, el('div', { class: 'card' }, el('dl', { class: 'kv' }, [['학교', s.school], ['학년', s.grade], ['학생 연락처', s.phone], ['학부모', s.parent], ['학부모 연락처', s.parentPhone], ['등록일', s.joinedAt], ['상태', STATUS[s.status || 'active']], ['메모', s.memo]].map(([k, v]) => [el('dt', {}, k), el('dd', {}, v || '-')])),
+    mount(pane, el('div', { class: 'card' }, el('dl', { class: 'kv' }, [['학교', s.school], ['학년', s.grade], ['학생 연락처', s.phone], ['학부모', s.parent], ['학부모 연락처', s.parentPhone], ['등록일', s.joinedAt], ['상태', STATUS[s.status || 'active']]].concat(s.status === 'expelled' ? [['퇴학 사유', s.expelledReason], ['퇴학 처리일', s.expelledAt ? AC.fmtDate(s.expelledAt) : ''], ['처리자', s.expelledBy]] : []).concat([['메모', s.memo]]).map(([k, v]) => [el('dt', {}, k), el('dd', {}, v || '-')])),
       el('div', { class: 'row', style: 'margin-top:12px' }, el('button', { class: 'btn btn-primary btn-sm', onclick: async () => { if (await studentForm(s)) AC.render(); } }, '빠른 고치기'), el('a', { class: 'btn btn-ghost btn-sm', href: '#/enroll/' + s.id }, '등록 카드 (성적 · 희망 반 …)'),
         el('button', { class: 'btn btn-danger btn-sm', onclick: async () => { if (await confirmBox('학생 삭제', `${s.name} 학생과 포인트·상담 기록을 모두 지울까요? 보통은 상태를 "퇴원"으로 바꾸는 것을 권해요.`, '삭제', true)) { await db().remove(P('students/' + s.id)); await db().remove(P('points/' + s.id)); await db().remove(P('consult/' + s.id)); delete S.students[s.id]; AC.go('#/students'); } } }, '삭제'))));
   }

@@ -59,7 +59,7 @@
       I.evs.length ? [el('h4', {}, '일정'), I.evs.map((e) => el('div', { class: 'list-row' }, AC.eventChip ? AC.eventChip(e) : null, el('span', { class: 'grow' }, e.title), e.cls ? el('span', { class: 'faint' }, AC.className(e.cls)) : el('span', { class: 'faint' }, '학사 일정')))] : null,
       I.cons.length ? [el('h4', {}, '상담'), I.cons.map((c) => el('div', { class: 'list-row' }, el('b', {}, c.kind || '상담'), el('span', { class: 'grow pre' }, c.text)))] : null,
       el('h4', {}, '메모'),
-      I.notes.map((n) => el('div', { class: 'list-row' }, el('span', { class: 'grow' }, '📌 ' + n.text), el('span', { class: 'faint' }, n.by || ''), el('button', { class: 'btn btn-ghost btn-xs', 'aria-label': '메모 삭제', onclick: async () => { await db().remove(P(`sdiary/${s.id}/${n.id}`)); changed = true; mp.close(); } }, '✕'))),
+      I.notes.map((n) => el('div', { class: 'list-row' }, el('span', { class: 'grow' }, n.text), el('span', { class: 'faint' }, n.by || ''), el('button', { class: 'btn btn-ghost btn-xs', 'aria-label': '메모 삭제', onclick: async () => { await db().remove(P(`sdiary/${s.id}/${n.id}`)); changed = true; mp.close(); } }, '✕'))),
       el('div', { class: 'row' }, memo, el('button', { class: 'btn btn-primary btn-sm', onclick: async () => { if (!memo.value.trim()) return; await db().push(P('sdiary/' + s.id), { date: k, text: memo.value.trim(), at: Date.now(), by: S.user.displayName || S.user.email || '' }); changed = true; mp.close(); } }, '메모 추가'))),
     [{ label: '닫기', primary: true }], { wide: true });
     await mp; if (changed && onDone) onDone();
@@ -77,11 +77,11 @@
         ? [el('span', { class: 'spc-n' }, String(Number(k.slice(8)))), el('span', { class: 'spc-dots' }, I.sess.map((x) => el('i', { class: 'att-dot ' + (x.r ? 'att-' + x.r.st : k < td ? 'none' : 'plan') })), I.exams.length ? el('i', { class: 'att-dot exam' }) : null)]
         : [el('div', { class: 'spc-top' }, el('span', { class: 'spc-n' }, String(Number(k.slice(8)))), I.hol ? el('span', { class: 'spc-hol' }, I.hol) : null, ptSum ? el('span', { class: 'spc-pt ' + (ptSum < 0 ? 'neg' : '') }, (ptSum > 0 ? '+' : '') + ptSum) : null),
           I.sess.map((x) => el('div', { class: 'spc-ses', style: { borderColor: x.c.color || '#2F5F9E' } }, el('span', { class: 'grow' }, x.c.name), x.r ? AC.attChip(x.r) : k < td ? el('span', { class: 'spc-q' }, '?') : null)),
-          I.exams.map((x) => el('div', { class: 'spc-exam' }, '📝 ', x.t.name, ' ', el('b', {}, x.v + '점'))),
+          I.exams.map((x) => el('div', { class: 'spc-exam' }, x.t.name, ' ', el('b', {}, x.v + '점'))),
           I.evs.slice(0, 2).map((e) => el('div', { class: 'spc-ev', style: { color: e.cls && S.classes[e.cls] ? S.classes[e.cls].color : '#5B6B7F' } }, '· ' + e.title)),
-          I.prog.length ? el('div', { class: 'spc-prog' }, '📖 ' + I.prog.map((r) => r.unit || r.content).filter(Boolean).join(', ')) : null,
-          I.notes.length ? el('div', { class: 'spc-note' }, '📌 ' + I.notes[0].text) : null,
-          I.cons.length ? el('div', { class: 'spc-note' }, '💬 상담') : null];
+          I.prog.length ? el('div', { class: 'spc-prog' }, I.prog.map((r) => r.unit || r.content).filter(Boolean).join(', ')) : null,
+          I.notes.length ? el('div', { class: 'spc-note' }, I.notes[0].text) : null,
+          I.cons.length ? el('div', { class: 'spc-note' }, '상담') : null];
       cells.push(el('button', { type: 'button', class: 'spc' + (out ? ' out' : '') + (k === td ? ' today' : '') + (dow === 0 || I.hol ? ' sun' : dow === 6 ? ' sat' : ''), onclick: () => onPick(k) }, kids));
     }
     return el('div', { class: 'sp-cal' + (mini ? ' mini' : '') }, AC.DAYS.map((d, i) => el('div', { class: 'spc-h' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') }, d)), cells);
@@ -91,7 +91,7 @@
   function hero(s, X) {
     const ph = X.photo || {}, theme = AC.BANNERS[ph.theme] || AC.BANNERS[Object.keys(AC.BANNERS)[(s.name || '').length % 8]];
     const banner = el('div', { class: 'sp-banner', style: ph.banner ? { backgroundImage: `url(${ph.banner})` } : { background: theme } },
-      el('button', { class: 'sp-bbtn', onclick: () => bannerPick(s, X) }, '🖼 배너 바꾸기'));
+      el('button', { class: 'sp-bbtn', onclick: () => bannerPick(s, X) }, '배너 바꾸기'));
     const face = ph.face ? el('img', { class: 'sp-face', src: ph.face, alt: s.name }) : el('div', { class: 'sp-face sp-face0' }, AC.avaOf(s));
     const st = AC.attStats(X.att, addDays(today(), -60), today());
     const lastEx = X.exams[X.exams.length - 1];
@@ -157,22 +157,22 @@
           el('div', { class: 'sp-week' }, week.map(({ k, I }) => el('button', { class: 'sp-wd' + (k === today() ? ' today' : ''), onclick: () => dayModal(s, X, k, () => AC.render()) }, el('b', {}, AC.DAYS[D(k).getDay()]), el('small', {}, md(k)),
             I.sess.length ? I.sess.map((x) => el('div', { class: 'sp-wses', style: { borderColor: x.c.color || '#2F5F9E' } }, el('span', {}, x.s || '보강'), x.r ? AC.attChip(x.r) : null)) : el('span', { class: 'faint' }, '—')))),
           sched.length ? el('div', { class: 'sp-sched' }, sched.map((x) => el('div', { class: 'list-row' }, el('span', { class: 'dot', style: { background: x.c.color || '#2F5F9E' } }), el('b', {}, AC.DAYS[x.d]), el('span', {}, `${x.s}~${x.e}`), el('span', { class: 'grow' }, x.c.name), el('span', { class: 'faint' }, [x.c.room, x.c.teacher].filter(Boolean).join(' · '))))) : el('p', { class: 'muted' }, '배정된 반이 없어요.')),
-        el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, `📅 ${Number(ym.slice(5))}월`), el('a', { class: 'faint', href: `#/student/${s.id}/cal` }, '크게 보기')),
+        el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, `${Number(ym.slice(5))}월`), el('a', { class: 'faint', href: `#/student/${s.id}/cal` }, '크게 보기')),
           monthGrid(s, X, ym, (k) => dayModal(s, X, k, () => AC.render()), true),
           el('div', { class: 'sp-legend' }, Object.entries(AC.ATT).map(([k, [t]]) => el('span', {}, el('i', { class: 'att-dot att-' + k }), t)), el('span', {}, el('i', { class: 'att-dot exam' }), '시험'), el('span', {}, el('i', { class: 'att-dot none' }), '미체크')),
           el('p', { class: 'faint' }, `이번 달 출석 ${mst.in} · 지각 ${mst.late} · 조퇴 ${mst.early} · 결석 ${mst.absent + mst.excused}`)),
-        el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, '📖 진도'), el('a', { class: 'faint', href: `#/student/${s.id}/prog` }, '전체')),
+        el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, '진도'), el('a', { class: 'faint', href: `#/student/${s.id}/prog` }, '전체')),
           lastProg.length ? lastProg.map((x) => el('div', { class: 'sp-prog' }, el('div', { class: 'row between' }, el('b', {}, x.c.name), el('span', { class: 'faint' }, `${x.n}/${x.total}`)), el('div', { class: 'prog' }, el('div', { class: 'prog-bar', style: { width: Math.round((x.n / x.total) * 100) + '%', background: x.c.color || '' } })),
             el('div', { class: 'faint' }, x.last ? `지난: ${[x.last.unit, x.last.content].filter(Boolean).join(' · ')}` : '', x.next ? ` → 다음: ${[x.next.unit, x.next.content].filter(Boolean).join(' · ')}` : ''))) : el('p', { class: 'muted' }, '반 진도표가 비어 있어요.'),
           X.sprog.filter((r) => !r.done).slice(0, 3).map((r) => el('div', { class: 'list-row' }, el('span', { class: 'tag' }, '개별'), el('span', { class: 'grow' }, [r.book, r.range].filter(Boolean).join(' ')), el('span', { class: 'faint' }, r.date ? md(r.date) : '')))) ),
       el('div', { class: 'sp-col' },
-        el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, '📝 성적'), el('a', { class: 'faint', href: `#/student/${s.id}/scores` }, '전체')),
+        el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, '성적'), el('a', { class: 'faint', href: `#/student/${s.id}/scores` }, '전체')),
           X.exams.length ? [AC.lineChart(X.exams.slice(-8).map((x) => ({ label: x.t.name, v: x.pct })), { max: 100 }), X.exams.slice(-4).reverse().map((x) => el('div', { class: 'list-row' }, el('span', { class: 'faint' }, x.t.date ? md(x.t.date) : ''), el('span', { class: 'grow' }, x.t.name), el('b', {}, `${x.v}/${x.t.max || 100}`), el('span', { class: 'faint' }, `평균 ${x.avg}`)))] : el('p', { class: 'muted' }, '시험 점수가 아직 없어요.')),
-        el('div', { class: 'card' }, el('h3', {}, '⭐ 최근 포인트'), X.pts.length ? X.pts.slice(0, 6).map((p) => el('div', { class: 'list-row' }, el('b', { class: p.pts >= 0 ? 'c-pos' : 'c-neg', style: 'min-width:34px' }, (p.pts > 0 ? '+' : '') + p.pts), el('span', { class: 'grow' }, p.name), el('span', { class: 'faint' }, AC.fmtDate(p.at)))) : el('p', { class: 'muted' }, '포인트 기록이 없어요.')),
+        el('div', { class: 'card' }, el('h3', {}, '최근 포인트'), X.pts.length ? X.pts.slice(0, 6).map((p) => el('div', { class: 'list-row' }, el('b', { class: p.pts >= 0 ? 'c-pos' : 'c-neg', style: 'min-width:34px' }, (p.pts > 0 ? '+' : '') + p.pts), el('span', { class: 'grow' }, p.name), el('span', { class: 'faint' }, AC.fmtDate(p.at)))) : el('p', { class: 'muted' }, '포인트 기록이 없어요.')),
         upcoming.length ? el('div', { class: 'card' }, el('h3', {}, '다가오는 일정'), upcoming.map((e) => el('div', { class: 'list-row' }, AC.eventChip ? AC.eventChip(e) : null, el('span', { class: 'grow' }, e.title), el('span', { class: 'faint' }, md(e.date) + (AC.dday ? ' · ' + AC.dday(e) : ''))))) : null,
         el('div', { class: 'card' }, el('h3', {}, '연락처'), el('dl', { class: 'kv' }, [['학생', s.phone], [s.parent || '학부모', s.parentPhone], ['보조 연락처', it.phone2]].filter(([, v]) => v).map(([k, v]) => [el('dt', {}, k), el('dd', {}, el('a', { href: 'tel:' + v }, v))])), !s.phone && !s.parentPhone ? el('p', { class: 'muted' }, '연락처가 없어요.') : null),
-        Object.keys(it).length ? el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, '🗂 등록 정보'), el('a', { class: 'faint', href: '#/enroll/' + s.id }, '고치기')), intakeView(it)) : null,
-        X.cons.length ? el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, '💬 최근 상담'), el('a', { class: 'faint', href: `#/student/${s.id}/consult` }, '전체')), X.cons.slice(0, 2).map((c) => el('div', { class: 'consult' }, el('b', {}, c.kind || '상담'), el('span', { class: 'faint' }, ' ' + AC.fmtDate(c.at)), el('p', { class: 'pre' }, String(c.text || '').slice(0, 160))))) : null)));
+        Object.keys(it).length ? el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, '등록 정보'), el('a', { class: 'faint', href: '#/enroll/' + s.id }, '고치기')), intakeView(it)) : null,
+        X.cons.length ? el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, '최근 상담'), el('a', { class: 'faint', href: `#/student/${s.id}/consult` }, '전체')), X.cons.slice(0, 2).map((c) => el('div', { class: 'consult' }, el('b', {}, c.kind || '상담'), el('span', { class: 'faint' }, ' ' + AC.fmtDate(c.at)), el('p', { class: 'pre' }, String(c.text || '').slice(0, 160))))) : null)));
   }
   function intakeView(it) {
     const rows = [['희망 반', (it.wantClasses || []).map(AC.className).filter(Boolean).join(', ') || it.wantClassText], ['희망 과목', (it.wantSubjects || []).join(', ')], ['희망 요일 · 시간', [(it.wantDays || []).join(''), it.wantTime].filter(Boolean).join(' ')], ['목표', it.goal], ['레벨 테스트', [it.levelDate, it.levelScore ? it.levelScore + '점' : '', it.levelResult].filter(Boolean).join(' · ')], ['알게 된 경로', it.source], ['이전 학원', it.prevAcademy], ['등하원', [it.commute, it.pickup].filter(Boolean).join(' · ')], ['특이사항', it.health]].filter(([, v]) => v);
@@ -202,7 +202,7 @@
   function printMonth(s, X, ym) {
     const first = D(ym + '-01'), start = addDays(ym + '-01', -first.getDay()); let h = '';
     for (let w = 0; w < 6; w++) { const ks = []; for (let i = 0; i < 7; i++) ks.push(addDays(start, w * 7 + i)); if (w && ks[0].slice(0, 7) !== ym) break;
-      h += '<tr>' + ks.map((k) => { const I = dayInfo(s, X, k); return `<td class="${k.slice(0, 7) !== ym ? 'out' : ''}"><b>${Number(k.slice(8))}</b>${I.hol ? ` <span class="hol">${AC.esc(I.hol)}</span>` : ''}${I.sess.map((x) => `<div>${AC.esc(x.c.name)} ${x.r ? '<b>' + AC.ATT[x.r.st][0] + '</b>' : ''}</div>`).join('')}${I.exams.map((x) => `<div>📝 ${AC.esc(x.t.name)} ${x.v}점</div>`).join('')}${I.notes.map((n) => `<div>📌 ${AC.esc(n.text)}</div>`).join('')}</td>`; }).join('') + '</tr>'; }
+      h += '<tr>' + ks.map((k) => { const I = dayInfo(s, X, k); return `<td class="${k.slice(0, 7) !== ym ? 'out' : ''}"><b>${Number(k.slice(8))}</b>${I.hol ? ` <span class="hol">${AC.esc(I.hol)}</span>` : ''}${I.sess.map((x) => `<div>${AC.esc(x.c.name)} ${x.r ? '<b>' + AC.ATT[x.r.st][0] + '</b>' : ''}</div>`).join('')}${I.exams.map((x) => `<div>${AC.esc(x.t.name)} ${x.v}점</div>`).join('')}${I.notes.map((n) => `<div>${AC.esc(n.text)}</div>`).join('')}</td>`; }).join('') + '</tr>'; }
     AC.printHtml(`${s.name} ${ym} 달력`, `<h1>${AC.esc(s.name)} · ${ym.replace('-', '년 ')}월</h1><table class="pc"><thead><tr>${AC.DAYS.map((d) => `<th>${d}</th>`).join('')}</tr></thead><tbody>${h}</tbody></table>`,
       '@page{size:A4 landscape;margin:10mm}.pc{width:100%;border-collapse:collapse;table-layout:fixed}.pc td,.pc th{border:1px solid #bbb;vertical-align:top;padding:3px;font-size:10px;height:70px}.pc th{height:auto;background:#f3f3f3}.pc td.out{color:#aaa}.hol{color:#c0392b}');
   }
@@ -264,7 +264,7 @@
     s.id = sid; tab = tab || 'home';
     mount(main, el('div', { class: 'faint' }, '불러오는 중…'));
     const X = await loadAll(s);
-    const T = [['home', '개요'], ['cal', '📅 달력'], ['prog', '진도'], ['attend', '출결'], ['scores', '성적'], ['points', '포인트'], ['parent', '학부모 · 메시지'], ['consult', '상담 기록'], ['info', '정보']].concat(AC.canFin() ? [['pay', '수납']] : []).concat([['report', '리포트']]);
+    const T = [['home', '개요'], ['cal', '달력'], ['prog', '진도'], ['attend', '출결'], ['scores', '성적'], ['points', '포인트'], ['parent', '학부모 · 메시지'], ['consult', '상담 기록'], ['info', '정보']].concat(AC.canFin() ? [['pay', '수납']] : []).concat([['report', '리포트']]);
     const pane = el('div', { id: 'pane' });
     mount(main, hero(s, X), el('div', { class: 'sp-tabs' }, AC.tabs(T, tab, (k) => AC.go(`#/student/${sid}/${k}`))), pane);
     const ST = AC.studentTabs;
