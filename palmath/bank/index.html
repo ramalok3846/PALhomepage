@@ -83,7 +83,7 @@
     PM.toast(n ? `${label} 문제 ${n}개를 담았어요 (담은 문제 ${basket.size}개)` + (full ? ` — 최대 ${CAP}개까지만 담겨요` : '') : (full ? `바구니가 가득 찼어요(최대 ${CAP}개). 비운 뒤 담아 주세요` : '이미 모두 담겨 있어요'));
     draw();
   }
-  const saveMode = () => lsSet(MK, mode);
+  const saveMode = () => lsSet(MK, mode === 'set' ? 'set' : 'browse');
   // 다른 탭에서 담거나 비우면 이 탭도 바로 따라가요
   window.addEventListener('storage', (e) => { if (e.key === BK) { loadBasket(); if (mode === 'browse') draw(); else bar(); } });
   const rate = (x) => B.pct(stat[x.id]);
@@ -157,7 +157,29 @@
   const barBox = el('div', { class: 'card bankbar' });
   function bar() {
     barBox.hidden = !basket.size;
-    barBox.replaceChildren(el('div', { class: 'row' }, el('b', {}, `담은 문제 ${basket.size}개`), el('span', { class: 'grow' }), el('button', { class: 'btn btn-primary btn-sm', onclick: () => { mode = 'set'; draw(); } }, '담은 문제 풀기'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { basket.clear(); draw(); } }, '비우기')));
+    barBox.replaceChildren(el('div', { class: 'row' }, el('b', {}, `담은 문제 ${basket.size}개`), el('span', { class: 'grow' }), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { mode = 'basket'; bpage = 0; draw(); } }, '목록 보기'), el('button', { class: 'btn btn-primary btn-sm', onclick: () => { mode = 'set'; draw(); } }, '담은 문제 풀기'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { basket.clear(); draw(); } }, '비우기')));
+  }
+  /** 담은 문제 목록: 어떤 문제를 담았는지 보고, 하나씩 빼거나 모두 비우고, 바로 풀 수 있어요 (화면 아래 바가 안 보이는 기기에서도 쓸 수 있게 위쪽 버튼으로도 열려요) */
+  let bpage = 0; const BPER = 20;
+  function basketView() {
+    const all = basket.list(), pages = Math.max(1, Math.ceil(all.length / BPER)); bpage = Math.min(bpage, pages - 1);
+    const rows = all.slice(bpage * BPER, bpage * BPER + BPER).map((x, i) => {
+      let q = null; try { q = B.regen(x); } catch (e) { q = null; }
+      const rm = el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { basket.delete(x.id); draw(); } }, '빼기');
+      return el('div', { class: 'card', style: 'margin:8px 0' },
+        el('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;margin-bottom:6px;align-items:center' }, el('b', {}, `${bpage * BPER + i + 1}.`), el('span', { class: 'pill' }, `${L[x.info.level].full} ${x.info.grade}학년 ${x.info.semester}학기`), el('span', { class: 'pill d' + Math.min(x.tier, 5) }, TN[x.tier] || ''), el('span', { class: 'pill' }, KN[kindOf(x)] || ''), el('span', { class: 'muted', style: 'font-size:.82rem' }, PAL.engine.clean(x.info.chapter)), el('span', { class: 'grow' }), rm),
+        q ? el('div', {}, el('div', { class: 'ctext', html: q.stem }), q.figure ? el('div', { class: 'qfig', html: q.figure }) : null) : el('p', { class: 'muted' }, '이 문제는 엔진이 바뀌어 지금은 불러올 수 없어요. 빼 주세요.'));
+    });
+    PM.mount(root,
+      el('div', { class: 'kicker' }, 'MY BASKET'), el('h1', {}, `담은 문제 ${all.length}개`),
+      el('p', { class: 'lead' }, '담은 문제는 이 기기에 자동 저장돼요. 다른 페이지·탭에 갔다 와도 그대로 있어요.'),
+      el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin:10px 0' },
+        el('button', { class: 'btn btn-primary', disabled: !all.length, onclick: () => { mode = 'set'; draw(); } }, '담은 문제 풀기'),
+        el('button', { class: 'btn btn-ghost', disabled: !all.length, onclick: () => { if (confirm('담은 문제를 모두 비울까요?')) { basket.clear(); draw(); } } }, '모두 비우기'),
+        el('button', { class: 'btn btn-ghost', onclick: () => { mode = 'browse'; draw(); } }, '문제은행으로 돌아가기')),
+      all.length ? rows : el('div', { class: 'card empty' }, '담은 문제가 없어요. 문제은행에서 "담기"를 눌러 보세요.'),
+      all.length > BPER ? el('div', { class: 'row', style: 'justify-content:center;margin:14px 0;gap:10px' }, el('button', { class: 'btn btn-ghost btn-sm', disabled: bpage === 0, onclick: () => { bpage--; draw(); window.scrollTo(0, 0); } }, '이전'), el('span', { class: 'muted' }, `${bpage + 1} / ${pages}`), el('button', { class: 'btn btn-ghost btn-sm', disabled: bpage >= pages - 1, onclick: () => { bpage++; draw(); window.scrollTo(0, 0); } }, '다음')) : null);
+    PM.typeset(root);
   }
   function solveSet() {
     const picked = basket.list(); const res = {}; let done = false;
@@ -174,7 +196,7 @@
       fin.hidden = true; out.scrollIntoView({ behavior: 'smooth' });
     } }, '제출하고 채점하기');
     cards.forEach(({ c }) => $$('.q-actions', c).forEach((a) => (a.hidden = true)));
-    PM.mount(root, el('h1', {}, '담은 문제 풀기'), el('p', { class: 'lead' }, '모두 풀고 제출하면 한꺼번에 채점해요.'), cards.map(({ c }) => c), out, el('div', { class: 'row', style: 'margin:12px 0' }, fin, el('button', { class: 'btn btn-ghost', onclick: () => { mode = 'browse'; draw(); } }, '돌아가기')));
+    PM.mount(root, el('h1', {}, '담은 문제 풀기'), el('p', { class: 'lead' }, '모두 풀고 제출하면 한꺼번에 채점해요.'), cards.map(({ c }) => c), out, el('div', { class: 'row', style: 'margin:12px 0' }, fin, el('button', { class: 'btn btn-ghost', onclick: () => { mode = 'basket'; draw(); } }, '담은 문제 목록으로')));
     PM.typeset(root);
   }
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -188,6 +210,7 @@
   async function draw() {
     saveMode();
     if (mode === 'set') return solveSet();
+    if (mode === 'basket') return basketView();
     await ensure(F.level, F.grade);
     if (!rec && (F.rate || F.sort === 'low')) await B.statsAll(); // 정답률로 거르거나 정렬할 때만 전체 통계를 받아요
     const r = rec || filtered(), pages = Math.max(1, Math.ceil(r.length / PER)); page = Math.min(page, pages - 1);
@@ -200,6 +223,7 @@
       el('p', { class: 'lead' }, `Python(sympy)로 따로 다시 풀어 정답이 일치한 문제 ${list.filter((x) => x.lvl === 2).length.toLocaleString()}개와 서술형 ${list.filter((x) => x.lvl === 1).length}개가 들어 있어요. 이용 기록을 바탕으로 새 문제가 자동으로 계속 늘어나고, 문제마다 풀어 본 사람들의 정답률이 쌓여요.`),
       el('div', { class: 'card' }, el('div', { class: 'setgrid' }, sel('level', '학교급', levels), sel('grade', '학년', grades), sel('sem', '학기', [['', '전체'], ['1', '1학기'], ['2', '2학기']]), sel('ch', '단원', [['', '전체']].concat(chapters())), sel('concept', '개념', [['', '전체']].concat(concepts())), sel('tier', '난이도', [['', '전체']].concat([1, 2, 3, 4, 5].map((n) => [String(n), TN[n]]))), sel('kind', '유형', [['', '전체'], ['choice', '객관식'], ['short', '단답형'], ['multi', '정답 多'], ['essay', '서술형']]), sel('rate', '정답률', [['', '전체'], ['low', '40% 미만'], ['mid', '40~75%'], ['high', '75% 이상']]), sel('ver', '검증', [['', '전체'], ['2', '독립 풀이 일치'], ['1', '서술형 구조']]), sel('sort', '정렬', [['order', '기본'], ['low', '정답률 낮은 순'], ['tier', '난이도 순']]))),
       el('div', { class: 'row', style: 'margin:10px 2px;gap:8px;flex-wrap:wrap' }, el('b', {}, rec ? '나에게 맞는 추천 문제' : `${r.length.toLocaleString()}문제`), loadN[0] < loadN[1] ? el('span', { class: 'muted', style: 'font-size:.8rem' }, `불러오는 중 ${loadN[0]}/${loadN[1]}`) : null, el('span', { class: 'grow' }),
+        el('button', { class: 'btn btn-primary btn-sm', title: '담은 문제를 보고, 빼고, 풀어요', onclick: () => { mode = 'basket'; bpage = 0; draw(); } }, `담은 문제 보기 (${basket.size})`),
         r.length ? el('button', { class: 'btn btn-ghost btn-sm', title: '지금 보이는 쪽의 문제를 모두 담아요', onclick: () => addMany(r.slice(page * PER, page * PER + PER), '이 쪽') }, '이 쪽 모두 담기') : null,
         r.length ? el('button', { class: 'btn btn-ghost btn-sm', title: `지금 고른 조건의 문제를 담아요(바구니는 최대 ${CAP}개)`, onclick: () => addMany(r, '조건에 맞는') }, '조건 전체 담기') : null,
         el('button', { class: 'btn btn-ghost btn-sm', title: '학교급·학년·학기·단원·개념·난이도·유형·정답률 필터를 모두 지워요', onclick: () => { Object.assign(F, { level: '', grade: '', sem: '', ch: '', concept: '', tier: '', kind: '', rate: '', ver: '' }); rec = null; page = 0; draw(); } }, '필터 초기화'),
