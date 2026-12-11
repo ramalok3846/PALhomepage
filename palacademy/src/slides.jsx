@@ -108,7 +108,16 @@ function applySlideOps(d, ops) {
     } else if (o.op === 'move') {
       const k = at(idOf(o.no)); if (k < 0) continue; const [x] = d.slides.splice(k, 1); const to = Math.min(d.slides.length, Math.max(0, Math.floor(Number(o.to)) - 1)); d.slides.splice(to, 0, x); n++; go = to;
     } else if (o.op === 'theme' && THEMES[o.theme]) { themeDeck(d, o.theme); n++; }
-    else if (o.op === 'go') { const k = at(idOf(o.no)); if (k >= 0) go = k; }
+    else if (o.op === 'shape' && ['rect', 'ellipse', 'line'].includes(o.kind)) {
+      const k = at(idOf(o.no)); if (k < 0) continue; const sl = d.slides[k]; const th = THEMES[d.theme] || THEMES.white;
+      const pct = (v, max, dflt) => { const num = Number(v); return Number.isFinite(num) ? R(Math.max(0, Math.min(100, num)) / 100 * max) : dflt; };
+      const x = pct(o.x, SW, SW / 2 - 100), y = pct(o.y, SH, SH / 2 - 60);
+      const w = pct(o.w, SW, o.kind === 'line' ? 300 : 200), h = o.kind === 'line' ? 0 : pct(o.h, SH, o.kind === 'ellipse' ? 160 : 120);
+      const color = /^[0-9a-fA-F]{6}$/.test(String(o.color || '')) ? o.color : th.accent;
+      const shape = o.kind === 'line' ? { id: uid(), t: 'line', x, y, w, h: 0, st: { line: color, lw: 2 } }
+        : { id: uid(), t: o.kind, x, y, w, h, html: o.text ? H(String(o.text)) : '', st: { sz: 18, align: 'center', va: 'middle', color: 'FFFFFF', fill: color, lh: 1.2 } };
+      sl.els.push(shape); n++; if (go === null) go = k;
+    } else if (o.op === 'go') { const k = at(idOf(o.no)); if (k >= 0) go = k; }
   }
   return { d, n, go };
 }
