@@ -161,7 +161,7 @@
       if (!code) { if (buf.length === 4) await byPhone(buf); else if (buf.length) { beep('err'); flash('전화번호 뒤 4자리를 모두 눌러 주세요'); } return; }
       await byCode(code);
     }
-    const findCode = (code) => Object.keys(S.students).find((id) => S.students[id] && S.students[id].palNo === code && S.students[id].status !== 'left');
+    const findCode = (code) => Object.keys(S.students).find((id) => S.students[id] && S.students[id].palNo === code && S.students[id].status !== 'left' && S.students[id].status !== 'expelled');
     async function byCode(code) {
       busyNow = true;
       try {
@@ -172,7 +172,7 @@
       } finally { busyNow = false; buf = ''; drawDisp(); }
     }
     async function byPhone(d4) {
-      const list = AC.list(S.students).filter((s) => s.status !== 'left' && [s.phone, s.parentPhone, (s.intake || {}).phone2].some((p) => digits(p).length >= 7 && digits(p).endsWith(d4))).sort(AC.byName);
+      const list = AC.list(S.students).filter((s) => s.status !== 'left' && s.status !== 'expelled' && [s.phone, s.parentPhone, (s.intake || {}).phone2].some((p) => digits(p).length >= 7 && digits(p).endsWith(d4))).sort(AC.byName);
       buf = ''; drawDisp();
       if (!list.length) { beep('err'); showMsg('err', '찾지 못했어요', `뒤 4자리가 ${d4}인 전화번호가 없어요. QR 카드로 찍거나 선생님께 말해 주세요.`); return; }
       beep('info');

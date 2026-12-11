@@ -127,7 +127,7 @@
     staff: ['students', 'leads', 'calendar', 'folders'],
   };
   const permOf = (role, perm, k) => role === 'owner' || (perm && typeof perm[k] === 'boolean' ? perm[k] : (ROLE_PERMS[role] || []).includes(k));
-  const STATUS = { active: '재원', paused: '휴원', left: '퇴원', trial: '체험' };
+  const STATUS = { active: '재원', paused: '휴원', left: '퇴원', trial: '체험', expelled: '퇴학' };
 
   /* ---------- 상태 ---------- */
   /* 학원 과목 · 대상 (학원 등록 때 고른 것) */
@@ -161,7 +161,7 @@
     if (!k) { const seed = {}; DEFAULT_SKILLS.forEach(([name, pts, kind, ico], i) => { seed['k' + pad(i)] = { name, pts, kind, ico }; }); await db().set(P('skills'), seed); S.skills = seed; } else S.skills = k;
   }
   const classList = () => list(S.classes).filter((c) => !c.archived).sort(byName);
-  const studentList = (cid, all) => list(S.students).filter((s) => (all || s.status !== 'left') && (!cid || (s.classes && s.classes[cid]))).sort(byName);
+  const studentList = (cid, all) => list(S.students).filter((s) => (all || (s.status !== 'left' && s.status !== 'expelled')) && (!cid || (s.classes && s.classes[cid]))).sort(byName);
   const className = (cid) => (S.classes[cid] ? S.classes[cid].name : '');
 
   /** 포인트 주기: 기록 + 학생 합계(트랜잭션) */

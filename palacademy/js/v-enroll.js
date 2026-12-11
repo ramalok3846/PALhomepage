@@ -31,8 +31,12 @@
       source: sel([''].concat(SOURCES), it.source), prevAcademy: inp(it.prevAcademy, { maxlength: 60, placeholder: '다녔던 학원 · 기간 · 그만둔 이유' }),
       commute: sel(['', '걸어서', '학원 차량', '부모님 차', '대중교통'], it.commute), pickup: inp(it.pickup, { maxlength: 60, placeholder: '차량 타는 곳' }), health: inp(it.health, { maxlength: 120, placeholder: '알레르기 · 건강 · 주의할 점' }),
       status: sel(Object.entries(STATUS).map(([k, v]) => [k, v]), s.status || 'trial'), joinedAt: el('input', { type: 'date', value: s.joinedAt || AC.ymd(new Date()) }), firstDay: el('input', { type: 'date', value: it.firstDay || '' }),
+      expelReason: el('textarea', { rows: 2, maxlength: 300, placeholder: '예: 수업 태도 · 교우 관계 문제로 학원에서 내보냄' }, s.expelledReason || ''),
       memo: el('textarea', { rows: 2, maxlength: 500 }), consult: el('input', { type: 'checkbox', checked: !old }),
     };
+    const expelWrap = fld('퇴학 사유', f.expelReason, '퇴원과 달리 징계로 내보낸 경우예요. 사유를 적어 두면 나중에 참고할 수 있어요.');
+    expelWrap.style.display = f.status.value === 'expelled' ? '' : 'none';
+    f.status.addEventListener('change', () => { expelWrap.style.display = f.status.value === 'expelled' ? '' : 'none'; });
     f.worry.value = it.worry || ''; f.memo.value = s.memo || '';
     // 현재 성적 표
     const subs = AC.subjects();
@@ -44,7 +48,7 @@
       el('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { scoreRows.push({}); drawScores(); } }, '+ 과목 추가'));
     drawScores();
     // 희망 반 (정원 · 시간 보이게)
-    const counts = {}; AC.list(S.students).filter((x) => x.status !== 'left').forEach((x) => Object.keys(x.classes || {}).forEach((c) => { counts[c] = (counts[c] || 0) + 1; }));
+    const counts = {}; AC.list(S.students).filter((x) => x.status !== 'left' && x.status !== 'expelled').forEach((x) => Object.keys(x.classes || {}).forEach((c) => { counts[c] = (counts[c] || 0) + 1; }));
     const want = new Set(it.wantClasses || []), assign = new Set(Object.keys(s.classes || {}));
     const classBox = el('div', { class: 'en-cls' });
     const drawCls = () => mount(classBox, AC.classList().length ? AC.classList().map((c) => { const n = counts[c.id] || 0, full = c.cap && n >= c.cap;
@@ -69,7 +73,9 @@
         source: f.source.value, prevAcademy: f.prevAcademy.value.trim(), commute: f.commute.value, pickup: f.pickup.value.trim(), health: f.health.value.trim(), firstDay: f.firstDay.value };
       Object.keys(intake).forEach((k) => { if (intake[k] === '' || (Array.isArray(intake[k]) && !intake[k].length)) delete intake[k]; });
       const classes = {}; assign.forEach((c) => { classes[c] = true; });
-      return { name: f.name.value.trim(), school: f.school.value.trim(), grade: f.grade.value.trim(), phone: f.phone.value.trim(), parent: f.parent.value.trim(), parentPhone: f.parentPhone.value.trim(), status: f.status.value, joinedAt: f.joinedAt.value, memo: f.memo.value.trim(), classes, intake };
+      const rec = { name: f.name.value.trim(), school: f.school.value.trim(), grade: f.grade.value.trim(), phone: f.phone.value.trim(), parent: f.parent.value.trim(), parentPhone: f.parentPhone.value.trim(), status: f.status.value, joinedAt: f.joinedAt.value, memo: f.memo.value.trim(), classes, intake };
+      if (f.status.value === 'expelled') Object.assign(rec, { expelledReason: f.expelReason.value.trim().slice(0, 300), expelledAt: (s.status === 'expelled' && s.expelledAt) || Date.now(), expelledBy: S.user.displayName || S.user.email || '' });
+      return rec;
     };
     const save = async (btn) => {
       const rec = collect(); if (!rec.name) { toast('이름을 넣어 주세요', 'err'); f.name.focus(); return; }
@@ -121,7 +127,7 @@
         sec(5, '희망 반 · 수업', el('p', { class: 'faint' }, '"희망"은 학생이 원하는 반, "배정"은 실제로 넣을 반이에요. 정원과 수업 시간을 보고 골라요.'), classBox, fld('희망 반 (직접)', f.wantClassText),
           el('div', { class: 'grid g2' }, fld('희망 과목', wSub.node), fld('희망 요일', wDay.node)), el('div', { class: 'grid g2' }, fld('희망 시간', f.wantTime), fld('목표', f.goal)), fld('고민 · 요청 사항', f.worry)),
         sec(6, '기타', el('div', { class: 'grid g3' }, fld('알게 된 경로', f.source), fld('이전 학원', f.prevAcademy), fld('등하원', f.commute), fld('차량 타는 곳', f.pickup), fld('건강 · 특이사항', f.health))),
-        sec(7, '등록', el('div', { class: 'grid g3' }, fld('상태', f.status, '처음엔 "체험"으로 두고 정식 등록 때 "재원"으로 바꿔요.'), fld('등록일', f.joinedAt), fld('첫 수업일', f.firstDay)), fld('메모', f.memo),
+        sec(7, '등록', el('div', { class: 'grid g3' }, fld('상태', f.status, '처음엔 "체험"으로 두고 정식 등록 때 "재원"으로 바꿔요.'), fld('등록일', f.joinedAt), fld('첫 수업일', f.firstDay)), expelWrap, fld('메모', f.memo),
           old ? null : el('label', { class: 'row' }, f.consult, ' 적은 내용을 "입학 상담" 기록으로도 남기기'),
           el('div', { class: 'row', style: 'margin-top:12px' }, el('button', { class: 'btn btn-primary', onclick: (e) => save(e.currentTarget) }, old ? '저장' : '등록하기'), el('a', { class: 'btn btn-ghost', href: old ? '#/student/' + old.id : '#/students' }, '취소')))));
     if (!old) f.name.focus();
