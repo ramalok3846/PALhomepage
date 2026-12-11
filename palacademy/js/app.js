@@ -81,7 +81,7 @@
   }
 
   /* ---------- 화면 틀 ---------- */
-  const NAV = [['home', '홈'], ['folders', '폴더'], ['classes', '반'], ['timetable', '시간표 · 표'], ['students', '학생'], ['parents', '학부모 · 출석체크'], ['leads', '상담 · 문의'], ['calendar', '학사 일정'], ['tests', '성적'], ['sets', '문제지'], ['library', '교재 · 기출'], ['ppt', '발표 자료'], ['design', '포스터 · 디자인'], ['pay', '수납'], ['staff', '직원 · 업무'], ['settings', '설정']];
+  const NAV = [['home', '홈'], ['folders', '폴더'], ['classes', '반'], ['timetable', '시간표 · 표'], ['students', '학생'], ['parents', '학부모 · 출석체크'], ['leads', '상담 · 문의'], ['calendar', '학사 일정'], ['tests', '성적'], ['sets', '문제지'], ['library', '교재 · 기출'], ['ppt', '발표 자료'], ['design', '디자인'], ['pay', '수납'], ['staff', '직원 · 업무'], ['settings', '설정']];
   function shell(list) {
     const sel = list.length > 1 ? el('select', { class: 'ac-pick', 'aria-label': '학원 고르기', onchange: (e) => { if (e.target.value === '+') { localStorage.removeItem(LS); onboarding(list); return; } localStorage.setItem(LS, e.target.value); start(); } }, list.map((a) => el('option', { value: a.id, selected: a.id === S.aid }, a.name)), el('option', { value: '+' }, '+ 학원 추가·참여')) : null;
     mount($('#app'), el('div', { class: 'shell' },

@@ -259,7 +259,7 @@
       mount(box,
         el('div', { class: 'row toolbar' },
           el('button', { class: 'btn btn-ghost btn-sm', disabled: !list.length, onclick: () => pickDesignAndPrint(pick.size ? list.filter((s) => pick.has(s.id)) : list).then(draw) }, pick.size ? `고른 ${pick.size}명 QR 카드 인쇄` : '보이는 학생 QR 카드 인쇄'),
-          el('button', { class: 'btn btn-ghost btn-sm', onclick: manageDesigns }, '카드 디자인 관리'),
+          el('a', { class: 'btn btn-ghost btn-sm', href: '#/design' }, '카드 디자인 관리'),
           el('button', { class: 'btn btn-ghost btn-sm', disabled: !list.length, onclick: () => AC.csv(`학부모앱_안내_${AC.ymd(new Date())}.csv`, [['이름', '학교', '학년', '반', '학부모', '학부모 연락처', '로그인 가능', '안내 문구']].concat(list.map((s) => [s.name, s.school, s.grade, clsNames(s), s.parent, s.parentPhone, tails(s).length ? '예' : '전화번호 없음', guide(s)]))) }, 'CSV (안내 문구 포함)'),
           none.length ? el('span', { class: 'faint' }, `전화번호가 없는 학생 ${none.length}명 — 학생 정보에 학부모 전화번호를 넣어 주세요`) : el('span', { class: 'faint' }, '모든 학생이 로그인할 수 있어요')),
         el('div', { class: 'card tbl-wrap' }, el('table', { class: 'tbl pn-tbl' },
