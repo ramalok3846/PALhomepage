@@ -201,7 +201,8 @@
     // 겹침(같은 강의실·같은 선생님)
     const clashes = [];
     for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length; j++) { const a = blocks[i], b = blocks[j]; if (a.d !== b.d || a.c === b.c || a.e <= b.s || b.e <= a.s) continue; if (a.c.room && a.c.room === b.c.room) clashes.push(`${DAYS[a.d]} ${a.c.room}: ${a.c.name} ↔ ${b.c.name}`); if (a.c.teacher && a.c.teacher === b.c.teacher) clashes.push(`${DAYS[a.d]} ${a.c.teacher} 선생님: ${a.c.name} ↔ ${b.c.name}`); }
-    const shown = blocks.filter((b) => filter === 'all' || b.c.teacher === filter.slice(2) && filter.startsWith('t:') || b.c.room === filter.slice(2) && filter.startsWith('r:'));
+    const pickedIds = filter.startsWith('c:') ? filter.slice(2).split(',').filter(Boolean) : [];
+    const shown = blocks.filter((b) => filter === 'all' || b.c.teacher === filter.slice(2) && filter.startsWith('t:') || b.c.room === filter.slice(2) && filter.startsWith('r:') || filter.startsWith('c:') && pickedIds.includes(b.c.id));
     const minT = Math.min(14 * 60, ...shown.map((b) => b.s)), maxT = Math.max(22 * 60, ...shown.map((b) => b.e));
     const start = Math.floor(minT / 60) * 60, end = Math.ceil(maxT / 60) * 60, PX = 1.1;
     const today = new Date().getDay();
@@ -213,8 +214,17 @@
       return el('div', { class: 'tt-col' + (d === today ? ' today' : '') }, el('div', { class: 'tt-day' }, DAYS[d]), el('div', { class: 'tt-body', style: { height: (end - start) * PX + 'px' } },
         bs.map((b) => el('a', { class: 'tt-blk', href: '#/class/' + b.c.id, title: `${b.c.name} ${AC.fromMin(b.s)}~${AC.fromMin(b.e)}`, style: { top: (b.s - start) * PX + 'px', height: (b.e - b.s) * PX - 2 + 'px', left: (b.lane * 100) / n + '%', width: 100 / n + '%', background: b.c.color } }, el('b', {}, b.c.name), el('span', {}, `${AC.fromMin(b.s)}~${AC.fromMin(b.e)}`), el('span', {}, [b.c.room, b.c.teacher].filter(Boolean).join(' · '))))));
     };
+    const pickClasses = () => {
+      const checks = cs.map((c) => el('label', { class: 'chk' }, el('input', { type: 'checkbox', value: c.id, checked: pickedIds.includes(c.id) }), ' ', c.name));
+      modal('반 여러 개 골라 보기', el('div', { class: 'grid g2' }, checks), [{ label: '취소' }, { label: '보기', primary: true }]).then((v) => {
+        if (v !== '보기') return;
+        const picked = checks.filter((l) => l.querySelector('input').checked).map((l) => l.querySelector('input').value);
+        AC.go('#/timetable/auto?v=' + encodeURIComponent(picked.length ? 'c:' + picked.join(',') : 'all'));
+      });
+    };
     const hours = []; for (let m = start; m < end; m += 60) hours.push(m);
-    mount(main, AC.head(el('a', { href: '#/timetable' }, '시간표'), '반별 자동 시간표', el('select', { 'aria-label': '보기', onchange: (e) => AC.go('#/timetable/auto?v=' + encodeURIComponent(e.target.value)) }, el('option', { value: 'all' }, '전체'), teachers.length ? el('optgroup', { label: '선생님' }, teachers.map((t) => el('option', { value: 't:' + t, selected: filter === 't:' + t }, t))) : null, rooms.length ? el('optgroup', { label: '강의실' }, rooms.map((r) => el('option', { value: 'r:' + r, selected: filter === 'r:' + r }, r))) : null), el('button', { class: 'btn btn-ghost', onclick: () => g.print() }, '인쇄'), el('a', { class: 'btn btn-primary', href: '#/timetable' }, '포스터 시간표 만들기')),
+    mount(main, AC.head(el('a', { href: '#/timetable' }, '시간표'), '반별 자동 시간표', el('select', { 'aria-label': '보기', onchange: (e) => AC.go('#/timetable/auto?v=' + encodeURIComponent(e.target.value)) }, el('option', { value: 'all', selected: filter === 'all' }, '전체'), teachers.length ? el('optgroup', { label: '선생님' }, teachers.map((t) => el('option', { value: 't:' + t, selected: filter === 't:' + t }, t))) : null, rooms.length ? el('optgroup', { label: '강의실' }, rooms.map((r) => el('option', { value: 'r:' + r, selected: filter === 'r:' + r }, r))) : null, pickedIds.length ? el('option', { value: filter, selected: true, hidden: true }, cs.filter((c) => pickedIds.includes(c.id)).map((c) => c.name).join('+') || '고른 반') : null), el('button', { class: 'btn btn-ghost', onclick: pickClasses }, '반 여러 개 선택'), el('button', { class: 'btn btn-ghost', onclick: () => g.print() }, '인쇄'), el('a', { class: 'btn btn-primary', href: '#/timetable' }, '포스터 시간표 만들기')),
+      pickedIds.length ? el('p', { class: 'faint', style: 'margin:-6px 0 8px' }, '고른 반: ', el('b', {}, cs.filter((c) => pickedIds.includes(c.id)).map((c) => c.name).join(' + ') || '없음'), ' ', el('a', { href: '#/timetable/auto' }, '(지우기)')) : null,
       clashes.length ? el('div', { class: 'card warn sec' }, el('b', {}, '겹치는 수업'), el('ul', {}, [...new Set(clashes)].map((x) => el('li', {}, x)))) : null,
       cs.length ? el('div', { class: 'card tt-wrap' }, el('div', { class: 'tt' }, el('div', { class: 'tt-col tt-hours' }, el('div', { class: 'tt-day' }, ''), el('div', { class: 'tt-body', style: { height: (end - start) * PX + 'px' } }, hours.map((m) => el('span', { style: { top: (m - start) * PX + 'px' } }, AC.fromMin(m))))), ORDER.map(col)))
         : el('div', { class: 'card empty' }, '수업 시간이 정해진 반이 없어요. 반 만들기에서 요일·시간을 넣으면 시간표가 자동으로 짜여요.'),
