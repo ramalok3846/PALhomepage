@@ -81,7 +81,7 @@
   Mb.shell = function (key) {
     var top = document.getElementById('mb-top'); if (!top) return;
     top.className = 'mb-top'; top.textContent = '';
-    var svg = '<svg class="mb-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="16" r="8"/><circle cx="20" cy="16" r="8"/></svg>';
+    var svg = '<span class="mb-mark" aria-hidden="true">P</span>';
     var brand = h('a', { class: 'mb-brand', href: '/', 'aria-label': 'PAL 홈' }); brand.innerHTML = svg + '<span>PAL</span>';
     var nav = h('nav', { class: 'mb-nav', 'aria-label': '마이페이지' }, NAV.map(function (n) { return h('a', { href: n[0], 'aria-current': n[3] === key ? 'page' : null }, Mb.ic(n[1]), n[2]); }));
     top.appendChild(h('div', { class: 'mb-top-in' }, brand, nav, h('div', { id: 'mb-slot' })));
