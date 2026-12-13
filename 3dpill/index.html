@@ -37,7 +37,21 @@ h2{font-size:14px;margin:0 0 10px}
 .cards h3{font-size:14px;margin:0 0 6px}
 .cards p{font-size:12px;color:var(--mut);margin:0}
 .foot{font-size:11px;color:var(--mut);margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;gap:6px;margin:0 0 14px}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.set{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 18px 18px;margin-top:2px}
+.set h2{margin:18px 0 8px}
+.set label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px;padding:7px 0;border-bottom:1px solid #f0f0f0}
+.set label.chk{justify-content:flex-start}
+.set label span{display:flex;align-items:center;gap:8px}
+.set output{min-width:42px;text-align:right;color:var(--mut)}
+.set select,.set textarea{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px;max-width:100%}
+.set textarea{width:100%}
+.set input[type=range]{accent-color:#2354d8;width:170px}
+[hidden]{display:none!important}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
 </head>
 <body>
 <main>
@@ -45,6 +59,9 @@ h2{font-size:14px;margin:0 0 10px}
   <h1>모든 방향에서 보는 스마트 약통</h1>
   <p class="sub">상하·좌우 자유 회전 · 바닥 패드 4개 · 블루 점심 칸과 음성 유지</p>
 
+  <div class="tabs" role="tablist"><button role="tab" data-tab="play" aria-selected="true">체험</button><button role="tab" data-tab="set" aria-selected="false">설정</button></div>
+
+  <div data-panel="play">
   <div id="stage">
     <canvas id="cv" tabindex="0" aria-label="3D 스마트 약통. 드래그하거나 방향키로 회전, 스크롤로 확대"></canvas>
     <div class="nogl" id="nogl">이 브라우저에서는 3D(WebGL)를 쓸 수 없어요.</div>
@@ -90,6 +107,41 @@ h2{font-size:14px;margin:0 0 10px}
   <p class="desc">버튼을 눌러야 소리가 나옵니다. 자동 재생하지 않습니다.</p>
   <p class="desc" id="status" aria-live="polite"></p>
   <p class="desc" id="voiceInfo"></p>
+
+  </div>
+
+  <div data-panel="set" hidden>
+    <div class="set">
+      <h2>음성</h2>
+      <label>음성 방식
+        <select data-cfg="engine"><option value="auto">자동 (음성 팩 → 브라우저 음성)</option><option value="pack">음성 팩 우선</option><option value="browser">브라우저 음성만 (Google 등 기본 음성)</option></select></label>
+      <label>브라우저 음성 선택 <select id="voiceName" data-cfg="voiceName"></select></label>
+      <label>속도 <span><input type="range" data-cfg="rate" min="0.6" max="1.4" step="0.05"> <output></output></span></label>
+      <label>음높이 (브라우저 음성만) <span><input type="range" data-cfg="pitch" min="0.6" max="1.6" step="0.05"> <output></output></span></label>
+      <p class="desc" id="packState"></p>
+      <div class="row" style="margin:0 0 8px"><button id="packRedo">음성 팩 다시 내려받기</button></div>
+
+      <h2>알림 문구 (바꾸면 브라우저 음성으로 읽어요)</h2>
+      <label>1 아침 <textarea data-text="0" rows="2"></textarea></label>
+      <label>2 점심 <textarea data-text="1" rows="2"></textarea></label>
+      <label>3 저녁 <textarea data-text="2" rows="2"></textarea></label>
+
+      <h2>알림음</h2>
+      <label class="chk"><input type="checkbox" data-cfg="beep"> 음성 앞에 알림음 넣기</label>
+      <label>음높이 (Hz) <span><input type="range" data-cfg="beepFreq" min="400" max="1400" step="10"> <output></output></span></label>
+      <label>알림음 간격 (ms) <span><input type="range" data-cfg="beepGap" min="200" max="700" step="20"> <output></output></span></label>
+
+      <h2>LED · 화면</h2>
+      <label class="chk"><input type="checkbox" data-cfg="blink"> 시청각(B·C)에서 뚜껑이 열리면 LED 깜빡이기</label>
+      <label>깜빡임 간격 (ms) <span><input type="range" data-cfg="blinkMs" min="150" max="1000" step="50"> <output></output></span></label>
+      <label>LED 색 <input type="color" data-cfg="ledColor"></label>
+      <label>뚜껑 열림 각도 (°) <span><input type="range" data-cfg="openDeg" min="40" max="130" step="1"> <output></output></span></label>
+      <label>회전 버튼 단위 (°) <span><input type="range" data-cfg="stepDeg" min="5" max="90" step="5"> <output></output></span></label>
+
+      <div class="row"><button id="cfgTest">알림 시험</button><button id="cfgReset">기본값으로 되돌리기</button></div>
+      <p class="desc">설정은 이 브라우저에만 저장돼요.</p>
+    </div>
+  </div>
 
   <div class="cards">
     <div><h3>제한 없는 전체 회전</h3><p>드래그로 약통을 뒤집어 바닥까지 확인. 회전 버튼은 한 번에 30도씩 회전.</p></div>
