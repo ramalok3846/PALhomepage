@@ -38,6 +38,9 @@ VIAddVersionKey /LANG=1042 "LegalCopyright" "PAL"
 !define MUI_WELCOMEPAGE_TITLE "${APPNAME} 설치"
 !define MUI_WELCOMEPAGE_TEXT "${APPNAME} ${VER}을(를) 설치해요.$\r$\n$\r$\n다음 화면에서 이용약관에 동의하면 설치 폴더와 구성요소를 고를 수 있어요.$\r$\n$\r$\n※ 앱 실행에는 Microsoft Edge WebView2 런타임이 필요해요. 없으면 설치 중에 Microsoft에서 내려받아 설치하며, Microsoft의 소프트웨어 사용 조건과 개인정보처리방침이 적용돼요."
 !define MUI_LICENSEPAGE_CHECKBOX
+!define MUI_INNERTEXT_LICENSE_BOTTOM_CHECKBOX "약관을 끝까지 읽고 동의하시면 아래 확인란을 선택해 주세요. 동의하지 않으면 설치할 수 없어요."
+!define MUI_COMPONENTSPAGE_TEXT_TOP "설치할 구성요소를 선택하고 [다음]을 눌러 주세요."
+!define MUI_DIRECTORYPAGE_TEXT_TOP "스마트 약통 3D를 아래 폴더에 설치해요. 다른 폴더에 설치하려면 [찾아보기]를 눌러 폴더를 고른 뒤 [설치]를 눌러 주세요."
 !define MUI_LICENSEPAGE_CHECKBOX_TEXT "이용약관과 Microsoft(Edge WebView2) 약관 적용 사항을 읽었으며 동의합니다."
 !define MUI_PAGE_HEADER_TEXT "이용약관 및 설치 안내"
 !define MUI_PAGE_HEADER_SUBTEXT "계속하려면 아래 약관에 동의해야 해요."
@@ -79,7 +82,7 @@ Section "스마트 약통 3D (필수)" SecApp
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
 SectionEnd
 
-Section "Microsoft Edge WebView2 런타임 (없으면 자동 설치)" SecWV2
+Section "Edge WebView2 런타임 (자동 설치)" SecWV2
   Call WebView2Installed
   Pop $0
   ${If} $0 == "1"
