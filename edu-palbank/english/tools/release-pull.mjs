@@ -28,7 +28,7 @@ for (const lv of LEVELS) for (const ty of TYPES) {
 const fvals = new Map(); for (const lv of LEVELS) for (const ty of TYPES) for (const q of parse(path.join(fdata, `bank-${lv}-${ty}.ndjson`))) fvals.set(q.id, q);
 for (const lv of LEVELS) for (const ty of TYPES) {
   const rows = readFile(lv, ty); let ch = false;
-  for (const q of rows) { const f = fvals.get(q.id); if (f && f.v >= 2 && q.v === 1 && !fq[q.id]) { q.v = 2; upgraded++; ch = true; } }
+  for (const q of rows) { const f = fvals.get(q.id); if (f && f.v >= 2 && q.v === 1 && !fq[q.id]) { q.v = 2; if (f.x) q.x = f.x; upgraded++; ch = true; } }
   if (ch) writeFile(lv, ty, rows);
 }
 const pq = readQuarantine();

@@ -1,5 +1,5 @@
 /* PALEnglish 문제 엔진: 단원(content.js) → 문제 목록. 모든 문제는 일반 텍스트(HTML 아님)라 화면에는 textContent 로만 넣어요.
- * 문제 모양: { kind:'choice'|'short', stem, passage?, choices?, correct?, answerText, alts?, solution, diff, word?, speak?, placeholder? } */
+ * 문제 모양: { kind:'choice'|'short', stem, passage?, choices?, correct?, also?(복수 정답일 때 같이 맞는 보기 번호들), answerText, alts?, solution, diff, word?, speak?, placeholder? } */
 (function (g) {
   'use strict';
   const PAL = g.PAL = g.PAL || {};
@@ -67,7 +67,7 @@
 
   /** 채점: choice 는 보기 번호, short 는 글자(대소문자·마침표 무시) */
   function check(q, resp) {
-    if (q.kind === 'choice') return resp === q.correct;
+    if (q.kind === 'choice') return resp === q.correct || (q.also || []).includes(resp);
     const r = norm(resp); if (!r) return false;
     return [q.answerText].concat(q.alts || []).some((a) => norm(a) === r);
   }

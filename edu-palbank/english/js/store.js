@@ -120,7 +120,7 @@
     if (!correct) {
       if (idx >= 0) { S.doc.wrong[idx].n++; S.doc.wrong[idx].at = Date.now(); }
       else {
-        const slim = { stem: q.stem, kind: q.kind, passage: q.passage || null, choices: q.choices || null, correct: q.correct, answerText: q.answerText, solution: q.solution, diff: q.diff, word: q.word || null, speak: q.speak || null, placeholder: q.placeholder || '' };
+        const slim = { stem: q.stem, kind: q.kind, passage: q.passage || null, choices: q.choices || null, correct: q.correct, also: q.also || null, answerText: q.answerText, solution: q.solution, diff: q.diff, word: q.word || null, speak: q.speak || null, placeholder: q.placeholder || '' };
         S.doc.wrong.unshift({ id: wid, unit: { id: unit.id, title: unit.title, level: unit.level, type: unit.type }, q: slim, mine: opts.mine === undefined ? null : String(opts.mine), n: 1, at: Date.now() });
         if (S.doc.wrong.length > MAX_WRONG) S.doc.wrong.length = MAX_WRONG;
       }

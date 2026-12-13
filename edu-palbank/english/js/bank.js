@@ -42,7 +42,7 @@
   /** 은행 문제 → 화면(문제 카드)용 문제. 보기는 풀 때마다 다시 섞어요. */
   function toQuestion(r) {
     const order = shuffle(r.c.map((_, i) => i));
-    return { bankId: r.id, kind: 'choice', stem: r.s, passage: r.p || null, choices: order.map((i) => r.c[i]), correct: order.indexOf(r.a), answerText: r.c[r.a], solution: r.why, diff: r.d, word: r.w || null, auto: r.v < 2 };
+    return { bankId: r.id, kind: 'choice', stem: r.s, passage: r.p || null, choices: order.map((i) => r.c[i]), correct: order.indexOf(r.a), also: (r.x || []).map((i) => order.indexOf(i)), answerText: [r.a].concat(r.x || []).map((i) => r.c[i]).join(' / '), solution: r.why, diff: r.d, word: r.w || null, auto: r.v < 2 };
   }
   /** 같은 지문의 문제는 붙여서, 지문 단위로 섞어 n 개를 뽑아요 */
   function sample(rows, n) {

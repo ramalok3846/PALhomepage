@@ -137,7 +137,7 @@
     card.reveal = (resp, ok, extra) => {
       card.classList.add(ok ? 'ok' : 'bad');
       $$('input', input).forEach((i) => (i.disabled = true));
-      if (q.kind === 'choice') $$('.choice', input).forEach((lab, i) => { if (i === q.correct) lab.classList.add('is-correct'); else if (i === resp && !ok) lab.classList.add('is-wrong'); });
+      if (q.kind === 'choice') $$('.choice', input).forEach((lab, i) => { if (i === q.correct || (q.also || []).includes(i)) lab.classList.add('is-correct'); else if (i === resp && !ok) lab.classList.add('is-wrong'); });
       fb.hidden = false;
       fb.replaceChildren(
         el('div', { class: 'fb-head' }, el('span', { html: ok ? icon('check', 18) : icon('x', 18) }), el('span', {}, ok ? '정답입니다' : '오답입니다'), ok ? null : el('span', { class: 'fb-ans' }, '정답: ' + q.answerText), extra ? el('span', { class: 'fb-xp' }, extra) : null),
