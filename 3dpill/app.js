@@ -75,7 +75,7 @@
   function label(text, i, parent) {
     var c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
     var g = c.getContext('2d'); g.fillStyle = i === 1 ? '#ffffff' : '#102a43'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    var fam = 'PalPill,Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+    var fam = 'PalPill,"LG Smart UI",Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
     g.font = '600 330px ' + fam; g.fillText(String(i + 1), 512, 240);
     g.font = '600 270px ' + fam; g.fillText(text, 512, 600);
     var tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
