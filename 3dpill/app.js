@@ -224,29 +224,133 @@
   function refreshVoiceInfo() { $('#voiceInfo').textContent = voiceLabel(); var d = $('#packState'); if (d) d.textContent = packReady ? (cachedAll ? '음성 팩: 이 기기에 저장됨 (오프라인 가능)' : '음성 팩: 온라인 재생 · 저장 대기') : '음성 팩: 불러오는 중…'; }
   if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', function () { fillVoiceList(); refreshVoiceInfo(); });
 
-  /* 음성 팩을 열 때 자동으로 내려받아 두기 (PWA처럼, 이후 오프라인 재생) */
-  var CACHE = '3dpill-voice-v1', cachedAll = false;
+  /* ---------- 오프라인 · 설치: 앱 화면·글꼴·음성 팩을 내려받아 두기 (PWA) ---------- */
+  var SHELL_CACHE = '3dpill-v3', CACHE = '3dpill-voice-v1', cachedAll = false, deferredInstall = null, swNote = '';
+  var APP_FILES = ['./', 'index.html', 'app.js', 'three.min.js', 'manifest.webmanifest', 'voice/manifest.json', 'fonts/LGSmartUI-SemiBold.subset.woff2'];
+  function abs(u) { return new URL(u, location.href).href; }
   function packFiles() { return Object.keys(PACK).map(function (k) { return 'voice/' + PACK[k].replace(/^voice\//, ''); }); }
-  function downloadPack(force) {
-    if (!('caches' in window)) return Promise.resolve();
-    return caches.open(CACHE).then(function (c) {
-      return Promise.all(packFiles().concat(['voice/manifest.json']).map(function (u) {
-        return (force ? Promise.resolve(null) : c.match(u)).then(function (hit) {
-          if (hit) return true;
-          return fetch(u, { cache: 'reload' }).then(function (r) { if (!r.ok) throw 0; return c.put(u, r); }).then(function () { return true; });
-        });
-      }));
-    }).then(function () { cachedAll = true; refreshVoiceInfo(); }).catch(function () { cachedAll = false; refreshVoiceInfo(); });
+  function inCache(name, u) { return caches.open(name).then(function (c) { return c.match(abs(u)); }).catch(function () { return null; }); }
+  function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB'; }
+  var DL_BUSY = false;
+
+  /* 현황 조사 (저장된 것만 확인) */
+  function inspect() {
+    var out = { online: navigator.onLine !== false, cacheApi: 'caches' in window, sw: 'serviceWorker' in navigator, controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller), app: [], voice: [], font: null, standalone: (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true };
+    if (!out.cacheApi) return Promise.resolve(out);
+    var jobs = APP_FILES.map(function (u) { return inCache(SHELL_CACHE, u).then(function (r) { return r ? r.clone().blob().then(function (b) { return { u: u, ok: true, size: b.size }; }) : { u: u, ok: false, size: 0 }; }); });
+    var vj = packFiles().map(function (u) { return inCache(CACHE, u).then(function (r) { return r ? r.clone().blob().then(function (b) { return { u: u, ok: true, size: b.size, blob: b }; }) : { u: u, ok: false, size: 0 }; }); });
+    return Promise.all([Promise.all(jobs), Promise.all(vj)]).then(function (r) {
+      out.font = r[0].filter(function (x) { return /\.woff2$/.test(x.u); })[0];
+      out.app = r[0].filter(function (x) { return !/\.woff2$/.test(x.u); }); out.voice = r[1];
+      cachedAll = out.voice.length > 0 && out.voice.every(function (x) { return x.ok; });
+      return out;
+    });
   }
-  function checkCached() {
-    if (!('caches' in window)) return Promise.resolve();
-    return caches.open(CACHE).then(function (c) { return Promise.all(packFiles().map(function (u) { return c.match(u); })); }).then(function (r) { cachedAll = r.length > 0 && r.every(Boolean); });
+  function est() { return navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().then(function (e) { return e; }).catch(function () { return null; }) : Promise.resolve(null); }
+
+  function row(label, state, text) { return '<div class="r"><span class="b ' + state + '">' + { ok: '정상', warn: '확인', bad: '문제', off: '대기' }[state] + '</span><b>' + label + '</b><span class="t">' + text + '</span></div>'; }
+  function renderOff() {
+    var box = $('#offList'); if (!box) return Promise.resolve();
+    return Promise.all([inspect(), est()]).then(function (v) {
+      var o = v[0], e = v[1], h = '';
+      h += row('네트워크', o.online ? 'ok' : 'warn', o.online ? '온라인' : '오프라인 (저장된 파일로 동작)');
+      h += row('서비스 워커', !o.sw ? 'bad' : o.controlled ? 'ok' : 'warn', !o.sw ? '이 브라우저는 지원하지 않아요' : o.controlled ? '실행 중 · 앱을 이 기기에 저장해요' : (swNote || '등록 중 · 새로고침하면 적용돼요'));
+      var aok = o.app.filter(function (x) { return x.ok; }).length;
+      h += row('앱 화면 파일', !o.cacheApi ? 'bad' : aok === o.app.length ? 'ok' : 'warn', o.cacheApi ? aok + ' / ' + o.app.length + '개 저장됨' : '저장소 사용 불가');
+      h += row('글꼴 (LG Smart UI)', o.font && o.font.ok ? 'ok' : 'warn', o.font && o.font.ok ? '저장됨 · ' + kb(o.font.size) : '저장 대기 (없으면 기본 글꼴)');
+      var vok = o.voice.filter(function (x) { return x.ok; }), vs = vok.reduce(function (a, x) { return a + x.size; }, 0);
+      h += row('여성 음성 팩 (SunHi)', !o.voice.length ? 'off' : vok.length === o.voice.length ? 'ok' : 'warn', o.voice.length ? vok.length + ' / ' + o.voice.length + '개 저장됨' + (vs ? ' · ' + kb(vs) : '') : '목록 불러오는 중');
+      h += row('저장 공간', 'ok', e ? kb(e.usage || 0) + ' 사용 / 한도 ' + kb(e.quota || 0) : '확인 불가');
+      h += row('앱 설치', o.standalone ? 'ok' : 'warn', o.standalone ? '설치된 앱으로 실행 중' : deferredInstall ? '설치 가능 — "앱 설치" 버튼' : (isIOS() ? '공유 → 홈 화면에 추가' : '브라우저 메뉴의 설치 / 앱 추가 사용'));
+      box.innerHTML = h; refreshVoiceInfo();
+    });
+  }
+  function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function toast(t) { var d = $('#toast'); if (!d) return; d.textContent = t; d.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { d.hidden = true; }, 4200); }
+
+  function putFile(name, u, force) {
+    return caches.open(name).then(function (c) {
+      return (force ? Promise.resolve(null) : c.match(abs(u))).then(function (hit) {
+        if (hit) return true;
+        return fetch(abs(u), { cache: 'reload' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return c.put(abs(u), r); }).then(function () { return true; });
+      });
+    });
+  }
+  function downloadAll(force) {
+    if (!('caches' in window)) { toast('이 브라우저는 저장 기능을 지원하지 않아요.'); return Promise.resolve(); }
+    if (DL_BUSY) return Promise.resolve(); DL_BUSY = true;
+    var list = APP_FILES.map(function (u) { return [SHELL_CACHE, u]; }).concat(packFiles().map(function (u) { return [CACHE, u]; })), done = 0, fails = [];
+    var bar = $('#offBar'); if (bar) bar.style.width = '0%';
+    var chain = Promise.resolve();
+    list.forEach(function (it) {
+      chain = chain.then(function () { return putFile(it[0], it[1], force).catch(function (e) { fails.push(it[1]); }); }).then(function () { done++; if (bar) bar.style.width = Math.round(done / list.length * 100) + '%'; });
+    });
+    return chain.then(function () { DL_BUSY = false; return renderOff(); }).then(function () {
+      toast(fails.length ? '일부 파일을 내려받지 못했어요: ' + fails.length + '개 (오프라인 점검에서 확인)' : '오프라인 준비 완료 — 앱 화면·글꼴·음성 팩이 이 기기에 저장됐어요.');
+      setTimeout(function () { if (bar) bar.style.width = '0%'; }, 1200);
+      return fails;
+    });
   }
   function loadPack() {
-    return fetch('voice/manifest.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (m) { PACK = m || {}; packReady = true; return checkCached(); }).then(function () { refreshVoiceInfo(); return downloadPack(false); });
+    return fetch('voice/manifest.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return caches.match(abs('voice/manifest.json')).then(function (r) { return r ? r.json() : {}; }).catch(function () { return {}; }); })
+      .then(function (m) { PACK = m || {}; packReady = true; return inspect(); }).then(function () { refreshVoiceInfo(); return renderOff(); }).then(function () { if (!cachedAll && navigator.onLine !== false) return downloadAll(false); });
   }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(function (r) { navigator.serviceWorker.ready.then(function () { renderOff(); }); }).catch(function (e) { swNote = '등록 실패: ' + (e && e.message || e); renderOff(); });
+    navigator.serviceWorker.addEventListener('controllerchange', function () { renderOff(); });
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; renderOff(); });
+  window.addEventListener('appinstalled', function () { deferredInstall = null; toast('앱이 설치됐어요.'); renderOff(); });
+  window.addEventListener('online', renderOff); window.addEventListener('offline', renderOff);
   loadPack();
+
+  /* 오프라인 점검 (팝업) */
+  function openDlg() { var d = $('#chkDlg'); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', ''); }
+  function closeDlg() { var d = $('#chkDlg'); if (d.close) d.close(); else d.removeAttribute('open'); }
+  function audioOk(blob) {
+    return new Promise(function (res) {
+      var a = new Audio(), u = URL.createObjectURL(blob), t = setTimeout(function () { res(false); }, 5000);
+      a.preload = 'metadata'; a.onloadedmetadata = function () { clearTimeout(t); URL.revokeObjectURL(u); res(a.duration > 0.5); }; a.onerror = function () { clearTimeout(t); res(false); }; a.src = u;
+    });
+  }
+  function runCheck() {
+    $('#chkBody').innerHTML = '<p>점검 중…</p>'; $('#chkSum').textContent = ''; openDlg();
+    var items = [], fixable = false;
+    function add(st, name, detail) { items.push({ st: st, name: name, detail: detail }); if (st !== 'ok' && /앱 화면|글꼴|음성 팩/.test(name)) fixable = true; }   // 내려받기로 고쳐지는 항목만
+    return inspect().then(function (o) {
+      add(o.sw ? (o.controlled ? 'ok' : 'warn') : 'bad', '서비스 워커', !o.sw ? '이 브라우저는 서비스 워커를 지원하지 않아요. 앱 저장·오프라인 열기가 안 돼요(온라인에서는 정상).' : o.controlled ? '이 페이지를 제어 중이에요. 오프라인에서도 앱이 열려요.' : '아직 이 페이지를 제어하지 않아요. 한 번 새로고침한 뒤 다시 점검해 주세요.');
+      add(!o.cacheApi ? 'bad' : o.app.every(function (x) { return x.ok; }) ? 'ok' : 'warn', '앱 화면 파일', !o.cacheApi ? '저장소(Cache)를 쓸 수 없어요. 시크릿·사생활 보호 모드일 수 있어요.' : o.app.every(function (x) { return x.ok; }) ? o.app.length + '개 모두 저장됨' : '없는 파일: ' + o.app.filter(function (x) { return !x.ok; }).map(function (x) { return x.u; }).join(', '));
+      add(o.font && o.font.ok ? 'ok' : 'warn', '글꼴 파일', o.font && o.font.ok ? 'LG Smart UI 저장됨 (' + kb(o.font.size) + ')' + (document.fonts && document.fonts.check('600 16px PalPill') ? ' · 화면에 적용 중' : ' · 아직 적용 전') : '저장되지 않았어요. 오프라인에서는 기본 글꼴로 보여요.');
+      var miss = o.voice.filter(function (x) { return !x.ok; });
+      var decode = o.voice.filter(function (x) { return x.ok; }).map(function (x) { return audioOk(x.blob); });
+      return Promise.all(decode).then(function (rs) {
+        var bad = rs.filter(function (r) { return !r; }).length;
+        add(!o.voice.length ? 'bad' : miss.length ? 'warn' : bad ? 'bad' : 'ok', '여성 음성 팩 (SunHi)', !o.voice.length ? '음성 목록을 불러오지 못했어요.' : miss.length ? miss.length + '개 파일이 아직 저장되지 않았어요.' : bad ? '저장은 됐지만 ' + bad + '개를 재생할 수 없어요. 다시 내려받아 주세요.' : o.voice.length + '개 저장됨 · 재생 가능 확인 (' + kb(o.voice.reduce(function (a, x) { return a + x.size; }, 0)) + ')');
+        add('AudioContext' in window || 'webkitAudioContext' in window ? 'ok' : 'warn', '알림음', ('AudioContext' in window || 'webkitAudioContext' in window) ? '재생 가능' : '이 브라우저는 알림음을 지원하지 않아요. 음성만 나와요.');
+        var kv = koVoices().length;
+        add('speechSynthesis' in window ? (kv ? 'ok' : 'warn') : 'warn', '브라우저 음성 (예비)', 'speechSynthesis' in window ? (kv ? '한국어 음성 ' + kv + '개 — 음성 팩이 없을 때 대신 읽어요.' : '한국어 음성을 찾지 못했어요. 음성 팩이 저장돼 있으면 문제없어요.') : '지원하지 않아요. 음성 팩이 저장돼 있어야 해요.');
+        return (navigator.storage && navigator.storage.persist ? navigator.storage.persist().catch(function () { return false; }) : Promise.resolve(null)).then(function (p) {
+          add(p === null ? 'warn' : p ? 'ok' : 'warn', '저장 보호', p === null ? '지원하지 않아요.' : p ? '브라우저가 이 저장본을 지우지 않도록 보호해요.' : '보호되지 않아요. 저장 공간이 부족하면 브라우저가 지울 수 있어요. (앱으로 설치하면 보호돼요)');
+          add(o.online ? 'ok' : 'warn', '네트워크', o.online ? '온라인. 점검은 저장된 파일만 확인했어요. 실제 확인은 비행기 모드로 새로고침해 보세요.' : '지금 오프라인이에요. 이 화면이 보이면 저장본으로 동작하는 거예요.');
+          var hard = items.filter(function (i) { return i.st === 'bad'; }).length, soft = items.filter(function (i) { return i.st === 'warn'; }).length;
+          $('#chkSum').textContent = hard ? '문제 ' + hard + '건 — 아래 안내를 확인하세요.' : soft ? '사용 가능 · 확인 ' + soft + '건' : '오프라인 사용 가능 — 모두 정상이에요.';
+          $('#chkSum').className = hard ? 'bad' : soft ? 'warn' : 'ok';
+          $('#chkBody').innerHTML = items.map(function (i) { return row(i.name, i.st, i.detail); }).join('');
+          $('#chkFix').hidden = !fixable;
+        });
+      });
+    });
+  }
+  $('#btnCheck').addEventListener('click', runCheck);
+  $('#chkClose').addEventListener('click', closeDlg);
+  $('#chkFix').addEventListener('click', function () { $('#chkBody').innerHTML = '<p>다시 내려받는 중…</p>'; downloadAll(true).then(runCheck); });
+  $('#btnDl').addEventListener('click', function () { downloadAll(true); });
+  $('#btnInstall').addEventListener('click', function () {
+    if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.then(function () { deferredInstall = null; renderOff(); }); }
+    else if (isIOS()) toast('아이폰·아이패드: Safari 하단 공유 버튼 → "홈 화면에 추가"를 눌러 주세요.');
+    else if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) toast('이미 앱으로 실행 중이에요.');
+    else toast('브라우저 메뉴(⋮ 또는 주소창 오른쪽)에서 "앱 설치" 또는 "홈 화면에 추가"를 눌러 주세요.');
+  });
 
   function beep(count, done) {
     var AC = window.AudioContext || window.webkitAudioContext; if (!cfg.beep || !AC) { done(); return; }
@@ -322,7 +426,6 @@
   });
   $('#vol').addEventListener('input', function (e) { cfg.volume = +e.target.value; $('#volv').textContent = e.target.value + '%'; saveCfg(); });
   $('#cfgReset').addEventListener('click', function () { stopAlarm(); cfg = JSON.parse(JSON.stringify(DEFAULTS)); SPEECH = cfg.texts; saveCfg(); syncForm(); updateText(); refreshVoiceInfo(); });
-  $('#packRedo').addEventListener('click', function () { $('#packState').textContent = '음성 팩: 다시 내려받는 중…'; downloadPack(true); });
   $('#cfgTest').addEventListener('click', function () { $('[data-tab="play"]').click(); startAlarm(); });
   syncForm(); refreshVoiceInfo();
 
