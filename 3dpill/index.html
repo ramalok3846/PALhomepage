@@ -12,6 +12,7 @@ html,body{margin:0}
 body{font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
 main{max-width:760px;margin:0 auto;padding:28px 20px 56px}
 h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+.eyebrow{font-size:12px;font-weight:700;color:var(--mut);margin:0 0 10px}
 .sub{color:var(--mut);font-size:13px;margin:0 0 18px}
 #stage{position:relative;width:100%;aspect-ratio:16/9;min-height:280px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 #cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
@@ -40,6 +41,7 @@ h2{font-size:14px;margin:0 0 10px}
 </head>
 <body>
 <main>
+  <p class="eyebrow">전체 회전 · 미끄럼 방지 스마트 약통</p>
   <h1>모든 방향에서 보는 스마트 약통</h1>
   <p class="sub">상하·좌우 자유 회전 · 바닥 패드 4개 · 블루 점심 칸과 음성 유지</p>
 
@@ -85,15 +87,16 @@ h2{font-size:14px;margin:0 0 10px}
     <button id="stop">소리 멈추기</button>
     <label class="vol">음량 <input id="vol" type="range" min="0" max="100" value="35" aria-label="음량"> <span id="volv">35%</span></label>
   </div>
-  <p class="desc">버튼을 눌러야 소리가 나요. 자동 재생하지 않아요.</p>
+  <p class="desc">버튼을 눌러야 소리가 나옵니다. 자동 재생하지 않습니다.</p>
+  <p class="desc" id="status" aria-live="polite"></p>
   <p class="desc" id="voiceInfo"></p>
 
   <div class="cards">
-    <div><h3>제한 없는 전체 회전</h3><p>드래그로 약통을 뒤집어 바닥까지 확인해요. 회전 버튼은 한 번에 30도씩 돌려요.</p></div>
-    <div><h3>미끄러짐 방지 패드 4개</h3><p>네 모서리에 넓은 고무·실리콘 패드 제안. 접촉면의 홈과 둥근 모서리를 표현해요.</p></div>
+    <div><h3>제한 없는 전체 회전</h3><p>드래그로 약통을 뒤집어 바닥까지 확인. 회전 버튼은 한 번에 30도씩 회전.</p></div>
+    <div><h3>미끄러짐 방지 패드 4개</h3><p>네 모서리에 넓은 고무·실리콘 패드 제안. 접촉면의 홈과 둥근 모서리를 표현.</p></div>
     <div><h3>고대비 인터페이스</h3><p>블루 점심 칸과 흰 글자, 아침·저녁의 남색 글자, 돌출 표식과 수정된 음성 유지.</p></div>
   </div>
-  <p class="foot">패드 제안 크기: 약 34 × 27 × 5 mm. 실제 미끄럼 방지 성능은 재료·표면·하중에 따라 달라지므로 제작 후 시험이 필요해요.<br>외형은 약 240 × 170 × 65 mm의 개념 모델이에요. 패드·색상·글자·구조는 A/B/C 공통으로 유지하고 LED와 돌출 표식만 단계적으로 추가해요.</p>
+  <p class="foot">패드 제안 크기: 약 34 × 27 × 5 mm. 실제 미끄럼 방지 성능은 재료·표면·하중에 따라 달라지므로 제작 후 시험 필요.<br>외형은 약 240 × 170 × 65 mm의 개념 모델. 패드·색상·글자·구조는 A/B/C 공통으로 유지하고 LED와 돌출 표식만 단계적으로 추가.</p>
 </main>
 <script src="three.min.js"></script>
 <script src="app.js"></script>
