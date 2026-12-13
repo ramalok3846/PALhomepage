@@ -3,12 +3,12 @@
  "built": "2026-12-13",
  "files": {
   "exe": {
-   "size": 7497216,
-   "sha256": "16dea8b77ca18bb6e99204e10dcbf3b1104b7c6fea6fe2009591be5f4e81ba32"
+   "size": 7502336,
+   "sha256": "9b6b8907a942abca17148dffddad2fb00aecb1ed891e6949fdeb7c9b2fe3adf0"
   },
   "apk": {
-   "size": 427359,
-   "sha256": "d508dbc3fc6ea303ed6653ede54609430f17cbe136547a3fa74efbac8990eb13"
+   "size": 431464,
+   "sha256": "d70b4437bd53d5743bd737615e5a1bcc39193d2d0211f86d8e488ad458727d18"
   }
  }
 }

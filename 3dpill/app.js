@@ -15,9 +15,9 @@
 
   /* ---------- 설정 (이 브라우저에 저장) ---------- */
   var DEFAULT_TEXTS = [
-    '아침 약 시간입니다. 왼쪽 일번 칸을 열어 주세요.',
-    '점심 약 시간입니다. 가운데 이번 칸을 열어 주세요.',
-    '저녁 약 시간입니다. 오른쪽 삼번 칸을 열어 주세요.'
+    '아침 약 시간입니다. 왼쪽 첫 번째 칸을 열어 주세요.',
+    '점심 약 시간입니다. 가운데 두 번째 칸을 열어 주세요.',
+    '저녁 약 시간입니다. 오른쪽 세 번째 칸을 열어 주세요.'
   ];
   var DEFAULTS = { engine: 'auto', rate: 1, pitch: 1, voiceName: '', volume: 35, beep: true, beepFreq: 784, beepGap: 320,
     blink: true, blinkMs: 450, ledColor: '#21cbff', openDeg: 83, stepDeg: 30, texts: DEFAULT_TEXTS.slice() };
@@ -25,6 +25,8 @@
     var c = JSON.parse(JSON.stringify(DEFAULTS));
     try { var o = JSON.parse(localStorage.getItem('3dpill.cfg') || '{}'); Object.keys(o).forEach(function (k) { if (k in c) c[k] = o[k]; }); } catch (e) { }
     if (!Array.isArray(c.texts) || c.texts.length !== 3) c.texts = DEFAULT_TEXTS.slice();
+    var OLD = ["아침 약 시간입니다. 왼쪽 일번 칸을 열어 주세요.", "점심 약 시간입니다. 가운데 이번 칸을 열어 주세요.", "저녁 약 시간입니다. 오른쪽 삼번 칸을 열어 주세요."];
+    c.texts = c.texts.map(function (t, i) { return t === OLD[i] ? DEFAULT_TEXTS[i] : t; });   // 예전 기본 문구(일번·이번·삼번)는 새 문구로
     return c;
   })();
   function saveCfg() { try { localStorage.setItem('3dpill.cfg', JSON.stringify(cfg)); } catch (e) { } }
@@ -234,7 +236,7 @@
   if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', function () { fillVoiceList(); refreshVoiceInfo(); });
 
   /* ---------- 오프라인 · 설치: 앱 화면·글꼴·음성 팩을 내려받아 두기 (PWA) ---------- */
-  var SHELL_CACHE = '3dpill-v4', CACHE = '3dpill-voice-v1', cachedAll = false, deferredInstall = null, swNote = '';
+  var SHELL_CACHE = '3dpill-v5', CACHE = '3dpill-voice-v1', cachedAll = false, deferredInstall = null, swNote = '';
   var APP_FILES = ['./', 'index.html', 'app.js', 'three.min.js', 'manifest.webmanifest', 'voice/manifest.json', 'fonts/LGSmartUI-SemiBold.subset.woff2'];
   function abs(u) { return new URL(u, location.href).href; }
   function packFiles() { return Object.keys(PACK).map(function (k) { return 'voice/' + PACK[k].replace(/^voice\//, ''); }); }
@@ -298,6 +300,7 @@
     list.forEach(function (it) {
       chain = chain.then(function () { return putFile(it[0], it[1], force).catch(function (e) { fails.push(it[1]); }); }).then(function () { done++; if (bar) bar.style.width = Math.round(done / list.length * 100) + '%'; });
     });
+    chain = chain.then(function () { return caches.open(CACHE).then(function (c) { var keep = packFiles().concat(['voice/manifest.json']).map(abs); return c.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return keep.indexOf(k.url) < 0; }).map(function (k) { return c.delete(k); })); }); }); }).catch(function () { });
     return chain.then(function () { DL_BUSY = false; return renderOff(); }).then(function () {
       toast(fails.length ? '일부 파일을 내려받지 못했어요: ' + fails.length + '개 (오프라인 점검에서 확인)' : '오프라인 준비 완료 — 앱 화면·글꼴·음성 팩이 이 기기에 저장됐어요.');
       setTimeout(function () { if (bar) bar.style.width = '0%'; }, 1200);
