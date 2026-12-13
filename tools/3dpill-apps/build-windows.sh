@@ -9,5 +9,5 @@ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 (cd "$HERE/windows" && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o "$T/SmartPill3D.exe" .)
 node "$HERE/build-terms.mjs" >/dev/null
 # 설치 프로그램(NSIS): 약관 동의 · 폴더 지정 · 구성요소 선택 · WebView2 자동 설치 · 제거 프로그램
-makensis -V2 -DEXE="$T/SmartPill3D.exe" -DTERMS="$HERE/build/terms-win.txt" -DOUT="$OUT/SmartPill3D-Setup.exe" -DVER=1.1.0 "$HERE/windows/installer.nsi"
+makensis -V2 -DEXE="$T/SmartPill3D.exe" -DTERMS="$HERE/build/terms-win.txt" -DOUT="$OUT/SmartPill3D-Setup.exe" -DVER=1.1.0 -DART="$HERE/windows/art" "$HERE/windows/installer.nsi"
 ls -la "$OUT/SmartPill3D-Setup.exe"

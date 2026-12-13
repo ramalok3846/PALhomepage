@@ -1,5 +1,8 @@
 ﻿; 스마트 약통 3D 설치 프로그램 (NSIS 3, 유니코드). 빌드: makensis -DEXE=<SmartPill3D.exe 경로> -DTERMS=<terms-win.txt 경로> -DOUT=<출력 경로> -DVER=1.1.0 installer.nsi
 Unicode true
+!ifndef ART
+  !define ART "art"
+!endif
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "x64.nsh"
@@ -16,6 +19,7 @@ OutFile "${OUT}"
 InstallDir "$LOCALAPPDATA\Programs\SmartPill3D"
 InstallDirRegKey HKCU "Software\SmartPill3D" "InstallDir"
 RequestExecutionLevel user
+ManifestDPIAware true
 SetCompressor /SOLID lzma
 BrandingText "스마트 약통 3D ${VER}"
 VIProductVersion "${VER}.0"
@@ -25,8 +29,14 @@ VIAddVersionKey /LANG=1042 "FileVersion" "${VER}"
 VIAddVersionKey /LANG=1042 "LegalCopyright" "PAL"
 
 !define MUI_ABORTWARNING
+!define MUI_ICON "${ART}\app.ico"
+!define MUI_UNICON "${ART}\app.ico"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "${ART}\welcome.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "${ART}\welcome.bmp"
+!define MUI_HEADERIMAGE
+!define MUI_HEADERIMAGE_BITMAP "${ART}\header.bmp"
 !define MUI_WELCOMEPAGE_TITLE "${APPNAME} 설치"
-!define MUI_WELCOMEPAGE_TEXT "이 마법사가 ${APPNAME} ${VER}을(를) 설치해요.$\r$\n$\r$\n다음 화면에서 이용약관을 확인하고 동의하면 설치 폴더와 구성요소를 고를 수 있어요.$\r$\n$\r$\n※ 앱을 실행하려면 Microsoft Edge WebView2 런타임이 필요해요. 이 컴퓨터에 없으면 설치 중에 Microsoft에서 내려받아 설치하며, 이때 Microsoft의 소프트웨어 사용 조건과 개인정보처리방침이 적용돼요. (설치 전에 다시 물어봐요)"
+!define MUI_WELCOMEPAGE_TEXT "${APPNAME} ${VER}을(를) 설치해요.$\r$\n$\r$\n다음 화면에서 이용약관에 동의하면 설치 폴더와 구성요소를 고를 수 있어요.$\r$\n$\r$\n※ 앱 실행에는 Microsoft Edge WebView2 런타임이 필요해요. 없으면 설치 중에 Microsoft에서 내려받아 설치하며, Microsoft의 소프트웨어 사용 조건과 개인정보처리방침이 적용돼요."
 !define MUI_LICENSEPAGE_CHECKBOX
 !define MUI_LICENSEPAGE_CHECKBOX_TEXT "이용약관과 Microsoft(Edge WebView2) 약관 적용 사항을 읽었으며 동의합니다."
 !define MUI_PAGE_HEADER_TEXT "이용약관 및 설치 안내"
