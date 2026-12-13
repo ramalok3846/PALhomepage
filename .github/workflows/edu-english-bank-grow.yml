@@ -1,12 +1,13 @@
-# PALEnglishBank 매일 늘리기 (어휘·문법 자동 생성) — 매일 한국 시간 03:17 에 새 문제를 만들어 main 에 커밋해요.
+# [자동 실행 중지됨 — 공장 저장소가 대신 해요. 수동 실행만 가능] PALEnglishBank 매일 늘리기 (어휘·문법 자동 생성) — 매일 한국 시간 03:17 에 새 문제를 만들어 main 에 커밋해요.
 #   · 문장: Tatoeba 영어 문장(CC BY 2.0 FR)  · 단어 빈도표: google-10000-english
 #   · 만든 문제는 v=1(검수 전)로 들어가고, 한국 시간 05:17 에 도는 Claude 예약 작업이 읽어 보고 통과(v=2)/격리해요. (독해 문제도 그때 Claude 가 새로 써서 넣어요)
 #   · 커밋 작성자를 계정 주인으로 둬요: Vercel(Hobby)은 작성자가 다르면 Production 배포를 막아요(CLAUDE.md 참고).
 #   필요한 설정: 저장소 Settings > Actions > General > Workflow permissions 를 "Read and write" 로. 수동 실행: Actions 탭 → edu-english-bank-grow → Run workflow
 name: edu-english-bank-grow
 on:
-  schedule:
-    - cron: '17 18 * * *'   # UTC 18:17 = 한국 03:17
+  # 자동 실행 중지(문제 공장 pal-english-inbox 로 이사). 다시 켜려면 아래 schedule 두 줄의 주석을 풀어요.
+  # schedule:
+  #   - cron: '17 18 * * *'   # UTC 18:17 = 한국 03:17
   workflow_dispatch:
     inputs:
       per:
