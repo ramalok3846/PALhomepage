@@ -54,7 +54,7 @@
 
   /* ---------- 재료 · 도형 도우미 ---------- */
   function mat(c, extra) { var o = { color: c, roughness: 0.8 }; if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; }); return new THREE.MeshStandardMaterial(o); }
-  var M = { white: mat('#ffffff'), shell: mat('#f3f5f7'), ink: mat('#102a43'), blue: mat('#1d4ed8'), gold: mat('#f59e0b'), purple: mat('#8b5cf6') };
+  var M = { white: mat('#ffffff'), grey: mat('#a9b0bb'), shell: mat('#f3f5f7'), ink: mat('#102a43'), blue: mat('#1d4ed8'), gold: mat('#f59e0b'), purple: mat('#8b5cf6') };
 
   /* 위에서 본 둥근 사각형을 두께 h 로 뽑은 판 (모따기 없음). 원점 = 중심 */
   function round(w, h, d, r) {
@@ -76,45 +76,45 @@
     var c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
     var g = c.getContext('2d'); g.fillStyle = i === 1 ? '#ffffff' : '#102a43'; g.textAlign = 'center'; g.textBaseline = 'middle';
     var fam = 'Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
-    g.font = '900 330px ' + fam; g.fillText(String(i + 1), 512, 245);
-    g.font = '900 270px ' + fam; g.fillText(text, 512, 675);
+    g.font = '900 330px ' + fam; g.fillText(String(i + 1), 512, 240);
+    g.font = '900 270px ' + fam; g.fillText(text, 512, 600);
     var tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     var m = new THREE.Mesh(new THREE.PlaneGeometry(59, 57), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     m.renderOrder = 2; m.rotation.x = -Math.PI / 2; m.position.set(0, 2.9, 34); parent.add(m);
     // 글자가 다시 그려질 수 있게 폰트가 늦게 올 때를 대비
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { g.clearRect(0, 0, 1024, 1024); g.font = '900 330px ' + fam; g.fillText(String(i + 1), 512, 245); g.font = '900 270px ' + fam; g.fillText(text, 512, 675); tex.needsUpdate = true; });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { g.clearRect(0, 0, 1024, 1024); g.font = '900 330px ' + fam; g.fillText(String(i + 1), 512, 240); g.font = '900 270px ' + fam; g.fillText(text, 512, 600); tex.needsUpdate = true; });
   }
 
   /* ---------- 약통 본체 ---------- */
-  box(240, 15, 170, 0, 8, 0, M.shell, model, 12);                       // 아랫단
+  box(240, 15, 170, 0, 8, 0, M.shell, model, 14);                       // 아랫단
   box(240, 48, 5, 0, 37, -82, M.shell, model, 2); box(240, 48, 5, 0, 37, 82, M.shell, model, 2);
   box(5, 48, 160, -117.5, 37, 0, M.shell, model, 2); box(5, 48, 160, 117.5, 37, 0, M.shell, model, 2);
-  box(230, 7, 34, 0, 61, -64, M.shell, model, 5); box(230, 7, 19, 0, 61, 72, M.shell, model, 5);   // 윗단 테두리(뒤·앞)
+  box(230, 7, 14, 0, 61, -74, M.shell, model, 5); box(230, 7, 41, 0, 61, 60.5, M.shell, model, 5);   // 윗단 테두리(뒤·앞) — 설계도: 뚜껑은 뒤쪽, 앞쪽에 여유
 
   var lids = [], ribs = [], leds = [], halos = [];
   for (var i = 0; i < 3; i++) {
     var x = (i - 1) * 76, isBlue = i === 1;
     // 칸 (바닥 + 벽)
-    box(68, 4, 103, x, 23, 9, M.shell, model, 6);
-    box(3, 35, 103, x - 33, 42, 9, M.shell); box(3, 35, 103, x + 33, 42, 9, M.shell);
-    box(68, 35, 3, x, 42, -42, M.shell); box(68, 35, 3, x, 42, 60, M.shell);
+    box(68, 4, 102, x, 23, -11, M.shell, model, 6);
+    box(3, 35, 102, x - 33, 42, -11, M.shell); box(3, 35, 102, x + 33, 42, -11, M.shell);
+    box(68, 35, 3, x, 42, -62, M.shell); box(68, 35, 3, x, 42, 39, M.shell);
     // 뚜껑 (뒤쪽 경첩)
-    var p = new THREE.Group(); p.position.set(x, 65, -42); model.add(p);
+    var p = new THREE.Group(); p.position.set(x, 65, -62); model.add(p);
     box(69, 5, 102, 0, 0, 49, isBlue ? M.blue : M.shell, p, 7);
     if (!isBlue) box(61, 1, 6, 0, 3, 4, i === 0 ? M.gold : M.purple, p, 3);   // 색 띠
     label(NAMES[i], i, p);
     var rib = new THREE.Group(); p.add(rib);                                    // 돌출 줄 (C 조건)
-    for (var j = 0; j <= i; j++) box(3.5, 3.5, 15, (j - i / 2) * 9, 4, 69, M.white, rib, 1.5);   // 돌출 줄은 모두 흰색
+    for (var j = 0; j <= i; j++) box(4.4, 3.5, 22, (j - i / 2) * 10.5, 4, 63, isBlue ? M.white : M.grey, rib, 2.2);   // 설계도: 밝은 뚜껑은 회색, 파란 뚜껑은 흰색
     ribs.push(rib);
-    box(49, 7, 13, 0, 5, 91, isBlue ? M.blue : M.shell, p, 5);                // 손잡이 턱
-    box(37, 2, 5, 0, 8.6, 91, M.ink, p, 2);                                     // 손잡이 남색 막대
+    box(52, 7, 13, 0, 5, 87, isBlue ? M.blue : M.shell, p, 5);                // 손잡이 턱
+    box(46, 2, 7.6, 0, 8.6, 87, M.ink, p, 3.8);                                     // 손잡이 남색 막대
     lids.push({ p: p, cur: 0, from: 0, to: 0, t0: 0 });
     // LED 막대 : 뚜껑 바로 뒤(위쪽)
-    leds.push(box(35, 2, 4, x, 65, -53, new THREE.MeshBasicMaterial({ color: 0x7d8898 }), model, 2));
-    var halo = box(41, 3, 10, x, 65, -53, new THREE.MeshBasicMaterial({ color: 0x21cbff, transparent: true, opacity: 0.3, depthWrite: false }), model); halo.visible = false; halos.push(halo);
+    leds.push(box(21, 2, 4, x, 65, -74.7, new THREE.MeshBasicMaterial({ color: 0x9aa1ad }), model, 2));
+    var halo = box(27, 3, 9, x, 65, -74.7, new THREE.MeshBasicMaterial({ color: 0x21cbff, transparent: true, opacity: 0.3, depthWrite: false }), model); halo.visible = false; halos.push(halo);
   }
-  for (var q = 0; q < 6; q++) box(1.7, 1, 12, 66 + q * 5, 65, -69, M.ink, model, 0.8);   // 오른쪽 뒤 홈 6줄
-  box(28, 2, 6, -74, 65, 73, M.ink, model, 2);                                           // 앞 왼쪽 남색 막대
+  for (var q = 0; q < 6; q++) box(1.5, 1, 11, 93 + q * 3.3, 65, -73, M.ink, model, 0.7);   // 오른쪽 뒤 홈 6줄
+  box(21, 2, 5, -98, 65, 61, M.ink, model, 2.5);                                           // 앞 왼쪽 남색 막대
 
   /* ---------- 바닥 패드 4개 (34 × 27 × 5 mm) ---------- */
   [-92, 92].forEach(function (px) { [-58, 58].forEach(function (pz) {
@@ -354,7 +354,7 @@
       // 시청각(B·C): 대상 칸은 켜져 있고, 뚜껑이 열린 칸은 하늘색으로 깜빡여요
       var on = ledOn && (i === state.target || state.open[i]);
       if (on && state.open[i] && cfg.blink) on = Math.floor(now / cfg.blinkMs) % 2 === 0;
-      leds[i].material.color.setHex(on ? lc : 0x7d8898);
+      leds[i].material.color.setHex(on ? lc : 0x9aa1ad);
       halos[i].material.color.setHex(lc); halos[i].visible = on;
       ribs[i].visible = tacOn;
     }
