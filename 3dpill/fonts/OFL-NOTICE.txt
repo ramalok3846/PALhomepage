@@ -1,0 +1,3 @@
+Pretendard SemiBold (한글·영문 자주 쓰는 글자만 담은 부분 글꼴)
+Copyright (c) 2021 Kil Hyung-jin (https://github.com/orioncactus/pretendard)
+SIL Open Font License, Version 1.1 — https://openfontlicense.org

@@ -75,14 +75,14 @@
   function label(text, i, parent) {
     var c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
     var g = c.getContext('2d'); g.fillStyle = i === 1 ? '#ffffff' : '#102a43'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    var fam = 'Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
-    g.font = '900 330px ' + fam; g.fillText(String(i + 1), 512, 240);
-    g.font = '900 270px ' + fam; g.fillText(text, 512, 600);
+    var fam = 'PalPill,Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+    g.font = '600 330px ' + fam; g.fillText(String(i + 1), 512, 240);
+    g.font = '600 270px ' + fam; g.fillText(text, 512, 600);
     var tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     var m = new THREE.Mesh(new THREE.PlaneGeometry(59, 57), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     m.renderOrder = 2; m.rotation.x = -Math.PI / 2; m.position.set(0, 2.9, 34); parent.add(m);
     // 글자가 다시 그려질 수 있게 폰트가 늦게 올 때를 대비
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { g.clearRect(0, 0, 1024, 1024); g.font = '900 330px ' + fam; g.fillText(String(i + 1), 512, 240); g.font = '900 270px ' + fam; g.fillText(text, 512, 600); tex.needsUpdate = true; });
+    if (document.fonts && document.fonts.load) document.fonts.load('600 100px PalPill', '아침점심저녁123').then(function () { g.clearRect(0, 0, 1024, 1024); g.font = '600 330px ' + fam; g.fillText(String(i + 1), 512, 240); g.font = '600 270px ' + fam; g.fillText(text, 512, 600); tex.needsUpdate = true; });
   }
 
   /* ---------- 약통 본체 ---------- */
