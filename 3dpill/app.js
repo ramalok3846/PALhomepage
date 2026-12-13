@@ -44,8 +44,8 @@
   var camera = new THREE.PerspectiveCamera(32, 16 / 9, 0.1, 300);
   var camDist = 60, camTarget = 60;
   // 그림자 없는 밝고 고른 조명 (글씨가 가려지지 않도록)
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xe4e7ee, 2.1));
-  var sun = new THREE.DirectionalLight(0xffffff, 0.9);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xf0f2f6, 2.7));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.6);
   sun.position.set(-14, 30, 20);
   scene.add(sun);
 
@@ -55,7 +55,7 @@
   /* ---------- 재료 · 도형 도우미 ---------- */
   function mat(c, r, m) { return new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.55 : r, metalness: m || 0 }); }
   var M = {
-    white: mat(0xf3f4f6, 0.5), shell: mat(0xe9ebef, 0.55), inner: mat(0xf4f5f7, 0.8), wall: mat(0xa9adb3, 0.85),
+    white: mat(0xffffff, 0.5), shell: mat(0xe9ebef, 0.55), inner: mat(0xf4f5f7, 0.8), wall: mat(0xa9adb3, 0.85),
     navy: mat(0x1d2a44, 0.5), pad: mat(0x1f3350, 0.9), blue: mat(0x2e5be6, 0.4)
   };
 
@@ -113,7 +113,7 @@
     var shell = mesh(rbox(lw, ld, lh, 1.0, 0.16), isBlue ? M.blue : M.white); lid.add(shell);
     // 글자
     var tex = labelTex(String(i + 1), NAMES[i], isBlue ? '#ffffff' : '#1d2a44');
-    var lab = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 7.2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    var lab = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 8.8), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     lab.renderOrder = 2; lab.rotation.x = -Math.PI / 2; lab.position.set(0, lh + 0.012, -1.2); lid.add(lab);
     // 뒤쪽 색 띠
     var band = mesh(new THREE.BoxGeometry(lw * 0.6, 0.1, 0.42), new THREE.MeshStandardMaterial({ color: COLORS[i], roughness: 0.4 }), false);
@@ -129,18 +129,18 @@
       var bar = mesh(new THREE.BoxGeometry(0.22, 0.22, 1.7), new THREE.MeshStandardMaterial({ color: isBlue ? 0xffffff : 0xc3c8d0, roughness: 0.5 }), false);
       bar.position.set((n - i / 2) * 0.62, lh + 0.1, 2.2); tactile.add(bar);
     }
-    // LED : 각 칸 앞쪽 테두리에 붙인 작대기 모양 (뚜껑이 열려도 보임)
-    var led = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.22, 0.36), new THREE.MeshBasicMaterial({ color: 0xb9bec6 }));
-    led.position.set(cx, TOP + 0.11, D / 2 - 0.6); body.add(led);
-    var halo = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.3, 0.75), new THREE.MeshBasicMaterial({ color: 0x1ec8ff, transparent: true, opacity: 0.3, depthWrite: false }));
+    // LED : 각 칸 뚜껑 바로 뒤(위쪽)의 하늘색 막대 — 원본 위치
+    var led = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.2, 0.3), new THREE.MeshBasicMaterial({ color: 0xb9bec6 }));
+    led.position.set(cx - 0.6, TOP + 0.1, -D / 2 + 0.3); body.add(led);
+    var halo = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.3, 0.6), new THREE.MeshBasicMaterial({ color: 0x1ec8ff, transparent: true, opacity: 0.3, depthWrite: false }));
     halo.position.copy(led.position); halo.visible = false; body.add(halo);
     lids.push({ hinge: hinge, led: led, halo: halo, tactile: tactile });
   }
   // 본체 윗면 : 앞 왼쪽 남색 막대, 뒤 오른쪽 스피커 홈 6줄
-  var fb = mesh(new THREE.BoxGeometry(1.1, 0.1, 0.32), M.navy, false); fb.position.set(-W / 2 + 1.3, TOP + 0.05, D / 2 - 0.6); body.add(fb);
+  var fb = mesh(new THREE.BoxGeometry(1.7, 0.1, 0.32), M.navy, false); fb.position.set(-W / 2 + 2.6, TOP + 0.05, D / 2 - 0.8); body.add(fb);
   for (var q = 0; q < 6; q++) {
     var sl = mesh(new THREE.BoxGeometry(0.1, 0.1, 0.95), M.navy, false);
-    sl.position.set(W / 2 - 3.2 + q * 0.42, TOP + 0.05, -D / 2 + 0.75); body.add(sl);
+    sl.position.set(W / 2 - 3.2 + q * 0.42, TOP + 0.05, -D / 2 + 0.3); body.add(sl);
   }
   // 앞면 가는 홈선 (칸 사이)
   [-1, 1].forEach(function (s) {
