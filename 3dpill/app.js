@@ -4,6 +4,15 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
+  /* 앱(안드로이드·윈도우)에 들어 있는 화면이면 ?app= 이 붙어요. 이때는 파일이 앱 안에 있어서 서비스 워커·내려받기가 필요 없어요. */
+  var APP = (function () {
+    var m = /[?&]app=(\w+)/.exec(location.search), v = '';
+    try { if (m) sessionStorage.setItem('3dpill.app', m[1]); v = sessionStorage.getItem('3dpill.app') || ''; } catch (e) { v = m ? m[1] : ''; }
+    return v;
+  })();
+  var APP_NAME = { android: '안드로이드 앱', windows: '윈도우 앱' }[APP] || '앱';
+  if (APP) { var dlBox = document.getElementById('dl'); if (dlBox) dlBox.hidden = true; }
+
   /* ---------- 설정 (이 브라우저에 저장) ---------- */
   var DEFAULT_TEXTS = [
     '아침 약 시간입니다. 왼쪽 일번 칸을 열어 주세요.',
@@ -225,17 +234,20 @@
   if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', function () { fillVoiceList(); refreshVoiceInfo(); });
 
   /* ---------- 오프라인 · 설치: 앱 화면·글꼴·음성 팩을 내려받아 두기 (PWA) ---------- */
-  var SHELL_CACHE = '3dpill-v3', CACHE = '3dpill-voice-v1', cachedAll = false, deferredInstall = null, swNote = '';
+  var SHELL_CACHE = '3dpill-v4', CACHE = '3dpill-voice-v1', cachedAll = false, deferredInstall = null, swNote = '';
   var APP_FILES = ['./', 'index.html', 'app.js', 'three.min.js', 'manifest.webmanifest', 'voice/manifest.json', 'fonts/LGSmartUI-SemiBold.subset.woff2'];
   function abs(u) { return new URL(u, location.href).href; }
   function packFiles() { return Object.keys(PACK).map(function (k) { return 'voice/' + PACK[k].replace(/^voice\//, ''); }); }
-  function inCache(name, u) { return caches.open(name).then(function (c) { return c.match(abs(u)); }).catch(function () { return null; }); }
+  function inCache(name, u) {
+    if (APP) return fetch(abs(u)).then(function (r) { return r.ok ? r : null; }).catch(function () { return null; });   // 앱: 안에 들어 있는 파일
+    return caches.open(name).then(function (c) { return c.match(abs(u)); }).catch(function () { return null; });
+  }
   function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB'; }
   var DL_BUSY = false;
 
   /* 현황 조사 (저장된 것만 확인) */
   function inspect() {
-    var out = { online: navigator.onLine !== false, cacheApi: 'caches' in window, sw: 'serviceWorker' in navigator, controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller), app: [], voice: [], font: null, standalone: (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true };
+    var out = { online: navigator.onLine !== false, cacheApi: APP ? true : 'caches' in window, sw: APP ? true : 'serviceWorker' in navigator, controlled: APP ? true : !!(navigator.serviceWorker && navigator.serviceWorker.controller), app: [], voice: [], font: null, standalone: !!APP || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true };
     if (!out.cacheApi) return Promise.resolve(out);
     var jobs = APP_FILES.map(function (u) { return inCache(SHELL_CACHE, u).then(function (r) { return r ? r.clone().blob().then(function (b) { return { u: u, ok: true, size: b.size }; }) : { u: u, ok: false, size: 0 }; }); });
     var vj = packFiles().map(function (u) { return inCache(CACHE, u).then(function (r) { return r ? r.clone().blob().then(function (b) { return { u: u, ok: true, size: b.size, blob: b }; }) : { u: u, ok: false, size: 0 }; }); });
@@ -254,14 +266,14 @@
     return Promise.all([inspect(), est()]).then(function (v) {
       var o = v[0], e = v[1], h = '';
       h += row('네트워크', o.online ? 'ok' : 'warn', o.online ? '온라인' : '오프라인 (저장된 파일로 동작)');
-      h += row('서비스 워커', !o.sw ? 'bad' : o.controlled ? 'ok' : 'warn', !o.sw ? '이 브라우저는 지원하지 않아요' : o.controlled ? '실행 중 · 앱을 이 기기에 저장해요' : (swNote || '등록 중 · 새로고침하면 적용돼요'));
+      h += row('서비스 워커', !o.sw ? 'bad' : o.controlled ? 'ok' : 'warn', !o.sw ? '이 브라우저는 지원하지 않아요' : o.controlled ? (APP ? APP_NAME + '에 파일이 모두 들어 있어요' : '실행 중 · 앱을 이 기기에 저장해요') : (swNote || '등록 중 · 새로고침하면 적용돼요'));
       var aok = o.app.filter(function (x) { return x.ok; }).length;
       h += row('앱 화면 파일', !o.cacheApi ? 'bad' : aok === o.app.length ? 'ok' : 'warn', o.cacheApi ? aok + ' / ' + o.app.length + '개 저장됨' : '저장소 사용 불가');
       h += row('글꼴 (LG Smart UI)', o.font && o.font.ok ? 'ok' : 'warn', o.font && o.font.ok ? '저장됨 · ' + kb(o.font.size) : '저장 대기 (없으면 기본 글꼴)');
       var vok = o.voice.filter(function (x) { return x.ok; }), vs = vok.reduce(function (a, x) { return a + x.size; }, 0);
       h += row('여성 음성 팩 (SunHi)', !o.voice.length ? 'off' : vok.length === o.voice.length ? 'ok' : 'warn', o.voice.length ? vok.length + ' / ' + o.voice.length + '개 저장됨' + (vs ? ' · ' + kb(vs) : '') : '목록 불러오는 중');
       h += row('저장 공간', 'ok', e ? kb(e.usage || 0) + ' 사용 / 한도 ' + kb(e.quota || 0) : '확인 불가');
-      h += row('앱 설치', o.standalone ? 'ok' : 'warn', o.standalone ? '설치된 앱으로 실행 중' : deferredInstall ? '설치 가능 — "앱 설치" 버튼' : (isIOS() ? '공유 → 홈 화면에 추가' : '브라우저 메뉴의 설치 / 앱 추가 사용'));
+      h += row('앱 설치', o.standalone ? 'ok' : 'warn', o.standalone ? (APP ? APP_NAME + '으로 실행 중' : '설치된 앱으로 실행 중') : deferredInstall ? '설치 가능 — "앱 설치" 버튼' : (isIOS() ? '공유 → 홈 화면에 추가' : '브라우저 메뉴의 설치 / 앱 추가 사용'));
       box.innerHTML = h; refreshVoiceInfo();
     });
   }
@@ -277,6 +289,7 @@
     });
   }
   function downloadAll(force) {
+    if (APP) { toast(APP_NAME + '에 앱 화면·글꼴·음성 팩이 모두 들어 있어서 내려받을 필요가 없어요.'); return renderOff(); }
     if (!('caches' in window)) { toast('이 브라우저는 저장 기능을 지원하지 않아요.'); return Promise.resolve(); }
     if (DL_BUSY) return Promise.resolve(); DL_BUSY = true;
     var list = APP_FILES.map(function (u) { return [SHELL_CACHE, u]; }).concat(packFiles().map(function (u) { return [CACHE, u]; })), done = 0, fails = [];
@@ -295,7 +308,7 @@
     return fetch('voice/manifest.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return caches.match(abs('voice/manifest.json')).then(function (r) { return r ? r.json() : {}; }).catch(function () { return {}; }); })
       .then(function (m) { PACK = m || {}; packReady = true; return inspect(); }).then(function () { refreshVoiceInfo(); return renderOff(); }).then(function () { if (!cachedAll && navigator.onLine !== false) return downloadAll(false); });
   }
-  if ('serviceWorker' in navigator) {
+  if ('serviceWorker' in navigator && !APP) {
     navigator.serviceWorker.register('sw.js').then(function (r) { navigator.serviceWorker.ready.then(function () { renderOff(); }); }).catch(function (e) { swNote = '등록 실패: ' + (e && e.message || e); renderOff(); });
     navigator.serviceWorker.addEventListener('controllerchange', function () { renderOff(); });
   }
@@ -303,6 +316,16 @@
   window.addEventListener('appinstalled', function () { deferredInstall = null; toast('앱이 설치됐어요.'); renderOff(); });
   window.addEventListener('online', renderOff); window.addEventListener('offline', renderOff);
   loadPack();
+
+  /* 설치 파일(.exe / .apk) 크기·SHA-256 표시 */
+  fetch('download/info.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (j) {
+    [['exe', '#exeInfo'], ['apk', '#apkInfo']].forEach(function (k) {
+      var f = j.files && j.files[k[0]], el = $(k[1]); if (!f || !el) return;
+      el.innerHTML = 'v' + j.version + ' · ' + kb(f.size) + '<br><small>SHA-256 ' + f.sha256.slice(0, 16) + '…</small>';
+      var a = el.parentNode.querySelector('a'); if (a) a.title = 'SHA-256: ' + f.sha256;
+    });
+    var n = $('#dlBuilt'); if (n && j.built) n.textContent = '만든 날: ' + j.built;
+  }).catch(function () { });
 
   /* 오프라인 점검 (팝업) */
   function openDlg() { var d = $('#chkDlg'); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', ''); }
@@ -318,7 +341,7 @@
     var items = [], fixable = false;
     function add(st, name, detail) { items.push({ st: st, name: name, detail: detail }); if (st !== 'ok' && /앱 화면|글꼴|음성 팩/.test(name)) fixable = true; }   // 내려받기로 고쳐지는 항목만
     return inspect().then(function (o) {
-      add(o.sw ? (o.controlled ? 'ok' : 'warn') : 'bad', '서비스 워커', !o.sw ? '이 브라우저는 서비스 워커를 지원하지 않아요. 앱 저장·오프라인 열기가 안 돼요(온라인에서는 정상).' : o.controlled ? '이 페이지를 제어 중이에요. 오프라인에서도 앱이 열려요.' : '아직 이 페이지를 제어하지 않아요. 한 번 새로고침한 뒤 다시 점검해 주세요.');
+      add(o.sw ? (o.controlled ? 'ok' : 'warn') : 'bad', APP ? '앱 파일' : '서비스 워커', APP ? APP_NAME + '에 화면·글꼴·음성 팩이 모두 들어 있어요. 인터넷 없이 열려요.' : !o.sw ? '이 브라우저는 서비스 워커를 지원하지 않아요. 앱 저장·오프라인 열기가 안 돼요(온라인에서는 정상).' : o.controlled ? '이 페이지를 제어 중이에요. 오프라인에서도 앱이 열려요.' : '아직 이 페이지를 제어하지 않아요. 한 번 새로고침한 뒤 다시 점검해 주세요.');
       add(!o.cacheApi ? 'bad' : o.app.every(function (x) { return x.ok; }) ? 'ok' : 'warn', '앱 화면 파일', !o.cacheApi ? '저장소(Cache)를 쓸 수 없어요. 시크릿·사생활 보호 모드일 수 있어요.' : o.app.every(function (x) { return x.ok; }) ? o.app.length + '개 모두 저장됨' : '없는 파일: ' + o.app.filter(function (x) { return !x.ok; }).map(function (x) { return x.u; }).join(', '));
       add(o.font && o.font.ok ? 'ok' : 'warn', '글꼴 파일', o.font && o.font.ok ? 'LG Smart UI 저장됨 (' + kb(o.font.size) + ')' + (document.fonts && document.fonts.check('600 16px PalPill') ? ' · 화면에 적용 중' : ' · 아직 적용 전') : '저장되지 않았어요. 오프라인에서는 기본 글꼴로 보여요.');
       var miss = o.voice.filter(function (x) { return !x.ok; });
@@ -345,12 +368,12 @@
   $('#chkClose').addEventListener('click', closeDlg);
   $('#chkFix').addEventListener('click', function () { $('#chkBody').innerHTML = '<p>다시 내려받는 중…</p>'; downloadAll(true).then(runCheck); });
   $('#btnDl').addEventListener('click', function () { downloadAll(true); });
-  $('#btnInstall').addEventListener('click', function () {
+  $$('[data-install]').forEach(function (btn) { btn.addEventListener('click', function () {
     if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.then(function () { deferredInstall = null; renderOff(); }); }
     else if (isIOS()) toast('아이폰·아이패드: Safari 하단 공유 버튼 → "홈 화면에 추가"를 눌러 주세요.');
     else if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) toast('이미 앱으로 실행 중이에요.');
     else toast('브라우저 메뉴(⋮ 또는 주소창 오른쪽)에서 "앱 설치" 또는 "홈 화면에 추가"를 눌러 주세요.');
-  });
+  }); });
 
   function beep(count, done) {
     var AC = window.AudioContext || window.webkitAudioContext; if (!cfg.beep || !AC) { done(); return; }
