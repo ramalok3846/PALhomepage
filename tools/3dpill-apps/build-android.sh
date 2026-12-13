@@ -14,9 +14,10 @@ if [ ! -f "$KEYSTORE" ]; then
 fi
 # 앱 안에 넣을 웹 화면 (서비스 워커·다운로드 폴더 제외)
 mkdir -p "$W/assets/3dpill"; (cd "$ROOT/3dpill" && tar cf - --exclude=./download --exclude=./sw.js .) | (cd "$W/assets/3dpill" && tar xf -)
+node "$HERE/build-terms.mjs" >/dev/null; cp "$HERE/build/terms-android.txt" "$W/assets/terms.txt"
 mkdir -p "$W/gen" "$W/cls" "$W/res.zip.d"
 "$BT/aapt2" compile --dir "$HERE/android/res" -o "$W/res.zip"
-"$BT/aapt2" link -I "$JAR" --manifest "$HERE/android/AndroidManifest.xml" -A "$W/assets" --java "$W/gen" -o "$W/base.apk" "$W/res.zip" --min-sdk-version 24 --target-sdk-version 34 --version-code 1 --version-name 1.0.0
+"$BT/aapt2" link -I "$JAR" --manifest "$HERE/android/AndroidManifest.xml" -A "$W/assets" --java "$W/gen" -o "$W/base.apk" "$W/res.zip" --min-sdk-version 24 --target-sdk-version 34 --version-code 2 --version-name 1.1.0
 javac -g -nowarn --release 8 -classpath "$JAR" -d "$W/cls" $(find "$HERE/android/src" "$W/gen" -name '*.java') 2>&1 | grep -v "warning" || true
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output "$W" $(find "$W/cls" -name '*.class')
 (cd "$W" && zip -q -j base.apk classes.dex)

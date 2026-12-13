@@ -1,3 +1,4 @@
 windows/web/
 *.idsig
 *.jks
+build/

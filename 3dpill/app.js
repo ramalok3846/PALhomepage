@@ -236,8 +236,8 @@
   if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', function () { fillVoiceList(); refreshVoiceInfo(); });
 
   /* ---------- 오프라인 · 설치: 앱 화면·글꼴·음성 팩을 내려받아 두기 (PWA) ---------- */
-  var SHELL_CACHE = '3dpill-v5', CACHE = '3dpill-voice-v1', cachedAll = false, deferredInstall = null, swNote = '';
-  var APP_FILES = ['./', 'index.html', 'app.js', 'three.min.js', 'manifest.webmanifest', 'voice/manifest.json', 'fonts/LGSmartUI-SemiBold.subset.woff2'];
+  var SHELL_CACHE = '3dpill-v6', CACHE = '3dpill-voice-v1', cachedAll = false, deferredInstall = null, swNote = '';
+  var APP_FILES = ['./', 'index.html', 'app.js', 'three.min.js', 'manifest.webmanifest', 'voice/manifest.json', 'fonts/LGSmartUI-SemiBold.subset.woff2', 'terms.html'];
   function abs(u) { return new URL(u, location.href).href; }
   function packFiles() { return Object.keys(PACK).map(function (k) { return 'voice/' + PACK[k].replace(/^voice\//, ''); }); }
   function inCache(name, u) {
@@ -246,6 +246,7 @@
   }
   function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB'; }
   var DL_BUSY = false;
+  function wantVoice() { try { return localStorage.getItem('3dpill.voicepack') !== '0'; } catch (e) { return true; } }
 
   /* 현황 조사 (저장된 것만 확인) */
   function inspect() {
@@ -294,7 +295,7 @@
     if (APP) { toast(APP_NAME + '에 앱 화면·글꼴·음성 팩이 모두 들어 있어서 내려받을 필요가 없어요.'); return renderOff(); }
     if (!('caches' in window)) { toast('이 브라우저는 저장 기능을 지원하지 않아요.'); return Promise.resolve(); }
     if (DL_BUSY) return Promise.resolve(); DL_BUSY = true;
-    var list = APP_FILES.map(function (u) { return [SHELL_CACHE, u]; }).concat(packFiles().map(function (u) { return [CACHE, u]; })), done = 0, fails = [];
+    var list = APP_FILES.map(function (u) { return [SHELL_CACHE, u]; }).concat(wantVoice() || force ? packFiles().map(function (u) { return [CACHE, u]; }) : []), done = 0, fails = [];
     var bar = $('#offBar'); if (bar) bar.style.width = '0%';
     var chain = Promise.resolve();
     list.forEach(function (it) {
@@ -371,12 +372,44 @@
   $('#chkClose').addEventListener('click', closeDlg);
   $('#chkFix').addEventListener('click', function () { $('#chkBody').innerHTML = '<p>다시 내려받는 중…</p>'; downloadAll(true).then(runCheck); });
   $('#btnDl').addEventListener('click', function () { downloadAll(true); });
-  $$('[data-install]').forEach(function (btn) { btn.addEventListener('click', function () {
-    if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.then(function () { deferredInstall = null; renderOff(); }); }
-    else if (isIOS()) toast('아이폰·아이패드: Safari 하단 공유 버튼 → "홈 화면에 추가"를 눌러 주세요.');
-    else if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) toast('이미 앱으로 실행 중이에요.');
-    else toast('브라우저 메뉴(⋮ 또는 주소창 오른쪽)에서 "앱 설치" 또는 "홈 화면에 추가"를 눌러 주세요.');
-  }); });
+  /* PWA 설치 마법사: 약관 → 설치 옵션 → 설치 (다운로드 버튼은 약관 확인 없이 바로 받아져요. 이 마법사는 웹앱 설치 전용이에요) */
+  var wizStep = 1;
+  function consented() { try { return localStorage.getItem('3dpill.consent') === '1.1.0'; } catch (e) { return false; } }
+  function wizShow(n) {
+    wizStep = n;
+    $$('[data-wiz]').forEach(function (d) { d.hidden = +d.dataset.wiz !== n; });
+    $$('#wizSteps i').forEach(function (i, k) { i.className = k + 1 === n ? 'on' : ''; });
+    $('#wizBack').hidden = n !== 2; $('#wizNext').hidden = n === 3;
+    $('#wizNext').textContent = n === 2 ? '설치' : '다음';
+    $('#wizNext').disabled = n === 1 && !$('#wizAgree').checked;
+    $('#wizCancel').textContent = n === 3 ? '닫기' : '취소';
+  }
+  function wizOpen() {
+    var d = $('#wizDlg'); $('#wizTerms').src = 'terms.html'; $('#wizAgree').checked = consented();
+    wizShow(consented() ? 2 : 1);
+    if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
+  }
+  function wizClose() { var d = $('#wizDlg'); if (d.close) d.close(); else d.removeAttribute('open'); }
+  function nativeInstall() {
+    if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.then(function () { deferredInstall = null; renderOff(); }); return 'prompt'; }
+    return isIOS() ? 'ios' : (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? 'already' : 'menu';
+  }
+  $('#wizAgree').addEventListener('change', function () { if (wizStep === 1) $('#wizNext').disabled = !this.checked; });
+  $('#wizBack').addEventListener('click', function () { wizShow(1); });
+  $('#wizCancel').addEventListener('click', wizClose);
+  $('#wizNext').addEventListener('click', function () {
+    if (wizStep === 1) { try { localStorage.setItem('3dpill.consent', '1.1.0'); } catch (e) { } wizShow(2); return; }
+    try { localStorage.setItem('3dpill.voicepack', $('#wizVoice').checked ? '1' : '0'); } catch (e) { }
+    var open = $('#wizStartup').checked; wizShow(3); $('#wizMsg').textContent = '앱 화면·글꼴' + ($('#wizVoice').checked ? '·음성 팩' : '') + '을 이 기기에 저장하는 중…';
+    var bar = $('#wizBar'); bar.style.width = '30%';
+    downloadAll(false).then(function (fails) {
+      bar.style.width = '100%';
+      if (fails && fails.length) { $('#wizMsg').textContent = '일부 파일을 저장하지 못했어요. 설정 탭의 "오프라인 점검"에서 확인해 주세요.'; return; }
+      var r = open ? nativeInstall() : 'skip';
+      $('#wizMsg').textContent = '저장 완료. ' + ({ prompt: '브라우저의 설치 창에서 "설치"를 눌러 마무리해 주세요.', ios: '아이폰·아이패드: Safari 하단 공유 버튼 → "홈 화면에 추가"를 눌러 마무리해 주세요.', already: '이미 앱으로 실행 중이에요.', menu: '브라우저 메뉴(⋮ 또는 주소창 오른쪽)에서 "앱 설치" 또는 "홈 화면에 추가"를 눌러 마무리해 주세요.', skip: '인터넷 없이도 열려요.' })[r];
+    });
+  });
+  $$('[data-install]').forEach(function (btn) { btn.addEventListener('click', wizOpen); });
 
   function beep(count, done) {
     var AC = window.AudioContext || window.webkitAudioContext; if (!cfg.beep || !AC) { done(); return; }

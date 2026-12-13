@@ -7,5 +7,5 @@ bash "$HERE/build-windows.sh"
 bash "$HERE/build-android.sh"
 node -e '
 const fs=require("fs"),c=require("crypto"),o=process.argv[1],f=n=>{const b=fs.readFileSync(o+"/"+n);return{size:b.length,sha256:c.createHash("sha256").update(b).digest("hex")}};
-fs.writeFileSync(o+"/info.json",JSON.stringify({version:"1.0.0",built:new Date().toISOString().slice(0,10),files:{exe:f("SmartPill3D.exe"),apk:f("SmartPill3D.apk")}},null,1)+"\n");' "$OUT"
+fs.writeFileSync(o+"/info.json",JSON.stringify({version:"1.1.0",built:new Date().toISOString().slice(0,10),files:{exe:f("SmartPill3D-Setup.exe"),apk:f("SmartPill3D.apk")}},null,1)+"\n");' "$OUT"
 cat "$OUT/info.json"

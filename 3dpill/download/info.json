@@ -1,14 +1,14 @@
 {
- "version": "1.0.0",
+ "version": "1.1.0",
  "built": "2026-12-13",
  "files": {
   "exe": {
-   "size": 7502336,
-   "sha256": "9b6b8907a942abca17148dffddad2fb00aecb1ed891e6949fdeb7c9b2fe3adf0"
+   "size": 2635603,
+   "sha256": "1956e87546dd7404386c67bce7e495022ec1bf31da17603b980f24f8d2ad3e59"
   },
   "apk": {
-   "size": 431464,
-   "sha256": "d70b4437bd53d5743bd737615e5a1bcc39193d2d0211f86d8e488ad458727d18"
+   "size": 439788,
+   "sha256": "c69113a0d8ba538f19fcc748148fefe8b15ff5ac679c61057a9f25c371a6713c"
   }
  }
 }
