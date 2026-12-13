@@ -1,0 +1,3 @@
+LG Smart UI SemiBold (자주 쓰는 한글·영문 글자만 담은 부분 글꼴)
+Copyright (c) 2018 by LG. All rights reserved.
+웹 게시 전에 LG전자 글꼴 사용 조건을 확인하세요.

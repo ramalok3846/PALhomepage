@@ -1,6 +1,6 @@
 /* 스마트 약통 3D 서비스 워커: 앱과 여성 음성 팩을 내려받아 두고 오프라인에서도 열려요. */
-const V = '3dpill-v1', VOICE = '3dpill-voice-v1';
-const SHELL = ['./', 'index.html', 'app.js', 'three.min.js', 'manifest.webmanifest', 'voice/manifest.json'];
+const V = '3dpill-v3', VOICE = '3dpill-voice-v1';
+const SHELL = ['./', 'index.html', 'app.js', 'three.min.js', 'manifest.webmanifest', 'voice/manifest.json', 'fonts/LGSmartUI-SemiBold.subset.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== VOICE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
