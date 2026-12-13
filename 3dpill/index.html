@@ -14,7 +14,7 @@ main{max-width:760px;margin:0 auto;padding:28px 20px 56px}
 h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
 .eyebrow{font-size:12px;font-weight:700;color:var(--mut);margin:0 0 10px}
 .sub{color:var(--mut);font-size:13px;margin:0 0 18px}
-#stage{position:relative;width:100%;aspect-ratio:16/9;min-height:280px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+#stage{position:relative;width:100%;aspect-ratio:16/9;min-height:280px;background:linear-gradient(180deg,#dff0fb,#cfe7f8);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 #cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
 #cv:active{cursor:grabbing}
 #cv:focus-visible{box-shadow:inset 0 0 0 2px #2354d8}
@@ -113,9 +113,8 @@ h2{font-size:14px;margin:0 0 10px}
   <div data-panel="set" hidden>
     <div class="set">
       <h2>음성</h2>
-      <label>음성 방식
-        <select data-cfg="engine"><option value="auto">자동 (음성 팩 → 브라우저 음성)</option><option value="pack">음성 팩 우선</option><option value="browser">브라우저 음성만 (Google 등 기본 음성)</option></select></label>
-      <label>브라우저 음성 선택 <select id="voiceName" data-cfg="voiceName"></select></label>
+      <label>목소리 <select id="voicePick"></select></label>
+      <p class="desc">PC와 모바일 모두 고를 수 있어요. 기기에 따라 보이는 음성이 달라요. 알림 문구를 직접 바꾸면 브라우저 음성으로 읽어요.</p>
       <label>속도 <span><input type="range" data-cfg="rate" min="0.6" max="1.4" step="0.05"> <output></output></span></label>
       <label>음높이 (브라우저 음성만) <span><input type="range" data-cfg="pitch" min="0.6" max="1.6" step="0.05"> <output></output></span></label>
       <p class="desc" id="packState"></p>

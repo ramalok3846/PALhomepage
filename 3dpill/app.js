@@ -11,7 +11,7 @@
     '저녁 약 시간입니다. 오른쪽 삼번 칸을 열어 주세요.'
   ];
   var DEFAULTS = { engine: 'auto', rate: 1, pitch: 1, voiceName: '', volume: 35, beep: true, beepFreq: 784, beepGap: 320,
-    blink: true, blinkMs: 450, ledColor: '#1ec8ff', openDeg: 112, stepDeg: 30, texts: DEFAULT_TEXTS.slice() };
+    blink: true, blinkMs: 450, ledColor: '#21cbff', openDeg: 83, stepDeg: 30, texts: DEFAULT_TEXTS.slice() };
   var cfg = (function () {
     var c = JSON.parse(JSON.stringify(DEFAULTS));
     try { var o = JSON.parse(localStorage.getItem('3dpill.cfg') || '{}'); Object.keys(o).forEach(function (k) { if (k in c) c[k] = o[k]; }); } catch (e) { }
@@ -30,189 +30,148 @@
     C: function (n) { return 'C 조건 · ' + n + ' 칸: 음성 + LED + 돌출 표식'; }
   };
   var touched = false;
-  var state = { target: 0, cond: 'C', open: [false, false, false], openAng: [0, 0, 0], alarm: false };
+  var state = { target: 0, cond: 'C', open: [false, false, false], alarm: false };
 
-  /* ---------- three 기본 ---------- */
+  /* ---------- three 기본 (Aside 원본 재구성 소스의 치수·카메라·조명 그대로, 단위 mm) ---------- */
   var cv = $('#cv'), renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
   } catch (e) { $('#nogl').style.display = 'flex'; cv.style.display = 'none'; return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   var scene = new THREE.Scene();
-  var camera = new THREE.PerspectiveCamera(32, 16 / 9, 0.1, 300);
-  var camDist = 60, camTarget = 60;
-  // 그림자 없는 밝고 고른 조명 (글씨가 가려지지 않도록)
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xe4e7ee, 2.1));
-  var sun = new THREE.DirectionalLight(0xffffff, 0.9);
-  sun.position.set(-14, 30, 20);
+  var camera = new THREE.PerspectiveCamera(38, 16 / 9, 1, 1800);
+  // 그림자 없음. 조명은 원본과 같은 값
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x858b96, 2));
+  var sun = new THREE.DirectionalLight(0xffffff, 2.4);
+  sun.position.set(-150, 350, 180);
   scene.add(sun);
 
-  var pivot = new THREE.Group();   // 사용자 회전이 걸리는 그룹
+  var pivot = new THREE.Group();   // 사용자 회전이 걸리는 그룹 (회전 중심 = 약통 가운데)
   scene.add(pivot);
+  var model = new THREE.Group(); model.position.y = -33; pivot.add(model);
 
   /* ---------- 재료 · 도형 도우미 ---------- */
-  function mat(c, r, m) { return new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.55 : r, metalness: m || 0 }); }
-  var M = {
-    white: mat(0xf3f4f6, 0.5), shell: mat(0xe9ebef, 0.55), inner: mat(0xf4f5f7, 0.8), wall: mat(0xa9adb3, 0.85),
-    navy: mat(0x1d2a44, 0.5), pad: mat(0x1f3350, 0.9), blue: mat(0x2e5be6, 0.4)
-  };
+  function mat(c, extra) { var o = { color: c, roughness: 0.8 }; if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; }); return new THREE.MeshStandardMaterial(o); }
+  var M = { white: mat('#ffffff'), grey: mat('#a9b0bb'), shell: mat('#f3f5f7'), ink: mat('#102a43'), blue: mat('#1d4ed8'), gold: mat('#f59e0b'), purple: mat('#8b5cf6') };
 
-  /* 둥근 모서리 상자: 가로 w, 세로(z) d, 높이 h, 모서리 r, 모따기 b. 원점 = 바닥 중앙 */
-  function rbox(w, d, h, r, b) {
-    b = Math.min(b == null ? 0.1 : b, h / 2 - 0.01, r - 0.005);
-    var iw = w - 2 * b, id = d - 2 * b, ir = Math.max(r - b, 0.01), s = new THREE.Shape();
-    var x = -iw / 2, y = -id / 2;
-    s.moveTo(x + ir, y); s.lineTo(x + iw - ir, y); s.quadraticCurveTo(x + iw, y, x + iw, y + ir);
-    s.lineTo(x + iw, y + id - ir); s.quadraticCurveTo(x + iw, y + id, x + iw - ir, y + id);
-    s.lineTo(x + ir, y + id); s.quadraticCurveTo(x, y + id, x, y + id - ir);
-    s.lineTo(x, y + ir); s.quadraticCurveTo(x, y, x + ir, y);
-    var g = new THREE.ExtrudeGeometry(s, { depth: Math.max(h - 2 * b, 0.01), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 8 });
-    g.rotateX(-Math.PI / 2);
-    g.computeBoundingBox();
-    g.translate(0, -g.boundingBox.min.y, 0);
-    return g;
+  /* 위에서 본 둥근 사각형을 두께 h 로 뽑은 판 (모따기 없음). 원점 = 중심 */
+  function round(w, h, d, r) {
+    var s = new THREE.Shape(), x = -w / 2, z = -d / 2;
+    s.moveTo(x + r, z); s.lineTo(x + w - r, z); s.quadraticCurveTo(x + w, z, x + w, z + r);
+    s.lineTo(x + w, z + d - r); s.quadraticCurveTo(x + w, z + d, x + w - r, z + d);
+    s.lineTo(x + r, z + d); s.quadraticCurveTo(x, z + d, x, z + d - r);
+    s.lineTo(x, z + r); s.quadraticCurveTo(x, z, x + r, z);
+    var g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 8 });
+    g.rotateX(Math.PI / 2); g.translate(0, h / 2, 0); return g;
   }
-  function mesh(g, m) { return new THREE.Mesh(g, m); }
+  function box(w, h, d, x, y, z, m, parent, r) {
+    var o = new THREE.Mesh(r ? round(w, h, d, r) : new THREE.BoxGeometry(w, h, d), m);
+    o.position.set(x, y, z); (parent || model).add(o); return o;
+  }
 
-  /* 글자판 텍스처 */
-  function labelTex(num, name, color) {
-    var c = document.createElement('canvas'); c.width = 256; c.height = 512;
-    var g = c.getContext('2d'); g.clearRect(0, 0, 256, 512);
-    g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '800 150px Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif';
-    g.fillText(num, 128, 150);
-    g.font = '800 96px Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif';
-    g.fillText(name, 128, 300);
-    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+  /* 글씨판: 번호와 시간 글자 */
+  function label(text, i, parent) {
+    var c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+    var g = c.getContext('2d'); g.fillStyle = i === 1 ? '#ffffff' : '#102a43'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    var fam = 'Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+    g.font = '900 330px ' + fam; g.fillText(String(i + 1), 512, 240);
+    g.font = '900 270px ' + fam; g.fillText(text, 512, 600);
+    var tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(59, 57), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    m.renderOrder = 2; m.rotation.x = -Math.PI / 2; m.position.set(0, 2.9, 34); parent.add(m);
+    // 글자가 다시 그려질 수 있게 폰트가 늦게 올 때를 대비
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { g.clearRect(0, 0, 1024, 1024); g.font = '900 330px ' + fam; g.fillText(String(i + 1), 512, 240); g.font = '900 270px ' + fam; g.fillText(text, 512, 600); tex.needsUpdate = true; });
   }
 
   /* ---------- 약통 본체 ---------- */
-  var W = 24, D = 17, SLAB = 2.6, WALL_H = 1.7, TOP = SLAB + WALL_H;
-  var body = new THREE.Group(); pivot.add(body);
-  body.position.y = -TOP / 2 - 0.3;
+  box(240, 15, 170, 0, 8, 0, M.shell, model, 14);                       // 아랫단
+  box(240, 48, 5, 0, 37, -82, M.shell, model, 2); box(240, 48, 5, 0, 37, 82, M.shell, model, 2);
+  box(5, 48, 160, -117.5, 37, 0, M.shell, model, 2); box(5, 48, 160, 117.5, 37, 0, M.shell, model, 2);
+  box(230, 7, 14, 0, 61, -74, M.shell, model, 5); box(230, 7, 41, 0, 61, 60.5, M.shell, model, 5);   // 윗단 테두리(뒤·앞) — 설계도: 뚜껑은 뒤쪽, 앞쪽에 여유
 
-  var slab = mesh(rbox(W, D, SLAB, 1.6, 0.18), M.shell); body.add(slab);
-
-  var CW = 7.3, GAP = 0.45, lids = [];
+  var lids = [], ribs = [], leds = [], halos = [];
   for (var i = 0; i < 3; i++) {
-    var cx = (i - 1) * (CW + GAP);
-    // 칸 안쪽(오목) : 벽 4개 + 바닥
-    var cell = new THREE.Group(); cell.position.set(cx, SLAB, 0); body.add(cell);
-    var iw = CW - 0.2, id = D - 2.2, t = 0.28;
-    [[0, -id / 2, iw, t], [0, id / 2, iw, t], [-iw / 2, 0, t, id], [iw / 2, 0, t, id]].forEach(function (p) {
-      var wl = mesh(new THREE.BoxGeometry(p[2], WALL_H, p[3]), M.wall); wl.position.set(p[0], WALL_H / 2, p[1]); cell.add(wl);
-    });
-    var fl = mesh(new THREE.BoxGeometry(iw - t, 0.2, id - t), M.inner); fl.position.y = 0.1; cell.add(fl);
-    // 뚜껑 : 뒤쪽 경첩(z=-D/2+0.6)을 축으로 회전
-    var hinge = new THREE.Group(); hinge.position.set(cx, TOP + 0.02, -D / 2 + 1.9); body.add(hinge);
-    var lw = CW - 0.1, ld = D - 3.2, lh = 0.9;
-    var isBlue = i === 1;
-    var lid = new THREE.Group(); lid.position.z = ld / 2; hinge.add(lid);
-    var shell = mesh(rbox(lw, ld, lh, 1.0, 0.16), isBlue ? M.blue : M.white); lid.add(shell);
-    // 글자
-    var tex = labelTex(String(i + 1), NAMES[i], isBlue ? '#ffffff' : '#1d2a44');
-    var lab = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 7.2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-    lab.renderOrder = 2; lab.rotation.x = -Math.PI / 2; lab.position.set(0, lh + 0.012, -1.2); lid.add(lab);
-    // 뒤쪽 색 띠
-    var band = mesh(new THREE.BoxGeometry(lw * 0.6, 0.1, 0.42), new THREE.MeshStandardMaterial({ color: COLORS[i], roughness: 0.4 }), false);
-    band.position.set(0, lh + 0.04, -ld / 2 + 1.1); if (i !== 1) lid.add(band);
-    // 손잡이 홈
-    var grip = mesh(new THREE.BoxGeometry(lw * 0.55, 0.14, 0.55), isBlue ? mat(0x0f1d52, 0.6) : M.navy, false);
-    var step = mesh(rbox(lw * 0.72, 1.3, 0.3, 0.3, 0.06), isBlue ? M.blue : M.white);
-    step.position.set(0, lh, ld / 2 - 0.95); lid.add(step);
-    grip.position.set(0, lh + 0.36, ld / 2 - 0.95); lid.add(grip);
-    // 돌출 표식 : 칸 번호만큼의 짧은 세로 줄 (C 조건에서만, 세 칸 모두)
-    var tactile = new THREE.Group(); tactile.visible = false; lid.add(tactile);
-    for (var n = 0; n <= i; n++) {
-      var bar = mesh(new THREE.BoxGeometry(0.22, 0.22, 1.7), new THREE.MeshStandardMaterial({ color: isBlue ? 0xffffff : 0xc3c8d0, roughness: 0.5 }), false);
-      bar.position.set((n - i / 2) * 0.62, lh + 0.1, 2.2); tactile.add(bar);
-    }
-    // LED : 각 칸 앞쪽 테두리에 붙인 작대기 모양 (뚜껑이 열려도 보임)
-    var led = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.22, 0.36), new THREE.MeshBasicMaterial({ color: 0xb9bec6 }));
-    led.position.set(cx, TOP + 0.11, D / 2 - 0.6); body.add(led);
-    var halo = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.3, 0.75), new THREE.MeshBasicMaterial({ color: 0x1ec8ff, transparent: true, opacity: 0.3, depthWrite: false }));
-    halo.position.copy(led.position); halo.visible = false; body.add(halo);
-    lids.push({ hinge: hinge, led: led, halo: halo, tactile: tactile });
+    var x = (i - 1) * 76, isBlue = i === 1;
+    // 칸 (바닥 + 벽)
+    box(68, 4, 102, x, 23, -11, M.shell, model, 6);
+    box(3, 35, 102, x - 33, 42, -11, M.shell); box(3, 35, 102, x + 33, 42, -11, M.shell);
+    box(68, 35, 3, x, 42, -62, M.shell); box(68, 35, 3, x, 42, 39, M.shell);
+    // 뚜껑 (뒤쪽 경첩)
+    var p = new THREE.Group(); p.position.set(x, 65, -62); model.add(p);
+    box(69, 5, 102, 0, 0, 49, isBlue ? M.blue : M.shell, p, 7);
+    if (!isBlue) box(61, 1, 6, 0, 3, 4, i === 0 ? M.gold : M.purple, p, 3);   // 색 띠
+    label(NAMES[i], i, p);
+    var rib = new THREE.Group(); p.add(rib);                                    // 돌출 줄 (C 조건)
+    for (var j = 0; j <= i; j++) box(4.4, 3.5, 22, (j - i / 2) * 10.5, 4, 63, isBlue ? M.white : M.grey, rib, 2.2);   // 설계도: 밝은 뚜껑은 회색, 파란 뚜껑은 흰색
+    ribs.push(rib);
+    box(52, 7, 13, 0, 5, 87, isBlue ? M.blue : M.shell, p, 5);                // 손잡이 턱
+    box(46, 2, 7.6, 0, 8.6, 87, M.ink, p, 3.8);                                     // 손잡이 남색 막대
+    lids.push({ p: p, cur: 0, from: 0, to: 0, t0: 0 });
+    // LED 막대 : 뚜껑 바로 뒤(위쪽)
+    leds.push(box(21, 2, 4, x, 65, -74.7, new THREE.MeshBasicMaterial({ color: 0x9aa1ad }), model, 2));
+    var halo = box(27, 3, 9, x, 65, -74.7, new THREE.MeshBasicMaterial({ color: 0x21cbff, transparent: true, opacity: 0.3, depthWrite: false }), model); halo.visible = false; halos.push(halo);
   }
-  // 본체 윗면 : 앞 왼쪽 남색 막대, 뒤 오른쪽 스피커 홈 6줄
-  var fb = mesh(new THREE.BoxGeometry(1.1, 0.1, 0.32), M.navy, false); fb.position.set(-W / 2 + 1.3, TOP + 0.05, D / 2 - 0.6); body.add(fb);
-  for (var q = 0; q < 6; q++) {
-    var sl = mesh(new THREE.BoxGeometry(0.1, 0.1, 0.95), M.navy, false);
-    sl.position.set(W / 2 - 3.2 + q * 0.42, TOP + 0.05, -D / 2 + 0.75); body.add(sl);
-  }
-  // 앞면 가는 홈선 (칸 사이)
-  [-1, 1].forEach(function (s) {
-    var gr = mesh(new THREE.BoxGeometry(0.06, 0.04, D - 2), mat(0xb7bcc6, 0.9), false);
-    gr.position.set(s * (CW + GAP) / 2, SLAB + 0.03, 0); body.add(gr);
-  });
+  for (var q = 0; q < 6; q++) box(1.5, 1, 11, 93 + q * 3.3, 65, -73, M.ink, model, 0.7);   // 오른쪽 뒤 홈 6줄
+  box(21, 2, 5, -98, 65, 61, M.ink, model, 2.5);                                           // 앞 왼쪽 남색 막대
 
-  /* ---------- 바닥 패드 4개 (34 × 27 × 5 mm → 3.4 × 0.5 × 2.7) ---------- */
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (p) {
-    var pad = mesh(rbox(3.4, 2.7, 0.5, 0.7, 0.12), M.pad);
-    pad.rotation.x = Math.PI; // 아래로 향함
-    pad.position.set(p[0] * (W / 2 - 3.2), 0.0, p[1] * (D / 2 - 2.8));
-    body.add(pad);
-    // 접촉면 홈 5줄
-    for (var g = -2; g <= 2; g++) {
-      var gv = mesh(new THREE.BoxGeometry(2.4, 0.04, 0.07), mat(0xffffff, 0.6), false);
-      gv.position.set(p[0] * (W / 2 - 3.2), -0.51, p[1] * (D / 2 - 2.8) + g * 0.42); body.add(gv);
-    }
-  });
+  /* ---------- 바닥 패드 4개 (34 × 27 × 5 mm) ---------- */
+  [-92, 92].forEach(function (px) { [-58, 58].forEach(function (pz) {
+    box(34, 5, 27, px, -2, pz, M.ink, model, 8);
+    for (var g = -2; g <= 2; g++) box(25, 0.65, 1.2, px, -4.8, pz + g * 4, M.shell, model, 0.5);
+  }); });
 
-  /* ---------- 회전 (무제한 · 쿼터니언) ---------- */
-  var HOME = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, -0.55, 0, 'YXZ'));
-  pivot.quaternion.copy(HOME);
-  var tq = pivot.quaternion.clone(), animating = false;
-  var AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0);
-  function rotWorld(axis, ang) { pivot.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, ang)).normalize(); }
-  function goTo(q) { tq.copy(q); animating = true; }
-  function stepFrom(axis, ang) {
-    var base = animating ? tq : pivot.quaternion;
-    goTo(new THREE.Quaternion().setFromAxisAngle(axis, ang).multiply(base).normalize());
-  }
+  /* ---------- 카메라 · 회전 ---------- */
+  var VIEW = { reset: { az: 0.53, el: 0.72 }, top: { az: 0, el: 1.45 }, bottom: { az: 0.3, el: 1.18 } };
+  var az = VIEW.reset.az, el = VIEW.reset.el, dist = 540, tAz = az, tEl = el, tDist = dist;
+  var Q0 = new THREE.Quaternion(), QBOT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
+  var tq = new THREE.Quaternion(), animating = false;
+  var DMIN = 240, DMAX = 760;
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function camAxis(col) { camera.updateMatrixWorld(); return new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, col).normalize(); }
+  function rotAxis(axis, ang) { pivot.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, ang)).normalize(); }
+  function goView(v, q) { tq.copy(q); tAz = v.az; tEl = v.el; tDist = 540; animating = true; }
+  function stepFrom(axis, ang) { var base = animating ? tq : pivot.quaternion; tq.copy(new THREE.Quaternion().setFromAxisAngle(axis, ang).multiply(base).normalize()); animating = true; }
 
   var drag = null, pts = {}, pinch0 = 0;
   cv.addEventListener('pointerdown', function (e) {
     cv.setPointerCapture(e.pointerId); pts[e.pointerId] = { x: e.clientX, y: e.clientY };
     animating = false; cv.focus({ preventScroll: true });
-    var ids = Object.keys(pts);
-    if (ids.length === 2) { pinch0 = dist2(); drag = null; } else drag = { x: e.clientX, y: e.clientY };
+    if (Object.keys(pts).length === 2) { pinch0 = dist2(); drag = null; } else drag = { x: e.clientX, y: e.clientY };
   });
   cv.addEventListener('pointermove', function (e) {
     if (!pts[e.pointerId]) return;
     pts[e.pointerId] = { x: e.clientX, y: e.clientY };
-    var ids = Object.keys(pts);
-    if (ids.length === 2) { var d = dist2(); if (pinch0) camTarget = clamp(camTarget * pinch0 / d, 24, 110); pinch0 = d; return; }
+    if (Object.keys(pts).length === 2) { var d = dist2(); if (pinch0) { dist = tDist = clamp(dist * pinch0 / d, DMIN, DMAX); } pinch0 = d; return; }
     if (!drag) return;
     var dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
-    rotWorld(AY, dx * 0.009); rotWorld(AX, dy * 0.009);
+    rotAxis(camAxis(1), dx * 0.009); rotAxis(camAxis(0), dy * 0.009);   // 카메라 기준 상하·좌우 (원본과 같은 방식)
   });
   function up(e) { delete pts[e.pointerId]; drag = null; pinch0 = 0; }
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   function dist2() { var a = Object.keys(pts).map(function (k) { return pts[k]; }); return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; }
-  cv.addEventListener('wheel', function (e) { e.preventDefault(); camTarget = clamp(camTarget * Math.exp(e.deltaY * 0.0012), 24, 110); }, { passive: false });
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); dist = tDist = clamp(dist + e.deltaY * 0.3, DMIN, DMAX); }, { passive: false });
   cv.addEventListener('keydown', function (e) {
-    var k = { ArrowLeft: [AY, -0.12], ArrowRight: [AY, 0.12], ArrowUp: [AX, -0.12], ArrowDown: [AX, 0.12] }[e.key];
-    if (k) { e.preventDefault(); animating = false; rotWorld(k[0], k[1]); }
-    else if (e.key === '+' || e.key === '=') camTarget = clamp(camTarget * 0.9, 24, 110);
-    else if (e.key === '-') camTarget = clamp(camTarget * 1.1, 24, 110);
+    var k = { ArrowLeft: [1, -0.12], ArrowRight: [1, 0.12], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[e.key];
+    if (k) { e.preventDefault(); animating = false; rotAxis(camAxis(k[0]), k[1]); }
+    else if (e.key === '+' || e.key === '=') dist = tDist = clamp(dist - 40, DMIN, DMAX);
+    else if (e.key === '-') dist = tDist = clamp(dist + 40, DMIN, DMAX);
   });
-  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
   /* ---------- 버튼 ---------- */
   function refreshLidButtons() {
     $$('[data-lid]').forEach(function (b) { var i = +b.dataset.lid; b.textContent = (i + 1) + ' ' + NAMES[i] + (state.open[i] ? ' 닫기' : ' 열기'); });
   }
-  $$('[data-lid]').forEach(function (b) { b.addEventListener('click', function () { var i = +b.dataset.lid; state.open[i] = !state.open[i]; refreshLidButtons(); }); });
-  $('#reset').addEventListener('click', function () { goTo(HOME); camTarget = 60; });
-  $$('[data-view]').forEach(function (b) {
+  $$('[data-lid]').forEach(function (b) {
     b.addEventListener('click', function () {
-      goTo(new THREE.Quaternion().setFromEuler(b.dataset.view === 'bottom' ? new THREE.Euler(-1.35, 0.35, 0, 'YXZ') : new THREE.Euler(1.45, 0, 0, 'YXZ')));
+      var i = +b.dataset.lid, L = lids[i]; state.open[i] = !state.open[i];
+      L.from = L.cur; L.to = state.open[i] ? cfg.openDeg * Math.PI / 180 : 0; L.t0 = performance.now(); refreshLidButtons();
     });
   });
-  $$('[data-step]').forEach(function (b) { b.addEventListener('click', function () { stepFrom(b.dataset.step === 'y' ? AY : AX, cfg.stepDeg * Math.PI / 180); }); });
+  $('#reset').addEventListener('click', function () { goView(VIEW.reset, Q0); });
+  $$('[data-view]').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.view === 'bottom') goView(VIEW.bottom, QBOT); else goView(VIEW.top, Q0); }); });
+  $$('[data-step]').forEach(function (b) { b.addEventListener('click', function () { var a = cfg.stepDeg * Math.PI / 180; stepFrom(b.dataset.step === 'y' ? new THREE.Vector3(0, 1, 0) : camAxis(0), a); }); });
 
   function group(sel, attr, cb) {
     $$(sel + ' button').forEach(function (b) {
@@ -241,10 +200,19 @@
     var score = function (v) { return (MALE.test(v.name) ? -100 : 0) + (/sunhi|선히|heami|헤미|yuna|유나|female|여성/i.test(v.name) ? 20 : 0) + (/natural/i.test(v.name) ? 8 : 0) + (/online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1); };
     return vs.sort(function (a, b) { return score(b) - score(a); })[0];
   }
+  // 목소리 한 곳에서 고르기: 자동 / 여성 음성 팩 / 이 기기의 한국어 음성들 (Google 등)
   function fillVoiceList() {
-    var sel = $('#voiceName'); if (!sel) return;
-    var cur = cfg.voiceName; sel.innerHTML = '<option value="">자동 (여성 한국어 음성 우선)</option>';
-    koVoices().forEach(function (v) { var o = document.createElement('option'); o.value = v.name; o.textContent = v.name; if (v.name === cur) o.selected = true; sel.appendChild(o); });
+    var sel = $('#voicePick'); if (!sel) return;
+    var cur = cfg.engine === 'auto' ? 'auto' : cfg.engine === 'pack' ? 'pack' : 'v:' + cfg.voiceName;
+    sel.innerHTML = '';
+    function add(v, t, g) { var o = document.createElement('option'); o.value = v; o.textContent = t; (g || sel).appendChild(o); }
+    add('auto', '자동 (음성 팩 → 이 기기의 여성 한국어 음성)');
+    add('pack', '여성 음성 팩 (SunHi) · 앱에 저장, 오프라인 가능');
+    var vs = koVoices(), g = document.createElement('optgroup'); g.label = '이 기기·브라우저 음성 (Google 등)';
+    vs.forEach(function (v) { add('v:' + v.name, v.name + (v.localService ? '' : ' · 온라인'), g); });
+    if (!vs.length) add('v:', '한국어 브라우저 음성을 찾지 못했어요 (기본 음성 사용)', g);
+    sel.appendChild(g);
+    sel.value = cur; if (sel.value !== cur) sel.value = 'auto';
   }
   function voiceLabel() {
     var key = 'ko-KR-F|' + SPEECH[state.target], usePack = cfg.engine !== 'browser' && PACK[key];
@@ -333,11 +301,16 @@
     });
   });
   function syncForm() {
-    $$('[data-cfg]').forEach(function (el) { var v = cfg[el.dataset.cfg]; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; var o = el.parentNode.querySelector('output'); if (o) o.textContent = el.value; });
+    $$('[data-cfg]').forEach(function (el) { if (!(el.dataset.cfg in cfg)) return; var v = cfg[el.dataset.cfg]; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; var o = el.parentNode.querySelector('output'); if (o) o.textContent = el.value; });
     $$('[data-text]').forEach(function (el) { el.value = cfg.texts[+el.dataset.text]; });
     $('#vol').value = cfg.volume; $('#volv').textContent = cfg.volume + '%';
     fillVoiceList();
   }
+  $('#voicePick').addEventListener('change', function (e) {
+    var v = e.target.value;
+    if (v === 'auto' || v === 'pack') { cfg.engine = v; } else { cfg.engine = 'browser'; cfg.voiceName = v.slice(2); }
+    saveCfg(); refreshVoiceInfo();
+  });
   $$('[data-cfg]').forEach(function (el) {
     el.addEventListener('input', function () {
       var k = el.dataset.cfg, v = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? +el.value : el.value;
@@ -355,32 +328,35 @@
 
   /* ---------- 렌더 루프 ---------- */
   function resize() {
-    var r = cv.parentNode.getBoundingClientRect();
+    var r = cv.parentNode.getBoundingClientRect(); if (!r.width) return;
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', resize); resize();
 
   var last = performance.now();
+  function smooth(k) { return k * k * (3 - 2 * k); }
   function frame(now) {
     var dt = Math.min((now - last) / 1000, 0.05); last = now;
     if (animating) {
-      pivot.quaternion.slerp(tq, 1 - Math.pow(0.0004, dt));
-      if (pivot.quaternion.angleTo(tq) < 0.002) { pivot.quaternion.copy(tq); animating = false; }
+      var f = 1 - Math.pow(0.0004, dt);
+      pivot.quaternion.slerp(tq, f); az += (tAz - az) * f; el += (tEl - el) * f; dist += (tDist - dist) * f;
+      if (pivot.quaternion.angleTo(tq) < 0.002 && Math.abs(tAz - az) < 0.002 && Math.abs(tEl - el) < 0.002) { pivot.quaternion.copy(tq); az = tAz; el = tEl; dist = tDist; animating = false; }
     }
-    camDist += (camTarget - camDist) * (1 - Math.pow(0.002, dt));
-    camera.position.set(0, 0, camDist * (camera.aspect < 1.2 ? 1.5 : 1)); camera.lookAt(0, 0, 0);
+    var d = dist * (camera.aspect < 1.2 ? 1.5 : 1);
+    camera.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); camera.lookAt(0, 0, 0);
 
-    var ledOn = state.cond !== 'A', tacOn = state.cond === 'C';
+    var ledOn = state.cond !== 'A', tacOn = state.cond === 'C', lc = ledHex();
     for (var i = 0; i < 3; i++) {
-      var L = lids[i], tgt = state.openAng[i] += ((state.open[i] ? cfg.openDeg * Math.PI / 180 : 0) - state.openAng[i]) * (1 - Math.pow(0.0008, dt));
-      L.hinge.rotation.x = -tgt;
+      var L = lids[i], k = Math.min(1, (now - L.t0) / 450);
+      L.cur = L.from + (L.to - L.from) * smooth(k);            // 450ms 부드럽게 열림 (원본과 같음)
+      L.p.rotation.x = -L.cur;
       // 시청각(B·C): 대상 칸은 켜져 있고, 뚜껑이 열린 칸은 하늘색으로 깜빡여요
       var on = ledOn && (i === state.target || state.open[i]);
       if (on && state.open[i] && cfg.blink) on = Math.floor(now / cfg.blinkMs) % 2 === 0;
-      L.led.material.color.setHex(on ? ledHex() : 0xb9bec6);
-      L.halo.material.color.setHex(ledHex()); L.halo.visible = on;
-      L.tactile.visible = tacOn;
+      leds[i].material.color.setHex(on ? lc : 0x9aa1ad);
+      halos[i].material.color.setHex(lc); halos[i].visible = on;
+      ribs[i].visible = tacOn;
     }
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
