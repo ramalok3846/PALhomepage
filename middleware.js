@@ -132,7 +132,8 @@ const SITE = {
     "/palparents/",
     "/purpletalk/",
     "/korail-lcd/",
-    "/dronegame/"
+    "/dronegame/",
+    "/3dpill/"
   ],
   "rootFiles": [
     "/favicon.png",
@@ -158,7 +159,8 @@ const SITE = {
     "/palparents",
     "/purpletalk",
     "/korail-lcd",
-    "/dronegame"
+    "/dronegame",
+    "/3dpill"
   ],
   "proxies": {
     "/putreceipt": {

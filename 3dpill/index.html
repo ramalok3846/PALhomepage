@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모든 방향에서 보는 스마트 약통 · 3D</title>
+<meta name="description" content="상하·좌우 자유 회전, 바닥 패드 4개, 블루 점심 칸과 음성 유지. 3D 스마트 약통 시제품을 돌려 보고 알림을 체험해요.">
+<style>
+:root{--ink:#141414;--mut:#6b6b6b;--line:#e6e6e6;--bg:#fafafa;--c1:#e8820c;--c2:#2354d8;--c3:#8a3fe0}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:28px 20px 56px}
+h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:13px;margin:0 0 18px}
+#stage{position:relative;width:100%;aspect-ratio:16/9;min-height:280px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+#cv:active{cursor:grabbing}
+#cv:focus-visible{box-shadow:inset 0 0 0 2px #2354d8}
+.hint{position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--mut);pointer-events:none}
+.nogl{display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--mut);font-size:14px;text-align:center;padding:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+button{font:inherit;font-size:13px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer}
+button:hover{border-color:#bdbdbd}
+button:focus-visible{outline:2px solid #2354d8;outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.lab{font-size:12px;color:var(--mut);margin:18px 0 0}
+.desc{font-size:12px;color:var(--mut);margin:10px 0 0}
+hr{border:0;border-top:1px solid var(--line);margin:28px 0 20px}
+h2{font-size:14px;margin:0 0 10px}
+.quote{font-size:19px;font-weight:700;margin:0 0 14px;letter-spacing:-.01em}
+.vol{display:flex;align-items:center;gap:10px;font-size:13px}
+.vol input{width:200px;accent-color:#2354d8}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
+.cards h3{font-size:14px;margin:0 0 6px}
+.cards p{font-size:12px;color:var(--mut);margin:0}
+.foot{font-size:11px;color:var(--mut);margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>모든 방향에서 보는 스마트 약통</h1>
+  <p class="sub">상하·좌우 자유 회전 · 바닥 패드 4개 · 블루 점심 칸과 음성 유지</p>
+
+  <div id="stage">
+    <canvas id="cv" tabindex="0" aria-label="3D 스마트 약통. 드래그하거나 방향키로 회전, 스크롤로 확대"></canvas>
+    <div class="nogl" id="nogl">이 브라우저에서는 3D(WebGL)를 쓸 수 없어요.</div>
+    <div class="hint">드래그로 전체 회전 · 스크롤로 확대</div>
+  </div>
+
+  <div class="row" id="lidRow">
+    <button data-lid="0">1 아침 열기</button>
+    <button data-lid="1">2 점심 열기</button>
+    <button data-lid="2">3 저녁 열기</button>
+    <button id="reset">시점 초기화</button>
+  </div>
+  <div class="row">
+    <button data-view="bottom">바닥 보기</button>
+    <button data-view="top">윗면 보기</button>
+    <button data-step="y">좌우 회전</button>
+    <button data-step="x">상하 회전</button>
+  </div>
+
+  <p class="lab">알림 대상 선택 · 색은 보조 정보</p>
+  <div class="row" id="targetRow" style="margin-top:6px">
+    <button data-t="0" aria-pressed="true"><span class="dot" style="background:var(--c1)"></span>1 아침</button>
+    <button data-t="1" aria-pressed="false"><span class="dot" style="background:var(--c2)"></span>2 점심</button>
+    <button data-t="2" aria-pressed="false"><span class="dot" style="background:var(--c3)"></span>3 저녁</button>
+  </div>
+
+  <p class="lab">실험 조건</p>
+  <div class="row" id="condRow" style="margin-top:6px">
+    <button data-c="A" aria-pressed="false">A 청각</button>
+    <button data-c="B" aria-pressed="false">B 시청각</button>
+    <button data-c="C" aria-pressed="true">C 다중감각</button>
+  </div>
+  <p class="desc" id="condDesc"></p>
+
+  <hr>
+  <h2>실제 청각 알림 체험</h2>
+  <p class="quote" id="quote"></p>
+  <div class="row" style="margin-top:0;align-items:center">
+    <button id="play">알림음 + 음성 듣기</button>
+    <button id="stop">소리 멈추기</button>
+    <label class="vol">음량 <input id="vol" type="range" min="0" max="100" value="35" aria-label="음량"> <span id="volv">35%</span></label>
+  </div>
+  <p class="desc">버튼을 눌러야 소리가 나요. 자동 재생하지 않아요.</p>
+  <p class="desc" id="voiceInfo"></p>
+
+  <div class="cards">
+    <div><h3>제한 없는 전체 회전</h3><p>드래그로 약통을 뒤집어 바닥까지 확인해요. 회전 버튼은 한 번에 30도씩 돌려요.</p></div>
+    <div><h3>미끄러짐 방지 패드 4개</h3><p>네 모서리에 넓은 고무·실리콘 패드 제안. 접촉면의 홈과 둥근 모서리를 표현해요.</p></div>
+    <div><h3>고대비 인터페이스</h3><p>블루 점심 칸과 흰 글자, 아침·저녁의 남색 글자, 돌출 표식과 수정된 음성 유지.</p></div>
+  </div>
+  <p class="foot">패드 제안 크기: 약 34 × 27 × 5 mm. 실제 미끄럼 방지 성능은 재료·표면·하중에 따라 달라지므로 제작 후 시험이 필요해요.<br>외형은 약 240 × 170 × 65 mm의 개념 모델이에요. 패드·색상·글자·구조는 A/B/C 공통으로 유지하고 LED와 돌출 표식만 단계적으로 추가해요.</p>
+</main>
+<script src="three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
