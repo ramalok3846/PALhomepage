@@ -1,0 +1,52 @@
+# PALEnglishBank 받은 편지함 — 4시간마다 공개 "편지함 저장소"의 새 독해 JSON 을 가져와 검사한 뒤 main 에 커밋해요.
+#   · 편지함에 파일을 올리는 쪽(Gemini 등)은 이 저장소(palhomepage)에 아무 권한도 없어요. 편지함 저장소 하나에만 써요.
+#   · 설정: Settings > Secrets and variables > Actions > "Variables" 에 INBOX_REPO = 사용자이름/편지함저장소 (예: lagem1535-create/pal-english-inbox). 없으면 아무것도 안 해요.
+#   · 커밋 작성자를 계정 주인으로 둬요(Vercel Hobby 배포 규칙, CLAUDE.md 참고).
+#   · 수동 실행: Actions 탭 → edu-english-inbox → Run workflow
+name: edu-english-inbox
+on:
+  schedule:
+    - cron: '40 */4 * * *'   # UTC 기준 4시간마다(매시 40분). 한국 09:40, 13:40, 17:40, 21:40, 01:40, 05:40
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: edu-english-bank-data
+  cancel-in-progress: false
+jobs:
+  inbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 편지함 설정 확인
+        id: cfg
+        run: |
+          if [ -z "${{ vars.INBOX_REPO }}" ]; then echo "INBOX_REPO 변수가 없어서 건너뛰어요"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.skip != '1'
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.skip != '1'
+        with:
+          node-version: 20
+      - name: 편지함 내려받기
+        if: steps.cfg.outputs.skip != '1'
+        run: git clone --depth 1 "https://github.com/${{ vars.INBOX_REPO }}.git" "$RUNNER_TEMP/inbox"
+      - name: 새 파일 넣기
+        if: steps.cfg.outputs.skip != '1'
+        run: node edu-palbank/english/tools/inbox-pull.mjs "$RUNNER_TEMP/inbox"
+      - name: 무결성 검사
+        if: steps.cfg.outputs.skip != '1'
+        run: node edu-palbank/english/tools/bank-check.mjs
+      - name: 변경이 있으면 main 에 커밋
+        if: steps.cfg.outputs.skip != '1'
+        run: |
+          if git diff --quiet -- edu-palbank/english/data && [ -z "$(git ls-files --others --exclude-standard edu-palbank/english/data)" ]; then echo "반영할 변경이 없어요"; exit 0; fi
+          N=$(node -e "console.log(JSON.parse(require('fs').readFileSync('edu-palbank/english/data/bank-meta.json','utf8')).total)")
+          git config user.name ramalok3846
+          git config user.email happynuri486@naver.com
+          git add edu-palbank/english/data
+          git commit -m "[Update] PALEnglishBank 독해 추가 - 받은 편지함 (총 ${N}문항)" -m "Co-authored-by: Claude <noreply@anthropic.com>"
+          git pull --rebase origin main
+          git push origin HEAD:main

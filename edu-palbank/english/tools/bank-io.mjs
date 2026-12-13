@@ -70,7 +70,7 @@ export function problems(q) {
     if (!Number.isInteger(q.a) || q.a < 0 || q.a >= q.c.length) e.push('a');
   }
   if ((q.ty === 'vocab' || (q.ty === 'grammar' && q.tp !== 'g-basic')) && !String(q.s).includes('_____')) e.push('blank');
-  if (q.ty === 'reading' && (typeof q.p !== 'string' || q.p.length < 60 || q.p.length > 1600)) e.push('p');
+  if (q.ty === 'reading' && (typeof q.p !== 'string' || q.p.length < 60 || q.p.length > 3600)) e.push('p');
   if (typeof q.why !== 'string' || !q.why.trim()) e.push('why');
   if (!/^\d{4}-\d\d-\d\d$/.test(q.at || '')) e.push('at'); if (!q.src) e.push('src');
   return e;
