@@ -1,4 +1,4 @@
-; 스마트 약통 3D 설치 프로그램 (NSIS 3, 유니코드). 빌드: makensis -DEXE=<SmartPill3D.exe 경로> -DTERMS=<terms-win.txt 경로> -DOUT=<출력 경로> -DVER=1.1.0 installer.nsi
+﻿; 스마트 약통 3D 설치 프로그램 (NSIS 3, 유니코드). 빌드: makensis -DEXE=<SmartPill3D.exe 경로> -DTERMS=<terms-win.txt 경로> -DOUT=<출력 경로> -DVER=1.1.0 installer.nsi
 Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
