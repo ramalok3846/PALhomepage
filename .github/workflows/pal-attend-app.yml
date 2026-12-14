@@ -39,6 +39,7 @@ jobs:
           npm run web
           npx cap add android
           node scripts/patch-native.mjs
+          npx capacitor-assets generate --android   # assets/ 의 아이콘 · 시작 화면(PC 앱과 같은 PALAttend 아이콘)을 앱에 넣어요
           npx cap sync android
       - name: 서명 키 준비 (main — 같은 키로 서명해야 앱 안에서 업데이트가 설치돼요. 키는 비공개 저장소에만 두고, 없으면 처음 한 번 만들어요)
         shell: bash
