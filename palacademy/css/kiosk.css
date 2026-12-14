@@ -91,3 +91,5 @@ body.kz-body{margin:0;background:#F4F7FB;overflow:hidden;user-select:none;-webki
   .kz-main{display:flex;flex-direction:column;gap:14px}.kz-info{display:contents}.kz-hello{order:0}.kz-panel{order:1;flex:none}.kz-stats{order:2}.kz-recent{order:3}}
 @media (max-width:640px){.kz-stats{grid-template-columns:1fr 1fr 1fr}.kz-stat{flex-direction:column;align-items:flex-start;padding:12px}.kz-stat b{font-size:1.5rem}.kz-key{min-height:62px;font-size:1.6rem}.kz-box{font-size:2.2rem}.kz-panel{padding:18px 16px}}
 @media (prefers-reduced-motion:reduce){.kz *,.kz-res,.kz-pick,.kz-start{animation:none!important;transition:none!important}}
+
+.kz-okbtn{margin:16px auto 6px;min-width:200px}

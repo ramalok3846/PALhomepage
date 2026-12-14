@@ -17,7 +17,7 @@
   const KDEF = { grace: 0, before: 120, again: 10, reenter: 3, earlyMin: 10, early: true, latePoint: false, phone4: true, camera: true, pin: '', hello: '' };
   AC.KIOSK_DEF = KDEF;
   // 출석체크 안내 음성 · 효과음: 문구의 {이름} 은 학생 이름. (lib/pal-attend-core.js 의 KSAY 와 같아야 해요)
-  AC.KIOSK_SAY = { on: true, sfx: true, in: '{이름} 학생, 어서 오세요.', late: '{이름} 학생, 조금 늦었네요. 어서 오세요.', out: '{이름} 학생, 안녕히 가세요.', early: '{이름} 학생, 조퇴 처리했어요. 안녕히 가세요.', again: '{이름} 학생은 이미 등원했어요.', againOut: '{이름} 학생은 이미 하원했어요.', err: '다시 확인해 주세요.', notFound: '학생을 찾지 못했어요. 선생님께 말씀해 주세요.', pinErr: '잠금 번호가 맞지 않아요.', vol: 2 };
+  AC.KIOSK_SAY = { on: true, sfx: true, in: '{이름} 학생, 어서 오세요.', late: '{이름} 학생, 조금 늦었네요. 어서 오세요.', out: '{이름} 학생, 안녕히 가세요.', early: '{이름} 학생, 조퇴 처리했어요. 안녕히 가세요.', again: '{이름} 학생은 이미 등원했어요.', againOut: '{이름} 학생은 이미 하원했어요.', err: '다시 확인해 주세요.', notFound: '학생을 찾지 못했어요. 선생님께 말씀해 주세요.', pinErr: '잠금 번호가 맞지 않아요.', vol: 2, touch: 'close', n: {} };
   AC.noName = (t) => String(t || '').replace(/\{이름\}\s*(학생|님)?(은|는|이|가)?\s*[,，]?\s*/g, '').trim();
   const digits = (v) => String(v || '').replace(/\D/g, '');
   const phonesOf = (s) => [s.parentPhone, s.phone, s.intake && s.intake.phone2, s.parentPhone2].map(digits).filter((d) => d.length >= 8);

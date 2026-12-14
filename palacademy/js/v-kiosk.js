@@ -74,25 +74,8 @@
   /* ---------- 소리 ---------- */
   let actx = null;
   let sfxOn = true, sfxVol = 2;
-  /* 효과음: 잘 들리도록 소리를 키우고(압축기로 찌그러짐 방지) 상황마다 다른 소리를 내요
-   *  in = 밝은 3음 상승(딩-동-댕) · out = 부드러운 3음 하강 · again = 같은 음 두 번(이미 찍음) · info = 한 번 딩 · err = 낮고 거친 “삑-삑”(못 찾음 · 실패) · pinerr = 더 길고 낮은 “부-부-부”(잠금 번호 틀림) */
-  const NOTE = { C5: 523.25, E5: 659.25, G5: 783.99, C6: 1046.5, E6: 1318.5, A5: 880, D5: 587.33 };
-  function beep(kind) {
-    if (!sfxOn) return;
-    try {
-      actx = actx || new (g.AudioContext || g.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
-      const master = actx.createGain(), comp = actx.createDynamicsCompressor(); master.gain.value = Math.max(0.5, Math.min(3, sfxVol)); master.connect(comp); comp.connect(actx.destination);
-      const tone = (f, d, len, type, vol, slide) => { const o = actx.createOscillator(), gn = actx.createGain(), t0 = actx.currentTime + d; o.type = type; o.frequency.setValueAtTime(f, t0); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + len); gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(vol, t0 + 0.015); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + len); o.connect(gn); gn.connect(master); o.start(t0); o.stop(t0 + len + 0.03); };
-      const bell = (f, d, len, vol) => { tone(f, d, len, 'sine', vol); tone(f * 2, d, len * 0.6, 'sine', vol * 0.35); tone(f * 3, d, len * 0.35, 'sine', vol * 0.15); }; // 맑은 종소리 느낌
-      if (kind === 'in') { bell(NOTE.C5, 0, 0.32, 0.55); bell(NOTE.E5, 0.13, 0.32, 0.55); bell(NOTE.G5, 0.26, 0.5, 0.6); }
-      else if (kind === 'out') { bell(NOTE.G5, 0, 0.3, 0.55); bell(NOTE.E5, 0.13, 0.3, 0.55); bell(NOTE.C5, 0.26, 0.5, 0.6); }
-      else if (kind === 'err') { tone(220, 0, 0.2, 'square', 0.3); tone(185, 0.0, 0.2, 'sawtooth', 0.25); tone(220, 0.26, 0.2, 'square', 0.3); tone(185, 0.26, 0.2, 'sawtooth', 0.25); }
-      else if (kind === 'pinerr') { [0, 0.22, 0.44].forEach((d) => { tone(150, d, 0.18, 'square', 0.32); tone(140, d, 0.18, 'sawtooth', 0.25); }); }
-      else if (kind === 'again') { bell(NOTE.A5, 0, 0.22, 0.5); bell(NOTE.A5, 0.2, 0.3, 0.5); }
-      else { bell(NOTE.E6, 0, 0.4, 0.5); } // info
-    } catch (e) {}
-  }
+  /* 효과음은 Lab.sfx (palattend/js/lab.js) 가 만들어요: 상황별 기본음 + 띵~동~ · 차임 · 부드러운 한 번 · 주의 삑삑삑 */
+  function beep(kind) { if (!sfxOn || !g.Lab || !Lab.sfx) return; Lab.sfx(kind, sfxVol); }
 
   /* ---------- QR (카메라) ---------- */
   let jsqrP = null;
@@ -122,8 +105,20 @@
     let voiceP = null, curSay = null, sayTok = 0;
     const voiceInit = () => voiceP || (voiceP = (async () => { try { if (!g.Lab || !Lab.ensureVoicePack) return; await Lab.ensureVoicePack(Lab.staffApi(() => S.aid), true); } catch (e) { voiceP = null; } })());
     /* 안내 음성은 전부 Google 신경망 음성이에요. 이름이 들어간 문장은 “이름 부분”(처음 한 번만 만들어 저장)과 “나머지 문장”(음성 팩)을 이어서 읽어서, 인터넷이 약해도 나머지 문장은 또렷하게 나와요. 기기 기본(시스템) 음성은 구글 음성이 하나도 없을 때만 써요 */
+    /* 상황(등원 · 지각 · 하원 · 조퇴 · 이미 등원 · 이미 하원 · 못 찾음 · 실패 · 잠금 번호 틀림)마다: 음성 켜기/끄기 · 효과음 종류 · 팝업(없음/자동 사라짐/확인 버튼) · 팝업 시간 */
+    const nCfg = (key) => { const sc = sayCfg(); return Object.assign({ voice: sc.on !== false, sfx: sc.sfx === false ? 'off' : 'auto', popup: 'auto', sec: key === 'err' || key === 'notFound' ? 4 : 4.5 }, (sc.n || {})[key] || {}); };
+    const BASE_SFX = { in: 'in', late: 'in', out: 'out', early: 'out', again: 'again', againOut: 'again', notFound: 'err', err: 'err', pinErr: 'pinerr' };
+    function sfxFor(key) { const n = nCfg(key); sfxVol = volOf(); if (n.sfx === 'off' || !g.Lab || !Lab.sfx) return; Lab.sfx(!n.sfx || n.sfx === 'auto' ? BASE_SFX[key] || 'info' : n.sfx, sfxVol); }
+    /* 팝업: 자동으로 사라짐(아래 막대가 줄어들어요 · 터치하면 닫히거나 시간이 처음부터) / 확인 버튼을 눌러야 사라짐 / 팝업 없음 */
+    function popup(key, node) {
+      const n = nCfg(key); if (n.popup === 'off') return;
+      if (n.popup === 'confirm') { (node.querySelector('.kz-rbody') || node).appendChild(el('button', { type: 'button', class: 'kz-key ok kz-okbtn', onclick: closeOver }, '확인')); openOver(node, 0, true); return; }
+      const sec = Math.max(1, Math.min(60, Number(n.sec) || 4.5)), bar = el('i', { class: 'kz-bar' }); bar.style.animationDuration = sec + 's'; node.appendChild(bar);
+      node.onclick = () => { if (sayCfg().touch === 'reset') { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; bar.style.animationDuration = sec + 's'; clearTimeout(overT); overT = setTimeout(closeOver, sec * 1000); } else closeOver(); };
+      openOver(node, sec * 1000);
+    }
     function speak(kind, name) {
-      const sc = sayCfg(); sfxOn = sc.sfx !== false; sfxVol = volOf(); if (sc.on === false || !g.Lab || !Lab.say) return;
+      const sc = sayCfg(); sfxVol = volOf(); if (sc.on === false || !nCfg(kind).voice || !g.Lab || !Lab.say) return;
       const tpl = String(sc[kind] || '').trim(); if (!tpl) return;
       const m = /^\{이름\}\s*(학생|님)?(은|는|이|가)?\s*[,，]?\s*([\s\S]*)$/.exec(tpl); const tok = ++sayTok;
       const o = { gain: volOf(), noSystem: true };
@@ -225,14 +220,14 @@
       try {
         let sid = findCode(code);
         if (!sid) { try { const fresh = await db().get(P('students')); if (fresh) S.students = fresh; } catch (e) {} sid = findCode(code); }
-        if (!sid) { beep('err'); showMsg('err', 'QR 카드를 찾지 못했어요', '예전 카드일 수 있어요. 전화번호로 찍거나 선생님께 말해 주세요.', 'notFound'); return; }
+        if (!sid) { sfxFor('notFound'); showMsg('err', 'QR 카드를 찾지 못했어요', '예전 카드일 수 있어요. 전화번호로 찍거나 선생님께 말해 주세요.', 'notFound'); return; }
         await doCheck(sid);
       } finally { busyNow = false; buf = ''; drawDisp(); }
     }
     async function byPhone(d4) {
       const list = AC.list(S.students).filter((s) => s.status !== 'left' && s.status !== 'expelled' && [s.phone, s.parentPhone, (s.intake || {}).phone2].some((p) => digits(p).length >= 7 && digits(p).endsWith(d4))).sort(AC.byName);
       buf = ''; drawDisp();
-      if (!list.length) { beep('err'); showMsg('err', '찾지 못했어요', `뒤 4자리가 ${d4}인 전화번호가 없어요. QR 카드로 찍거나 선생님께 말해 주세요.`, 'notFound'); return; }
+      if (!list.length) { sfxFor('notFound'); showMsg('err', '찾지 못했어요', `뒤 4자리가 ${d4}인 전화번호가 없어요. QR 카드로 찍거나 선생님께 말해 주세요.`, 'notFound'); return; }
       beep('info');
       openOver(el('div', { class: 'kz-pick' }, el('h2', {}, '누구인가요?'), el('p', { class: 'kz-faint' }, `전화번호 뒤 4자리 ${d4}`),
         el('div', { class: 'kz-picks' }, list.slice(0, 12).map((s) => el('button', { type: 'button', class: 'kz-pbtn', onclick: () => { closeOver(); busyNow = true; doCheck(s.id).finally(() => { busyNow = false; }); } }, AC.faceEl(s, 'kz-pface'), el('b', {}, mask(s.name)), el('span', {}, [s.school, s.grade].filter(Boolean).join(' '))))),
@@ -240,14 +235,13 @@
     }
     async function doCheck(sid) {
       let r;
-      try { r = await check(sid, cfg); } catch (e) { console.error(e); beep('err'); showMsg('err', '기록하지 못했어요', '인터넷 연결을 확인하고 다시 찍어 주세요. ' + (e.message || '')); return; }
-      beep(r.kind === 'out' ? 'out' : r.kind === 'in' ? 'in' : 'again');
-      showResult(r);
-      speak(r.kind === 'in' ? (r.marks.some((m) => m.st === 'late') ? 'late' : 'in') : r.kind === 'out' ? (r.marks.some((m) => m.st === 'early') ? 'early' : 'out') : r.kind === 'again' ? 'again' : 'againOut', (r.s && r.s.name) || '');
+      try { r = await check(sid, cfg); } catch (e) { console.error(e); sfxFor('err'); showMsg('err', '기록하지 못했어요', '인터넷 연결을 확인하고 다시 찍어 주세요. ' + (e.message || '')); return; }
+      const key = r.kind === 'in' ? (r.marks.some((m) => m.st === 'late') ? 'late' : 'in') : r.kind === 'out' ? (r.marks.some((m) => m.st === 'early') ? 'early' : 'out') : r.kind === 'again' ? 'again' : 'againOut';
+      sfxFor(key); showResult(r, key); speak(key, (r.s && r.s.name) || '');
     }
 
     /* 결과 화면: 등원(초록) · 하원(파랑) · 이미 찍음(노랑) · 오류(빨강) */
-    function showResult(r) {
+    function showResult(r, key) {
       const s = r.s, face = AC.faceEl(s, 'kz-face');
       db().get(P('photos/' + s.id + '/face')).then((src) => { if (src && face.tagName === 'IMG') face.src = src; else if (src) { const im = el('img', { class: 'ava face kz-face', src, alt: s.name || '' }); face.replaceWith(im); } }).catch(() => {});
       const T = { in: ['등원했어요', '어서 오세요!', 'check'], out: ['하원했어요', '안녕히 가세요!', 'arrowOut'], again: ['이미 등원했어요', `${hm(r.at)}에 등원했어요`, 'clock'], 'again-out': ['이미 하원했어요', `${hm(r.at)}에 하원했어요`, 'clock'] }[r.kind];
@@ -260,16 +254,16 @@
         r.marks.forEach((m) => lines.push(el('li', {}, el('span', { class: 'kz-dot', style: { background: m.x.c.color || '#2F5F9E' } }), el('b', {}, m.x.c.name), m.st === 'early' ? el('span', { class: 'att-chip att-early' }, `조퇴 · ${m.left}분 일찍`) : el('small', {}, '수업 전에 가서 출석 체크를 지웠어요'))));
       }
       const tone = r.kind === 'in' ? (late ? 'late' : 'in') : r.kind === 'out' ? 'out' : 'again';
-      openOver(el('div', { class: 'kz-res k-' + tone, onclick: () => closeOver() },
+      popup(key || 'in', el('div', { class: 'kz-res k-' + tone },
         el('div', { class: 'kz-rhead' }, el('span', { class: 'kz-ricon' }, ic(T[2], 38)), el('div', { class: 'kz-rtitle' }, T[0]), el('time', { class: 'kz-rtime' }, hm(r.t))),
         el('div', { class: 'kz-rbody' }, face, el('div', { class: 'kz-rname' }, s.name || ''), el('div', { class: 'kz-rsub' }, r.kind === 'in' ? (late ? '조금 늦었지만 잘 왔어요!' : (cfg.hello || '오늘도 화이팅!')) : T[1]),
           lines.length ? el('ul', { class: 'kz-rl' }, lines) : null,
           r.kind === 'in' || r.kind === 'out' ? el('div', { class: 'kz-rpt' }, ic('check', 16), '포인트 ', el('b', {}, String((S.students[s.id] || s).pt || 0))) : null),
-        el('i', { class: 'kz-bar' })), 4500);
+        ));
     }
-    function showMsg(kind, title, text, vkey) { if (kind === 'err') speak(vkey || 'err', ''); openOver(el('div', { class: 'kz-res k-' + kind, onclick: () => closeOver() }, el('div', { class: 'kz-rhead' }, el('span', { class: 'kz-ricon' }, ic('alert', 38)), el('div', { class: 'kz-rtitle' }, '다시 확인해 주세요')), el('div', { class: 'kz-rbody' }, el('div', { class: 'kz-rname sm' }, title), el('div', { class: 'kz-rsub' }, text)), el('i', { class: 'kz-bar' })), 4000); }
+    function showMsg(kind, title, text, vkey) { const key = vkey || 'err'; if (kind === 'err') speak(key, ''); popup(key, el('div', { class: 'kz-res k-' + kind }, el('div', { class: 'kz-rhead' }, el('span', { class: 'kz-ricon' }, ic('alert', 38)), el('div', { class: 'kz-rtitle' }, '다시 확인해 주세요')), el('div', { class: 'kz-rbody' }, el('div', { class: 'kz-rname sm' }, title), el('div', { class: 'kz-rsub' }, text)))); }
     function flash(text) { mount(hint, ic('alert', 18), text); hint.classList.add('warn'); setTimeout(() => { hint.classList.remove('warn'); setHint(); }, 1800); }
-    function openOver(node, ms) { clearTimeout(overT); mount(over, node); over.hidden = false; over.onclick = (e) => { if (e.target === over) closeOver(); }; if (ms) overT = setTimeout(closeOver, ms); }
+    function openOver(node, ms, sticky) { clearTimeout(overT); mount(over, node); over.hidden = false; over.onclick = sticky ? null : (e) => { if (e.target === over) closeOver(); }; if (ms) overT = setTimeout(closeOver, ms); }
     function closeOver() { clearTimeout(overT); over.hidden = true; mount(over); }
 
     /* 카메라 QR */
@@ -349,7 +343,7 @@
       let pin = '';
       const dots = el('div', { class: 'kz-disp' });
       const drawPin = () => mount(dots, Array.from({ length: cfg.pin.length }, (_, i) => el('span', { class: 'kz-box' + (i < pin.length ? ' on' : '') }, i < pin.length ? '●' : '')));
-      const tap = (c) => { pin += c; drawPin(); if (pin.length >= cfg.pin.length) { if (pin === cfg.pin) (release ? only : leave)(); else { beep('pinerr'); speak('pinErr', ''); pin = ''; setTimeout(drawPin, 150); } } };
+      const tap = (c) => { pin += c; drawPin(); if (pin.length >= cfg.pin.length) { if (pin === cfg.pin) (release ? only : leave)(); else { sfxFor('pinErr'); speak('pinErr', ''); pin = ''; setTimeout(drawPin, 150); } } };
       drawPin();
       openOver(el('div', { class: 'kz-pick kz-pin' }, el('h2', {}, '잠금 번호'), el('p', { class: 'kz-faint' }, release ? '앱 고정을 풀려면 잠금 번호를 눌러요.' : '관리 화면으로 가려면 잠금 번호를 눌러요.'), dots,
         el('div', { class: 'kz-grid k3' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((c) => key(c, () => tap(c))), key('취소', closeOver, 'fn'), key('0', () => tap('0')), key('⌫', () => { pin = pin.slice(0, -1); drawPin(); }, 'fn'))), 30000);

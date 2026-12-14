@@ -26,3 +26,5 @@ html[data-pa-soft="1"] .card,html[data-pa-soft="1"] .m-card{border-color:var(--p
 html[data-pa-soft="1"] .side{border-color:var(--primary-line)}
 .pa-scope .pal-switch{display:flex;margin:10px 0}.pa-scope .pal-badge{white-space:nowrap}.pa-scope .pal-table th{white-space:nowrap}
 .pa-scope a.pal-btn{text-decoration:none}.pa-scope .pal-btn.is-ghost{color:var(--text)}
+
+.pa-presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.pa-ev{border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--card,#fff)}.pa-ev-h{display:flex;gap:10px;align-items:baseline;margin-bottom:6px}.pa-ev-g{display:grid;grid-template-columns:auto 1.3fr 1.5fr 110px;gap:12px;align-items:end}@media (max-width:820px){.pa-ev-g{grid-template-columns:1fr 1fr}}
