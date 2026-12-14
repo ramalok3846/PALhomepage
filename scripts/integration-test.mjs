@@ -71,7 +71,7 @@ ok(PI.validId('maint-1130') && !PI.validId('A b') && !PI.validId('x') && !PI.val
 // ---- 새 로고 예고 공지 + 큰 흐르는 배너
 const nl = PI.normalize(null, 'new-logo');
 ok(nl.id === 'new-logo' && nl.milestones.length === 0 && nl.banner.style === 'marquee' && nl.banner.enabled && nl.popup.enabled && nl.notice.enabled, '새 로고 예고: 기본으로 팝업·큰 배너·공지 카드가 켜짐, 일정 없음');
-ok(/확정되면/.test(nl.subtitle + nl.body) && /로고/.test(nl.title) && nl.link.url === '/notice?id=new-logo' && nl.logo.src === '/brand/pal-logo.svg', '새 로고 예고: "확정되면 안내" 문구·전용 페이지·로고 미리보기');
+ok(/확정되면/.test(nl.subtitle + nl.body) && /로고/.test(nl.title) && nl.link.url === '/notice?id=new-logo' && nl.logo.src === '', '새 로고 예고: "확정되면 안내" 문구·전용 페이지 (로고 이미지는 확정 전이라 넣지 않음)');
 ok(PI.visible(nl, KST('2026-12-20 12:00')) && PI.visible(nl, KST('2027-06-01 12:00')), '새 로고 예고: 일정이 없으면 계속 보임(관리자가 끌 때까지)');
 ok(PI.normalize({ banner: { style: 'zzz', speed: 9999 } }, 'bbald-open').banner.style === 'line' && PI.normalize({ banner: { style: 'zzz', speed: 9999 } }, 'bbald-open').banner.speed === 200, '배너 모양·속도: 잘못된 값은 기본/허용 범위로');
 ok(PI.normalize({ banner: { style: 'marquee' } }, 'bbald-open').banner.style === 'marquee', '다른 공지도 큰 배너로 바꿀 수 있음');

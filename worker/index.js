@@ -245,7 +245,6 @@ const SITE = {
     "/css/",
     "/js/",
     "/promo/",
-    "/brand/",
     "/poland-quiz/",
     "/pal-canva/",
     "/doraksil/",

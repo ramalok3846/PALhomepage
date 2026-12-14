@@ -142,8 +142,7 @@
       '- PAL 홈페이지와 PAL 서비스(PAL 모니터, PALbrowser, PAL Design, PALMath, PAL 비례식당, PurpleTalk 등)의 **로고와 아이콘이 새롭게 바뀔 예정**이에요.',
       '- 홈페이지와 **내 계정 등 일부 화면의 디자인**도 함께 다듬을 예정이에요.',
       '- 아직 **적용 날짜는 정해지지 않았어요.** 확정되면 날짜와 함께 이 공지와 팝업으로 안내해 드려요.',
-      '- 로고와 디자인이 바뀌어도 **계정, 이용 내역, 로그인 방법은 그대로**예요. 따로 하실 일은 없어요.',
-      '- 위의 로고는 예고용 미리보기예요. 최종 모양은 확정되기 전에 조금 달라질 수 있어요.'
+      '- 로고와 디자인이 바뀌어도 **계정, 이용 내역, 로그인 방법은 그대로**예요. 따로 하실 일은 없어요.'
     ].join('\n'),
     milestones: [],
     progress: [
@@ -163,7 +162,7 @@
       { q: '의견이 있어요.', a: '홈페이지 왼쪽 아래 상담 창이나 고객지원 페이지에 남겨 주세요.' }
     ],
     theme: { preset: 'navy', c1: '#0B2A6F', c2: '#0B2A6F', fg: 'light' },
-    logo: { src: '/brand/pal-logo.svg', alt: 'PAL 새 로고 미리보기', show: true },
+    logo: { src: '', alt: 'PAL', show: true },
     link: { label: '자세히 보기', url: '/notice?id=new-logo' },
     link2: { label: '', url: '' },
     countdown: { enabled: false, target: 'next', doneText: '', hideAfterDays: 7 },
