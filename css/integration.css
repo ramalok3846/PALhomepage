@@ -82,3 +82,19 @@
 @media (max-width: 640px) { .ig-hero { padding: 36px 0 30px; } .ig-hero .pi-cd > div { min-width: 60px; } .ig-hero .pi-cd b { font-size: 25px; } .ig-nav a { padding: 8px 9px; font-size: 13px; } .ig-prog li { grid-template-columns: 64px 1fr; padding: 12px 14px; } .ig-home { display: none; } }
 @media print { .ig-top, .ig-foot { display: none; } }
 #ig-root { max-width: none; margin: 0; padding: 0; width: 100%; }
+
+/* 공지 목록 (/notice) */
+.ig-back { display: inline-block; margin-bottom: 14px; font-size: 13px; color: #fff; opacity: .8; text-decoration: none; }
+.ig-back:hover { opacity: 1; text-decoration: underline; }
+.ig-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ig-item { display: block; padding: 18px 20px; border: 1px solid var(--line); border-left: 4px solid var(--ig-navy); border-radius: 10px; background: var(--card); color: var(--text); text-decoration: none; }
+.ig-item:hover { border-color: var(--ig-navy); background: var(--tint); }
+.ig-item.ended { border-left-color: var(--faint); opacity: .75; }
+.ig-item-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.ig-item-k { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.ig-item h3 { margin: 0 0 4px; font-size: 18px; line-height: 1.4; }
+.ig-item p { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+.ig-item-d { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.ig-item-go { font-size: 13.5px; font-weight: 700; color: var(--ig-navy); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ig-item-go { color: var(--text); } }
+:root[data-theme="dark"] .ig-item-go { color: var(--text); }
