@@ -61,7 +61,7 @@
     const tools = AC.edTools.make(hwpAdapter);
     mount(main, AC.head('한글 문서', f.name, el('a', { class: 'btn btn-ghost btn-sm', href: back, onclick: async (e) => { if (dirty && !(await confirmBox('나가기', '저장하지 않은 변경이 있어요. 그래도 나갈까요?', '나가기', true))) e.preventDefault(); } }, '목록')),
       el('div', { class: 'hwps-bar' },
-        el('span', { class: 'faint' }, '한글 프로그램처럼 쓰는 편집기예요. 다 고치면 [저장]을 누르세요 (Ctrl+S).'), el('span', { class: 'grow' }), stat,
+        el('span', { class: 'faint' }, '다 고치면 [저장] (Ctrl+S)'), el('span', { class: 'grow' }), stat,
         tools.buttons,
         el('button', { type: 'button', class: 'btn btn-ghost btn-sm', title: '내 컴퓨터로 받기', onclick: () => download('hwp') }, 'HWP 받기'),
         el('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => download('hwpx') }, 'HWPX 받기'),
