@@ -6,6 +6,7 @@
   'use strict';
   const PEB = g.PEB = g.PEB || {};
   const OUT_MAX = 1800; // 저장할 페이지 긴 변(px)
+  const LIVE_MS = 300; // 실시간 모서리 찾기 간격
 
   /* ---------- OpenCV.js 불러오기 (스캐너를 열 때 한 번만) ---------- */
   let cvP = null;
@@ -80,99 +81,43 @@
   }
 
   /* ---------- 반듯하게 펴기 (원근 변환) ---------- */
-  function outSize(q) {
-    let ow = Math.max(dist(q[0], q[1]), dist(q[3], q[2])), oh = Math.max(dist(q[0], q[3]), dist(q[1], q[2]));
-    const k = Math.min(1, OUT_MAX / Math.max(ow, oh)); return [Math.max(8, Math.round(ow * k)), Math.max(8, Math.round(oh * k))];
-  }
-  // 8개 미지수 연립방정식 (가우스 소거) — 결과 화면 (u,v) → 원본 (x,y)
-  function homography(from, to) {
-    const A = [], b = [];
-    for (let i = 0; i < 4; i++) { const { x, y } = from[i], X = to[i].x, Y = to[i].y; A.push([x, y, 1, 0, 0, 0, -x * X, -y * X]); b.push(X); A.push([0, 0, 0, x, y, 1, -x * Y, -y * Y]); b.push(Y); }
-    for (let c = 0; c < 8; c++) {
-      let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
-      [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
-      for (let r = 0; r < 8; r++) { if (r === c) continue; const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
-    }
-    return b.map((v, i) => v / A[i][i]);
-  }
-  // 가장자리 1% 를 잘라 책상 · 그림자 띠를 없애요
-  function trim(c) { const mx = Math.round(c.width * 0.01), my = Math.round(c.height * 0.01); if (mx < 2 || my < 2) return c; const o = mk(c.width - mx * 2, c.height - my * 2); o.getContext('2d').drawImage(c, -mx, -my); return o; }
-  function warp(src, q, cv) { return trim(warp0(src, q, cv)); }
-  function warp0(src, q, cv) {
-    const [ow, oh] = outSize(q);
-    if (cv) {
-      try {
-        const s = cv.imread(src), d = new cv.Mat();
-        const a = cv.matFromArray(4, 1, cv.CV_32FC2, q.flatMap((p) => [p.x, p.y])), b = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, ow, 0, ow, oh, 0, oh]);
-        const T = cv.getPerspectiveTransform(a, b); cv.warpPerspective(s, d, T, new cv.Size(ow, oh), cv.INTER_LINEAR, cv.BORDER_REPLICATE);
-        const out = mk(ow, oh); cv.imshow(out, d); [s, d, a, b, T].forEach((m) => m.delete()); return out;
-      } catch (e) { console.warn('OpenCV 변환 실패, 직접 계산', e); }
-    }
-    const h = homography([{ x: 0, y: 0 }, { x: ow, y: 0 }, { x: ow, y: oh }, { x: 0, y: oh }], q);
-    const sw = src.width, sh = src.height, sd = src.getContext('2d').getImageData(0, 0, sw, sh).data;
-    const out = mk(ow, oh), ctx = out.getContext('2d'), img = ctx.createImageData(ow, oh), od = img.data;
-    for (let v = 0; v < oh; v++) for (let u = 0; u < ow; u++) {
-      const z = h[6] * u + h[7] * v + 1, x = (h[0] * u + h[1] * v + h[2]) / z, y = (h[3] * u + h[4] * v + h[5]) / z;
-      const x0 = Math.max(0, Math.min(sw - 2, Math.floor(x))), y0 = Math.max(0, Math.min(sh - 2, Math.floor(y))), fx = Math.max(0, Math.min(1, x - x0)), fy = Math.max(0, Math.min(1, y - y0));
-      const i00 = (y0 * sw + x0) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4, o = (v * ow + u) * 4;
-      for (let c = 0; c < 3; c++) od[o + c] = (sd[i00 + c] * (1 - fx) + sd[i10 + c] * fx) * (1 - fy) + (sd[i01 + c] * (1 - fx) + sd[i11 + c] * fx) * fy;
-      od[o + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0); return out;
-  }
-
-  /* ---------- 깔끔하게 (그림자 · 누런 종이 → 흰 종이, 글자 진하게) ---------- */
+  /* ---------- 펴기 · 보정 (계산은 scan-core.js — 화면용 작은 미리보기에만 여기서 써요) ---------- */
+  const IMG = () => g.PEBImg;
+  function warp(src, q) { const sd = src.getContext('2d').getImageData(0, 0, src.width, src.height); const w = IMG().warpData(sd.data, sd.width, sd.height, q, OUT_MAX); const c = mk(w.w, w.h); c.getContext('2d').putImageData(new ImageData(w.data, w.w, w.h), 0, 0); return c; }
   const MODES = { clean: '깔끔하게', color: '원본 색', gray: '회색', bw: '흑백 (글자 또렷)' };
-  function enhance(src, mode) {
-    const out = mk(src.width, src.height), ctx = out.getContext('2d'); ctx.drawImage(src, 0, 0);
-    if (mode === 'color') return out;
-    const W = out.width, H = out.height, img = ctx.getImageData(0, 0, W, H), d = img.data;
-    // 0) 종이 색: 밝은 쪽 10% 점들의 평균 (누런 종이 · 조명 색)
-    const lum = (i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-    const hist = new Uint32Array(256); for (let i = 0; i < d.length; i += 16) hist[Math.round(lum(i))]++;
-    let tot = 0, cut = 255; const all = d.length / 16; for (let v = 255; v >= 0; v--) { tot += hist[v]; if (tot >= all * 0.1) { cut = v; break; } }
-    let pr = 0, pg = 0, pb = 0, pn = 0; for (let i = 0; i < d.length; i += 16) if (lum(i) >= cut) { pr += d[i]; pg += d[i + 1]; pb += d[i + 2]; pn++; }
-    pn = pn || 1; pr /= pn; pg /= pn; pb /= pn; const pl = Math.max(1, 0.299 * pr + 0.587 * pg + 0.114 * pb);
-    const cr = pr / pl, cg = pg / pl, cb = pb / pl;
-    // 1) 조명 지도 — 칸마다 "종이 색과 같은 색"인 밝은 점만 봐요. 색 상자 · 표 머리 · 그림 칸은 비워 두고 둘레 종이로 메워요.
-    //    그래서 디자인 색은 그대로 두고, 그림자 · 어두운 귀퉁이만 펴져요.
-    const B = Math.max(8, Math.round(Math.min(W, H) / 40)), gw = Math.ceil(W / B), gh = Math.ceil(H / B);
-    let grid = new Float32Array(gw * gh);
-    for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
-      let mx = -1, m2 = -1; const x1 = Math.min(W, (gx + 1) * B), y1 = Math.min(H, (gy + 1) * B);
-      for (let y = gy * B; y < y1; y += 2) for (let x = gx * B; x < x1; x += 2) {
-        const i = (y * W + x) * 4, l = lum(i); if (l < 25) continue;
-        if (Math.abs(d[i] / l - cr) + Math.abs(d[i + 1] / l - cg) + Math.abs(d[i + 2] / l - cb) > 0.16) continue; // 종이 색이 아니면 건너뛰기
-        if (l > mx) { m2 = mx; mx = l; } else if (l > m2) m2 = l;
-      }
-      grid[gy * gw + gx] = m2 > 0 ? m2 : mx;
-    }
-    // 빈 칸(종이가 안 보이는 칸)은 이웃 값으로 메워요
-    for (let it = 0, left = 1; it < 200 && left; it++) {
-      left = 0; const n = grid.slice();
-      for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const k = y * gw + x; if (grid[k] >= 0) continue; let acc = 0, c = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue; const v = grid[yy * gw + xx]; if (v >= 0) { acc += v; c++; } } if (c) n[k] = acc / c; else left++; }
-      grid = n;
-    }
-    for (let k = 0; k < grid.length; k++) if (grid[k] < 0) grid[k] = pl;
-    const filt = (g0, r, fn) => { const n = new Float32Array(gw * gh); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let acc = 0, cnt = 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue; const v = g0[yy * gw + xx]; if (fn === 'max') { if (v > acc) acc = v; } else { acc += v; cnt++; } } n[y * gw + x] = fn === 'max' ? acc : acc / cnt; } return n; };
-    grid = filt(grid, 1, 'max'); grid = filt(grid, 1, 'avg'); grid = filt(grid, 1, 'avg'); grid = filt(grid, 1, 'avg');
-    const bgAt = (x, y) => { const fx = Math.min(gw - 1.001, Math.max(0, x / B - 0.5)), fy = Math.min(gh - 1.001, Math.max(0, y / B - 0.5)); const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1); return (grid[y0 * gw + x0] * (1 - tx) + grid[y0 * gw + x1] * tx) * (1 - ty) + (grid[y1 * gw + x0] * (1 - tx) + grid[y1 * gw + x1] * tx) * ty; };
-    // 2) 종이 색(누런 기) → 흰색: 채널마다 종이 색만큼 나눠요
-    const gr = 1 / cr, gg0 = 1 / cg, gb = 1 / cb;
-    // 3) 나누기 + 레벨 조정 (흰 종이 → 255, 글자 진하게)
-    const lut = new Uint8ClampedArray(1024);
-    const black = mode === 'bw' ? 0.55 : 0.12, white = mode === 'bw' ? 0.9 : 0.93, gam = mode === 'bw' ? 1.6 : 1.15;
-    for (let i = 0; i < lut.length; i++) { let v = (i / (lut.length - 1) - black) / (white - black); v = Math.max(0, Math.min(1, v)); lut[i] = Math.round(255 * Math.pow(v, gam)); }
-    const L = lut.length - 1, gray = mode === 'gray' || mode === 'bw';
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4, bg = Math.max(40, bgAt(x, y));
-      if (gray) { const v = lut[Math.min(L, Math.round(((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / bg) * L))]; d[i] = d[i + 1] = d[i + 2] = v; continue; }
-      d[i] = lut[Math.max(0, Math.min(L, Math.round(((d[i] * gr) / bg) * L)))];
-      d[i + 1] = lut[Math.max(0, Math.min(L, Math.round(((d[i + 1] * gg0) / bg) * L)))];
-      d[i + 2] = lut[Math.max(0, Math.min(L, Math.round(((d[i + 2] * gb) / bg) * L)))];
-    }
-    ctx.putImageData(img, 0, 0); return out;
+  function enhance(src, mode) { const c = mk(src.width, src.height), x = c.getContext('2d'); x.drawImage(src, 0, 0); if (mode === 'color') return c; const im = x.getImageData(0, 0, c.width, c.height); IMG().enhanceData(im.data, c.width, c.height, mode); x.putImageData(im, 0, 0); return c; }
+
+  /* ---------- 찍은 쪽 처리: 뒤 작업(Web Worker)에서 펴기 · 보정 · JPEG — 화면은 바로 다음 쪽을 찍어요 ---------- */
+  let worker = null, wid = 0; const waits = new Map();
+  function getWorker() {
+    if (worker !== null) return worker;
+    try {
+      if (!g.Worker || !g.OffscreenCanvas || !g.createImageBitmap || !OffscreenCanvas.prototype.convertToBlob) throw new Error('no');
+      worker = new Worker('/paledubook/js/scan-worker.js?v=20261214d');
+      worker.onmessage = (e) => { const w = waits.get(e.data.id); if (!w) return; waits.delete(e.data.id); if (e.data.error) w.rej(new Error(e.data.error)); else w.res(e.data.pages); };
+      worker.onerror = (e) => { console.warn('스캔 워커 오류 — 화면에서 계산해요', e); worker = false; waits.forEach((w) => w.rej(new Error('worker'))); waits.clear(); };
+    } catch (e) { worker = false; }
+    return worker;
   }
+  const toBlob = (c, q) => new Promise((res) => c.toBlob(res, 'image/jpeg', q));
+  async function processMain(src, q, mode, split) {
+    const c0 = src instanceof HTMLCanvasElement ? src : (() => { const c = mk(src.width, src.height); c.getContext('2d').drawImage(src, 0, 0); return c; })();
+    const out = enhance(warp(c0, q), mode); const parts = split ? splitHalves(out) : [out];
+    return Promise.all(parts.map(async (p) => ({ blob: await toBlob(p, 0.84), thumb: await toBlob(fit(p, 180), 0.62), w: p.width, h: p.height, canvas: p })));
+  }
+  /** src: 캔버스 또는 ImageBitmap, q: 네 모서리 → [{blob, thumb, w, h}] */
+  async function process(src, q, mode, split) {
+    const w = getWorker();
+    if (w) {
+      try {
+        const bmp = src instanceof HTMLCanvasElement ? await createImageBitmap(src) : src;
+        const id = ++wid;
+        return await new Promise((res, rej) => { waits.set(id, { res, rej }); w.postMessage({ id, bmp, q, mode, split, max: OUT_MAX, quality: 0.84 }, [bmp]); });
+      } catch (e) { console.warn('워커 처리 실패, 화면에서 계산', e); worker = false; }
+    }
+    return processMain(src, q, mode, split);
+  }
+  async function toCanvas(page) { if (page.canvas) return page.canvas; const bmp = await createImageBitmap(page.blob); const c = mk(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); return c; }
   function splitHalves(cv) { const w = Math.floor(cv.width / 2); const a = mk(w, cv.height), b = mk(cv.width - w, cv.height); a.getContext('2d').drawImage(cv, 0, 0); b.getContext('2d').drawImage(cv, -w, 0); return [a, b]; }
   const loadImg = (file) => new Promise((res, rej) => { const u = URL.createObjectURL(file); const im = new Image(); im.onload = () => { res(im); setTimeout(() => URL.revokeObjectURL(u), 1000); }; im.onerror = () => rej(new Error('사진을 열지 못했어요: ' + file.name)); im.src = u; });
 
@@ -184,7 +129,8 @@
     let auto = !opts.single && localStorage.getItem('peb:auto') === '1', stable = 0, lastQ = null;
     // 바로 저장: 모서리를 찾았으면 손보기 화면 없이 곧장 저장 (기본 켜짐) — 저장(올리기)은 뒤에서 차례로
     let quick = !opts.single && localStorage.getItem('peb:quick') !== '0';
-    let queue = Promise.resolve(), pending = 0;
+    let grabbing = 0, pending = 0, running = 0; const jobs = []; let idle = null; // 올리기: 3쪽씩 동시에
+    let aiOn = !!(opts.ai && opts.ai.on);
     let mode = localStorage.getItem('peb:mode') || 'clean', split = false;
     const video = el('video', { class: 'sc-video', playsinline: true, muted: true, autoplay: true });
     const over = el('canvas', { class: 'sc-over' });
@@ -193,13 +139,14 @@
     const thumbs = el('div', { class: 'sc-thumbs' });
     const fileIn = el('input', { type: 'file', accept: 'image/*', multiple: !opts.single, hidden: true, onchange: (e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; queueFiles(fs); } });
     const camIn = el('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: (e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; queueFiles(fs); } });
+    const aiBtn = el('button', { class: 'sc-chip' + (aiOn ? ' on' : ''), type: 'button', hidden: !opts.ai, title: '저장되는 대로 AI가 뒤에서 정리해요 (AI 사용 횟수가 쪽마다 1회 들어요)', onclick: () => { aiOn = !aiOn; aiBtn.classList.toggle('on', aiOn); opts.ai && opts.ai.onToggle && opts.ai.onToggle(aiOn); } }, '찍으면서 AI 정리');
     const quickBtn = el('button', { class: 'sc-chip' + (quick ? ' on' : ''), type: 'button', hidden: !!opts.single, title: '모서리를 찾으면 손보지 않고 바로 저장', onclick: () => { quick = !quick; localStorage.setItem('peb:quick', quick ? '1' : '0'); quickBtn.classList.toggle('on', quick); } }, '바로 저장');
     const autoBtn = el('button', { class: 'sc-chip' + (auto ? ' on' : ''), type: 'button', hidden: !!opts.single, onclick: () => { auto = !auto; localStorage.setItem('peb:auto', auto ? '1' : '0'); autoBtn.classList.toggle('on', auto); stable = 0; } }, '자동 촬영');
     const shutter = el('button', { class: 'sc-shutter', type: 'button', 'aria-label': '찍기', onclick: () => capture() });
     const camView = el('div', { class: 'sc-cam' }, video, over, status);
     const camBar = el('div', { class: 'sc-bar' },
       el('button', { class: 'sc-chip', type: 'button', onclick: () => fileIn.click() }, '사진 고르기'), shutter,
-      el('div', { class: 'sc-right' }, quickBtn, autoBtn, count));
+      el('div', { class: 'sc-right' }, aiBtn, quickBtn, autoBtn, count));
     const stage = el('div', { class: 'sc-stage' });
     const sessTag = el('span', { class: 'sc-sess' }); const drawSess = () => { sessTag.textContent = opts.session ? '세션 · ' + opts.session.name : ''; sessTag.hidden = !opts.session; }; drawSess();
     const root = el('div', { class: 'sc-root', role: 'dialog', 'aria-modal': 'true', 'aria-label': '책 스캔' },
@@ -210,9 +157,11 @@
     document.addEventListener('keydown', onKey);
 
     async function close() {
+      clearInterval(liveTimer); liveTimer = 0;
+      for (let i = 0; grabbing && i < 100; i++) await new Promise((r) => setTimeout(r, 30)); // 찍는 중인 사진은 카메라를 끄기 전에 마저 찍어요
       if (pending) { // 올리는 중인 쪽이 있으면 끝날 때까지 기다려요
         PEB.mount(stage, el('div', { class: 'sc-ewrap', style: 'justify-content:center' }, el('div', { class: 'spinner', style: 'border-color:#444;border-top-color:#fff' }), el('div', {}, `저장 마무리하는 중… (${pending}쪽 남음)`)));
-        stopCam(); await queue;
+        stopCam(); await new Promise((r) => { idle = r; if (!pending) r(); });
       }
       if (closed) return;
       closed = true; stopCam(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = '';
@@ -230,7 +179,7 @@
         cv = await loadCv();
         if (closed) return;
         if (!cv) toast('자동 모서리 찾기를 불러오지 못했어요. 찍은 뒤 모서리를 손으로 맞춰 주세요.', 'warn');
-        liveTimer = setInterval(liveDetect, 450);
+        liveTimer = setInterval(liveDetect, LIVE_MS);
       } catch (e) {
         status.innerHTML = ''; status.append(el('div', {}, '카메라를 쓸 수 없어요 (권한을 허용했는지 확인해 주세요).'), el('div', { class: 'row', style: 'justify-content:center;margin-top:10px' }, el('button', { class: 'sc-chip', onclick: () => camIn.click() }, '카메라 앱으로 찍기'), el('button', { class: 'sc-chip', onclick: () => fileIn.click() }, '사진 고르기')));
         cv = await loadCv();
@@ -238,32 +187,43 @@
     }
     function liveDetect() {
       if (!video.videoWidth || busy || !cv) return;
-      const small = fit(video, 480); const q = detect(cv, small);
+      const small = fit(video, 400); const q = detect(cv, small);
       over.width = small.width; over.height = small.height; const x = over.getContext('2d'); x.clearRect(0, 0, over.width, over.height);
       live = q ? q.map((p) => ({ x: p.x / small.width, y: p.y / small.height })) : null;
       if (q) { x.fillStyle = 'rgba(47,95,158,.18)'; x.strokeStyle = '#4C8DFF'; x.lineWidth = 3; x.beginPath(); q.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y))); x.closePath(); x.fill(); x.stroke(); }
       if (auto && live) {
         const moved = lastQ ? Math.max(...live.map((p, i) => Math.hypot(p.x - lastQ[i].x, p.y - lastQ[i].y))) : 1;
         stable = moved < 0.015 ? stable + 1 : 0;
-        if (stable >= 3) { stable = 0; capture(); }
+        if (stable >= 2) { stable = 0; capture(); }
       } else stable = 0;
       lastQ = live;
     }
-    async function grabFrame() {
-      // 가능하면 사진 모드(더 높은 해상도)로, 아니면 영상 프레임
-      try { if (g.ImageCapture && stream) { const bmp = await new g.ImageCapture(stream.getVideoTracks()[0]).grabFrame(); const c = mk(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); return c; } } catch (e) {}
-      return fit(video, 4000);
+    // 찍기: 가능하면 사진 모드 프레임(ImageCapture), 아니면 영상 프레임 — 긴 변 2600px 비트맵으로
+    async function grabBitmap() {
+      let bmp = null;
+      try { if (g.ImageCapture && stream) bmp = await new g.ImageCapture(stream.getVideoTracks()[0]).grabFrame(); } catch (e) {}
+      if (!bmp) { try { bmp = await createImageBitmap(video); } catch (e) { return fit(video, 2600); } }
+      const k = Math.min(1, 2600 / Math.max(bmp.width, bmp.height));
+      if (k < 1) { try { const r = await createImageBitmap(bmp, { resizeWidth: Math.round(bmp.width * k), resizeHeight: Math.round(bmp.height * k), resizeQuality: 'high' }); bmp.close && bmp.close(); bmp = r; } catch (e) { const c = fit(bmp, 2600); bmp.close && bmp.close(); return c; } }
+      return bmp;
     }
+    const asCanvas = (b) => { if (b instanceof HTMLCanvasElement) return b; const c = mk(b.width, b.height); c.getContext('2d').drawImage(b, 0, 0); b.close && b.close(); return c; };
     async function capture() {
-      if (busy || !video.videoWidth) return; busy = true;
-      root.classList.add('flash'); setTimeout(() => root.classList.remove('flash'), 180);
-      const src = fit(await grabFrame(), 2600);
-      const q = live ? live.map((p) => ({ x: p.x * src.width, y: p.y * src.height })) : detect(cv, src);
-      clearInterval(liveTimer); liveTimer = 0;
-      if ((auto || quick) && q) return finish(src, q, () => { busy = false; startLive(); });
+      if (busy || !video.videoWidth) return;
+      root.classList.add('flash'); setTimeout(() => root.classList.remove('flash'), 150);
+      const q1 = live; // 누른 순간의 모서리
+      if ((auto || quick) && q1) { // 바로 저장: 화면을 막지 않아요 — 연달아 눌러도 다 찍혀요
+        grabbing++; pending++; drawCount();
+        try { const bmp = await grabBitmap(); pending--; finish(bmp, q1.map((p) => ({ x: p.x * bmp.width, y: p.y * bmp.height }))); }
+        catch (e) { pending--; drawCount(); toast('찍지 못했어요: ' + (e.message || e), 'err'); }
+        grabbing--; return;
+      }
+      busy = true; clearInterval(liveTimer); liveTimer = 0;
+      const src = asCanvas(await grabBitmap()); const q = detect(cv, src);
+      if ((auto || quick) && q) { finish(src, q); busy = false; startLive(); return; }
       edit(src, q, () => { busy = false; startLive(); });
     }
-    function startLive() { if (closed) return; PEB.mount(stage, camView, camBar); if (!stream) return startCam(); if (!liveTimer) liveTimer = setInterval(liveDetect, 450); }
+    function startLive() { if (closed) return; PEB.mount(stage, camView, camBar); if (!stream) return startCam(); if (!liveTimer) liveTimer = setInterval(liveDetect, LIVE_MS); }
 
     // 고른 사진들 차례로 손보기
     async function queueFiles(files) {
@@ -278,23 +238,27 @@
       busy = false; if (!closed) startLive();
     }
 
-    async function finish(src, q, next) {
-      try {
-        let out = warp(src, q, cv); out = enhance(out, mode);
-        const pages = split ? splitHalves(out) : [out];
-        const info = { mode, session: opts.session ? opts.session.id : '' };
-        pages.forEach((p) => {
-          addThumb(p); pending++; drawCount();
-          // 올리기는 뒤에서 차례로 — 바로 다음 쪽을 찍을 수 있어요
-          queue = queue.then(() => opts.onSave(p, info)).then(() => { saved++; }, (e) => { console.error(e); toast('저장하지 못한 쪽이 있어요: ' + (e.message || e), 'err'); }).then(() => { pending--; drawCount(); });
-        });
-        if (opts.single) { await queue; close(); return; }
-        if (pages.length > 1) toast('두 쪽으로 나눴어요', 'ok');
-      } catch (e) { console.error(e); toast('저장하지 못했어요: ' + (e.message || e), 'err'); }
+    // 처리(워커) → 올리기(3쪽씩 동시에). 손보기 화면에서 저장해도 바로 돌아가요.
+    function finish(src, q, next) {
+      const info = { mode, session: opts.session ? opts.session.id : '' }, sp = split;
+      pending++; drawCount();
+      const done = process(src, q, mode, sp).then((pages) => {
+        pending += pages.length - 1; drawCount();
+        pages.forEach((p) => { addThumb(p.thumb); jobs.push(() => opts.onSave(p, Object.assign({ ai: aiOn }, info))); });
+        pump();
+      }, (e) => { pending--; drawCount(); console.error(e); toast('처리하지 못했어요: ' + (e.message || e), 'err'); });
+      if (opts.single) { done.then(() => new Promise((r) => { idle = r; if (!pending) r(); })).then(() => close()); return; }
       next && next();
     }
-    function drawCount() { count.textContent = (saved + pending) + '쪽' + (pending ? ` · 올리는 중 ${pending}` : ' 저장'); }
-    function addThumb(c) { const t = fit(c, 120); t.className = 'sc-th'; thumbs.appendChild(t); thumbs.scrollLeft = thumbs.scrollWidth; }
+    function pump() {
+      while (running < 3 && jobs.length) {
+        const job = jobs.shift(); running++;
+        job().then(() => { saved++; }, (e) => { console.error(e); toast('저장하지 못한 쪽이 있어요: ' + (e.message || e), 'err'); })
+          .then(() => { running--; pending--; drawCount(); pump(); if (!pending && idle) { const f = idle; idle = null; f(); } });
+      }
+    }
+    function drawCount() { count.textContent = saved + pending ? (saved + pending) + '쪽' + (pending ? ` · 저장 중 ${pending}` : ' 저장') : ''; }
+    function addThumb(blob) { const u = URL.createObjectURL(blob); const t = el('img', { class: 'sc-th', src: u, alt: '' }); t.onload = () => setTimeout(() => URL.revokeObjectURL(u), 1000); thumbs.appendChild(t); thumbs.scrollLeft = thumbs.scrollWidth; }
 
     /* 모서리 맞추기 + 미리보기 */
     function edit(src0, q0, next, label) {
@@ -357,5 +321,5 @@
     return { close };
   }
 
-  PEB.scan = { open, loadCv, detect, warp, enhance, rotate, fit, splitHalves, order, MODES };
+  PEB.scan = { open, loadCv, detect, warp, enhance, rotate, fit, splitHalves, order, MODES, process, toCanvas };
 })(window);

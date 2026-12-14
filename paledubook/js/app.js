@@ -100,7 +100,7 @@
       toast('표지를 읽어 채웠어요. 확인해 주세요', 'ok');
     }) }, 'AI로 표지 읽어 채우기');
     const drawCover = () => { mount(cov, coverThumb ? el('img', { src: coverThumb, alt: '표지' }) : el('div', { class: 'bk-cov-ph' }, '표지 사진')); aiBtn.hidden = !coverThumb; };
-    const shoot = (files) => PEB.scan.open({ title: '표지 찍기', single: true, files, onSave: async (c) => { coverCanvas = PEB.scan.fit(c, 1000); coverThumb = PEB.thumbOf(c, 260); drawCover(); } });
+    const shoot = (files) => PEB.scan.open({ title: '표지 찍기', single: true, files, onSave: async (pg) => { const c = await PEB.scan.toCanvas(pg); coverCanvas = PEB.scan.fit(c, 1000); coverThumb = PEB.thumbOf(c, 260); drawCover(); } });
     const pick = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: (e) => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) shoot(f); } });
     drawCover();
     const save = el('button', { class: 'btn btn-primary', type: 'button', onclick: (e) => busy(e.currentTarget, async () => {
@@ -148,25 +148,29 @@
   }
 
   /* ---------- 페이지 저장 (스캔 결과) ---------- */
-  async function addPage(bid, canvas, info) {
-    const b = await db().get(U('books/' + bid)); const ord = (Number(b && b.pageSeq) || 0) + 1;
-    const pid = rid(14);
-    await db().update(U('books/' + bid), { pageSeq: ord, updatedAt: Date.now() }); // 번호를 먼저 잡아요
-    await PEB.putImage(pid, canvas, 0.86);
-    await db().set(U(`pages/${bid}/${pid}`), { ord, thumb: PEB.thumbOf(canvas, 180), w: canvas.width, h: canvas.height, mode: (info && info.mode) || '', session: (info && info.session) || '', at: Date.now(), done: 0 });
-    await db().update(U('books/' + bid), { pages: (Number(b && b.pages) || 0) + 1 });
+  // pg = {blob, thumb(Blob), w, h} — 쪽 번호(ord)는 찍은 순서대로 미리 정해 두고, 올리기는 여러 쪽을 동시에 해요
+  async function addPage(b, pg, info, ord, ctr) {
+    const pid = rid(14), [data, thumb] = await Promise.all([PEB.blob64(pg.blob), PEB.blobUrl(pg.thumb)]);
+    await PEB.putB64(pid, data);
+    const rec = { ord, thumb, w: pg.w, h: pg.h, mode: (info && info.mode) || '', session: (info && info.session) || '', at: Date.now(), done: 0 };
+    await db().set(U(`pages/${b.id}/${pid}`), rec);
+    ctr.saved++; await db().update(U('books/' + b.id), { pageSeq: ctr.seq, pages: ctr.pages0 + ctr.saved, updatedAt: Date.now() });
+    if (info && info.ai) aiq.add(b, Object.assign({ id: pid }, rec), data);
     return pid;
   }
-  function scanInto(b, files, after, sess) {
+  async function scanInto(b, files, after, sess) {
+    const fresh = (await db().get(U('books/' + b.id))) || {};
+    const ctr = { seq: Number(fresh.pageSeq) || 0, pages0: Number(fresh.pages) || 0, saved: 0 };
     PEB.scan.open({ title: b.title, files, session: sess || null, onNewSession: () => newSession(b),
-      onSave: (c, info) => addPage(b.id, c, info),
-      onClose: (n) => { if (n) toast(`${n}쪽을 저장했어요. "AI 돌리기"로 한 번에 정리해요`, 'ok'); after && after(n); } });
+      ai: { on: localStorage.getItem('peb:liveai') === '1', onToggle: (v) => localStorage.setItem('peb:liveai', v ? '1' : '0') },
+      onSave: (pg, info) => addPage(b, pg, info, ++ctr.seq, ctr), // ++ 는 부르는 순서대로 (찍은 순서)
+      onClose: (n) => { if (n) toast(aiq.busy() ? `${n}쪽을 저장했어요. AI 정리는 뒤에서 계속돼요` : `${n}쪽을 저장했어요. "AI 돌리기"로 한 번에 정리해요`, 'ok'); after && after(n); } });
   }
 
   /* ---------- AI 정리 (AI 돌리기 · 여러 쪽을 동시에) ---------- */
-  async function extractPage(b, p, area) {
+  async function extractPage(b, p, area, data0) {
     area = area || b.area || 'word';
-    let data = await PEB.getImage64(p.id); if (!data) throw new Error('페이지 그림이 없어요');
+    let data = data0 || await PEB.getImage64(p.id); if (!data) throw new Error('페이지 그림이 없어요');
     if (data.length > 3800000) { const im = await PEB.loadImage(await PEB.imageUrl(p.id)); data = PEB.scan.fit(im, 1500).toDataURL('image/jpeg', 0.8).split(',')[1]; }
     const r = await PEB.ai('extract', { area, subject: b.subject, level: b.level, title: b.title, file: { mime: 'image/jpeg', data } });
     const rows = area === 'word' ? arr(r.words) : area === 'grammar' ? arr(r.grammars) : area === 'listening' ? arr(r.listenings) : area === 'reading' ? arr(r.readings) : arr(r.problems);
@@ -181,7 +185,36 @@
   async function pool(arr0, n, fn, stopped) {
     let i = 0; await Promise.all(Array.from({ length: Math.min(n, arr0.length) }, async () => { while (i < arr0.length && !stopped()) { const k = i++; await fn(arr0[k], k); } }));
   }
-  const PAR = 4; // 동시에 보내는 쪽 수
+  const PAR = 6; // 동시에 보내는 쪽 수
+
+  /* 찍으면서 AI 정리 — 저장된 쪽을 뒤에서 차례로(동시에 PAR 쪽) 정리하고 오른쪽 아래에 진행을 보여 줘요 */
+  const aiq = (() => {
+    const Q = [], st = { run: 0, ok: 0, fail: 0, total: 0, items: 0, books: new Set() }; let chip = null;
+    const draw = () => {
+      if (!chip) { chip = el('div', { class: 'aiq-chip', role: 'status' }); document.body.appendChild(chip); }
+      const left = Q.length + st.run;
+      if (!st.total) { chip.hidden = true; return; }
+      chip.hidden = false; chip.classList.toggle('done', !left);
+      chip.textContent = left ? `AI 정리 중 ${st.ok + st.fail}/${st.total}쪽 · ${st.items}개` : `AI 정리 끝 · ${st.ok}쪽 ${st.items}개${st.fail ? ` · 실패 ${st.fail}` : ''}`;
+      if (left) clearTimeout(st.t);
+      if (!left) { clearTimeout(st.t); st.t = setTimeout(finish, 2500); } // 찍는 중이면 다음 쪽이 곧 들어와요
+    };
+    const finish = () => {
+      if (Q.length || st.run || !st.total) return;
+      { const bs = Array.from(st.books); st.total = st.ok = st.fail = st.items = 0; st.books.clear(); setTimeout(() => { if (!st.total) chip.hidden = true; }, 4000); Promise.all(bs.map((b) => recount(b.id))).then(() => { if (!document.querySelector('.m-wrap,.sc-root') && /^#\/(book|page)\//.test(location.hash)) PEB.render(true); }); }
+    };
+    let rt = 0; // 쪽이 끝날 때마다 책 화면을 살짝 늦춰 새로 그려요 (창이 열려 있으면 건너뛰어요)
+    const refresh = () => { clearTimeout(rt); rt = setTimeout(() => { if (!document.querySelector('.m-wrap,.sc-root') && /^#\/book\//.test(location.hash)) PEB.render(true); }, 1200); };
+    const pump = () => {
+      while (st.run < PAR && Q.length) {
+        const j = Q.shift(); st.run++;
+        extractPage(j.b, j.p, j.b.area, j.data).then((n) => { st.ok++; st.items += n; }, (e) => { st.fail++; toast(`${j.p.ord}쪽 AI 정리: ${e.message}`, 'err'); if (/한도|키가|API 키|꺼 두/.test(e.message)) { st.fail += Q.length; Q.length = 0; } })
+          .then(() => { st.run--; draw(); pump(); refresh(); });
+      }
+      draw();
+    };
+    return { add: (b, p, data) => { Q.push({ b, p, data }); st.total++; st.books.add(b); pump(); }, busy: () => !!(Q.length || st.run) };
+  })();
   function runAI(b, pages, label) {
     if (!pages.length) return toast('찍은 페이지가 없어요', 'warn');
     const areaSel = el('select', {}, (SUBJECT_AREAS[b.subject] || Object.keys(AREAS)).map((k) => el('option', { value: k, selected: b.area === k }, AREAS[k])));
@@ -255,6 +288,8 @@
 
   /* ---------- 책 화면 ---------- */
   route('book', async (main, [bid, tab0]) => {
+    // 스캐너를 바로 열 수 있게 모서리 찾기(OpenCV.js)를 미리 받아 둬요 (한 번만, 브라우저가 한가할 때)
+    if (!document.querySelector('link[data-cvpf]')) document.head.appendChild(el('link', { rel: 'prefetch', href: '/paledubook/vendor/opencv/opencv.js', as: 'script', 'data-cvpf': '1' }));
     const b0 = await db().get(U('books/' + bid)); if (!b0) return mount(main, el('div', { class: 'card empty' }, '책을 찾지 못했어요. ', el('a', { href: '#/home' }, '책장으로')));
     const b = Object.assign({ id: bid }, b0);
     const [pages, items] = await Promise.all([getPages(bid), getItems(bid)]);

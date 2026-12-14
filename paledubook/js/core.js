@@ -86,6 +86,14 @@
     await db().set(U('blobs/' + key), patch);
     return n;
   }
+  const blob64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(new Error('그림을 읽지 못했어요')); fr.readAsDataURL(blob); });
+  const blobUrl = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = () => rej(new Error('그림을 읽지 못했어요')); fr.readAsDataURL(blob); });
+  /** 이미 JPEG base64 인 그림 올리기 */
+  async function putB64(key, data) {
+    const n = Math.ceil(data.length / CHUNK) || 1; const patch = {};
+    for (let i = 0; i < n; i++) patch[i] = data.slice(i * CHUNK, (i + 1) * CHUNK);
+    await db().set(U('blobs/' + key), patch); return n;
+  }
   const imgCache = new Map();
   async function getImage64(key) { const v = await db().get(U('blobs/' + key)); if (!v) return ''; return arr(v).join(''); }
   async function imageUrl(key) {
@@ -146,13 +154,13 @@
   const route = (name, fn) => { routes[name] = fn; };
   const onLeave = (fn) => { leaves.push(fn); };
   const go = (hash) => { if (location.hash === hash) render(); else location.hash = hash; };
-  async function render() {
+  async function render(keep) {
     const parts = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'home').split('/');
     const fn = routes[parts[0]] || routes.home;
     const lv = leaves; leaves = []; lv.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
     $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === parts[0] || ((parts[0] === 'book' || parts[0] === 'page') && a.dataset.r === 'home')));
-    const main = $('#main'); if (!main) return; g.scrollTo(0, 0);
-    try { await fn(main, parts.slice(1).map(decodeURIComponent)); } catch (e) { console.error(e); mount(main, el('div', { class: 'card empty' }, '화면을 불러오지 못했어요. ', /permission/i.test(e && (e.code || e.message)) ? '권한이 없거나 데이터베이스 규칙이 아직 게시되지 않았어요.' : (e.message || ''))); }
+    const main = $('#main'); if (!main) return; const y = keep ? g.scrollY : 0; if (keep) main.style.minHeight = main.offsetHeight + 'px'; else g.scrollTo(0, 0);
+    try { await fn(main, parts.slice(1).map(decodeURIComponent)); if (keep) { main.style.minHeight = ''; g.scrollTo(0, y); } } catch (e) { console.error(e); mount(main, el('div', { class: 'card empty' }, '화면을 불러오지 못했어요. ', /permission/i.test(e && (e.code || e.message)) ? '권한이 없거나 데이터베이스 규칙이 아직 게시되지 않았어요.' : (e.message || ''))); }
   }
   g.addEventListener('hashchange', () => { if (S.user) render(); });
   const head = (title, kicker, ...right) => el('div', { class: 'phead' }, el('div', { class: 'grow' }, kicker ? el('div', { class: 'kicker' }, kicker) : null, el('h1', {}, title)), el('div', { class: 'row' }, right));
@@ -162,5 +170,5 @@
     return bar;
   }
 
-  Object.assign(PEB, { $, $$, el, mount, esc, toast, modal, confirmBox, fld, busy, fmtDate, rid, list, arr, AREAS, AREA_VIEW, SUBJECTS, SUBJECT_AREAS, LEVELS, SUBJ_COLOR, db, U, putImage, getImage64, imageUrl, dropImage, loadImage, thumbOf, ai, speak, typeset, download, csv, printHtml, route, onLeave, go, render, head, tabs });
+  Object.assign(PEB, { $, $$, el, mount, esc, toast, modal, confirmBox, fld, busy, fmtDate, rid, list, arr, AREAS, AREA_VIEW, SUBJECTS, SUBJECT_AREAS, LEVELS, SUBJ_COLOR, db, U, putImage, putB64, blob64, blobUrl, getImage64, imageUrl, dropImage, loadImage, thumbOf, ai, speak, typeset, download, csv, printHtml, route, onLeave, go, render, head, tabs });
 })(window);
