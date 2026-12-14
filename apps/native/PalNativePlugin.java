@@ -1,10 +1,14 @@
 package kr.ramalok.palnative;
 
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.WindowManager;
@@ -196,5 +200,37 @@ public class PalNativePlugin extends Plugin {
                 call.reject("업데이트를 받지 못했어요: " + e.getMessage());
             }
         }).start();
+    }
+
+    /** 앱 종료 (화면 고정도 풀고 작업 목록에서도 지워요) */
+    @PluginMethod
+    public void quitApp(final PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            try { getActivity().stopLockTask(); } catch (Exception ignored) { }
+            call.resolve();
+            getActivity().finishAndRemoveTask();
+        });
+    }
+
+    /** 앱 다시 시작: 0.5초 뒤에 앱을 새로 열도록 예약해 두고 현재 앱을 끕니다 */
+    @PluginMethod
+    public void restartApp(final PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            try {
+                try { getActivity().stopLockTask(); } catch (Exception ignored) { }
+                Intent i = getContext().getPackageManager().getLaunchIntentForPackage(getContext().getPackageName());
+                if (i == null) { call.reject("앱을 다시 열 수 없어요."); return; }
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                int flags = PendingIntent.FLAG_CANCEL_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+                PendingIntent pi = PendingIntent.getActivity(getContext(), 7001, i, flags);
+                AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
+                if (am != null) am.set(AlarmManager.RTC, System.currentTimeMillis() + 500, pi);
+                call.resolve();
+                getActivity().finishAndRemoveTask();
+                new Handler(Looper.getMainLooper()).postDelayed(() -> android.os.Process.killProcess(android.os.Process.myPid()), 250);
+            } catch (Exception e) {
+                call.reject("다시 시작하지 못했어요: " + e.getMessage());
+            }
+        });
     }
 }

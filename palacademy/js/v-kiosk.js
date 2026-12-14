@@ -153,7 +153,7 @@
     mount(app, el('div', { class: 'kz pal' },
       el('header', { class: 'kz-top' },
         el('div', { class: 'kz-brand' }, el('span', { class: 'kz-mark' }, mark), el('div', {}, el('b', {}, '출석체크'), el('span', {}, S.academy.name || ''))),
-        el('div', { class: 'kz-tools' }, net, fsBtn, tool('shield', '앱 설정', () => { if (g.Lab && Lab.appSetup) Lab.appSetup('attend'); }), unlockBtn, tool('logout', '나가기', () => askExit()))),
+        el('div', { class: 'kz-tools' }, net, fsBtn, tool('shield', '앱 설정', () => { if (g.Lab && Lab.appSetup) Lab.appSetup('attend'); }), unlockBtn, tool('refresh', '다시 시작', () => askExit('restart'), 'kz-restart'), Lab.canQuit && Lab.canQuit() ? tool('power', '앱 종료', () => askExit('quit'), 'kz-quit') : null, tool('logout', '나가기', () => askExit()))),
       el('main', { class: 'kz-main' },
         el('section', { class: 'kz-info' },
           el('div', { class: 'kz-hello' }, el('span', { class: 'kz-hi' }, '안녕하세요!'), el('div', { class: 'kz-time' }, clock, sec), date),
@@ -327,7 +327,8 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wake && wake.released) navigator.wakeLock.request('screen').then((w) => { wake = w; }).catch(() => {}); });
 
     /* 나가기 (잠금 번호) */
-    function askExit(release) {
+    function askExit(mode0) {
+      const mode = mode0 === true ? 'unlock' : mode0 || 'exit';
       const unlock = async () => { // 앱 고정 · 전체 화면을 모두 풀어요 (PC 앱 kiosk + 웹 전체 화면 + 화면 고정). 풀린 뒤에는 직접 “전체 화면”을 누를 때만 다시 전체 화면이 돼요
         try { if (g.palDesktop && g.palDesktop.kiosk) await g.palDesktop.kiosk(false); } catch (e) {}
         try { if (document.fullscreenElement) await document.exitFullscreen(); else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (e) {}
@@ -336,16 +337,18 @@
       };
       const only = () => { unlock(); closeOver(); }; // 잠금만 풀고 출석체크 화면은 그대로
       const leave = async () => { await unlock(); document.removeEventListener('keydown', onKey); camOff(); clearInterval(tClock); clearInterval(tRefresh); clearInterval(tCfg); if (tLock) clearInterval(tLock); if (typeof offChk === 'function') offChk(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} location.href = location.pathname + '#/parents/kiosk'; };
+      const M = { exit: ['출석체크를 끝낼까요?', '학원 관리 화면(학부모 · 출석체크)으로 돌아가요.', '끝내기', '관리 화면으로 가려면 잠금 번호를 눌러요.'], unlock: ['앱 고정을 풀까요?', '전체 화면이 풀리고 작업 표시줄이 보여요. 출석체크 화면은 그대로 써요.', '풀기', '앱 고정을 풀려면 잠금 번호를 눌러요.'], restart: ['앱을 다시 시작할까요?', '앱이 꺼졌다가 바로 다시 열려요. 새 버전을 받아 둔 게 있으면 이때 설치돼요.', '다시 시작', '다시 시작하려면 잠금 번호를 눌러요.'], quit: ['앱을 종료할까요?', '앱이 완전히 꺼져요. 다시 쓰려면 앱을 직접 켜야 해요.', '종료', '앱을 종료하려면 잠금 번호를 눌러요.'] }[mode];
+      const act = { exit: leave, unlock: only, restart: () => { Lab.appRestart(); }, quit: () => { Lab.appQuit(); } }[mode];
       if (!cfg.pin) {
-        openOver(el('div', { class: 'kz-pick' }, el('h2', {}, release ? '앱 고정을 풀까요?' : '출석체크를 끝낼까요?'), el('p', { class: 'kz-faint' }, release ? '전체 화면이 풀리고 작업 표시줄이 보여요. 출석체크 화면은 그대로 써요.' : '학원 관리 화면(학부모 · 출석체크)으로 돌아가요.'), el('div', { class: 'kz-acts' }, el('button', { type: 'button', class: 'kz-key fn', onclick: closeOver }, '계속하기'), el('button', { type: 'button', class: 'kz-key ok', onclick: release ? only : leave }, release ? '풀기' : '끝내기'))), 15000);
+        openOver(el('div', { class: 'kz-pick' }, el('h2', {}, M[0]), el('p', { class: 'kz-faint' }, M[1]), el('div', { class: 'kz-acts' }, el('button', { type: 'button', class: 'kz-key fn', onclick: closeOver }, '계속하기'), el('button', { type: 'button', class: 'kz-key ok', onclick: act }, M[2]))), 15000);
         return;
       }
       let pin = '';
       const dots = el('div', { class: 'kz-disp' });
       const drawPin = () => mount(dots, Array.from({ length: cfg.pin.length }, (_, i) => el('span', { class: 'kz-box' + (i < pin.length ? ' on' : '') }, i < pin.length ? '●' : '')));
-      const tap = (c) => { pin += c; drawPin(); if (pin.length >= cfg.pin.length) { if (pin === cfg.pin) (release ? only : leave)(); else { sfxFor('pinErr'); speak('pinErr', ''); pin = ''; setTimeout(drawPin, 150); } } };
+      const tap = (c) => { pin += c; drawPin(); if (pin.length >= cfg.pin.length) { if (pin === cfg.pin) act(); else { sfxFor('pinErr'); speak('pinErr', ''); pin = ''; setTimeout(drawPin, 150); } } };
       drawPin();
-      openOver(el('div', { class: 'kz-pick kz-pin' }, el('h2', {}, '잠금 번호'), el('p', { class: 'kz-faint' }, release ? '앱 고정을 풀려면 잠금 번호를 눌러요.' : '관리 화면으로 가려면 잠금 번호를 눌러요.'), dots,
+      openOver(el('div', { class: 'kz-pick kz-pin' }, el('h2', {}, '잠금 번호'), el('p', { class: 'kz-faint' }, M[3]), dots,
         el('div', { class: 'kz-grid k3' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((c) => key(c, () => tap(c))), key('취소', closeOver, 'fn'), key('0', () => tap('0')), key('⌫', () => { pin = pin.slice(0, -1); drawPin(); }, 'fn'))), 30000);
     }
 

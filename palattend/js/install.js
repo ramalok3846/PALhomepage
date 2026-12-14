@@ -88,6 +88,18 @@
     const n = Lab.native(); if (n && n.setBoot) { try { await n.setBoot({ enabled: !!on }); } catch (e) {} }
     return Lab.autostartState();
   };
+  /** 앱 다시 시작 · 종료: PC 앱(EXE) · 안드로이드 앱은 진짜로 끄고 켜고, 브라우저 · PWA 는 새로고침만 해요(브라우저는 스스로 창을 닫을 수 없어요) */
+  Lab.canQuit = () => !!((PD() && PD().app) || (Lab.native() && Lab.native().quitApp));
+  Lab.appRestart = async () => {
+    const d = PD(); if (d && d.app) { try { await d.app.relaunch(); return 'pc'; } catch (e) {} }
+    const n = Lab.native(); if (n && n.restartApp) { try { await n.restartApp(); return 'native'; } catch (e) {} }
+    location.reload(); return 'reload';
+  };
+  Lab.appQuit = async () => {
+    const d = PD(); if (d && d.app) { try { await d.app.quit(); return 'pc'; } catch (e) {} }
+    const n = Lab.native(); if (n && n.quitApp) { try { await n.quitApp(); return 'native'; } catch (e) {} }
+    try { window.close(); } catch (e) {} return 'close';
+  };
   Lab.pcUpdate = () => { const d = PD(); return d && d.update ? d.update : null; };
   const UPD_TXT = { idle: '아직 확인하지 않았어요', checking: '새 버전을 확인하는 중…', none: '최신 버전이에요', downloading: '새 버전을 받는 중…', ready: '새 버전을 받아 두었어요 · 설치할 수 있어요', error: '확인하지 못했어요 (인터넷을 확인해 주세요)', dev: '이 실행에서는 업데이트를 확인하지 않아요' };
   Lab.updText = (u) => (UPD_TXT[u.status] || '') + (u.status === 'downloading' && u.percent ? ` ${u.percent}%` : '') + (u.version && (u.status === 'ready' || u.status === 'downloading') ? ` (v${u.version})` : '');
@@ -128,6 +140,7 @@
         row('bell', '알림 허용', '등원 · 하원 · 전화 · 메시지를 알려 드려요', ns, ns === 'granted' || ns === 'unsupported' ? null : h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.askNotif(); Lab.toast(r === 'granted' ? '알림을 켰어요' : '알림이 허용되지 않았어요. 기기 설정에서 허용해 주세요.'); draw(); } }, '허용')),
         row('battery', '배터리 최적화 제외', Lab.native() ? '앱이 닫혀 있어도 알림이 오도록 “제한 없음”으로 바꿔요' : '웹에서는 직접 바꿀 수 없어서 설정 화면을 열어 드려요 (설정 → 앱 → 배터리 → 제한 없음)', bs, bs === 'granted' ? null : h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.askBattery(); if (r === 'manual') Lab.toast('설정 → 앱 → ' + app.name + ' → 배터리 → 제한 없음 으로 바꿔 주세요'); setTimeout(draw, 1500); } }, '설정')),
         appKey === 'attend' ? row('lock', '앱 고정 (화면 고정)', Lab.native() ? '학생이 다른 앱으로 나가지 못하게 이 앱에 화면을 고정해요' : '전체 화면 + 화면 꺼짐 방지로 고정해요. (기기의 “화면 고정”은 설정 › 보안에서 켤 수 있어요)', pinned ? 'granted' : 'default', h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.pinApp(!pinned); Lab.toast(r === 'off' ? '앱 고정을 풀었어요' : r === 'failed' ? '앱 고정을 할 수 없어요. 기기 설정을 확인해 주세요.' : '앱을 고정했어요'); draw(); } }, pinned ? '풀기' : '고정')) : null,
+        row('refresh', '앱 다시 시작 · 종료', Lab.canQuit() ? '앱을 껐다 켜거나 완전히 종료해요' : '화면을 새로고침해요 (브라우저는 직접 창을 닫아 주세요)', '', h('div.pa-row', h('button.pa-inst-btn', { type: 'button', onclick: () => { if (confirm('앱을 다시 시작할까요?')) Lab.appRestart(); } }, '다시 시작'), Lab.canQuit() ? h('button.pa-inst-btn', { type: 'button', onclick: () => { if (confirm('앱을 종료할까요?')) Lab.appQuit(); } }, '종료') : null)),
         au.kind !== 'none' ? row('power', au.kind === 'pc' ? '윈도우 로그온 시 자동 실행' : '기기를 켜면 앱 자동 실행', au.kind === 'pc' ? '컴퓨터를 켜고 로그인하면 이 앱이 저절로 열려요' : (au.on && !au.ready ? '“다른 앱 위에 표시”를 허용해야 켜질 때 열려요. 설정 화면에서 허용해 주세요' : '기기를 켜면 이 앱이 저절로 열려요 (안드로이드 10 이상은 “다른 앱 위에 표시” 허용이 필요해요)'), au.on && au.ready ? 'granted' : 'default',
           h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.setAutostart(!au.on); Lab.toast(r.on ? (r.ready ? '로그온 시 자동 실행을 켰어요' : '켰어요. 이제 “다른 앱 위에 표시”를 허용해 주세요') : '자동 실행을 껐어요'); draw(); } }, au.on ? '끄기' : '켜기')) : null,
         apk ? row('download', '앱 업데이트', apk.newer ? `새 버전이 있어요 (v${apk.latest.versionName}, 빌드 ${apk.latest.versionCode})` : apk.latest ? `최신 버전이에요 (빌드 ${apk.me.code})` : '업데이트 정보를 아직 못 받았어요', apk.newer ? 'default' : 'granted', apk.newer ? h('button.pa-inst-btn', { type: 'button', onclick: () => { close(); Lab.apkUpdateDialog(apk); } }, '업데이트') : null) : null,
