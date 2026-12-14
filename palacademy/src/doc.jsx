@@ -170,6 +170,16 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
     w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title>${css}<style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}.wd-pages{display:block;padding:0;gap:0}.pg{box-shadow:none!important;margin:0!important;break-after:page}.pg:last-child{break-after:auto}.blk.sel{outline:none!important}.ed:empty:before{content:none!important}${extraCss}</style></head><body class="wd-print" style="--fs:${d.fs}pt"><div class="wd-pages">${html}</div><script>function ready(sel){return Array.from(document.querySelectorAll(sel)).map(function(e){return e.sheet||e.complete?Promise.resolve():new Promise(function(res){e.addEventListener('load',res);e.addEventListener('error',res)})})}function go(){Promise.race([Promise.all(ready('link[rel=stylesheet]').concat(ready('img'))),new Promise(function(res){setTimeout(res,4000)})]).then(function(){print()})}if(document.readyState==='complete')go();else window.addEventListener('load',go)<\/script></body></html>`);
     w.document.close();
   };
+  // 문제지를 워드 문서로 저장하고 워드 편집기에서 바로 열어요 (문제은행 · AI 도우미 · 서식 편집)
+  const toWord = async () => {
+    try {
+      const figs = {}; for (const p of d.problems) if (p.fig) { try { figs[p.id] = await figToPngs(p.fig); } catch (e) { /* 그림만 빠져요 */ } }
+      const blob = AC().office.docx(meta(), d.view, { academy, withAnswers: d.withAnswers, figs });
+      const file = new File([blob], `${title || '문제지'}_${VIEWS.find((v) => v[0] === d.view)[1]}.docx`, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+      const ids = await AC().fileStore.upload([file], await AC().fileStore.ensureFolder('한글 · 워드 문서'));
+      if (ids && ids[0]) { toast('폴더(한글 · 워드 문서)에 저장하고 워드 편집기로 열어요', 'ok'); AC().go('#/word/' + ids[0]); }
+    } catch (e) { toast('워드로 열지 못했어요: ' + (e.message || e), 'err'); }
+  };
   const toPpt = async () => {
     await flush();
     const slides = [];
@@ -248,7 +258,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
   const secs = [...new Set(d.problems.map((p) => p.section).filter(Boolean))];
   const ribbon = {
     file: <>
-      <Group label="내려받기"><Big icon="word" label="워드 (.docx)" onClick={docx} /><Big icon="print" label="인쇄 · PDF" onClick={print} /><Stack><Small icon="ppt" label="발표 자료로 만들기" onClick={toPpt} /><Small icon="download" label="JSON" onClick={() => AC().download(`${title || '문제지'}.json`, JSON.stringify({ title, subject: d.subject, grade: d.grade, problems: d.problems.map(forAi) }, null, 2), 'application/json')} /></Stack></Group>
+      <Group label="내려받기"><Big icon="word" label="워드 (.docx)" onClick={docx} /><Big icon="print" label="인쇄 · PDF" onClick={print} /><Stack><Small icon="word" label="워드 편집기로 열기" onClick={toWord} /><Small icon="ppt" label="발표 자료로 만들기" onClick={toPpt} /><Small icon="download" label="JSON" onClick={() => AC().download(`${title || '문제지'}.json`, JSON.stringify({ title, subject: d.subject, grade: d.grade, problems: d.problems.map(forAi) }, null, 2), 'application/json')} /></Stack></Group>
       <Group label="문서 정보"><div className="rb-col"><Row><label className="rb-lab">과목</label><select className="rb-sel" value={d.subject} onChange={(e) => set((x) => Object.assign(x, { subject: e.target.value }))}><option value="">-</option>{subjOpts(d.subject).map((s) => <option key={s}>{s}</option>)}</select><label className="rb-lab">학년</label><input className="rb-in sm" value={d.grade} onChange={(e) => set((x) => Object.assign(x, { grade: e.target.value }), 'grade')} /></Row><Row><label className="rb-lab">반</label><select className="rb-sel wide" value={d.cid} onChange={(e) => set((x) => Object.assign(x, { cid: e.target.value }))}><option value="">지정 안 함</option>{AC().classList().map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Row></div></Group>
       <Group label="문서"><Big icon="trash" label="삭제" onClick={onDelete} /></Group>
     </>,
