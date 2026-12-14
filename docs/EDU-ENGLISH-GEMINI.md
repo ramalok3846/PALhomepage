@@ -1,6 +1,6 @@
 # PALEnglishBank — Gemini 문제 공장 (pal-english-inbox)
 
-문제를 만들고 검수하는 일은 별도 저장소 **`lagem1535-create/pal-english-inbox`** (공개)가 해요. 이 저장소(Pal)는 매일 한국 시간 02:07 에
+문제를 만들고 검수하는 일은 별도 저장소 **`lagem1535-create/pal-english-inbox`** (공개)가 해요. 이 저장소(Pal)는 매일 한국 시간 00:07 에
 `.github/workflows/edu-english-inbox.yml` 로 그 저장소의 **검수 통과분만** 가져와 `ramalok3846` 이름으로 main 에 커밋해요(`tools/release-pull.mjs`).
 
 - 공장의 시간표·흐름·Gemini 지시문·연결 방법은 공장 저장소의 `README.md` 와 `prompts/` 를 보세요.
