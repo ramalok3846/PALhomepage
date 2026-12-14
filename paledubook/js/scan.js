@@ -127,31 +127,49 @@
     const out = mk(src.width, src.height), ctx = out.getContext('2d'); ctx.drawImage(src, 0, 0);
     if (mode === 'color') return out;
     const W = out.width, H = out.height, img = ctx.getImageData(0, 0, W, H), d = img.data;
-    // 1) 배경 밝기 지도: 칸마다 밝은 쪽(상위 값) → 이웃 최댓값 → 흐리게 → 원래 크기로
-    const B = Math.max(8, Math.round(Math.min(W, H) / 48)), gw = Math.ceil(W / B), gh = Math.ceil(H / B);
-    // 칸마다 두 번째로 밝은 점의 밝기 · R · G · B (종이 색) → 채널마다 지도를 만들어 누런 종이도 하얗게
-    let grids = [0, 1, 2, 3].map(() => new Float32Array(gw * gh));
+    // 0) 종이 색: 밝은 쪽 10% 점들의 평균 (누런 종이 · 조명 색)
+    const lum = (i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const hist = new Uint32Array(256); for (let i = 0; i < d.length; i += 16) hist[Math.round(lum(i))]++;
+    let tot = 0, cut = 255; const all = d.length / 16; for (let v = 255; v >= 0; v--) { tot += hist[v]; if (tot >= all * 0.1) { cut = v; break; } }
+    let pr = 0, pg = 0, pb = 0, pn = 0; for (let i = 0; i < d.length; i += 16) if (lum(i) >= cut) { pr += d[i]; pg += d[i + 1]; pb += d[i + 2]; pn++; }
+    pn = pn || 1; pr /= pn; pg /= pn; pb /= pn; const pl = Math.max(1, 0.299 * pr + 0.587 * pg + 0.114 * pb);
+    const cr = pr / pl, cg = pg / pl, cb = pb / pl;
+    // 1) 조명 지도 — 칸마다 "종이 색과 같은 색"인 밝은 점만 봐요. 색 상자 · 표 머리 · 그림 칸은 비워 두고 둘레 종이로 메워요.
+    //    그래서 디자인 색은 그대로 두고, 그림자 · 어두운 귀퉁이만 펴져요.
+    const B = Math.max(8, Math.round(Math.min(W, H) / 40)), gw = Math.ceil(W / B), gh = Math.ceil(H / B);
+    let grid = new Float32Array(gw * gh);
     for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
-      let mx = -1, m2 = -1, i1 = -1, i2 = -1; const x1 = Math.min(W, (gx + 1) * B), y1 = Math.min(H, (gy + 1) * B);
-      for (let y = gy * B; y < y1; y += 2) for (let x = gx * B; x < x1; x += 2) { const i = (y * W + x) * 4, l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; if (l > mx) { m2 = mx; i2 = i1; mx = l; i1 = i; } else if (l > m2) { m2 = l; i2 = i; } }
-      const i = i2 >= 0 ? i2 : i1, c = gy * gw + gx; if (i < 0) continue;
-      grids[0][c] = i2 >= 0 ? m2 : mx; grids[1][c] = d[i]; grids[2][c] = d[i + 1]; grids[3][c] = d[i + 2];
+      let mx = -1, m2 = -1; const x1 = Math.min(W, (gx + 1) * B), y1 = Math.min(H, (gy + 1) * B);
+      for (let y = gy * B; y < y1; y += 2) for (let x = gx * B; x < x1; x += 2) {
+        const i = (y * W + x) * 4, l = lum(i); if (l < 25) continue;
+        if (Math.abs(d[i] / l - cr) + Math.abs(d[i + 1] / l - cg) + Math.abs(d[i + 2] / l - cb) > 0.16) continue; // 종이 색이 아니면 건너뛰기
+        if (l > mx) { m2 = mx; mx = l; } else if (l > m2) m2 = l;
+      }
+      grid[gy * gw + gx] = m2 > 0 ? m2 : mx;
     }
-    const pass = (grid, fn) => { const n = new Float32Array(gw * gh); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let acc = 0, cnt = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue; const v = grid[yy * gw + xx]; if (fn === 'max') acc = Math.max(acc, v); else { acc += v; cnt++; } } n[y * gw + x] = fn === 'max' ? acc : acc / cnt; } return n; };
-    grids = grids.map((gr) => { gr = pass(gr, 'max'); for (let k = 0; k < 3; k++) gr = pass(gr, 'avg'); return gr; });
-    const bgAt = (grid, x, y) => { const fx = Math.min(gw - 1.001, Math.max(0, x / B - 0.5)), fy = Math.min(gh - 1.001, Math.max(0, y / B - 0.5)); const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1); return (grid[y0 * gw + x0] * (1 - tx) + grid[y0 * gw + x1] * tx) * (1 - ty) + (grid[y1 * gw + x0] * (1 - tx) + grid[y1 * gw + x1] * tx) * ty; };
-    // 2) 나누기 + 레벨 조정
-    const lut = new Uint8ClampedArray(256 * 4); // 0~1023 → 0~255 (곡선)
-    const black = mode === 'bw' ? 0.55 : 0.18, white = mode === 'bw' ? 0.9 : 0.94, gam = mode === 'bw' ? 1.6 : 1.25;
+    // 빈 칸(종이가 안 보이는 칸)은 이웃 값으로 메워요
+    for (let it = 0, left = 1; it < 200 && left; it++) {
+      left = 0; const n = grid.slice();
+      for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const k = y * gw + x; if (grid[k] >= 0) continue; let acc = 0, c = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue; const v = grid[yy * gw + xx]; if (v >= 0) { acc += v; c++; } } if (c) n[k] = acc / c; else left++; }
+      grid = n;
+    }
+    for (let k = 0; k < grid.length; k++) if (grid[k] < 0) grid[k] = pl;
+    const filt = (g0, r, fn) => { const n = new Float32Array(gw * gh); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let acc = 0, cnt = 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue; const v = g0[yy * gw + xx]; if (fn === 'max') { if (v > acc) acc = v; } else { acc += v; cnt++; } } n[y * gw + x] = fn === 'max' ? acc : acc / cnt; } return n; };
+    grid = filt(grid, 1, 'max'); grid = filt(grid, 1, 'avg'); grid = filt(grid, 1, 'avg'); grid = filt(grid, 1, 'avg');
+    const bgAt = (x, y) => { const fx = Math.min(gw - 1.001, Math.max(0, x / B - 0.5)), fy = Math.min(gh - 1.001, Math.max(0, y / B - 0.5)); const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1); return (grid[y0 * gw + x0] * (1 - tx) + grid[y0 * gw + x1] * tx) * (1 - ty) + (grid[y1 * gw + x0] * (1 - tx) + grid[y1 * gw + x1] * tx) * ty; };
+    // 2) 종이 색(누런 기) → 흰색: 채널마다 종이 색만큼 나눠요
+    const gr = 1 / cr, gg0 = 1 / cg, gb = 1 / cb;
+    // 3) 나누기 + 레벨 조정 (흰 종이 → 255, 글자 진하게)
+    const lut = new Uint8ClampedArray(1024);
+    const black = mode === 'bw' ? 0.55 : 0.12, white = mode === 'bw' ? 0.9 : 0.93, gam = mode === 'bw' ? 1.6 : 1.15;
     for (let i = 0; i < lut.length; i++) { let v = (i / (lut.length - 1) - black) / (white - black); v = Math.max(0, Math.min(1, v)); lut[i] = Math.round(255 * Math.pow(v, gam)); }
-    const L = lut.length - 1;
-    const gray = mode === 'gray' || mode === 'bw';
+    const L = lut.length - 1, gray = mode === 'gray' || mode === 'bw';
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4;
-      if (gray) { const l = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / Math.max(40, bgAt(grids[0], x, y)); const v = lut[Math.min(L, Math.round(l * L))]; d[i] = d[i + 1] = d[i + 2] = v; continue; }
-      let r = d[i] / Math.max(40, bgAt(grids[1], x, y)), gg = d[i + 1] / Math.max(40, bgAt(grids[2], x, y)), b = d[i + 2] / Math.max(40, bgAt(grids[3], x, y));
-      const m = (r + gg + b) / 3; r = m + (r - m) * 1.2; gg = m + (gg - m) * 1.2; b = m + (b - m) * 1.2; // 형광펜 · 색 글씨는 살려요
-      d[i] = lut[Math.max(0, Math.min(L, Math.round(r * L)))]; d[i + 1] = lut[Math.max(0, Math.min(L, Math.round(gg * L)))]; d[i + 2] = lut[Math.max(0, Math.min(L, Math.round(b * L)))];
+      const i = (y * W + x) * 4, bg = Math.max(40, bgAt(x, y));
+      if (gray) { const v = lut[Math.min(L, Math.round(((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / bg) * L))]; d[i] = d[i + 1] = d[i + 2] = v; continue; }
+      d[i] = lut[Math.max(0, Math.min(L, Math.round(((d[i] * gr) / bg) * L)))];
+      d[i + 1] = lut[Math.max(0, Math.min(L, Math.round(((d[i + 1] * gg0) / bg) * L)))];
+      d[i + 2] = lut[Math.max(0, Math.min(L, Math.round(((d[i + 2] * gb) / bg) * L)))];
     }
     ctx.putImageData(img, 0, 0); return out;
   }
@@ -164,6 +182,9 @@
     const { el, toast } = PEB;
     let stream = null, cv = null, live = null, liveTimer = 0, closed = false, saved = 0, busy = false;
     let auto = !opts.single && localStorage.getItem('peb:auto') === '1', stable = 0, lastQ = null;
+    // 바로 저장: 모서리를 찾았으면 손보기 화면 없이 곧장 저장 (기본 켜짐) — 저장(올리기)은 뒤에서 차례로
+    let quick = !opts.single && localStorage.getItem('peb:quick') !== '0';
+    let queue = Promise.resolve(), pending = 0;
     let mode = localStorage.getItem('peb:mode') || 'clean', split = false;
     const video = el('video', { class: 'sc-video', playsinline: true, muted: true, autoplay: true });
     const over = el('canvas', { class: 'sc-over' });
@@ -172,21 +193,28 @@
     const thumbs = el('div', { class: 'sc-thumbs' });
     const fileIn = el('input', { type: 'file', accept: 'image/*', multiple: !opts.single, hidden: true, onchange: (e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; queueFiles(fs); } });
     const camIn = el('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: (e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; queueFiles(fs); } });
+    const quickBtn = el('button', { class: 'sc-chip' + (quick ? ' on' : ''), type: 'button', hidden: !!opts.single, title: '모서리를 찾으면 손보지 않고 바로 저장', onclick: () => { quick = !quick; localStorage.setItem('peb:quick', quick ? '1' : '0'); quickBtn.classList.toggle('on', quick); } }, '바로 저장');
     const autoBtn = el('button', { class: 'sc-chip' + (auto ? ' on' : ''), type: 'button', hidden: !!opts.single, onclick: () => { auto = !auto; localStorage.setItem('peb:auto', auto ? '1' : '0'); autoBtn.classList.toggle('on', auto); stable = 0; } }, '자동 촬영');
     const shutter = el('button', { class: 'sc-shutter', type: 'button', 'aria-label': '찍기', onclick: () => capture() });
     const camView = el('div', { class: 'sc-cam' }, video, over, status);
     const camBar = el('div', { class: 'sc-bar' },
       el('button', { class: 'sc-chip', type: 'button', onclick: () => fileIn.click() }, '사진 고르기'), shutter,
-      el('div', { class: 'sc-right' }, autoBtn, count));
+      el('div', { class: 'sc-right' }, quickBtn, autoBtn, count));
     const stage = el('div', { class: 'sc-stage' });
+    const sessTag = el('span', { class: 'sc-sess' }); const drawSess = () => { sessTag.textContent = opts.session ? '세션 · ' + opts.session.name : ''; sessTag.hidden = !opts.session; }; drawSess();
     const root = el('div', { class: 'sc-root', role: 'dialog', 'aria-modal': 'true', 'aria-label': '책 스캔' },
-      el('div', { class: 'sc-top' }, el('b', {}, opts.title || '책 스캔'), el('span', { class: 'grow' }), el('button', { class: 'sc-chip done', type: 'button', onclick: () => close() }, opts.single ? '닫기' : '완료')),
+      el('div', { class: 'sc-top' }, el('b', {}, opts.title || '책 스캔'), sessTag, opts.onNewSession ? el('button', { class: 'sc-chip', type: 'button', title: '다음 페이지부터 새 세션(Day · Passage)으로', onclick: async () => { const s2 = await opts.onNewSession(); if (s2) { opts.session = s2; drawSess(); toast(`이제부터 "${s2.name}" 세션으로 저장해요`, 'ok'); } } }, '+ 새 세션') : null, el('span', { class: 'grow' }), el('button', { class: 'sc-chip done', type: 'button', onclick: () => close() }, opts.single ? '닫기' : '완료')),
       stage, thumbs, fileIn, camIn);
     document.body.appendChild(root); document.body.style.overflow = 'hidden';
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
 
-    function close() {
+    async function close() {
+      if (pending) { // 올리는 중인 쪽이 있으면 끝날 때까지 기다려요
+        PEB.mount(stage, el('div', { class: 'sc-ewrap', style: 'justify-content:center' }, el('div', { class: 'spinner', style: 'border-color:#444;border-top-color:#fff' }), el('div', {}, `저장 마무리하는 중… (${pending}쪽 남음)`)));
+        stopCam(); await queue;
+      }
+      if (closed) return;
       closed = true; stopCam(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = '';
       if (opts.onClose) opts.onClose(saved);
     }
@@ -232,7 +260,7 @@
       const src = fit(await grabFrame(), 2600);
       const q = live ? live.map((p) => ({ x: p.x * src.width, y: p.y * src.height })) : detect(cv, src);
       clearInterval(liveTimer); liveTimer = 0;
-      if (auto && q) return finish(src, q, () => { busy = false; startLive(); });
+      if ((auto || quick) && q) return finish(src, q, () => { busy = false; startLive(); });
       edit(src, q, () => { busy = false; startLive(); });
     }
     function startLive() { if (closed) return; PEB.mount(stage, camView, camBar); if (!stream) return startCam(); if (!liveTimer) liveTimer = setInterval(liveDetect, 450); }
@@ -254,13 +282,18 @@
       try {
         let out = warp(src, q, cv); out = enhance(out, mode);
         const pages = split ? splitHalves(out) : [out];
-        for (const p of pages) { await opts.onSave(p, { mode }); saved++; addThumb(p); }
-        count.textContent = saved ? saved + '쪽 저장' : '';
-        if (opts.single) { close(); return; }
-        toast(pages.length > 1 ? '두 쪽으로 나눠 저장했어요' : '저장했어요', 'ok');
+        const info = { mode, session: opts.session ? opts.session.id : '' };
+        pages.forEach((p) => {
+          addThumb(p); pending++; drawCount();
+          // 올리기는 뒤에서 차례로 — 바로 다음 쪽을 찍을 수 있어요
+          queue = queue.then(() => opts.onSave(p, info)).then(() => { saved++; }, (e) => { console.error(e); toast('저장하지 못한 쪽이 있어요: ' + (e.message || e), 'err'); }).then(() => { pending--; drawCount(); });
+        });
+        if (opts.single) { await queue; close(); return; }
+        if (pages.length > 1) toast('두 쪽으로 나눴어요', 'ok');
       } catch (e) { console.error(e); toast('저장하지 못했어요: ' + (e.message || e), 'err'); }
       next && next();
     }
+    function drawCount() { count.textContent = (saved + pending) + '쪽' + (pending ? ` · 올리는 중 ${pending}` : ' 저장'); }
     function addThumb(c) { const t = fit(c, 120); t.className = 'sc-th'; thumbs.appendChild(t); thumbs.scrollLeft = thumbs.scrollWidth; }
 
     /* 모서리 맞추기 + 미리보기 */

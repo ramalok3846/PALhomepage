@@ -11,21 +11,27 @@
    - 펴기: 원근 변환(OpenCV `warpPerspective`, 없으면 JS 호모그래피) → 가장자리 1% 잘라내기
    - 보정: 칸별 종이 색(R·G·B) 지도로 나누기 → 그림자·누런 종이 제거, 글자 진하게. 깔끔하게 / 원본 색 / 회색 / 흑백
    - 펼친 두 쪽 나누기, 회전, 돋보기로 모서리 맞추기
-3. AI 정리 — `POST /api/edubook-ai` (`lib/edubook-ai-core.js`, 키·모델은 PAL 아카데미 AI 설정을 같이 씀, 사용자별 하루 한도)
+3. AI 정리 — **"AI 돌리기"를 누를 때만** (책 전체 · 세션 · 고른 쪽), 4쪽씩 동시에. `POST /api/edubook-ai` (`lib/edubook-ai-core.js`, 키·모델은 PAL 아카데미 AI 설정을 같이 씀, 사용자별 하루 한도)
 4. 보기 · 고치기 — 단어장(뜻 가리기 · 암기 카드 · 발음 듣기 · 단어 시험지), 리스닝(대본 원문 · 화자별 읽어 주기 · 해석 · 문제), 리딩(지문 · 해석 · 어휘 · 문제)
 5. 내보내기 — JSON(`paledubook/v1`) · 단어 CSV · 인쇄(단어장 · 시험지 · 문제지 · 답지)
+
+- AI 수정: 보이는 항목(세션 · 영역 · 검색)이나 한 항목을 말로 고치기 (`revise`), 되돌리기 가능
+- 스캔: "바로 저장"(모서리를 찾으면 손보기 없이 저장) · 올리기는 뒤에서 차례로 · 찍는 중에 "+ 새 세션"
+- 보정 "깔끔하게": 종이 색인 곳만으로 조명 지도를 만들어 디자인(색 상자 · 표 · 그림) 색은 살리고 그림자만 지워요
 
 ## 데이터 (Realtime Database, `paledubook/users/{uid}/` — 본인만 읽기·쓰기)
 | 경로 | 내용 |
 |---|---|
 | `books/{bid}` | `{title, author, publisher, subject, level, area, memo, cover, coverThumb, pages, items, pageSeq, createdAt, updatedAt}` |
-| `pages/{bid}/{pid}` | `{ord, thumb, w, h, mode, at, done, area}` |
-| `items/{bid}/{iid}` | `{area, page, ord, at, d}` — 아래 |
+| `books/{bid}/sessions/{sid}` | `{name, ord}` — Day · Chapter · Passage 처럼 책을 나눠요 |
+| `pages/{bid}/{pid}` | `{ord, thumb, w, h, mode, session, at, done, area}` |
+| `items/{bid}/{iid}` | `{area, page, session, ord, at, d}` — 아래 |
 | `blobs/{pid \| 'c_'+bid}/{i}` | JPEG base64 조각 (≤ 800,000자) |
 | `paledubook/aiUsage/{uid}/{YYYYMMDD}` | AI 사용 횟수 (서버만 씀) |
 
 `d` 모양 (영역별)
 - `word` — `{word, pron, pos, meaning, example, exampleKo, etym(어원), syn[], ant[], unit}`
+- `grammar` — `{title, point, explanation, table[[]], examples[{en, ko, wrong}], tips[], questions[Q]}`
 - `listening` — `{title, kind: lecture|conversation|other, script(대본 원문, "Professor: …" 줄), scriptKo, keywords[{word, meaning, etym}], questions[Q]}`
 - `reading` — `{title, passage(문단은 빈 줄), passageKo, keywords[], questions[Q]}`
 - `problem` — `Q + {unit, difficulty}` (수식 `$…$`)

@@ -86,3 +86,22 @@
 
 @media (max-width:900px){.shell{grid-template-rows:auto 1fr}.pg-wrap{grid-template-columns:1fr}.pg-left{position:static}.pg-imgbox{max-height:none}}
 @media (max-width:640px){.bk-form-g{grid-template-columns:1fr}.bk-form-g>div:first-child{max-width:200px;margin:0 auto}.bk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eb-words{grid-template-columns:1fr}.sc-prev{display:none}.sc-pwrap{display:none}}
+
+/* 문법 */
+.eb-point{background:var(--primary-soft);border-left:4px solid var(--primary);padding:6px 10px;font-weight:700;margin:6px 0 8px}
+.eb-expl p{margin:0 0 3px}.eb-gtbl th{font-weight:700;color:var(--text)}.eb-gtbl{margin:8px 0}
+.eb-exs{margin:0;padding-left:18px}.eb-exs li{margin:4px 0}.eb-en{font-family:Georgia,'Times New Roman',serif}.eb-exs li.wrong .eb-en{text-decoration:line-through;color:var(--neg)}
+.eb-tips{background:#FBF6E8;border:1px solid #EFE2BC;padding:6px 10px;margin-top:10px;font-size:.88rem}.eb-tips ul{margin:2px 0 0;padding-left:18px}
+/* 세션 · AI 돌리기 */
+.ss-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-2px 0 12px}
+.ss-chip{display:flex;flex-direction:column;align-items:flex-start;gap:0;background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:5px 12px;font:inherit;cursor:pointer;min-width:74px;text-align:left}
+.ss-chip b{font-size:.88rem}.ss-chip span{font-size:.72rem;color:var(--faint)}.ss-chip:hover{border-color:#9FB3CF}
+.ss-chip.on{border-color:var(--primary);background:var(--primary-soft);box-shadow:inset 0 0 0 1px var(--primary)}.ss-chip.add{border-style:dashed;color:var(--muted);justify-content:center;align-self:stretch}
+.ss-sel{background:var(--primary-soft);border:1px solid var(--primary-line);padding:8px 10px}
+.pg-card{position:relative}.pg-card.sel{border-color:var(--primary);box-shadow:inset 0 0 0 2px var(--primary)}.pg-card a{display:block}
+.pg-check{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.92);border:1px solid var(--border);padding:2px 4px;line-height:1;border-radius:2px}
+.ai-log{max-height:280px;overflow:auto;margin-top:8px}.ai-row{display:flex;gap:10px;padding:4px 2px;border-bottom:1px solid var(--line);font-size:.86rem}
+.sc-sess{font-size:.8rem;background:#2F5F9E;padding:2px 8px;border-radius:2px}
+.ss-sel[hidden]{display:none!important}
+.row>input[type=checkbox]{flex:none;min-width:0;width:auto}
+.eb-ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 12px}

@@ -128,41 +128,129 @@
     const pr = modal('책 정보', host, [{ label: '닫기' }], { wide: true, nofocus: true }); host.__close = pr.close;
   }
 
+  /* ---------- 세션 (Day · Passage 처럼 책을 나눠 보기) ---------- */
+  // books/{bid}/sessions/{sid} = {name, ord}   pages.session · items.session = sid ('' 는 세션 없음)
+  const sessList = (b) => list(b.sessions).sort((x, y) => (x.ord || 0) - (y.ord || 0));
+  const SKEY = (bid) => 'peb:sess:' + bid;
+  const sessName = (b, n) => ({ word: 'Day ', grammar: 'Chapter ', reading: 'Passage ', listening: 'Lecture ' }[b.area] || '세션 ') + String(n).padStart(2, '0');
+  async function newSession(b, name) {
+    const ss = sessList(b), ord = (ss.length ? Math.max(...ss.map((x) => x.ord || 0)) : 0) + 1;
+    const rec = { name: String(name || sessName(b, ord)).slice(0, 40), ord }, sid = rid(10);
+    await db().set(U(`books/${b.id}/sessions/${sid}`), rec);
+    b.sessions = Object.assign({}, b.sessions, { [sid]: rec });
+    return Object.assign({ id: sid }, rec);
+  }
+  async function askSession(b) {
+    const inp = el('input', { type: 'text', maxlength: 40, value: sessName(b, sessList(b).length + 1) });
+    const v = await modal('새 세션', fld('세션 이름', inp, '예: Day 01, Passage 3, Unit 2 · 단어장은 Day 마다, 리딩은 지문마다 나누면 좋아요.'), [{ label: '취소' }, { label: '만들기', primary: true }]);
+    if (v !== '만들기' || !inp.value.trim()) return null;
+    return newSession(b, inp.value.trim());
+  }
+
   /* ---------- 페이지 저장 (스캔 결과) ---------- */
   async function addPage(bid, canvas, info) {
     const b = await db().get(U('books/' + bid)); const ord = (Number(b && b.pageSeq) || 0) + 1;
     const pid = rid(14);
+    await db().update(U('books/' + bid), { pageSeq: ord, updatedAt: Date.now() }); // 번호를 먼저 잡아요
     await PEB.putImage(pid, canvas, 0.86);
-    await db().set(U(`pages/${bid}/${pid}`), { ord, thumb: PEB.thumbOf(canvas, 180), w: canvas.width, h: canvas.height, mode: (info && info.mode) || '', at: Date.now(), done: 0 });
-    await touch(bid, { pageSeq: ord, pages: (Number(b && b.pages) || 0) + 1 });
+    await db().set(U(`pages/${bid}/${pid}`), { ord, thumb: PEB.thumbOf(canvas, 180), w: canvas.width, h: canvas.height, mode: (info && info.mode) || '', session: (info && info.session) || '', at: Date.now(), done: 0 });
+    await db().update(U('books/' + bid), { pages: (Number(b && b.pages) || 0) + 1 });
     return pid;
   }
-  function scanInto(b, files, after) {
-    PEB.scan.open({ title: b.title + ' · 페이지 스캔', files, onSave: (c, info) => addPage(b.id, c, info), onClose: (n) => { if (n) toast(`${n}쪽을 저장했어요`, 'ok'); after && after(n); } });
+  function scanInto(b, files, after, sess) {
+    PEB.scan.open({ title: b.title, files, session: sess || null, onNewSession: () => newSession(b),
+      onSave: (c, info) => addPage(b.id, c, info),
+      onClose: (n) => { if (n) toast(`${n}쪽을 저장했어요. "AI 돌리기"로 한 번에 정리해요`, 'ok'); after && after(n); } });
   }
 
-  /* ---------- AI 정리 ---------- */
+  /* ---------- AI 정리 (AI 돌리기 · 여러 쪽을 동시에) ---------- */
   async function extractPage(b, p, area) {
     area = area || b.area || 'word';
     let data = await PEB.getImage64(p.id); if (!data) throw new Error('페이지 그림이 없어요');
     if (data.length > 3800000) { const im = await PEB.loadImage(await PEB.imageUrl(p.id)); data = PEB.scan.fit(im, 1500).toDataURL('image/jpeg', 0.8).split(',')[1]; }
     const r = await PEB.ai('extract', { area, subject: b.subject, level: b.level, title: b.title, file: { mime: 'image/jpeg', data } });
-    const rows = area === 'word' ? arr(r.words) : area === 'listening' ? arr(r.listenings) : area === 'reading' ? arr(r.readings) : arr(r.problems);
+    const rows = area === 'word' ? arr(r.words) : area === 'grammar' ? arr(r.grammars) : area === 'listening' ? arr(r.listenings) : area === 'reading' ? arr(r.readings) : arr(r.problems);
     // 이 페이지에서 같은 영역으로 정리했던 것은 새 결과로 바꿔요
     const old = list(await db().get(U('items/' + b.id))).filter((it) => it.page === p.id && it.area === area);
     const patch = {}; old.forEach((it) => { patch[it.id] = null; });
-    rows.forEach((d, i) => { patch[rid(14)] = { area, page: p.id, ord: (p.ord || 0) * 1000 + i, at: Date.now(), d }; });
+    rows.forEach((d, i) => { patch[rid(14)] = { area, page: p.id, session: p.session || '', ord: (p.ord || 0) * 1000 + i, at: Date.now(), d }; });
     await db().update(U('items/' + b.id), patch);
     await db().update(U(`pages/${b.id}/${p.id}`), { done: rows.length, area });
-    await recount(b.id);
     return rows.length;
   }
-  async function extractAll(b, pages, btn) {
-    const todo = pages.filter((p) => !p.done); if (!todo.length) return toast('모든 페이지를 이미 정리했어요', 'ok');
-    if (!(await confirmBox('AI 정리', `정리하지 않은 ${todo.length}쪽을 ${AREAS[b.area] || '단어'} 영역으로 차례로 정리할까요? (쪽마다 AI 1회)`, '정리 시작'))) return;
-    let n = 0, fail = 0;
-    await busy(btn, async () => { for (const p of todo) { toast(`정리하는 중… ${p.ord}쪽 (${n + fail + 1}/${todo.length})`); try { await extractPage(b, p); n++; } catch (e) { fail++; toast(`${p.ord}쪽: ${e.message}`, 'err'); if (/한도|limit|키|key/i.test(e.message)) break; } } });
-    toast(`${n}쪽을 정리했어요${fail ? ` (실패 ${fail}쪽)` : ''}`, n ? 'ok' : 'warn'); PEB.render();
+  async function pool(arr0, n, fn, stopped) {
+    let i = 0; await Promise.all(Array.from({ length: Math.min(n, arr0.length) }, async () => { while (i < arr0.length && !stopped()) { const k = i++; await fn(arr0[k], k); } }));
+  }
+  const PAR = 4; // 동시에 보내는 쪽 수
+  function runAI(b, pages, label) {
+    if (!pages.length) return toast('찍은 페이지가 없어요', 'warn');
+    const areaSel = el('select', {}, (SUBJECT_AREAS[b.subject] || Object.keys(AREAS)).map((k) => el('option', { value: k, selected: b.area === k }, AREAS[k])));
+    const redo = el('input', { type: 'checkbox' });
+    const info = el('p', { class: 'muted' }), bar = el('div', { class: 'prog' }, el('div', { class: 'prog-bar', style: { width: '0%' } })), log = el('div', { class: 'ai-log' });
+    const todo = () => pages.filter((p) => redo.checked || !p.done);
+    const upd = () => { info.textContent = `${label} · ${todo().length}쪽을 정리해요 (한 번에 ${PAR}쪽씩 동시에)`; }; redo.addEventListener('change', upd); upd();
+    let stop = false, running = false, ran = false;
+    const go1 = el('button', { class: 'btn btn-primary', type: 'button', onclick: async () => {
+      if (running) { stop = true; go1.textContent = '멈추는 중…'; return; }
+      const list1 = todo(); if (!list1.length) return toast('정리할 쪽이 없어요. "이미 정리한 쪽도 다시"를 켜 보세요', 'warn');
+      running = true; ran = true; stop = false; go1.textContent = '멈추기'; go1.classList.replace('btn-primary', 'btn-danger'); areaSel.disabled = redo.disabled = true;
+      let ok = 0, fail = 0, items = 0; const t0 = Date.now(); mount(log);
+      const prog = () => { bar.firstChild.style.width = Math.round(((ok + fail) / list1.length) * 100) + '%'; info.textContent = `${ok + fail} / ${list1.length}쪽 · 정리 ${items}개${fail ? ` · 실패 ${fail}` : ''} · ${Math.round((Date.now() - t0) / 1000)}초`; };
+      prog();
+      await pool(list1, PAR, async (p) => {
+        const row = el('div', { class: 'ai-row' }, el('b', {}, p.ord + '쪽'), el('span', { class: 'faint' }, '정리하는 중…')); log.prepend(row);
+        try { const n = await extractPage(b, p, areaSel.value); p.done = n; ok++; items += n; row.lastChild.textContent = `${n}개`; row.lastChild.className = 'c-pos'; }
+        catch (e) { fail++; row.lastChild.textContent = e.message; row.lastChild.className = 'c-neg'; if (/한도|limit|키가|API 키|꺼 두/i.test(e.message)) stop = true; }
+        prog();
+      }, () => stop);
+      await recount(b.id);
+      running = false; go1.textContent = '다시 돌리기'; go1.classList.replace('btn-danger', 'btn-primary'); areaSel.disabled = redo.disabled = false;
+      toast(`${ok}쪽 · ${items}개를 정리했어요${fail ? ` (실패 ${fail}쪽)` : ''}`, ok ? 'ok' : 'warn');
+    } }, 'AI 돌리기');
+    modal('AI 돌리기', el('div', {}, el('div', { class: 'grid g2' }, fld('정리 방식 (영역)', areaSel), el('label', { class: 'row', style: 'margin-top:22px;gap:6px' }, redo, '이미 정리한 쪽도 다시')), info, el('div', { class: 'row' }, go1), bar, log),
+      [{ label: '닫기' }], { wide: true, sticky: true, nofocus: true }).then(() => { stop = true; if (ran) PEB.render(); });
+  }
+
+  /* ---------- AI 수정 (정리한 내용을 말로 고치기) ---------- */
+  const PRESETS = {
+    word: ['뜻을 핵심만 2개 이하로 짧게', '빈 어원을 채워 줘 (확실한 것만)', '예문을 토플 수준의 자연스러운 문장으로, 해석도', '유의어를 3개씩 채워 줘', '빈 발음기호 채우기', '품사 표기를 n. v. adj. adv. 로 통일'],
+    grammar: ['설명을 중학생도 알기 쉽게 다시 써 줘', '예문마다 해석 채우기', '문제 해설을 문법 근거와 함께 자세히', '헷갈리기 쉬운 점(tips)을 2개씩 추가', '비슷한 연습문제 3개 더 만들기'],
+    reading: ['빈 해석을 채워 줘', '문제 해설을 근거 문장과 함께 자세히', '주요 어휘를 10개 뽑고 어원도', '빠진 정답을 지문 근거로 채워 줘'],
+    listening: ['빈 해석을 채워 줘', '문제 해설을 대본 근거와 함께 자세히', '주요 어휘를 10개 뽑고 어원도', '화자 표시를 Professor/Student 로 통일'],
+    problem: ['빠진 정답 · 해설 채우기', '해설을 단계별로 자세히', '수식을 LaTeX 로 정리', '난이도 다시 매기기'],
+  };
+  const BATCH = { word: 30, grammar: 4, reading: 4, listening: 4, problem: 15 };
+  function reviseAI(b, its, area) {
+    its = its.filter((it) => it.area === area); if (!its.length) return toast('고칠 내용이 없어요', 'warn');
+    const ins = el('textarea', { rows: 3, maxlength: 1500, placeholder: '예: 뜻을 짧게 줄이고, 어원이 빈 단어는 채워 줘' });
+    const chips = el('div', { class: 'row', style: 'gap:6px;margin-bottom:8px' }, (PRESETS[area] || []).map((t) => el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: () => { ins.value = ins.value ? ins.value + ', ' + t : t; ins.focus(); } }, t)));
+    const info = el('p', { class: 'muted' }, `${AREAS[area]} ${its.length}개를 고쳐요${its.length > BATCH[area] ? ` (${BATCH[area]}개씩 나눠 동시에)` : ''}. 지시와 관계없는 칸은 그대로 둬요.`);
+    let undo = null; const res = el('div');
+    return modal('AI 수정', el('div', {}, info, chips, fld('어떻게 고칠까요?', ins), res), [{ label: '닫기' }, { label: 'AI로 고치기', primary: true, onclick: async () => {
+      if (!ins.value.trim()) { ins.focus(); toast('어떻게 고칠지 적어 주세요', 'err'); return false; }
+      const groups = []; for (let i = 0; i < its.length; i += BATCH[area]) groups.push(its.slice(i, i + BATCH[area]));
+      const byId = new Map(its.map((it) => [it.id, it])); const patch = {}, before = {}; let ch = 0, add = 0, del = 0, fail = 0;
+      mount(res, el('p', { class: 'faint' }, `고치는 중… (${groups.length}묶음)`));
+      await pool(groups, 3, async (gr, gi) => {
+        try {
+          const r = await PEB.ai('revise', { area, subject: b.subject, level: b.level, title: b.title, instruction: ins.value.trim(), items: gr.map((it) => ({ id: it.id, d: it.d || {} })) });
+          arr(r.items).forEach((x) => {
+            if (x.id && byId.has(x.id)) { const it = byId.get(x.id); before[x.id] = it; const d = Object.assign({}, it.d, x.d); patch[x.id + '/d'] = d; it.d = d; ch++; }
+            else if (!x.id) { const nid = rid(14), last = gr[gr.length - 1]; before[nid] = null; patch[nid] = { area, page: last.page || '', session: last.session || '', ord: (last.ord || 0) + 0.5 + add, at: Date.now(), d: x.d }; add++; }
+          });
+          arr(r.remove).forEach((id) => { if (byId.has(id)) { before[id] = byId.get(id); patch[id] = null; del++; } });
+        } catch (e) { fail++; toast(e.message, 'err'); }
+      }, () => false);
+      if (Object.keys(patch).length) await db().update(U('items/' + b.id), patch);
+      if (add || del) await recount(b.id);
+      undo = before;
+      mount(res, el('div', { class: 'card', style: 'margin-top:8px' }, el('b', {}, `고침 ${ch} · 추가 ${add} · 지움 ${del}${fail ? ` · 실패 ${fail}묶음` : ''}`),
+        Object.keys(undo).length ? el('button', { class: 'btn btn-ghost btn-sm', style: 'margin-left:10px', type: 'button', onclick: async (e) => busy(e.currentTarget, async () => {
+          const back = {}; Object.keys(undo).forEach((id) => { const o = undo[id]; back[id] = o ? { area: o.area, page: o.page || '', session: o.session || '', ord: o.ord || 0, at: o.at || Date.now(), d: o.d } : null; });
+          await db().update(U('items/' + b.id), back); await recount(b.id); undo = {}; mount(res, el('p', { class: 'c-pos' }, '되돌렸어요.'));
+        }) }, '되돌리기') : null));
+      return false;
+    } }], { wide: true }).then(() => PEB.render());
   }
 
   /* ---------- 책 화면 ---------- */
@@ -171,49 +259,106 @@
     const b = Object.assign({ id: bid }, b0);
     const [pages, items] = await Promise.all([getPages(bid), getItems(bid)]);
     let tab = tab0 || (items.length ? 'content' : 'pages');
-    const pick = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: (e) => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) scanInto(b, f, () => go('#/book/' + bid + '/pages')); } });
-    const body = el('div');
+    let ss = sessList(b), cur = localStorage.getItem(SKEY(bid)) || ''; if (cur && !ss.some((x) => x.id === cur)) cur = '';
+    const curSess = () => ss.find((x) => x.id === cur) || null;
+    const inSess = (x) => !cur || (x.session || '') === cur;
+    const scanSess = () => curSess() || (ss.length ? ss[ss.length - 1] : null);
+    const pick = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: (e) => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) scanInto(b, f, () => go('#/book/' + bid + '/pages'), scanSess()); } });
+    const body = el('div'), sbar = el('div', { class: 'ss-bar' }), aiBtn = el('button', { class: 'btn btn-primary', onclick: () => runAI(b, pages.filter(inSess), curSess() ? curSess().name : '책 전체') });
     const top = el('div', { class: 'bk-head' }, coverNode(b, 'sm'),
       el('div', { class: 'grow' }, el('div', { class: 'kicker' }, el('a', { href: '#/home' }, '내 책장'), ' / ', b.subject || ''), el('h1', {}, b.title),
         el('div', { class: 'muted' }, [b.author, b.publisher].filter(Boolean).join(' · ')), el('div', { style: 'margin-top:4px' }, metaLine(b).map((t) => el('span', { class: 'tag', style: 'margin-right:4px' }, t)), el('span', { class: 'faint' }, ` ${pages.length}쪽 · 정리 ${items.length}개`))),
-      el('div', { class: 'row bk-acts' }, el('button', { class: 'btn btn-primary', onclick: () => scanInto(b, null, () => go('#/book/' + bid + '/pages')) }, '페이지 스캔'), el('button', { class: 'btn btn-ghost', onclick: () => pick.click() }, '사진 올리기'), pick, el('button', { class: 'btn btn-ghost', onclick: () => editBookModal(b) }, '책 정보')));
-    const T = [['content', '정리한 내용' + (items.length ? ` ${items.length}` : '')], ['pages', `페이지 ${pages.length}`], ['export', '내보내기 · PAL 아카데미']];
-    mount(main, top, tabs(T, tab, (k) => { tab = k; history.replaceState(null, '', '#/book/' + bid + '/' + k); draw(); }), body);
-    function draw() { if (tab === 'pages') pagesTab(body, b, pages); else if (tab === 'export') exportTab(body, b, items); else contentTab(body, b, items, pages); }
-    draw();
+      el('div', { class: 'row bk-acts' }, el('button', { class: 'btn btn-ghost', onclick: () => scanInto(b, null, () => go('#/book/' + bid + '/pages'), scanSess()) }, '페이지 스캔'), el('button', { class: 'btn btn-ghost', onclick: () => pick.click() }, '사진 올리기'), pick, aiBtn, el('button', { class: 'btn btn-ghost', onclick: () => editBookModal(b) }, '책 정보')));
+    const T = [['content', '정리한 내용'], ['pages', '페이지'], ['export', '내보내기 · PAL 아카데미']];
+    const drawSbar = () => {
+      const n = (sid) => items.filter((it) => (it.session || '') === sid).length, pn = (sid) => pages.filter((p) => (p.session || '') === sid).length;
+      const chip = (sid, name, sub) => el('button', { class: 'ss-chip' + (cur === sid ? ' on' : ''), type: 'button', onclick: () => { cur = sid; localStorage.setItem(SKEY(bid), sid); drawSbar(); draw(); } }, el('b', {}, name), el('span', {}, sub));
+      const loose = pages.filter((p) => !p.session).length + items.filter((it) => !it.session).length;
+      mount(sbar, chip('', '전체', `${pages.length}쪽 · ${items.length}`), ss.map((x) => chip(x.id, x.name, `${pn(x.id)}쪽 · ${n(x.id)}`)),
+        el('button', { class: 'ss-chip add', type: 'button', onclick: async () => { const s2 = await askSession(b); if (s2) { ss = sessList(b); cur = s2.id; localStorage.setItem(SKEY(bid), cur); drawSbar(); draw(); } } }, '+ 세션'),
+        ss.length || loose ? el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: () => manageSessions(b, items, pages) }, '세션 관리') : null);
+      const todo = pages.filter(inSess).filter((p) => !p.done).length;
+      aiBtn.textContent = todo ? `AI 돌리기 (${todo}쪽)` : 'AI 돌리기';
+    };
+    mount(main, top, sbar, tabs(T, tab, (k) => { tab = k; history.replaceState(null, '', '#/book/' + bid + '/' + k); draw(); }), body);
+    function draw() {
+      const P = pages.filter(inSess), IT = items.filter(inSess), S1 = curSess();
+      if (tab === 'pages') pagesTab(body, b, P, ss, S1); else if (tab === 'export') exportTab(body, b, items); else contentTab(body, b, IT, P, S1);
+    }
+    drawSbar(); draw();
   });
 
-  function pagesTab(host, b, pages) {
-    if (!pages.length) return mount(host, el('div', { class: 'card empty' }, el('p', {}, '아직 찍은 페이지가 없어요.'), el('button', { class: 'btn btn-primary', onclick: () => scanInto(b, null, () => PEB.render()) }, '페이지 스캔 시작')));
-    const todo = pages.filter((p) => !p.done).length;
-    mount(host, el('div', { class: 'row between toolbar' }, el('span', { class: 'muted' }, `페이지 ${pages.length}쪽 · 정리 안 한 쪽 ${todo}`),
-      el('button', { class: 'btn btn-ghost btn-sm', disabled: !todo, onclick: (e) => extractAll(b, pages, e.currentTarget) }, `정리 안 한 ${todo}쪽 모두 AI 정리`)),
-    el('div', { class: 'pg-grid' }, pages.map((p) => el('a', { class: 'pg-card', href: `#/page/${b.id}/${p.id}` }, el('img', { src: p.thumb, alt: p.ord + '쪽', loading: 'lazy' }), el('div', { class: 'row between' }, el('b', {}, p.ord + '쪽'), p.done ? el('span', { class: 'pill live' }, `${AREAS[p.area] || ''} ${p.done}`) : el('span', { class: 'pill' }, '정리 전'))))));
+  function manageSessions(b, items, pages) {
+    const ss = sessList(b); const units = Array.from(new Set(items.map((it) => ((it.d || {}).unit || '').trim()).filter(Boolean)));
+    const rows = ss.map((x) => { const inp = el('input', { type: 'text', maxlength: 40, value: x.name }); return { x, inp, node: el('div', { class: 'row', style: 'margin-bottom:6px' }, inp,
+      el('button', { class: 'btn btn-danger btn-xs', type: 'button', onclick: async () => { if (!(await confirmBox('세션 지우기', `"${x.name}" 세션을 지울까요? 페이지와 내용은 지우지 않고 "세션 없음"으로 옮겨요.`, '지우기', true))) return; const patch = { [`books/${b.id}/sessions/${x.id}`]: null }; pages.filter((p) => p.session === x.id).forEach((p) => { patch[`pages/${b.id}/${p.id}/session`] = ''; }); items.filter((it) => it.session === x.id).forEach((it) => { patch[`items/${b.id}/${it.id}/session`] = ''; }); await db().update(U(''), patch); toast('지웠어요', 'ok'); m.close(); PEB.render(); } }, '지우기')) }; });
+    const auto = units.length > 1 ? el('div', { class: 'card', style: 'margin-top:10px' }, el('b', {}, 'Day · Unit 으로 자동 나누기'), el('p', { class: 'faint', style: 'margin:4px 0 8px' }, `AI가 읽은 Day·Unit 표시(${units.slice(0, 6).join(', ')}${units.length > 6 ? ' …' : ''})대로 세션을 만들고 내용을 나눠 담아요.`),
+      el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: (e) => busy(e.currentTarget, async () => {
+        const byName = new Map(sessList(b).map((x) => [x.name.trim().toLowerCase(), x.id])); const patch = {};
+        for (const u of units) if (!byName.has(u.toLowerCase())) { const s2 = await newSession(b, u); byName.set(u.toLowerCase(), s2.id); }
+        const votes = {};
+        items.forEach((it) => { const u = ((it.d || {}).unit || '').trim(); if (!u) return; const sid = byName.get(u.toLowerCase()); patch[`items/${b.id}/${it.id}/session`] = sid; if (it.page) { votes[it.page] = votes[it.page] || {}; votes[it.page][sid] = (votes[it.page][sid] || 0) + 1; } });
+        Object.keys(votes).forEach((pid) => { const best = Object.entries(votes[pid]).sort((x, y) => y[1] - x[1])[0][0]; patch[`pages/${b.id}/${pid}/session`] = best; });
+        await db().update(U(''), patch); toast(`${units.length}개 세션으로 나눴어요`, 'ok'); m.close(); PEB.render();
+      }) }, '자동으로 나누기')) : null;
+    const m = modal('세션 관리', el('div', {}, rows.length ? el('div', {}, el('h4', {}, '이름 바꾸기 · 지우기'), rows.map((r) => r.node)) : el('p', { class: 'faint' }, '아직 세션이 없어요.'), auto,
+      el('p', { class: 'faint', style: 'margin-top:10px;font-size:.82rem' }, '페이지를 다른 세션으로 옮기려면 "페이지" 탭에서 쪽을 골라 옮겨요.')),
+    [{ label: '닫기' }, { label: '이름 저장', primary: true, onclick: async () => { const patch = {}; rows.forEach((r) => { const v = r.inp.value.trim(); if (v && v !== r.x.name) patch[`sessions/${r.x.id}/name`] = v.slice(0, 40); }); if (Object.keys(patch).length) { await db().update(U('books/' + b.id), patch); toast('저장했어요', 'ok'); PEB.render(); } } }], { nofocus: true });
   }
 
-  function contentTab(host, b, items, pages) {
-    if (!items.length) return mount(host, el('div', { class: 'card empty' }, el('p', {}, '아직 정리한 내용이 없어요. 페이지를 찍은 뒤 AI로 정리하거나 직접 추가해요.'),
-      el('div', { class: 'row', style: 'justify-content:center' }, pages.length ? el('button', { class: 'btn btn-primary', onclick: (e) => extractAll(b, pages, e.currentTarget) }, '모든 페이지 AI 정리') : null, el('button', { class: 'btn btn-ghost', onclick: () => addManual(b, b.area || 'word', '') }, '직접 추가'))));
+  function pagesTab(host, b, pages, ss, S1) {
+    if (!pages.length) return mount(host, el('div', { class: 'card empty' }, el('p', {}, S1 ? `"${S1.name}" 세션에 찍은 페이지가 없어요.` : '아직 찍은 페이지가 없어요.'), el('button', { class: 'btn btn-primary', onclick: () => scanInto(b, null, () => PEB.render(), S1 || (ss.length ? ss[ss.length - 1] : null)) }, '페이지 스캔 시작')));
+    const sel = new Set(); const grid = el('div', { class: 'pg-grid' });
+    const selBar = el('div', { class: 'row toolbar ss-sel', hidden: true });
+    const sname = (sid) => (ss.find((x) => x.id === sid) || {}).name || '';
+    const drawSel = () => {
+      selBar.hidden = !sel.size; if (!sel.size) return;
+      const to = el('select', { style: 'width:auto' }, el('option', { value: '' }, '세션 없음'), ss.map((x) => el('option', { value: x.id }, x.name)), el('option', { value: '+' }, '+ 새 세션…'));
+      mount(selBar, el('b', {}, `${sel.size}쪽 고름`), el('span', { class: 'faint' }, '→'), to,
+        el('button', { class: 'btn btn-primary btn-sm', onclick: (e) => busy(e.currentTarget, async () => {
+          let sid = to.value; if (sid === '+') { const s2 = await askSession(b); if (!s2) return; sid = s2.id; }
+          const patch = {}; const its = list(await db().get(U('items/' + b.id)));
+          sel.forEach((pid) => { patch[`pages/${b.id}/${pid}/session`] = sid; its.filter((it) => it.page === pid).forEach((it) => { patch[`items/${b.id}/${it.id}/session`] = sid; }); });
+          await db().update(U(''), patch); toast('옮겼어요', 'ok'); PEB.render();
+        }) }, '세션으로 옮기기'),
+        el('button', { class: 'btn btn-ghost btn-sm', onclick: () => runAI(b, pages.filter((p) => sel.has(p.id)), `고른 ${sel.size}쪽`) }, 'AI 돌리기'),
+        el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { sel.clear(); draw(); } }, '고르기 취소'));
+    };
+    const draw = () => { mount(grid, pages.map((p) => el('div', { class: 'pg-card' + (sel.has(p.id) ? ' sel' : '') },
+      el('label', { class: 'pg-check', title: '고르기' }, el('input', { type: 'checkbox', checked: sel.has(p.id), onchange: (e) => { if (e.target.checked) sel.add(p.id); else sel.delete(p.id); draw(); } })),
+      el('a', { href: `#/page/${b.id}/${p.id}` }, el('img', { src: p.thumb, alt: p.ord + '쪽', loading: 'lazy' })),
+      el('div', { class: 'row between' }, el('b', {}, p.ord + '쪽'), p.done ? el('span', { class: 'pill live' }, `${AREAS[p.area] || ''} ${p.done}`) : el('span', { class: 'pill' }, '정리 전')),
+      !S1 && p.session ? el('span', { class: 'faint', style: 'font-size:.75rem' }, sname(p.session)) : null))); drawSel(); };
+    const todo = pages.filter((p) => !p.done).length;
+    mount(host, el('div', { class: 'row between toolbar' }, el('span', { class: 'muted' }, `${S1 ? S1.name + ' · ' : ''}${pages.length}쪽 · 정리 안 한 쪽 ${todo}`),
+      el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { if (sel.size === pages.length) sel.clear(); else pages.forEach((p) => sel.add(p.id)); draw(); } }, '모두 고르기'))), selBar, grid);
+    draw();
+  }
+
+  function contentTab(host, b, items, pages, S1) {
+    if (!items.length) return mount(host, el('div', { class: 'card empty' }, el('p', {}, (S1 ? `"${S1.name}" 세션에 ` : '') + '아직 정리한 내용이 없어요. 페이지를 찍은 뒤 "AI 돌리기"를 누르거나 직접 추가해요.'),
+      el('div', { class: 'row', style: 'justify-content:center' }, pages.length ? el('button', { class: 'btn btn-primary', onclick: () => runAI(b, pages, S1 ? S1.name : '책 전체') }, 'AI 돌리기') : null, el('button', { class: 'btn btn-ghost', onclick: () => addManual(b, b.area || 'word', '', S1) }, '직접 추가'))));
     const areas = Object.keys(AREAS).filter((a) => items.some((it) => it.area === a));
     let cur = areas.includes(b.area) ? b.area : areas[0];
     const inner = el('div');
-    const draw = () => { const its = items.filter((it) => it.area === cur); if (cur === 'word') wordsView(inner, b, its); else blocksView(inner, b, its, cur); };
+    const draw = () => { const its = items.filter((it) => it.area === cur); if (cur === 'word') wordsView(inner, b, its, S1); else blocksView(inner, b, its, cur, S1); };
     mount(host, areas.length > 1 ? tabs(areas.map((a) => [a, AREA_VIEW[a] + ' ' + items.filter((it) => it.area === a).length]), cur, (k) => { cur = k; draw(); }) : null, inner);
     draw();
   }
-  const pageOf = (pages, pid) => pages && pages.find((p) => p.id === pid);
   function itemTools(b, it) {
     return el('span', { class: 'row eb-tools' },
+      el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: () => reviseAI(b, [it], it.area) }, 'AI 수정'),
       el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: async () => { const d = await I.editItem(it.area, it.d); if (!d) return; await db().update(U(`items/${b.id}/${it.id}`), { d }); toast('고쳤어요', 'ok'); PEB.render(); } }, '고치기'),
       el('button', { class: 'btn btn-danger btn-xs', type: 'button', onclick: async () => { if (!(await confirmBox('지우기', '이 내용을 지울까요?', '지우기', true))) return; await db().remove(U(`items/${b.id}/${it.id}`)); if (it.page) { const p = await db().get(U(`pages/${b.id}/${it.page}`)); if (p) await db().update(U(`pages/${b.id}/${it.page}`), { done: Math.max(0, (p.done || 1) - 1) }); } await recount(b.id); PEB.render(); } }, '지우기'));
   }
-  async function addManual(b, area, pid) {
+  async function addManual(b, area, pid, S1) {
     const d = await I.editItem(area, null); if (!d) return;
-    let ord = Date.now() % 1e9; if (pid) { const p = await db().get(U(`pages/${b.id}/${pid}`)); ord = (p.ord || 0) * 1000 + 900 + Math.floor(Math.random() * 99); await db().update(U(`pages/${b.id}/${pid}`), { done: (p.done || 0) + 1, area: p.area || area }); }
-    await db().set(U(`items/${b.id}/${rid(14)}`), { area, page: pid || '', ord, at: Date.now(), d }); await recount(b.id); toast('추가했어요', 'ok'); PEB.render();
+    let ord = Date.now() % 1e9, session = S1 ? S1.id : '';
+    if (pid) { const p = await db().get(U(`pages/${b.id}/${pid}`)); session = p.session || ''; ord = (p.ord || 0) * 1000 + 900 + Math.floor(Math.random() * 99); await db().update(U(`pages/${b.id}/${pid}`), { done: (p.done || 0) + 1, area: p.area || area }); }
+    await db().set(U(`items/${b.id}/${rid(14)}`), { area, page: pid || '', session, ord, at: Date.now(), d }); await recount(b.id); toast('추가했어요', 'ok'); PEB.render();
   }
 
-  function wordsView(host, b, words) {
+  function wordsView(host, b, words, S1) {
     let q = '', unit = '', hide = '';
     const units = Array.from(new Set(words.map((w) => (w.d || {}).unit).filter(Boolean)));
     const search = el('input', { type: 'search', placeholder: '단어 · 뜻 · 어원 찾기', oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); } });
@@ -223,15 +368,17 @@
     const shown = () => words.filter((w) => { const d = w.d || {}; if (unit && d.unit !== unit) return false; if (!q) return true; return [d.word, d.meaning, d.etym, d.example].join(' ').toLowerCase().includes(q); });
     const draw = () => { const s = shown(); cnt.textContent = `${s.length}단어`; mount(listBox, s.map((it) => I.wordRow(it, { hide, tools: itemTools(b, it) }))); };
     mount(host, el('div', { class: 'row toolbar' }, search, unitSel, hideSel, cnt, el('span', { class: 'grow' }),
+      el('button', { class: 'btn btn-ghost btn-sm', onclick: () => reviseAI(b, shown(), 'word') }, 'AI 수정'),
       el('button', { class: 'btn btn-ghost btn-sm', onclick: () => I.flashcards(shown()) }, '암기 카드'),
-      el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printWords(b, shown(), true) }, '단어 시험지'),
-      el('button', { class: 'btn btn-ghost btn-sm', onclick: () => addManual(b, 'word', '') }, '+ 단어')), listBox);
+      el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printWords(b, shown(), true, S1) }, '단어 시험지'),
+      el('button', { class: 'btn btn-ghost btn-sm', onclick: () => addManual(b, 'word', '', S1) }, '+ 단어')), listBox);
     draw();
   }
-  function blocksView(host, b, its, area) {
-    mount(host, el('div', { class: 'row toolbar' }, el('span', { class: 'faint' }, `${its.length}개`), el('span', { class: 'grow' }),
-      el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printBlocks(b, its, area, false) }, '문제지 인쇄'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printBlocks(b, its, area, true) }, '답지 인쇄'),
-      el('button', { class: 'btn btn-ghost btn-sm', onclick: () => addManual(b, area, '') }, '+ 직접 추가')),
+  function blocksView(host, b, its, area, S1) {
+    mount(host, el('div', { class: 'row toolbar' }, el('span', { class: 'faint' }, `${S1 ? S1.name + ' · ' : ''}${its.length}개`), el('span', { class: 'grow' }),
+      el('button', { class: 'btn btn-ghost btn-sm', onclick: () => reviseAI(b, its, area) }, 'AI 수정'),
+      el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printBlocks(b, its, area, false, S1) }, '문제지 인쇄'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printBlocks(b, its, area, true, S1) }, '답지 인쇄'),
+      el('button', { class: 'btn btn-ghost btn-sm', onclick: () => addManual(b, area, '', S1) }, '+ 직접 추가')),
     its.map((it) => I.blockCard(it, { tools: itemTools(b, it) })));
   }
 
@@ -265,9 +412,9 @@
           el('div', { class: 'card sec' }, el('div', { class: 'row' }, el('b', { class: 'grow' }, 'AI 정리'), areaSel,
             el('button', { class: 'btn btn-primary btn-sm', onclick: (e) => busy(e.currentTarget, async () => {
               if (items.length && !(await confirmBox('다시 정리', `이 쪽의 ${AREAS[areaSel.value]} 내용을 새로 정리한 결과로 바꿀까요?`, '바꾸기'))) return;
-              const n = await extractPage(b, p, areaSel.value); toast(n ? `${n}개를 정리했어요` : '정리할 내용을 찾지 못했어요', n ? 'ok' : 'warn'); PEB.render();
+              const n = await extractPage(b, p, areaSel.value); await recount(b.id); toast(n ? `${n}개를 정리했어요` : '정리할 내용을 찾지 못했어요', n ? 'ok' : 'warn'); PEB.render();
             }) }, items.length ? '다시 정리' : '정리하기')),
-          el('p', { class: 'faint', style: 'margin:6px 0 0;font-size:.82rem' }, { word: '단어 · 발음 · 뜻 · 예문 · 어원 · 유의어를 뽑아요.', listening: '대본 원문(화자 표시) · 해석 · 어휘 · 문제를 옮겨요.', reading: '지문 원문 · 해석 · 어휘 · 문제를 옮겨요.', problem: '문제 · 보기 · 정답 · 해설을 옮겨요 (수식 LaTeX).' }[areaSel.value] || '')),
+          el('p', { class: 'faint', style: 'margin:6px 0 0;font-size:.82rem' }, { word: '단어 · 발음 · 뜻 · 예문 · 어원 · 유의어를 뽑아요.', grammar: '문법 설명 · 표 · 예문(해석) · 주의할 점 · 연습문제를 옮겨요.', listening: '대본 원문(화자 표시) · 해석 · 어휘 · 문제를 옮겨요.', reading: '지문 원문 · 해석 · 어휘 · 문제를 옮겨요.', problem: '문제 · 보기 · 정답 · 해설을 옮겨요 (수식 LaTeX).' }[areaSel.value] || '')),
           el('div', { class: 'row between', style: 'margin:4px 0 8px' }, el('b', {}, `이 쪽 내용 ${items.length}`), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => addManual(b, areaSel.value, pid) }, '+ 직접 추가')),
           items.length ? items.map((it) => I.itemNode(it, { tools: itemTools(b, it) })) : el('div', { class: 'card empty faint' }, '아직 정리하지 않았어요.'))));
   });
@@ -303,18 +450,19 @@
         } }, '이 책 지우기')));
   }
   const E = PEB.esc;
-  function printWords(b, words, test) {
+  function printWords(b, words, test, S1) {
     const rows = words.map((w, i) => { const d = w.d || {}; return `<tr><td>${i + 1}</td><td><b>${E(d.word)}</b>${d.pron ? `<div class="muted">${E(d.pron)}</div>` : ''}</td><td>${E(d.pos)}</td>${test ? '<td style="height:26px"></td>' : `<td>${E(d.meaning)}${d.example ? `<div class="muted">${E(d.example)}</div>` : ''}</td><td>${E(d.etym)}</td>`}</tr>`; }).join('');
-    PEB.printHtml(b.title + (test ? ' 단어 시험' : ' 단어장'), `<h1>${E(b.title)} — ${test ? '단어 시험' : '단어장'}</h1><p class="muted">${E([b.subject, b.level].filter(Boolean).join(' · '))} · ${words.length}단어${test ? ' · 이름: ______________ 점수: ______' : ''}</p><table><thead><tr><th style="width:34px">#</th><th style="width:26%">단어</th><th style="width:50px">품사</th>${test ? '<th>뜻</th>' : '<th>뜻 · 예문</th><th style="width:26%">어원</th>'}</tr></thead><tbody>${rows}</tbody></table>`);
+    PEB.printHtml(b.title + (test ? ' 단어 시험' : ' 단어장'), `<h1>${E(b.title)}${S1 ? ' · ' + E(S1.name) : ''} — ${test ? '단어 시험' : '단어장'}</h1><p class="muted">${E([b.subject, b.level].filter(Boolean).join(' · '))} · ${words.length}단어${test ? ' · 이름: ______________ 점수: ______' : ''}</p><table><thead><tr><th style="width:34px">#</th><th style="width:26%">단어</th><th style="width:50px">품사</th>${test ? '<th>뜻</th>' : '<th>뜻 · 예문</th><th style="width:26%">어원</th>'}</tr></thead><tbody>${rows}</tbody></table>`);
   }
-  function printBlocks(b, its, area, answers) {
+  function printBlocks(b, its, area, answers, S1) {
     const C = I.CIRC; let n = 0;
     const qHtml = (q) => { n++; return answers ? `<li><b>${E(q.no || n)}.</b> ${/^\d+$/.test(q.answer) && arr(q.choices).length ? C[Number(q.answer) - 1] || E(q.answer) : E(q.answer || '—')}${q.explain ? `<div class="muted pre">${E(q.explain)}</div>` : ''}</li>` : `<li class="q"><div class="pre">${q.no ? `<b>${E(q.no)}.</b> ` : ''}${E(q.stem)}</div>${arr(q.choices).length ? `<ol class="ch">${arr(q.choices).map((c, i) => `<li>${C[i] || i + 1} ${E(c)}</li>`).join('')}</ol>` : ''}</li>`; };
     const parts = its.map((it) => { const d = it.d || {};
       if (it.area === 'problem') return `<ol class="qs">${qHtml(d)}</ol>`;
+      if (it.area === 'grammar') return `<h2>${E(d.title || '문법')}</h2>${answers ? '' : `${d.point ? `<p><b>${E(d.point)}</b></p>` : ''}${d.explanation ? `<div class="pre box">${E(d.explanation)}</div>` : ''}${arr(d.table).length ? `<table>${arr(d.table).map((r, i) => `<tr>${arr(r).map((c) => (i ? `<td>${E(c)}</td>` : `<th>${E(c)}</th>`)).join('')}</tr>`).join('')}</table>` : ''}${arr(d.examples).length ? `<ul>${arr(d.examples).map((x) => `<li>${x.wrong ? '<s>' : ''}${E(x.en)}${x.wrong ? '</s> ✗' : ''} <span class="muted">${E(x.ko)}</span></li>`).join('')}</ul>` : ''}`}<ol class="qs">${arr(d.questions).map(qHtml).join('')}</ol>`;
       const text = it.area === 'listening' ? d.script : d.passage;
       return `<h2>${E(d.title || AREAS[it.area])}</h2>${!answers && text ? `<div class="pre box">${E(text)}</div>` : ''}<ol class="qs">${arr(d.questions).map(qHtml).join('')}</ol>`; }).join('');
-    PEB.printHtml(b.title + (answers ? ' 답지' : ''), `<h1>${E(b.title)}${answers ? ' — 정답 · 해설' : ''}</h1><p class="muted">${E([b.subject, b.level, area ? AREAS[area] : ''].filter(Boolean).join(' · '))}</p>${parts}`, '.box{border:1px solid #ccc;padding:10px 12px;margin:6px 0 10px}.qs{list-style:none;padding:0}.q{margin:10px 0;break-inside:avoid}.ch{list-style:none;padding-left:14px;margin:4px 0}');
+    PEB.printHtml(b.title + (answers ? ' 답지' : ''), `<h1>${E(b.title)}${S1 ? ' · ' + E(S1.name) : ''}${answers ? ' — 정답 · 해설' : ''}</h1><p class="muted">${E([b.subject, b.level, area ? AREAS[area] : ''].filter(Boolean).join(' · '))}</p>${parts}`, '.box{border:1px solid #ccc;padding:10px 12px;margin:6px 0 10px}.qs{list-style:none;padding:0}.q{margin:10px 0;break-inside:avoid}.ch{list-style:none;padding-left:14px;margin:4px 0}');
   }
 
   /* ---------- 시작 ---------- */

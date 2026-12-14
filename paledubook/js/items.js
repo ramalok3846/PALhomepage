@@ -3,6 +3,7 @@
  *   word      d = { word, pron, pos, meaning, example, exampleKo, etym, syn[], ant[], unit }
  *   listening d = { title, kind, script, scriptKo, keywords[{word,meaning,etym}], questions[Q] }
  *   reading   d = { title, passage, passageKo, keywords[], questions[Q] }
+ *   grammar   d = { title, point, explanation, table[[]], examples[{en, ko, wrong}], tips[], questions[Q] }
  *   problem   d = Q + { unit, difficulty }          Q = { no, stem, choices[], answer, explain } */
 (function (g) {
   'use strict';
@@ -52,6 +53,16 @@
         d.script ? [el('div', { class: 'row', style: 'margin-bottom:6px' }, sayBtn(d.script, { script: true }, '대본 듣기'), el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: () => g.speechSynthesis && g.speechSynthesis.cancel() }, '멈춤'), tb), scriptNode(d.script), tr] : el('p', { class: 'faint' }, '대본이 없는 페이지예요.'),
         keywordsNode(d.keywords), questionsNode(d.questions));
     }
+    if (it.area === 'grammar') {
+      const tbl = arr(d.table).filter((r) => arr(r).length);
+      return el('div', { class: 'card sec eb-block eb-gram' }, el('div', { class: 'row between' }, el('h3', {}, d.title || '문법'), o.tools || null),
+        d.point ? el('div', { class: 'eb-point' }, d.point) : null,
+        d.explanation ? el('div', { class: 'eb-expl' }, lines(d.explanation).map((ln) => el('p', {}, ln || '\u00A0'))) : null,
+        tbl.length ? el('div', { class: 'tbl-wrap' }, el('table', { class: 'tbl eb-gtbl' }, el('thead', {}, el('tr', {}, arr(tbl[0]).map((c) => el('th', {}, c)))), el('tbody', {}, tbl.slice(1).map((r) => el('tr', {}, arr(r).map((c) => el('td', {}, c))))))) : null,
+        arr(d.examples).length ? el('div', {}, el('h4', {}, '예문'), el('ul', { class: 'eb-exs' }, arr(d.examples).map((x) => el('li', { class: x.wrong ? 'wrong' : '' }, el('span', { class: 'eb-en' }, x.en), x.wrong ? el('span', { class: 'tag', style: 'margin-left:4px;color:var(--neg)' }, '틀린 문장') : sayBtn(x.en, null, '♪'), x.ko ? el('div', { class: 'faint' }, x.ko) : null)))) : null,
+        arr(d.tips).length ? el('div', { class: 'eb-tips' }, el('b', {}, '주의 '), el('ul', {}, arr(d.tips).map((t) => el('li', {}, t)))) : null,
+        questionsNode(d.questions));
+    }
     if (it.area === 'reading') {
       const [tb, tr] = toggle('해석', d.passageKo ? el('div', { class: 'eb-tr pre' }, d.passageKo) : el('div', { class: 'faint' }, '해석이 없어요.'));
       return el('div', { class: 'card sec eb-block' }, el('div', { class: 'row between' }, el('h3', {}, d.title || '리딩'), el('div', { class: 'row' }, tb, o.tools || null)),
@@ -93,6 +104,16 @@
       const f = { word: inp(d.word, 'abate'), pron: inp(d.pron, '/əˈbeɪt/'), pos: inp(d.pos, 'v.'), meaning: ta(d.meaning, 2, '줄어들다; 약해지다'), example: ta(d.example, 2), exampleKo: ta(d.exampleKo, 2), etym: inp(d.etym, 'ab(떨어져) + bate(치다) → 기세를 꺾다'), syn: inp(arr(d.syn).join(', '), 'lessen, subside'), ant: inp(arr(d.ant).join(', ')), unit: inp(d.unit, 'Day 01') };
       body = el('div', {}, el('div', { class: 'grid g3' }, fld('단어', f.word), fld('발음', f.pron), fld('품사', f.pos)), fld('뜻', f.meaning), fld('예문', f.example), fld('예문 해석', f.exampleKo), fld('어원', f.etym), el('div', { class: 'grid g3' }, fld('유의어 (쉼표로)', f.syn), fld('반의어 (쉼표로)', f.ant), fld('Day · Unit', f.unit)));
       get = () => { if (!f.word.value.trim()) throw new Error('단어를 입력해 주세요'); return { word: f.word.value.trim(), pron: f.pron.value.trim(), pos: f.pos.value.trim(), meaning: f.meaning.value.trim(), example: f.example.value.trim(), exampleKo: f.exampleKo.value.trim(), etym: f.etym.value.trim(), syn: csvList(f.syn.value), ant: csvList(f.ant.value), unit: f.unit.value.trim() }; };
+    } else if (area === 'grammar') {
+      const title = inp(d.title, 'Unit 3 현재완료'), point = inp(d.point, '핵심 한 줄'), ex = ta(d.explanation, 7, '• 설명 (줄마다)');
+      const tbl = ta(arr(d.table).map((r) => arr(r).join(' | ')).join('\n'), 4, '머리글1 | 머리글2\n칸 | 칸');
+      const exs = ta(arr(d.examples).map((x) => (x.wrong ? '* ' : '') + [x.en, x.ko].filter(Boolean).join(' | ')).join('\n'), 4, 'I have lived here. | 나는 여기 살아 왔다.\n(틀린 문장은 앞에 * )');
+      const tips = ta(arr(d.tips).join('\n'), 2, '주의할 점 (줄마다)'), qe = qEditor(d.questions);
+      body = el('div', {}, fld('제목', title), fld('핵심', point), fld('설명', ex), fld('표', tbl), fld('예문 (영어 | 해석)', exs), fld('주의할 점', tips), el('h4', {}, '연습문제'), qe.node);
+      get = () => ({ title: title.value.trim(), point: point.value.trim(), explanation: ex.value.trim(),
+        table: tbl.value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split('|').map((c) => c.trim())),
+        examples: exs.value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const wrong = /^\*\s*/.test(l); const [en, ko] = l.replace(/^\*\s*/, '').split('|').map((c) => (c || '').trim()); return { en, ko: ko || '', wrong }; }).filter((x) => x.en),
+        tips: tips.value.split('\n').map((l) => l.trim()).filter(Boolean), questions: qe.get() });
     } else if (area === 'listening' || area === 'reading') {
       const L = area === 'listening';
       const title = inp(d.title, L ? 'Lecture 1 – Biology' : 'Passage 1'), kind = el('select', {}, [['lecture', '강의'], ['conversation', '대화'], ['other', '기타']].map(([v, t]) => el('option', { value: v, selected: d.kind === v }, t)));
