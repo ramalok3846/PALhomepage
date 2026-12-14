@@ -66,17 +66,37 @@
     for (const x of all) { if (await idbGet(x.h)) have++; else need.push(x.h); }
     cb && cb(have, all.length);
     for (let i = 0; i < need.length; i += 4) { try { const r = await V.api('ttsGet', { hashes: need.slice(i, i + 4) }); for (const h of Object.keys(r.audio || {})) { await idbPut(h, r.audio[h]); have++; } cb && cb(have, all.length); } catch (e) { break; } }
-    return { done: have, total: all.length };
+    // 서버에 아직 안 만들어진 문구(팩이 처음이면 전부)는 즉석에서 만들어 저장해요 (한 번에 최대 24개 · 하루 한도 안에서)
+    let made = 0; for (const x of (V.pack || []).filter((q) => !q.r)) { if (made >= 24 || !online()) break; if (await idbGet(x.h)) continue; try { const r = await V.api('ttsSay', { text: x.t }); if (r && r.a) { await idbPut(r.h || x.h, r.a); have++; made++; } } catch (e) { break; } }
+    return { done: have, total: (V.pack || []).length };
+  };
+  /** 직원 화면: 음성 팩이 덜 만들어져 있으면 서버에서 이어서 만들고(원장 · 실장 권한일 때), 이 기기에 저장해 둬요. 방문할 때마다 조용히 돌아가요 */
+  Lab.ensureVoicePack = async (api, canBuild) => {
+    if (!online()) return null;
+    try {
+      let r = await api('arsGet', {}); Lab.setVoice({ api, pack: r.pack });
+      if (canBuild && r.ttsReady < r.ttsTotal) { for (let i = 0; i < 40; i++) { let b; try { b = await api('ttsBuild', { max: 5 }); } catch (e) { break; } if (!b || b.left <= 0 || (b.built === 0)) break; } r = await api('arsGet', {}); Lab.setVoice({ api, pack: r.pack }); }
+      return await Lab.prefetchVoice();
+    } catch (e) { return null; }
   };
   Lab.voiceStats = async () => { const all = (V.pack || []).filter((x) => x.r); let n = 0; for (const x of all) if (await idbGet(x.h)) n++; return { saved: n, total: all.length, ready: V.on }; };
   const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
-  async function voiceAudio(text) {
-    if (!V.on || !text) return null;
+  async function voiceAudio(text, o) {
+    if (!V.on || !text) return null; const ms = (o && o.timeout) || 6500;
     const h = V.map.get(text);
-    if (h) { const c = await idbGet(h); if (c) return c; if (!online()) return null; try { const r = await withTimeout(V.api('ttsGet', { hashes: [h] }), 3500); const a = r && r.audio && r.audio[h]; if (a) { idbPut(h, a); return a; } } catch (e) {} return null; }
+    if (h) { const c = await idbGet(h); if (c) return c; if (!online()) return null; try { const r = await withTimeout(V.api('ttsGet', { hashes: [h] }), ms); const a = r && r.audio && r.audio[h]; if (a) { idbPut(h, a); return a; } } catch (e) {} } // 팩에 있는데 아직 안 만들어졌으면 아래에서 즉석에서 만들어요
     if (text.length > 200 || !online()) return null; // 팩에 없는 문장: 즉석에서 만들어 받아요 (같은 문장은 저장해 두고 다시 써요)
-    try { const r = await withTimeout(V.api('ttsSay', { text }), 3500); if (r && r.a) { idbPut(r.h, r.a); return r.a; } } catch (e) {}
+    try { const r = await withTimeout(V.api('ttsSay', { text }), ms); if (r && r.a) { idbPut(r.h, r.a); return r.a; } } catch (e) {}
     return null;
+  }
+  /** 소리를 키워서 재생해요 (o.gain > 1 이면 볼륨 증폭 + 찌그러짐 방지). 안 되면 보통 소리로 틀어요 */
+  let boostCtx = null;
+  function boosted(a, gain) {
+    try { const AC = g.AudioContext || g.webkitAudioContext; if (!AC || !(gain > 1)) return;
+      boostCtx = boostCtx || new AC(); if (boostCtx.state === 'suspended') boostCtx.resume();
+      const src = boostCtx.createMediaElementSource(a), gn = boostCtx.createGain(), cp = boostCtx.createDynamicsCompressor(); gn.gain.value = gain;
+      src.connect(gn); gn.connect(cp); cp.connect(boostCtx.destination);
+    } catch (e) {}
   }
   /** 기기(브라우저) 음성: 가장 자연스러운 한국어 음성을 골라요 (Natural · Neural · Online · Google 우선) */
   function browserSay(text, o) {
@@ -99,15 +119,16 @@
     p.stop = () => { stopped = true; if (stopFn) stopFn(); res(); };
     (async () => {
       try {
-        const b64 = await voiceAudio(text);
+        const b64 = await voiceAudio(text, o);
         if (stopped) return;
         if (b64) {
-          const a = new Audio('data:audio/mpeg;base64,' + b64); a.volume = o.volume == null ? 1 : o.volume; stopFn = () => { try { a.pause(); } catch (e) {} };
+          const a = new Audio('data:audio/mpeg;base64,' + b64); a.volume = o.volume == null ? 1 : o.volume; stopFn = () => { try { a.pause(); } catch (e) {} }; boosted(a, o.gain);
           const ok = await new Promise((r) => { a.onended = () => r(true); a.onerror = () => r(false); a.play().catch(() => r(false)); });
           if (stopped) return; if (ok) return res();
         }
       } catch (e) {}
-      if (stopped) return; const b = browserSay(text, o); stopFn = b.stop; b.then(res);
+      if (stopped) return; if (o.noSystem) return res(); // noSystem: 구글(신경망) 음성이 없으면 기기 음성으로 대신하지 않고 조용히 넘어가요
+      const b = browserSay(text, o); stopFn = b.stop; b.then(res);
     })();
     return p;
   };

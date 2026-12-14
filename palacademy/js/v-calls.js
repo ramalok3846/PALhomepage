@@ -2,7 +2,7 @@
  *  화면은 palcss1(/css/palcss1.css)의 pal-* 모양을 따르고, 전화 엔진은 /palattend/js/ 를 같이 써요 (학부모 앱 PAL edu 패런츠도 같은 엔진).
  *  서버: /api/pal-attend (lib/pal-attend-core.js) — 통화 신호 · ARS · 폭언 대응. (유료 · 결제 기능은 없어요) 출결 기록 자체는 기존 PAL 아카데미 데이터를 그대로 써요.
  *  화면 색 · 앱 전화: data/{aid}/ui {accent, soft, calls}   출결 시간 · 키오스크: data/{aid}/kiosk (v-parents.js 의 KDEF 참고)
- *  연보라 테마는 검토 뒤에 넣기로 해서 목록에 자리만 있어요 (THEMES 의 lavender). */
+ *  연보라(lavender)는 THEMES 에 있고, 색 직접 지정은 ui.accent='custom' + ui.custom('#RRGGBB'). */
 (function (g) {
   'use strict';
   const AC = g.AC, Lab = g.Lab; if (!AC || !Lab) return;
@@ -18,7 +18,7 @@
   const scope = (...kids) => h('div.pal.pa-scope', kids);
 
   /* ---------- 화면 색 (연한 색 테마) ----------
-   * c = [포인트색, 진한색, 연한 면, 연한 선]  bg = 바탕. 연보라는 검토 뒤에 켜요 (soon: true 인 것은 고를 수 없어요). */
+   * c = [포인트색, 진한색, 연한 면, 연한 선]  bg = 바탕. 연보라 포함. 직접 지정(custom)은 AC.customTheme 이 한 색으로 만들어요. */
   const THEMES = {
     blue: { n: '기본 파랑', c: ['#2F5F9E', '#244B7F', '#EEF3F9', '#C9D7EA'], bg: '#F3F6FA' },
     sky: { n: '연한 하늘', c: ['#2A86B0', '#1F6A8D', '#EAF5FA', '#BFE0EE'], bg: '#F1F8FB' },
@@ -27,12 +27,31 @@
     peach: { n: '연한 살구', c: ['#C2703A', '#9E5628', '#FCF1E8', '#F0D3BA'], bg: '#FBF6F1' },
     pink: { n: '연한 분홍', c: ['#C2477E', '#A3376A', '#FBEDF3', '#F0C8DA'], bg: '#FBF3F7' },
     gray: { n: '차분한 회색', c: ['#4B5563', '#374151', '#F1F2F4', '#D5D8DD'], bg: '#F4F5F6' },
-    lavender: { n: '연보라', c: ['#7B63B8', '#5F4A96', '#F2EEFA', '#D9CFEE'], bg: '#F6F3FB', soon: true },
+    lavender: { n: '연보라', c: ['#7B63B8', '#5F4A96', '#F2EEFA', '#D9CFEE'], bg: '#F6F3FB' },
   };
   AC.THEMES = THEMES;
   const LSUI = () => 'palacademy:ui:' + S.aid;
+  /* 색 직접 지정: #RRGGBB · RRGGBB · #RGB · rgb(r,g,b) · r,g,b 를 받아요 → '#RRGGBB' (못 읽으면 '') */
+  const hex2 = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  AC.parseColor = (v) => {
+    v = String(v || '').trim(); let m;
+    if ((m = /^#?([0-9a-f]{6})$/i.exec(v))) return '#' + m[1].toUpperCase();
+    if ((m = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(v))) return ('#' + m[1] + m[1] + m[2] + m[2] + m[3] + m[3]).toUpperCase();
+    if ((m = /^(?:rgb\(\s*)?(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*\)?$/i.exec(v)) && [m[1], m[2], m[3]].every((x) => Number(x) <= 255)) return ('#' + hex2(m[1]) + hex2(m[2]) + hex2(m[3])).toUpperCase();
+    return '';
+  };
+  const rgbOf = (hx) => [1, 3, 5].map((i) => parseInt(hx.slice(i, i + 2), 16));
+  const mix = (a, b, t) => '#' + a.map((x, i) => hex2(x + (b[i] - x) * t)).join('').toUpperCase(); // a 에서 b 쪽으로 t 만큼
+  const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  /** 직접 고른 색 하나로 화면 색 네 가지(포인트 · 진한 · 연한 면 · 연한 선)와 바탕을 만들어요. 흰 글자가 안 보일 만큼 밝으면 글자가 읽히도록 조금 진하게 맞춰요 */
+  AC.customTheme = (hx) => {
+    let c = rgbOf(hx), adjusted = false; for (let i = 0; i < 12 && 1.05 / (lum(c) + 0.05) < 3.2; i++) { c = rgbOf(mix(c, [0, 0, 0], 0.12)); adjusted = true; }
+    const main = '#' + c.map(hex2).join('').toUpperCase(), W = [255, 255, 255];
+    return { n: '직접 지정', c: [main, mix(c, [0, 0, 0], 0.22), mix(c, W, 0.92), mix(c, W, 0.78)], bg: mix(c, W, 0.955), adjusted };
+  };
+  const themeOf = (ui) => (ui && ui.accent === 'custom' && AC.parseColor(ui.custom) ? AC.customTheme(AC.parseColor(ui.custom)) : THEMES[ui && ui.accent] || THEMES.blue);
   AC.applyTheme = (ui) => {
-    ui = ui || {}; const t = THEMES[ui.accent] && !THEMES[ui.accent].soon ? THEMES[ui.accent] : THEMES.blue; const st = document.documentElement.style;
+    ui = ui || {}; const t = themeOf(ui); const st = document.documentElement.style;
     ['--primary', '--primary-deep', '--primary-soft', '--primary-line'].forEach((k, i) => st.setProperty(k, t.c[i]));
     if (ui.accent && ui.accent !== 'blue' && ui.soft !== false) st.setProperty('--bg', t.bg); else st.removeProperty('--bg');
     document.documentElement.dataset.paSoft = ui.soft === false ? '0' : '1';
@@ -56,6 +75,7 @@
     try { const r = await api('status', {}); A.isAdmin = r.isAdmin; A.downloads = r.downloads || {}; }
     catch (e) { A.error = e.message; A.isAdmin = false; }
     A.loaded = true; await loadTheme(); if (usable()) startPoll();
+    if (!A.error && Lab.ensureVoicePack) setTimeout(() => { Lab.ensureVoicePack(api, true).catch(() => {}); }, 2500); // 학원 화면에 들어오면 음성 팩을 서버에서 완성하고 이 기기에 저장해 둬요
   };
   function stopPoll() { clearInterval(poller); poller = null; }
   function startPoll() {
@@ -226,11 +246,26 @@
     const ui = Object.assign({ accent: 'blue', soft: true }, AC.ui || {}); const cfg = Object.assign({}, AC.KIOSK_DEF, (await db().get(P('kiosk')).catch(() => null)) || {});
     const n = (v, a, b, d) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d; };
     /* 1) 화면 색 */
-    const sw = h('div.pa-swatches'); const drawSw = () => mount(sw, Object.entries(THEMES).map(([k, t]) => h('button.pa-sw' + (ui.accent === k ? '.on' : '') + (t.soon ? '.soon' : ''), { type: 'button', disabled: !!t.soon, title: t.soon ? '검토 뒤에 적용해요' : t.n, onclick: () => { ui.accent = k; AC.applyTheme(ui); drawSw(); } },
-      h('span.pa-dot', { style: `background:${t.c[0]};box-shadow:0 0 0 4px ${t.c[2]}` }), h('b', t.n), t.soon ? h('small', '검토 후 적용') : null)));
+    const sw = h('div.pa-swatches'); const cbox = h('div.pa-custom');
+    const drawSw = () => { mount(sw, Object.entries(THEMES).map(([k, t]) => h('button.pa-sw' + (ui.accent === k ? '.on' : ''), { type: 'button', title: t.n, onclick: () => { ui.accent = k; AC.applyTheme(ui); drawSw(); } },
+      h('span.pa-dot', { style: `background:${t.c[0]};box-shadow:0 0 0 4px ${t.c[2]}` }), h('b', t.n))).concat(h('button.pa-sw' + (ui.accent === 'custom' ? '.on' : ''), { type: 'button', title: '색 직접 지정', onclick: () => { if (!AC.parseColor(ui.custom)) ui.custom = THEMES[ui.accent] ? THEMES[ui.accent].c[0] : '#7B63B8'; ui.accent = 'custom'; AC.applyTheme(ui); drawSw(); } },
+      h('span.pa-dot', { style: `background:conic-gradient(#e55,#eb4,#5c5,#4bd,#75e,#e5b,#e55);box-shadow:0 0 0 4px #eee` }), h('b', '직접 지정'))));
+      drawCustom(); };
+    /* 직접 지정: 색 동그라미(선택기) · HEX(#7B63B8) · RGB(123, 99, 184) 어느 쪽으로 넣어도 서로 맞춰져요 */
+    const drawCustom = () => {
+      if (ui.accent !== 'custom') { mount(cbox); return; }
+      const hx = AC.parseColor(ui.custom) || '#7B63B8'; const [r0, g0, b0] = [1, 3, 5].map((i) => parseInt(hx.slice(i, i + 2), 16)); const th = AC.customTheme(hx);
+      const apply = (v) => { const c = AC.parseColor(v); if (!c) return false; ui.custom = c; AC.applyTheme(ui); return c; };
+      const hexIn = h('input.pal-input', { type: 'text', value: hx, maxlength: 20, placeholder: '#7B63B8', style: 'max-width:160px', oninput: (e) => { const c = apply(e.target.value); e.target.classList.toggle('is-bad', !c); if (c) { wheel.value = c; [1, 3, 5].forEach((i, k) => { rgb[k].value = parseInt(c.slice(i, i + 2), 16); }); note.textContent = ''; } } });
+      const wheel = h('input', { type: 'color', value: hx, 'aria-label': '색 선택', style: 'width:56px;height:44px;padding:0;border:0;background:none;cursor:pointer', oninput: (e) => { const c = apply(e.target.value); hexIn.value = c; [1, 3, 5].forEach((i, k) => { rgb[k].value = parseInt(c.slice(i, i + 2), 16); }); } });
+      const rgb = ['R', 'G', 'B'].map((n, k) => h('input.pal-input', { type: 'number', min: 0, max: 255, value: [r0, g0, b0][k], 'aria-label': n, style: 'max-width:84px', oninput: () => { const c = apply(`${rgb[0].value || 0}, ${rgb[1].value || 0}, ${rgb[2].value || 0}`); if (c) { hexIn.value = c; wheel.value = c; } } }));
+      const note = h('small.pal-small', th.adjusted ? '너무 밝은 색은 글자가 안 보여서 조금 진하게 맞춰 써요.' : '');
+      mount(cbox, h('div.pa-row2', { style: 'align-items:center;gap:10px;flex-wrap:wrap' }, wheel, h('label.pa-fld', h('span.pal-label', 'HEX'), hexIn), h('label.pa-fld', h('span.pal-label', 'R'), rgb[0]), h('label.pa-fld', h('span.pal-label', 'G'), rgb[1]), h('label.pa-fld', h('span.pal-label', 'B'), rgb[2])),
+        h('small.pal-small', '색 동그라미를 누르거나 #7B63B8 · 7B63B8 · 123, 99, 184 처럼 넣어도 돼요. 넣는 즉시 화면에 미리 보여요.'), note);
+    };
     drawSw();
     const soft = h('input', { type: 'checkbox', checked: ui.soft !== false, onchange: (e) => { ui.soft = e.target.checked; AC.applyTheme(ui); } });
-    const saveUi = h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { if (!AC.need('settings')) return; await db().update(P('ui'), { accent: ui.accent, soft: ui.soft !== false }); AC.ui = Object.assign({}, AC.ui, { accent: ui.accent, soft: ui.soft !== false }); try { localStorage.setItem(LSUI(), JSON.stringify(AC.ui)); } catch (x) {} toast('화면 색을 저장했어요 (학원 모두에게 적용돼요)', 'ok'); }) }, '화면 색 저장');
+    const saveUi = h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { if (!AC.need('settings')) return; if (ui.accent === 'custom' && !AC.parseColor(ui.custom)) throw new Error('색을 HEX(#7B63B8)나 RGB(123, 99, 184)로 넣어 주세요'); const sv = { accent: ui.accent, soft: ui.soft !== false, custom: ui.accent === 'custom' ? AC.parseColor(ui.custom) : (ui.custom || null) }; await db().update(P('ui'), sv); AC.ui = Object.assign({}, AC.ui, sv); try { localStorage.setItem(LSUI(), JSON.stringify(AC.ui)); } catch (x) {} toast('화면 색을 저장했어요 (학원 모두에게 적용돼요)', 'ok'); }) }, '화면 색 저장');
     /* 2) 출결 시간 */
     const f = {
       before: h('input.pal-input', { type: 'number', min: 10, max: 240, value: cfg.before }), grace: h('input.pal-input', { type: 'number', min: 0, max: 60, value: cfg.grace }),
@@ -246,11 +281,12 @@
       await db().update(P('kiosk'), v); toast('출결 시간을 저장했어요 (키오스크는 1분 안에 새 설정을 받아요)', 'ok'); }) }, '출결 시간 저장');
     /* 안내 음성 · 효과음 */
     const sc = Object.assign({}, AC.KIOSK_SAY, cfg.say || {});
-    const SAYS = [['in', '등원', '정시에 등원했을 때'], ['late', '지각 등원', '지각 기준을 넘겨 등원했을 때'], ['out', '하원', '하원했을 때'], ['early', '조퇴', '수업이 남았는데 하원했을 때'], ['again', '이미 등원', '하원 가능 시간 전에 다시 찍었을 때'], ['againOut', '이미 하원', '하원 직후 다시 찍었을 때'], ['err', '오류 · 못 찾음', '카드·번호를 못 찾았을 때']];
+    const SAYS = [['in', '등원', '정시에 등원했을 때'], ['late', '지각 등원', '지각 기준을 넘겨 등원했을 때'], ['out', '하원', '하원했을 때'], ['early', '조퇴', '수업이 남았는데 하원했을 때'], ['again', '이미 등원', '하원 가능 시간 전에 다시 찍었을 때'], ['againOut', '이미 하원', '하원 직후 다시 찍었을 때'], ['notFound', '못 찾음', '카드·전화번호로 학생을 못 찾았을 때'], ['err', '기록 실패', '인터넷 문제 등으로 기록하지 못했을 때'], ['pinErr', '잠금 번호 틀림', '키오스크 잠금 번호를 잘못 눌렀을 때']];
     const sayF = {}; SAYS.forEach(([k]) => { sayF[k] = h('input.pal-input', { type: 'text', maxlength: 120, value: sc[k] || '', placeholder: AC.KIOSK_SAY[k] }); });
     const sayChk = { on: sc.on !== false, sfx: sc.sfx !== false };
+    const volSel = h('select.pal-input', { style: 'max-width:200px' }, [['1', '보통'], ['2', '크게'], ['3', '아주 크게']].map(([v, t]) => h('option', { value: v, selected: String(Math.round(Number(sc.vol) || 2)) === v }, t)));
     const saySw = (k, text) => h('label.pal-switch', h('input', { type: 'checkbox', checked: sayChk[k], onchange: (e) => { sayChk[k] = e.target.checked; } }), text);
-    const readSay = () => { const v = { on: sayChk.on, sfx: sayChk.sfx }; SAYS.forEach(([k]) => { v[k] = (sayF[k].value || '').trim().slice(0, 120) || AC.KIOSK_SAY[k]; }); return v; };
+    const readSay = () => { const v = { on: sayChk.on, sfx: sayChk.sfx, vol: Number(volSel.value) || 2 }; SAYS.forEach(([k]) => { v[k] = (sayF[k].value || '').trim().slice(0, 120) || AC.KIOSK_SAY[k]; }); return v; };
     const sayApi = Lab.staffApi(() => S.aid);
     const prevSay = (k) => async (e) => { const btn = e.currentTarget; const t = (sayF[k].value || AC.KIOSK_SAY[k]).replace(/\{이름\}/g, '홍길동').trim(); btn.disabled = true; try { const r = await sayApi('ttsPreview', { text: t }); const a = new Audio('data:audio/mpeg;base64,' + r.a); await a.play(); } catch (x) { try { Lab.say(t, {}); } catch (y) {} } btn.disabled = false; };
     const saveSay = h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { if (!AC.need('students')) return; await db().update(P('kiosk'), { say: readSay() }); toast('안내 음성을 저장했어요 (키오스크는 1분 안에 받아요). 인터넷 없이도 읽으려면 ‘전화 · ARS’의 음성 팩 만들기를 눌러 주세요', 'ok'); }) }, '안내 음성 저장');
@@ -292,15 +328,15 @@
       } catch (e) { mount(arsBox, h('p.pal-small', e.message)); }
     };
     mount(box, scope(
-      h('div.pal-card.pa-card', h('h3.pal-h3', '화면 색 (연한 색 테마)'), h('p.pal-small', '학원 화면 전체의 포인트 색을 바꿔요. 연한 배경을 켜면 바탕도 같은 색으로 은은하게 물들어요. 고르는 즉시 미리 보여 주고, 저장해야 학원 모두에게 적용돼요.'), sw,
-        h('label.pal-switch', soft, '연한 배경 사용'), h('div.pa-actions', saveUi, h('button.pal-btn.is-ghost', { type: 'button', onclick: () => { AC.applyTheme(AC.ui); ui.accent = (AC.ui || {}).accent || 'blue'; ui.soft = (AC.ui || {}).soft !== false; drawSw(); soft.checked = ui.soft; } }, '되돌리기')), h('p.pal-small', '연보라 테마는 검토한 뒤에 켤게요.')),
+      h('div.pal-card.pa-card', h('h3.pal-h3', '화면 색 (연한 색 테마)'), h('p.pal-small', '학원 화면 전체의 포인트 색을 바꿔요. 목록에서 고르거나 “직접 지정”으로 원하는 색을 HEX · RGB로 넣을 수 있어요. 연한 배경을 켜면 바탕도 같은 색으로 은은하게 물들어요. 고르는 즉시 미리 보여 주고, 저장해야 학원 모두에게 적용돼요.'), sw, cbox,
+        h('label.pal-switch', soft, '연한 배경 사용'), h('div.pa-actions', saveUi, h('button.pal-btn.is-ghost', { type: 'button', onclick: () => { AC.applyTheme(AC.ui); ui.accent = (AC.ui || {}).accent || 'blue'; ui.custom = (AC.ui || {}).custom; ui.soft = (AC.ui || {}).soft !== false; drawSw(); soft.checked = ui.soft; } }, '되돌리기'))),
       h('div.pal-card.pa-card', h('h3.pal-h3', '출결 시간'), h('p.pal-small', '키오스크 · 오늘 출결에서 쓰는 시간 규칙이에요.'),
         h('div.pa-grid3', lbl('등원 인정 (수업 몇 분 전부터)', f.before, '이보다 이르면 그 수업은 출석에 안 넣어요'), lbl('지각 기준 (수업 시작 후 몇 분까지 출석)', f.grace, '0이면 1분만 늦어도 지각'), lbl('하원 가능 (등원 후 몇 분 뒤부터)', f.again, '그 전에 다시 찍으면 “이미 등원”으로만 안내해요')),
         h('div.pa-grid3', lbl('하원 후 다시 등원 (몇 분 뒤부터)', f.reenter, '그 전에 다시 찍으면 “이미 하원”으로만 안내해요'), lbl('조퇴 기준 (수업이 몇 분 넘게 남았을 때)', f.earlyMin), lbl('화면 잠금 번호 (키오스크에서 나갈 때)', f.pin)),
         lbl('등원 인사말', f.hello), swt('early', '수업이 남았는데 하원하면 조퇴로 바꾸기'), swt('latePoint', `지각이면 '지각' 포인트도 주기${lateSkill ? ` (${lateSkill.pts}점)` : ' (포인트 항목에 지각을 먼저 만들어 주세요)'}`), swt('phone4', '전화번호 뒤 4자리로도 찍기'), swt('camera', '카메라로 QR 학생 카드 읽기'),
         h('div.pa-actions', saveK)),
-      h('div.pal-card.pa-card', h('h3.pal-h3', '출석체크 안내 음성 · 효과음'), h('p.pal-small', '학생이 찍으면 효과음(딩동)과 함께 안내 멘트를 읽어줘요. 문구의 {이름}은 학생 이름으로 바뀌어요. 인터넷이 되면 Google 신경망 음성으로 이름까지 읽고, 인터넷이 없으면 기기에 저장된 음성 팩(이름 없는 문장)으로 읽어요. 목소리 · 속도는 ‘전화 · ARS’ 설정과 같아요.'),
-        saySw('on', '안내 멘트 읽어주기'), saySw('sfx', '효과음 (딩동 · 삑)'),
+      h('div.pal-card.pa-card', h('h3.pal-h3', '출석체크 안내 음성 · 효과음'), h('p.pal-small', '학생이 찍으면 효과음(딩동)과 함께 안내 멘트를 읽어줘요. 문구의 {이름}은 학생 이름으로 바뀌어요. 안내 음성은 모두 Google 신경망 음성이에요. 이 사이트·앱에 들어오면 음성 팩이 자동으로 만들어져 이 기기에 저장되고, 인터넷이 없어도 저장된 음성(이름 없는 문장)으로 읽어요. 목소리 · 속도는 ‘전화 · ARS’ 설정과 같아요.'),
+        saySw('on', '안내 멘트 읽어주기'), saySw('sfx', '효과음 (등원·하원 딩동 · 못 찾음/실패 삑삑 · 잠금 번호 틀림 부부부)'), lbl('소리 크기 (효과음 + 안내 음성)', volSel, '키오스크가 시끄러운 곳이면 “아주 크게”'),
         SAYS.map(([k, name, hint]) => lbl(name + ' 멘트', h('div.row', sayF[k], h('button.pal-btn.is-ghost', { type: 'button', onclick: prevSay(k) }, '미리 듣기')), hint)),
         h('div.pa-actions', saveSay)),
       h('div.pal-card.pa-card', h('h3.pal-h3', 'PC · 태블릿 앱 (업데이트 · 자동 실행)'), pcBox),
