@@ -47,6 +47,7 @@
   /* ---------- 앱 전화 상태 · 수신 전화 ---------- */
   let poller = null, cur = null, incomingUp = false; const seen = new Set();
   let initP = null;
+  AC.loadTheme = () => loadTheme(); // 출석체크 키오스크 화면도 학원이 고른 색을 써요 (전화 수신 확인은 하지 않아요)
   AC.attendInit = () => (initP = run());
   /** 설정(앱 전화 켜짐 · 화면 색) 읽기가 끝날 때까지 기다려요 */
   AC.attendReady = () => (A.loaded ? Promise.resolve() : (initP || AC.attendInit()));
@@ -76,6 +77,8 @@
     if (cur) return toast('이미 통화 중이에요', 'err');
     if (!ice) { try { ice = (await api('roster', {})).ice; } catch (e) { ice = [{ urls: 'stun:stun.l.google.com:19302' }]; } }
     const c = new Lab.Call({ api, id, kind, caller, ice }); cur = c;
+    c.autoRecord = true; // 학원이 녹음을 켜 둔 통화(서버가 rec 로 알려 줘요)는 직원 기기에서 자동 녹음 → 끝나면 서버에 저장
+    c.onRecorded = (rec) => Lab.uploadRecording(api, id, rec).then(() => toast('통화 녹음을 저장했어요', 'ok')).catch((e) => toast('통화 녹음을 저장하지 못했어요: ' + e.message, 'err'));
     Lab.callScreen({ name: who, sub: '통화 중', call: c, onEnd: () => { cur = null; }, extra: [
       { icon: 'shield', label: '폭언 대응', cls: 'warnb', onclick: async () => { try { const r = await api('warn', { id }); toast(r.ended ? '2차 경고 후 통화를 종료했어요. 잠시 쉬어도 돼요.' : '1차 경고 안내를 상대에게 들려줬어요.', 'ok'); } catch (e) { err(e); } } }] });
     try { await c.start(); } catch (e) { err(e); c.finish('media', 'me'); cur = null; try { await api('callEnd', { id, reason: 'cancel' }); } catch (x) {} }
@@ -154,7 +157,7 @@
     q.addEventListener('input', drawList);
     const go = (kind) => { const s = list.find((x) => x.ext === num) || (num && list.find((x) => x.ext.startsWith(num))); if (!s) return toast('내선번호를 확인해 주세요 (오른쪽 연락처 참고)', 'err'); AC.callStudent(s, kind); };
     const rest = (m) => api('staffPoll', { rest: m }).then((r) => { A.rest = r.rest; toast(m ? `${m}분 동안 수신 전화를 받지 않아요` : '휴식을 마쳤어요', 'ok'); AC.render(); }).catch(err);
-    const vmBox = h('div.pal-card.pa-card'), incBox = h('div.pal-card.pa-card');
+    const vmBox = h('div.pal-card.pa-card'), incBox = h('div.pal-card.pa-card'), recBox = h('div.pal-card.pa-card.hide-empty');
     mount(pane, scope(h('div.pa-phonegrid',
       h('div.pal-card.pa-card.pa-dial', h('h3.pal-h3', 'svg:phone:18', ' 전화 걸기'), h('p.pal-small', '전화번호 없이 학부모 앱으로 바로 걸려요. 내선번호를 누르거나 오른쪽 연락처에서 골라요.'),
         h('div.pv-phone', disp, match, Lab.dialpad({ onKey: (k) => { if (/\d/.test(k) && num.length < 6) { num += k; upd(); } } }),
@@ -164,11 +167,16 @@
         h('div.pal-card.pa-card', h('h3.pal-h3', 'svg:headset:18', ' 상담 받기'), h('p.pal-small', '이 화면(PAL 아카데미)을 열어 두면 학부모가 ARS 에서 상담원 연결을 눌렀을 때 전화가 와요.'),
           h('div.pa-actions', h('button.pal-btn.is-soft.is-sm', { type: 'button', onclick: () => rest(10) }, 'svg:cup:16', ' 10분 휴식'), h('button.pal-btn.is-ghost.is-sm', { type: 'button', onclick: () => rest(30) }, '30분'), A.rest > Date.now() ? h('button.pal-btn.is-sm', { type: 'button', onclick: () => rest(0) }, '휴식 끝') : null),
           h('p.pal-small', '폭언 등으로 힘들 때 휴식(업무 일시 중단)으로 수신을 멈출 수 있어요. 산업안전보건법 제41조: 근로자는 업무의 일시적 중단 · 전환을 요구할 수 있고, 이를 이유로 불이익을 줄 수 없어요.')),
-        vmBox, incBox))));
+        recBox, vmBox, incBox))));
     upd(); drawList();
     api('vmList', {}).then((r) => mount(vmBox, h('h3.pal-h3', 'svg:voicemail:18', ' 남긴 메시지 (ARS)'), r.items.length ? r.items.map((x) => h('div.pal-userrow', h('div.tx', h('b', x.name), x.text ? h('div', x.text) : null, h('small', new Date(x.at).toLocaleString('ko-KR') + (x.read ? '' : ' · 새 메시지'))),
       x.hasAudio ? h('button.pal-btn.is-soft.is-sm', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { const a = await api('vmGet', { id: x.id }); await new Audio(a.audio).play(); }) }, 'svg:play:14', ` 듣기 ${x.secs}초`) : null,
       h('button.pal-btn.is-ghost.is-sm.is-icon', { type: 'button', 'aria-label': '지우기', onclick: async () => { await api('vmDel', { id: x.id }); AC.render(); } }, 'svg:trash:14'))) : h('p.pal-small', '남긴 메시지가 없어요. 글 메시지는 메시지 탭에도 들어와요.'))).catch((e) => mount(vmBox, h('p.pal-small', e.message)));
+    api('recList', {}).then((r) => mount(recBox, h('h3.pal-h3', 'svg:voicemail:18', ' 통화 녹음'), h('p.pal-small', `통화 연결 때부터 자동으로 녹음돼요. 원장 · 실장만 들을 수 있고, ${r.days}일이 지나면 자동으로 지워져요. 통화 시작 때 “녹음됩니다” 안내가 나가요.`),
+      r.items.length ? r.items.map((x) => h('div.pal-userrow', h('div.tx', h('b', x.name), ` · ${x.dir === 's2p' ? '학원이 건 전화' : '학부모가 건 전화'}`, h('small', `${new Date(x.at).toLocaleString('ko-KR')} · ${Math.floor(x.secs / 60)}분 ${x.secs % 60}초 · ${x.by}`)),
+        h('button.pal-btn.is-soft.is-sm', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { const a = await api('recGet', { id: x.id }); const au = new Audio(a.audio); await au.play(); }) }, 'svg:play:14', ' 듣기'),
+        h('button.pal-btn.is-ghost.is-sm', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { const a = await api('recGet', { id: x.id }); const l = h('a', { href: a.audio, download: `통화녹음_${x.name}_${Lab.ymd(new Date(x.at))}.webm` }); document.body.appendChild(l); l.click(); l.remove(); }) }, 'svg:download:14', ' 받기'),
+        h('button.pal-btn.is-ghost.is-sm.is-icon', { type: 'button', 'aria-label': '녹음 지우기', onclick: async () => { if (await confirmBox('녹음 지우기', `${x.name} 통화 녹음을 지울까요? 되돌릴 수 없어요.`, '지우기', true)) { await api('recDel', { id: x.id }); AC.render(); } } }, 'svg:trash:14'))) : h('p.pal-small', '저장된 녹음이 없어요.'))).catch((e) => { if (e.code === 'no_permission') recBox.remove(); else mount(recBox, h('p.pal-small', e.message)); });
     api('incidents', {}).then((r) => mount(incBox, h('h3.pal-h3', 'svg:shield:18', ' 폭언 대응 기록'), h('p.pal-small', '[폭언 대응]을 누른 기록이에요. 고객응대근로자 보호 조치 자료로 쓸 수 있어요.'), r.items.length ? r.items.map((x) => h('div.pal-userrow', h('div.tx', h('b', x.name), ` · ${x.step}차 경고 · ${x.by}`, x.note ? h('div', x.note) : null, h('small', new Date(x.at).toLocaleString('ko-KR'))))) : h('p.pal-small', '기록이 없어요.'))).catch((e) => mount(incBox, h('p.pal-small', e.message)));
   };
 
@@ -176,7 +184,8 @@
   AC.arsTab = async (pane) => {
     mount(pane, scope(h('div.pal-card.pa-card', '불러오는 중…')));
     try { const r = await api('arsGet', {}); const box = h('div.pa-ars'); mount(pane, scope(h('p.pal-small.pa-lead', '학부모가 학원 앱으로 전화를 걸면 맨 처음 이 안내가 나오고, 번호를 누르면 정해 둔 동작을 해요. 전화기에서 쓰는 ARS 와 같은 방식이에요.'), box));
-      Lab.arsEditor(box, r.ars, r.defaults, async (a) => { if (!AC.need('settings')) throw new Error('권한이 없어요'); await api('arsSet', { ars: a }); }); }
+      Lab.setVoice({ api, pack: r.pack });
+      Lab.arsEditor(box, r.ars, r.defaults, async (a) => { if (!AC.need('settings')) throw new Error('권한이 없어요'); await api('arsSet', { ars: a }); return true; }, { api, pack: r.pack, ttsReady: r.ttsReady, ttsTotal: r.ttsTotal }); }
     catch (e) { mount(pane, scope(h('div.pal-card.pa-card', e.message))); }
   };
 
@@ -244,6 +253,8 @@
         const rer = () => loadArsDraw();
         const loadArsDraw = () => mount(arsBox,
           h('label.pal-switch', h('input', { type: 'checkbox', checked: a.hours.on, onchange: (e) => { a.hours.on = e.target.checked; rer(); } }), '상담 시간을 정해서, 그 밖에는 메시지 남기기로 안내하기'),
+          h('label.pal-switch', h('input', { type: 'checkbox', checked: a.legal.record, onchange: (e) => { a.legal.record = e.target.checked; rer(); } }), '통화 자동 녹음 (시작 안내에 “녹음됩니다”를 알리고, 연결되면 자동으로 녹음해요)'),
+          a.legal.record ? h('div.pa-grid3', lbl('녹음 보관 기간(일)', h('input.pal-input', { type: 'number', min: 7, max: 365, value: a.legal.recDays, oninput: (e) => { a.legal.recDays = Number(e.target.value); } }), '지나면 자동으로 지워져요 · 듣기는 원장 · 실장만')) : null,
           a.hours.on ? h('div.pa-row2', h('input.pal-input.pa-time', { type: 'time', value: a.hours.start, oninput: (e) => { a.hours.start = e.target.value; } }), h('span', '~'), h('input.pal-input.pa-time', { type: 'time', value: a.hours.end, oninput: (e) => { a.hours.end = e.target.value; } }),
             days.map((d, i) => h('button.pal-chip' + (a.hours.days.includes(i) ? '.is-active' : ''), { type: 'button', onclick: () => { a.hours.days = a.hours.days.includes(i) ? a.hours.days.filter((x) => x !== i) : a.hours.days.concat(i); rer(); } }, d))) : null,
           h('div.pa-grid3', lbl('상담원 대기 시간(초)', h('input.pal-input', { type: 'number', min: 10, max: 60, value: a.waitSec, oninput: (e) => { a.waitSec = Number(e.target.value); } }), '이 시간 안에 받지 않으면 메시지 남기기로 안내해요'), lbl('무입력 대기(초)', h('input.pal-input', { type: 'number', min: 4, max: 20, value: a.idleSec, oninput: (e) => { a.idleSec = Number(e.target.value); } })), lbl('무입력 반복 횟수', h('input.pal-input', { type: 'number', min: 0, max: 5, value: a.maxRepeat, oninput: (e) => { a.maxRepeat = Number(e.target.value); } }))),

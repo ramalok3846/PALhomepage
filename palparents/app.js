@@ -368,7 +368,7 @@
   async function loadAtt() {
     att = null; TABS = BASE_TABS.slice(); if (!Lab || !cur) { drawTabs(); return; }
     const me = cur;
-    try { const c = await attApi()('config', {}); if (me === cur) attDl = c.downloads || {}; if (me === cur && c.enabled) { att = c; TABS = BASE_TABS.slice(0, 4).concat([['call', '전화', 'phone']], BASE_TABS.slice(4)); } } catch (e) {}
+    try { const c = await attApi()('config', {}); if (me === cur) attDl = c.downloads || {}; if (me === cur && c.enabled) { att = c; if (c.pack) { Lab.setVoice({ api: attApi(), pack: c.pack }); Lab.prefetchVoice(); } /* ARS 음성 팩을 기기에 저장해 두면 인터넷이 약해도 또렷하게 나와요 */ TABS = BASE_TABS.slice(0, 4).concat([['call', '전화', 'phone']], BASE_TABS.slice(4)); } } catch (e) {}
     if (me !== cur) return; drawTabs(); startAttPoll();
   }
   /** 앱이 켜져 있는 동안 3초마다: 학원이 거는 전화가 있는지 확인하고 '앱이 연결돼 있다'고 학원에 알려요 */
@@ -392,7 +392,8 @@
   const recents = () => { try { return JSON.parse(localStorage.getItem('palparents:calls:' + cur.id) || '[]'); } catch (e) { return []; } };
   const logCall = (kind, result) => { const r = recents(); r.unshift({ kind, at: Date.now(), result }); try { localStorage.setItem('palparents:calls:' + cur.id, JSON.stringify(r.slice(0, 20))); } catch (e) {} };
   const onWarn = (n) => { const L = att.ars.legal; Lab.say(n >= 2 ? L.warn2 : L.warn1); };
-  function runCall(c, who, sub) { curCall = c; c.onWarn = onWarn; Lab.callScreen({ name: who, sub, call: c, onEnd: () => { curCall = null; if (view === 'call') render(); } }); }
+  function runCall(c, who, sub) { curCall = c; c.onWarn = onWarn;
+    c.onRec(() => { if (!c.caller && att && att.ars.legal.record) Lab.say(att.ars.legal.recordText || '이 통화는 녹음됩니다.'); }); /* 학원이 건 전화는 받는 순간 녹음 안내 (학부모가 건 전화는 ARS 시작 안내로 알려요) */ Lab.callScreen({ name: who, sub, call: c, onEnd: () => { curCall = null; if (view === 'call') render(); } }); }
   async function callAcademy(kind) {
     if (curCall) return toast('이미 통화 중이에요', 'err'); Lab.audioCtx();
     if (!navigator.mediaDevices || !W.RTCPeerConnection) return toast('이 기기에서는 통화를 쓸 수 없어요.', 'err');
