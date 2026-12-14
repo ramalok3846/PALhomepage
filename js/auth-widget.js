@@ -330,7 +330,8 @@
     ]);
     var logoutBtn = el("button", { class: "pal-auth-logout", type: "button", html: "로그아웃" });
     logoutBtn.addEventListener("click", function () {
-      window.palAuth.signOut();
+      if (window.PalSSO && window.PalSSO.logout) window.PalSSO.logout({ page: true }); // 통합 로그아웃 화면(/logout)에서 안내하고 이 화면으로 돌아와요
+      else window.palAuth.signOut();
     });
     slot.appendChild(userBox);
     slot.appendChild(logoutBtn);

@@ -56,7 +56,7 @@ export function login(redirect) {
   location.href = '/login?redirect=' + encodeURIComponent(redirect || location.href);
   return Promise.resolve(null);
 }
-export async function logout() { try { if (window.PalSSO) await window.PalSSO.logout(); else await window.palAuth.signOut(); } catch (_) {} }
+export async function logout() { try { if (window.PalSSO) await window.PalSSO.logout({ page: true, redirect: location.origin + '/purpletalk/', service: 'purpletalk' }); else await window.palAuth.signOut(); } catch (_) {} }
 
 // ---------- 요금제 · 크레딧 (PAL 통합 요금) ----------
 export async function billing() {

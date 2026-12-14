@@ -14,7 +14,7 @@
     logout.hidden = !user;
   }
   login.addEventListener('click', function () { window.PalSSO.login({ redirect: location.href, service: 'pal_browser' }); });
-  logout.addEventListener('click', function () { window.PalSSO.logout(); });
+  logout.addEventListener('click', function () { window.PalSSO.logout({ page: true, service: 'pal_browser' }); });
   show(null);
   window.PalSSO.onChange(show);
 })();

@@ -103,7 +103,7 @@
     },
     /** 회원가입은 PAL 통합 가입 화면에서 해요 */
     signup() { PM.event('signup-start'); const hub = g.PalSSO && g.PalSSO.hub ? g.PalSSO.hub : g.location.origin; g.location.href = hub + '/signup?redirect=' + encodeURIComponent(BASE + 'home/'); },
-    async logout() { try { if (g.PalSSO) await g.PalSSO.logout(); } catch (e) {} localStorage.removeItem('edupalbank-en:guest'); g.location.href = BASE + 'index.html'; },
+    async logout() { localStorage.removeItem('edupalbank-en:guest'); try { if (g.PalSSO) { await g.PalSSO.logout({ page: true, redirect: BASE + 'index.html', service: 'edu-palbank' }); return; } } catch (e) {} g.location.href = BASE + 'index.html'; },
     startGuest() { localStorage.setItem('edupalbank-en:guest', '1'); PM.event('guest-start'); g.location.href = BASE + 'home/'; },
     event: (n) => { try { if (g.PalAnalytics) g.PalAnalytics.event(n); } catch (e) {} }
   };

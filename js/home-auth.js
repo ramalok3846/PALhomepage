@@ -191,6 +191,7 @@
 
   // ---------- 로그아웃 ----------
   function doLogout() {
+    if (window.PalSSO && window.PalSSO.logout) { window.PalSSO.logout({ page: true, service: 'home' }); return; } // 통합 로그아웃 화면(/logout)에서 안내하고 돌아와요
     loadFb().then(function (fb) { return fb.P.signOut(); }).then(function () { toast('로그아웃했어요.'); }).catch(function (err) { toast(errText(err)); });
   }
 

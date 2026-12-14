@@ -8,7 +8,8 @@
  *   PalSSO.login({ popup: true })        // 팝업으로 로그인 (구글 로그인처럼). 팝업이 막히면 자동으로 이동 방식
  *   PalSSO.login({ redirect: '/poland-quiz' })
  *   PalSSO.login({ popup: true, service: 'palmath' })   // 요청한 서비스 id (config/ 서비스 폴더 이름) — 로그인 화면에 이름이 표시돼요
- *   PalSSO.logout()
+ *   PalSSO.logout()                      // 이 기기에서 조용히 로그아웃
+ *   PalSSO.logout({ page: true, redirect: '/', service: 'palmath' })   // 통합 로그아웃 화면(/logout)으로 가서 안내 후 돌아옴
  *   PalSSO.onChange(function (user) {})  // user = { uid, email, displayName, photoURL } | null
  *   PalSSO.user()                        // 지금 로그인한 사람 (없으면 null)
  *   PalSSO.getIdToken()                  // 서버 API에 보낼 인증 토큰
@@ -62,6 +63,14 @@
     return HUB + '/login?' + q.toString();
   }
 
+  // 통합 로그아웃 화면 주소: 돌아갈 주소(redirect)와 요청 서비스(service)를 실어 보내요
+  function logoutUrl(o) {
+    var q = new URLSearchParams();
+    q.set('redirect', (o.redirect && safeTarget(o.redirect)) ? new URL(o.redirect, location.origin).href : location.href.replace(/#.*$/, ''));
+    if (o.service && /^[a-z0-9_-]{1,30}$/i.test(o.service)) q.set('service', o.service);
+    return HUB + '/logout?' + q.toString();
+  }
+
   var api = {
     hub: HUB,
     safeTarget: safeTarget,
@@ -69,7 +78,14 @@
     ready: ready,
     onChange: function (cb) { return ready().then(function (P) { return P.onAuthStateChanged(function (u) { cb(pub(u)); }); }); },
     getIdToken: function (force) { return ready().then(function (P) { return P.getIdToken(!!force); }); },
-    logout: function () { return ready().then(function (P) { setFlag('0'); hadUser = false; ss(NOPULL, '1'); try { localStorage.removeItem('pal_last_active'); if (onBrand) document.cookie = 'pal_active=; Domain=.ramalok.kr; Path=/; Max-Age=0'; } catch (e) {} return P.signOut(); }); },
+    // 로그아웃. 기본은 이 기기(주소)에서만 조용히 로그아웃해요(다른 주소는 곧 따라 로그아웃).
+    //   PalSSO.logout({ page: true, redirect: '돌아갈 주소', service: '서비스 id' }) → 로그아웃한 뒤 통합 로그아웃 화면(/logout)으로 가서 안내하고, 끝나면 원래 화면으로 돌아와요. (모든 서비스의 로그아웃 버튼이 이 방식을 써요)
+    logout: function (o) {
+      var run = function () { return ready().then(function (P) { setFlag('0'); hadUser = false; ss(NOPULL, '1'); try { localStorage.removeItem('pal_last_active'); if (onBrand) document.cookie = 'pal_active=; Domain=.ramalok.kr; Path=/; Max-Age=0'; } catch (e) {} return P.signOut(); }); };
+      if (!o || !o.page) return run();
+      return run().catch(function () {}).then(function () { location.href = logoutUrl(o); return new Promise(function () {}); }); // 이동하는 동안 아래 코드가 실행되지 않게 멈춰 둬요
+    },
+    logoutUrl: function (o) { return logoutUrl(o || {}); },
     login: function (o) {
       o = o || {};
       var url = loginUrl(o);
@@ -119,7 +135,7 @@
     if (!sameSite) return;
     try { document.cookie = FLAG + '=' + v + '; ' + (onBrand ? 'Domain=.ramalok.kr; ' : '') + 'Path=/; Max-Age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); } catch (e) {}
   }
-  var skipPath = /^\/(login|signup|reset-password|verify-email|sso-bridge)(\/|$)/.test(location.pathname);
+  var skipPath = /^\/(login|signup|reset-password|verify-email|sso-bridge|logout)(\/|$)/.test(location.pathname);
   var inert = isHub || skipPath || window.top !== window || !!window.opener;
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; }
   function triedRecently() { var t = Number(ss(TRY)) || 0; return Date.now() - t < 5 * 60 * 1000; }

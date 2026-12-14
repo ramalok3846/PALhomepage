@@ -92,7 +92,7 @@ function securityCard(u) {
     } else kids.push(row('이메일 인증', h('span', { class: 'mb-pill ok' }, ic('check'), '인증됨')));
   } else kids.push(row('비밀번호', h('div', null, 'Google 계정으로 로그인 중이에요.', h('small', null, '비밀번호와 보안 설정은 Google 계정에서 관리해요.'))));
   if (ids.includes('google.com')) kids.push(row('계정 변경', h('div', null, 'Google 계정의 이메일은 Google에서 관리해서 PAL에서 바꿀 수 없어요.', h('small', null, '다른 Google 계정을 쓰려면 그 계정으로 새로 가입한 뒤, 필요하면 이전 계정을 탈퇴하세요. 이전 계정의 데이터는 자동으로 옮겨지지 않아요. 옮겨야 할 데이터가 있다면 고객지원으로 문의해 주세요.')), h('a', { class: 'mb-btn sm', href: '/support#consult', text: '문의하기' })));
-  const out = h('button', { type: 'button', class: 'mb-btn sm', onclick: async () => { await P().signOut(); Mb.toast('로그아웃했어요.'); } }, ic('logout'), '로그아웃');
+  const out = h('button', { type: 'button', class: 'mb-btn sm', onclick: async () => { if (window.PalSSO && window.PalSSO.logout) { window.PalSSO.logout({ page: true, redirect: location.origin + '/', service: 'home' }); return; } await P().signOut(); Mb.toast('로그아웃했어요.'); } }, ic('logout'), '로그아웃');
   kids.push(row('이 기기', h('div', null, '지금 이 브라우저에서 로그인돼 있어요.', h('small', null, '활동이 없으면 정해진 시간 뒤 자동으로 로그아웃돼요.')), out));
   return card('security', 'shield', '보안', '로그인 정보를 안전하게 관리해요.', ...kids, msg);
 }

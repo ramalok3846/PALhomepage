@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAL 통합 로그아웃</title>
+<meta name="description" content="PAL 통합 로그아웃 — 한 번 로그아웃하면 연결된 PAL 서비스에서도 함께 로그아웃돼요.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B2A6F">
+<link rel="icon" href="/favicon.png">
+<script>
+(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/css/home.css?v=20261124b">
+<link rel="stylesheet" href="/css/auth.css?v=20261208b">
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261214a"></script>
+<script src="/js/pal-services.js?v=20261129b"></script>
+<script src="/js/pal-analytics.js" defer></script>
+</head>
+<body class="ax-body">
+<div class="ax">
+  <aside class="ax-side" aria-label="PAL 소개">
+    <a class="ax-brand" href="/" aria-label="PAL 홈"><span class="ax-mark" aria-hidden="true">P</span><span class="ax-word">PAL</span></a>
+    <div class="ax-copy">
+      <p class="ax-eyebrow">통합 계정</p>
+      <h2>한 번 로그아웃하면<br>PAL 전체에서</h2>
+      <ul class="ax-points">
+        <li><i class="ax-ico ic-link" aria-hidden="true"></i><div><b>연결된 서비스까지</b><span>홈페이지·모바일·각 서비스에서 함께 로그아웃돼요.</span></div></li>
+        <li><i class="ax-ico ic-shield" aria-hidden="true"></i><div><b>이 기기 정리</b><span>로그인 정보와 활동 기록을 이 기기에서 지워요.</span></div></li>
+        <li><i class="ax-ico ic-key" aria-hidden="true"></i><div><b>다시 로그인은 언제든</b><span>같은 계정으로 바로 다시 로그인할 수 있어요.</span></div></li>
+      </ul>
+    </div>
+    <p class="ax-foot"><a href="/integration">통합 안내</a> · <a href="/terms">이용약관</a> · <a href="/privacy">개인정보처리방침</a></p>
+  </aside>
+  <main class="ax-main">
+    <div class="ax-card su-card" id="lo-card">
+      <p class="ax-to" id="lo-to" hidden></p>
+      <div id="lo-work" role="status" aria-live="polite">
+        <h1>로그아웃하는 중</h1>
+        <p class="au-sub">잠시만 기다려 주세요…</p>
+      </div>
+      <div id="lo-done" class="su-done" role="status" aria-live="polite" hidden>
+        <div class="ax-check" aria-hidden="true"><i class="ic ic-check"></i></div>
+        <h1 id="lo-title">로그아웃했어요</h1>
+        <p class="au-sub" id="lo-msg">PAL 계정에서 로그아웃됐어요.</p>
+        <p class="au-sub ax-small" id="lo-note">홈페이지·모바일·관리자 등 다른 주소는 몇 초 안에 따라 로그아웃돼요. 공용 기기라면 브라우저를 닫아 주세요.</p>
+        <p class="au-sub ax-small" id="lo-count" hidden></p>
+        <div class="au-row"><a class="au-btn pri go" id="lo-back" href="/">원래 화면으로 돌아가기</a><button class="au-btn" id="lo-stay" type="button" hidden>이 화면에 머무르기</button></div>
+        <div class="au-links"><a id="lo-login" href="/login">다시 로그인</a><a href="/">PAL 홈으로</a></div>
+      </div>
+      <div id="lo-err" hidden>
+        <h1>로그아웃하지 못했어요</h1>
+        <p class="au-sub">네트워크 상태를 확인하고 다시 시도해 주세요.</p>
+        <div class="au-row"><button class="au-btn pri" id="lo-retry" type="button">다시 시도</button><a class="au-btn" href="/">PAL 홈으로</a></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="/js/logout.js?v=20261214a"></script>
+<script src="/js/view-guard.js?v=20261129d" defer></script>
+</body>
+</html>

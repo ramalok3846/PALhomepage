@@ -75,7 +75,7 @@ async function ssoLogin(prompt) {
 }
 $('#btn-login').addEventListener('click', () => ssoLogin());
 $('#btn-switch').addEventListener('click', async () => { await window.PalSSO.logout(); ssoLogin('login'); });
-$('#btn-logout').addEventListener('click', async () => { await window.PalSSO.logout(); location.reload(); });
+$('#btn-logout').addEventListener('click', () => { window.PalSSO.logout({ page: true, service: 'console' }); });
 
 // ---- 화면 ----
 const closeMenu = () => { $('#side').classList.remove('open'); $('#scrim').hidden = true; };

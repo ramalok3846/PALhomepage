@@ -97,6 +97,7 @@ m('www.ramalok.kr', '/account', { ua: IPHONE }, { kind: 'rewrite', path: '/site/
 m('www.ramalok.kr', '/billing', { ua: IPHONE }, { kind: 'rewrite', path: '/site/billing.html' }, '요금제·크레딧은 폰이어도 www 에 그대로');
 m('www.ramalok.kr', '/notice', { ua: IPHONE }, { kind: 'redirect', to: 'https://m.ramalok.kr/notice', status: 302, vary: true }, '공지 전용 페이지는 폰이면 m 주소로 (통합 안내와 같음)');
 m('www.ramalok.kr', '/notice', {}, { kind: 'rewrite', path: '/site/notice.html' }, '공지 전용 페이지(빨드 AI 오픈 등)');
+  m('www.ramalok.kr', '/logout', { ua: IPHONE }, { kind: 'rewrite', path: '/site/logout.html' }, '통합 로그아웃 화면도 폰이어도 www 에 그대로 (허브)');
   m('www.ramalok.kr', '/sso-bridge', { ua: IPHONE }, { kind: 'rewrite', path: '/site/sso-bridge.html' }, '로그인 연결 숨은 창은 폰이어도 www 에 그대로');
   m('m.ramalok.kr', '/sso-bridge', { ua: IPHONE }, { kind: 'rewrite', path: '/site/sso-bridge.html' }, 'm 에서도 같은 파일');
   m('www.ramalok.kr', '/', { ua: IPHONE, method: 'POST' }, { kind: 'rewrite' }, 'POST 는 이동하지 않음');
