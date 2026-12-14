@@ -51,7 +51,7 @@
     const tools = AC.edTools.make(adapter);
     mount(main, AC.head('워드 문서', f.name, el('a', { class: 'btn btn-ghost btn-sm', href: back, onclick: async (e) => { if (dirty && !(await confirmBox('나가기', '저장하지 않은 변경이 있어요. 그래도 나갈까요?', '나가기', true))) e.preventDefault(); } }, '목록')),
       el('div', { class: 'hwps-bar' },
-        el('span', { class: 'faint' }, '워드처럼 쓰는 편집기예요. 다 고치면 [저장]을 누르세요 (Ctrl+S).'), el('span', { class: 'grow' }), stat, tools.buttons,
+        el('span', { class: 'faint' }, '다 고치면 [저장] (Ctrl+S)'), el('span', { class: 'grow' }), stat, tools.buttons,
         el('button', { type: 'button', class: 'btn btn-ghost btn-sm', title: '내 컴퓨터로 받기', onclick: async () => { try { AC.download(base() + '.docx', new Blob([await bytesOf()], { type: MIME })); } catch (e) { toast('내보내지 못했어요: ' + (e.message || e), 'err'); } } }, 'DOCX 받기'),
         el('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: save }, '저장'),
         el('button', { type: 'button', class: 'btn btn-ghost btn-sm del', title: '이 문서 파일을 지워요', onclick: remove }, '삭제')),
