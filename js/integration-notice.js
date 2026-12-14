@@ -9,7 +9,7 @@
   'use strict';
   var DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/';
   var CACHE = 'pal_integration_v3', POPKEY = 'pal_int_pop2', POPKEY_OLD = 'pal_int_pop';
-  var BUILTIN = ['integration', 'bbald-open', 'palmath-open']; // 기본으로 들어 있는 공지 (관리자가 고치면 그 내용으로, 안 고치면 기본 문구로)
+  var BUILTIN = ['integration', 'bbald-open', 'palmath-open', 'new-logo']; // 기본으로 들어 있는 공지 (관리자가 고치면 그 내용으로, 안 고치면 기본 문구로)
   function validId(id) { return /^[a-z0-9][a-z0-9-]{1,30}$/.test(String(id || '')); }
 
   // ---------- 기본값 ----------
@@ -52,7 +52,7 @@
     link2: { label: '개정 약관 확인', url: '/terms' },
     countdown: { enabled: true, target: 'next', doneText: '통합이 완료되었습니다. 이제 PAL·LAGO를 하나의 계정으로 이용하세요.', hideAfterDays: 7 },
     popup: { enabled: true, frequency: 'daily', delay: 1, closable: true, showHideToday: true, confirmLabel: '확인', showLink: true },
-    banner: { enabled: true, text: 'PAL과 LAGO AI가 하나로 통합됩니다', dismissible: true, showCountdown: true, showLink: true },
+    banner: { enabled: true, style: 'line', speed: 70, text: 'PAL과 LAGO AI가 하나로 통합됩니다', dismissible: true, showCountdown: true, showLink: true },
     notice: { enabled: true, showTimeline: true }
   };
   // 빨드 AI 그랜드 오픈 (정식 오픈 전까지 점검·보수가 있을 수 있다는 안내)
@@ -89,7 +89,7 @@
     link2: { label: '빨드 AI 바로가기', url: '/bbald_ai' },
     countdown: { enabled: true, target: 'next', doneText: '빨드 AI가 정식 오픈했어요. 지금 바로 이용해 보세요.', hideAfterDays: 3 },
     popup: { enabled: true, frequency: 'daily', delay: 1, closable: true, showHideToday: true, confirmLabel: '확인', showLink: true },
-    banner: { enabled: true, text: '빨드 AI 정식 오픈 · 오픈 전까지 점검·보수가 있을 수 있어요', dismissible: true, showCountdown: true, showLink: true },
+    banner: { enabled: true, style: 'line', speed: 70, text: '빨드 AI 정식 오픈 · 오픈 전까지 점검·보수가 있을 수 있어요', dismissible: true, showCountdown: true, showLink: true },
     notice: { enabled: true, showTimeline: true }
   };
   // PALMath(맞춤 수학 학습) 공개 안내 — ramalok.kr/notice?id=palmath-open
@@ -129,7 +129,45 @@
     link2: { label: 'PALMath 바로가기', url: '/palmath/' },
     countdown: { enabled: false, target: 'next', doneText: '', hideAfterDays: 3 },
     popup: { enabled: false, frequency: 'daily', delay: 1, closable: true, showHideToday: true, confirmLabel: '확인', showLink: true },
-    banner: { enabled: false, text: 'PALMath 맞춤 수학 학습 — 초·중·고 전 단원', dismissible: true, showCountdown: false, showLink: true },
+    banner: { enabled: false, style: 'line', speed: 70, text: 'PALMath 맞춤 수학 학습 — 초·중·고 전 단원', dismissible: true, showCountdown: false, showLink: true },
+    notice: { enabled: true, showTimeline: true }
+  };
+  // 새 로고·디자인 적용 예고 — ramalok.kr/notice?id=new-logo  (적용이 확정되면 관리자 > 통합 공지에서 일정과 문구를 고치고 "다시 보여주기"를 눌러요)
+  var NEWLOGO = {
+    enabled: true, version: 1, showFrom: '', showUntil: '',
+    name: '새 로고 · 디자인 예고', kicker: '디자인 개편 예고', cdLabel: '', brand: 'PAL',
+    title: '새 PAL 로고가 곧 적용돼요',
+    subtitle: 'PAL 서비스 전체에 새 로고와 디자인이 적용될 예정이에요. 적용이 확정되면 이 공지와 팝업으로 먼저 안내해 드릴게요.',
+    body: [
+      '- PAL 홈페이지와 PAL 서비스(PAL 모니터, PALbrowser, PAL Design, PALMath, PAL 비례식당, PurpleTalk 등)의 **로고와 아이콘이 새롭게 바뀔 예정**이에요.',
+      '- 홈페이지와 **내 계정 등 일부 화면의 디자인**도 함께 다듬을 예정이에요.',
+      '- 아직 **적용 날짜는 정해지지 않았어요.** 확정되면 날짜와 함께 이 공지와 팝업으로 안내해 드려요.',
+      '- 로고와 디자인이 바뀌어도 **계정, 이용 내역, 로그인 방법은 그대로**예요. 따로 하실 일은 없어요.'
+    ].join('\n'),
+    milestones: [],
+    progress: [
+      { label: '새 로고 시안 제작', done: true, note: '시안과 서비스별 로고를 만들었어요.' },
+      { label: '적용 일정 확정 · 안내', done: false, note: '확정되면 날짜와 함께 이 공지로 알려 드려요.' },
+      { label: '사이트 전체에 새 로고 적용', done: false, note: '홈페이지, 서비스, 앱 아이콘 순서로 바뀔 수 있어요.' }
+    ],
+    changes: [
+      { title: '로고 · 아이콘', desc: '홈페이지와 각 서비스의 로고, 브라우저 탭 아이콘이 새 로고로 바뀔 예정이에요.' },
+      { title: '화면 디자인', desc: '홈페이지와 내 계정 등 일부 화면의 모양이 새 로고에 맞춰 다듬어질 예정이에요.' },
+      { title: '그대로인 것', desc: '계정, 이용 내역, 로그인 방법, 요금과 크레딧은 달라지지 않아요.' }
+    ],
+    faq: [
+      { q: '새 로고는 언제부터 적용되나요?', a: '아직 정해지지 않았어요. 적용이 확정되면 날짜와 함께 이 공지와 홈페이지 팝업으로 먼저 안내해 드려요.' },
+      { q: '서비스 이용에 영향이 있나요?', a: '없어요. 로고와 화면 모양만 바뀌고, 계정과 이용 내역, 로그인 방법은 그대로예요.' },
+      { q: '앱(PAL 모니터, PALbrowser 등) 아이콘도 바뀌나요?', a: '바뀔 예정이에요. 앱 아이콘은 업데이트로 순서대로 바뀔 수 있어요.' },
+      { q: '의견이 있어요.', a: '홈페이지 왼쪽 아래 상담 창이나 고객지원 페이지에 남겨 주세요.' }
+    ],
+    theme: { preset: 'navy', c1: '#0B2A6F', c2: '#0B2A6F', fg: 'light' },
+    logo: { src: '', alt: 'PAL', show: true },
+    link: { label: '자세히 보기', url: '/notice?id=new-logo' },
+    link2: { label: '', url: '' },
+    countdown: { enabled: false, target: 'next', doneText: '', hideAfterDays: 7 },
+    popup: { enabled: true, frequency: 'once', delay: 1.5, closable: true, showHideToday: true, confirmLabel: '확인', showLink: true },
+    banner: { enabled: true, style: 'marquee', speed: 70, text: '새 PAL 로고가 곧 적용될 예정이에요|적용이 확정되면 팝업과 공지로 먼저 안내해 드릴게요|계정과 이용 내역은 그대로예요', dismissible: true, showCountdown: false, showLink: true },
     notice: { enabled: true, showTimeline: true }
   };
   // 관리자가 새로 만드는 공지의 시작값 (팝업·배너는 꺼 둔 채로 시작해요)
@@ -144,11 +182,11 @@
       link: { label: '자세히 보기', url: '/notice?id=' + id }, link2: { label: '', url: '' },
       countdown: { enabled: false, target: 'next', doneText: '일정이 끝났어요.', hideAfterDays: 7 },
       popup: { enabled: false, frequency: 'daily', delay: 1, closable: true, showHideToday: true, confirmLabel: '확인', showLink: true },
-      banner: { enabled: false, text: '', dismissible: true, showCountdown: true, showLink: true },
+      banner: { enabled: false, style: 'line', speed: 70, text: '', dismissible: true, showCountdown: true, showLink: true },
       notice: { enabled: true, showTimeline: true }
     };
   }
-  function defaultsFor(id) { return id === 'bbald-open' ? BBALD : id === 'palmath-open' ? PALMATH : (id && id !== 'integration') ? blank(id) : DEFAULTS; }
+  function defaultsFor(id) { return id === 'bbald-open' ? BBALD : id === 'palmath-open' ? PALMATH : id === 'new-logo' ? NEWLOGO : (id && id !== 'integration') ? blank(id) : DEFAULTS; }
   var PRESETS = {
     navy: { name: '네이비', c1: '#0B2A6F' },
     ink: { name: '잉크', c1: '#1B2030' },
@@ -203,12 +241,12 @@
       changes: list(r.changes, D.changes, 8, function (x) { return { title: ts(x.title, '', 60), desc: ts(x.desc, '', 400) }; }).filter(function (x) { return x.title; }),
       faq: list(r.faq, D.faq, 30, function (x) { return { q: ts(x.q, '', 200), a: ts(x.a, '', 1500) }; }).filter(function (x) { return x.q && x.a; }),
       theme: { preset: preset, c1: c1, c2: c1, fg: th.fg === 'dark' ? 'dark' : 'light' },
-      logo: { src: safeImg(lg.src), alt: str(lg.alt, 'PAL', 60), show: bool(lg.show, true) },
+      logo: { src: 'src' in lg ? safeImg(lg.src) : safeImg(D.logo.src), alt: str(lg.alt, D.logo.alt || 'PAL', 60), show: bool(lg.show, true) },
       link: { label: str(lk.label, D.link.label, 40), url: safeUrl(lk.url) },
       link2: { label: str(l2.label, D.link2.label, 40), url: safeUrl(l2.url) },
       countdown: { enabled: bool(cd.enabled, D.countdown.enabled), target: cd.target === 'next' || cd.target === undefined ? 'next' : String(num(cd.target, 0, 0, 7)), doneText: str(cd.doneText, D.countdown.doneText, 300), hideAfterDays: num(cd.hideAfterDays, D.countdown.hideAfterDays, 0, 365) },
       popup: { enabled: bool(po.enabled, D.popup.enabled), frequency: FREQ[po.frequency] ? po.frequency : 'daily', delay: num(po.delay, 1, 0, 30), closable: bool(po.closable, true), showHideToday: bool(po.showHideToday, true), confirmLabel: str(po.confirmLabel, D.popup.confirmLabel, 30), showLink: bool(po.showLink, true) },
-      banner: { enabled: bool(ba.enabled, D.banner.enabled), text: str(ba.text, D.banner.text, 200), dismissible: bool(ba.dismissible, true), showCountdown: bool(ba.showCountdown, true), showLink: bool(ba.showLink, true) },
+      banner: { enabled: bool(ba.enabled, D.banner.enabled), style: ba.style === 'marquee' || ba.style === 'line' ? ba.style : (D.banner.style || 'line'), speed: num(ba.speed, D.banner.speed || 70, 20, 200), text: str(ba.text, D.banner.text, 200), dismissible: bool(ba.dismissible, true), showCountdown: bool(ba.showCountdown, true), showLink: bool(ba.showLink, true) },
       notice: { enabled: bool(no.enabled, D.notice.enabled), showTimeline: bool(no.showTimeline, true) }
     };
     // {{통합일}} 치환
@@ -275,6 +313,28 @@
       '.pal-int-banner .pi-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;opacity:.8}',
       '.pal-int-logo{height:20px;max-width:90px;object-fit:contain;flex:none}',
       '.pi-chip{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}',
+      /* 큰 배너: 글씨가 왼쪽으로 계속 흘러가요 (banner.style = marquee) */
+      '.pal-int-banner.big{display:flex;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:0;padding:0;min-height:78px;overflow:hidden;font-size:inherit}',
+      '.pi-mq{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center}',
+      '.pi-mq-track{display:flex;flex:none;width:max-content;animation:pi-mq var(--pi-dur,30s) linear infinite;will-change:transform}',
+      '.pi-mq-g{display:flex;flex:none;align-items:center}',
+      '.pi-mq-i{display:inline-flex;align-items:center;gap:16px;padding-right:40px;font-size:clamp(19px,2.5vw,30px);font-weight:700;letter-spacing:-.02em;white-space:nowrap;line-height:1}',
+      '.pi-mq-k{font-size:12px;font-weight:800;letter-spacing:.04em;padding:5px 11px;border:1.5px solid currentColor;border-radius:999px;opacity:.85}',
+      '.pi-mq-logo{height:34px;width:auto;max-width:none;flex:none}',
+      '.pi-mq-sep{flex:none;width:13px;height:13px;border:2.5px solid currentColor;border-radius:3px;opacity:.5;transform:rotate(-12deg)}',
+      '.pal-int-banner.big:hover .pi-mq-track,.pal-int-banner.big:focus-within .pi-mq-track,.pal-int-banner.big.paused .pi-mq-track{animation-play-state:paused}',
+      '.pi-mq-cap{flex:none;position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;background:var(--pi-ac);border-left:1px solid rgba(255,255,255,.22)}',
+      '.pal-int-banner.big.dark .pi-mq-cap{border-left-color:rgba(0,0,0,.18)}',
+      '.pal-int-banner.big .pi-mq-btn{display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:8px;background:var(--pi-fg);color:var(--pi-ac);font-size:14px;font-weight:800;text-decoration:none;white-space:nowrap}',
+      '.pal-int-banner.big.dark .pi-mq-btn{background:var(--pi-ac);color:var(--pi-fg);box-shadow:inset 0 0 0 2px var(--pi-fg)}',
+      '.pal-int-banner.big .pi-mq-ctl{position:static;transform:none;width:34px;height:34px;border:1.5px solid currentColor;border-radius:50%;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;opacity:.85;padding:0}',
+      '.pal-int-banner.big .pi-mq-ctl:hover{opacity:1}',
+      '.pal-int-banner.big:not(.dark) .pi-mono{filter:brightness(0) invert(1)}',
+      '.pal-int-dlg .pi-logo.pi-mono{height:46px;max-width:none}.pal-int-notice .pal-int-logo.pi-mono{height:34px;max-width:none}',
+      '@media (prefers-color-scheme:dark){.pal-int-dlg .pi-mono,.pal-int-notice .pi-mono{filter:brightness(0) invert(1)}}',
+      '@keyframes pi-mq{to{transform:translateX(-50%)}}',
+      '@media (prefers-reduced-motion:reduce){.pi-mq-track{animation:none;width:auto}.pi-mq-g{flex-wrap:wrap;row-gap:8px}.pi-mq-g[aria-hidden="true"]{display:none}.pi-mq{padding:12px 16px}.pi-mq-pause{display:none}}',
+      '@media (max-width:560px){.pal-int-banner.big{min-height:64px}.pi-mq-i{gap:12px;padding-right:28px}.pi-mq-logo{height:26px}.pi-mq-cap{padding:0 8px 0 10px;gap:6px}.pal-int-banner.big .pi-mq-btn{height:34px;padding:0 11px;font-size:13px}.pal-int-banner.big .pi-mq-ctl{width:30px;height:30px}}',
       /* 카운트다운: 숫자 칸 */
       '.pi-cd{display:flex;gap:8px}',
       '.pi-cd>div{min-width:64px;padding:8px 6px 6px;border:1px solid var(--pi-line);border-radius:8px;background:var(--pi-card);color:var(--pi-ink);text-align:center;font-variant-numeric:tabular-nums}',
@@ -327,7 +387,7 @@
     node.style.setProperty('--pi-ac', cfg.theme.c1);
     return node;
   }
-  function logo(cfg, cls) { if (!cfg.logo.show || !cfg.logo.src) return null; var i = el('img', cls); i.src = cfg.logo.src; i.alt = cfg.logo.alt || 'PAL'; i.decoding = 'async'; return i; }
+  function logo(cfg, cls) { if (!cfg.logo.show || !cfg.logo.src) return null; var i = el('img', cls + (/^\/brand\//.test(cfg.logo.src) ? ' pi-mono' : '')); i.src = cfg.logo.src; i.alt = cfg.logo.alt || 'PAL'; i.decoding = 'async'; return i; }
   function linkEl(l, cls) { if (!l.url || !l.label) return null; var a = el('a', cls, l.label); a.href = l.url; if (/^https:/i.test(l.url)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
   function bodyEl(cfg) {
     var box = el('div', 'pi-body');
@@ -385,12 +445,56 @@
   }
 
   // ---------- 구성 요소 ----------
+  var PAUSE_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+  var PLAY_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  // 글씨가 왼쪽으로 계속 흘러가는 큰 배너. 문구는 "|" 로 나누면 차례로 이어져요. 마우스를 올리거나 일시정지를 누르면 멈추고, "동작 줄이기" 설정에서는 흐르지 않아요.
+  function bigBanner(cfg, opts) {
+    var b = wrapTheme(cfg, el('div', 'pal-int-banner big')); b.setAttribute('role', 'region'); b.setAttribute('aria-label', cfg.kicker || '안내');
+    var phrases = (cfg.banner.text || cfg.title).split('|').map(function (t) { return t.trim(); }).filter(Boolean);
+    var st = state(cfg), vp = el('div', 'pi-mq'), track = el('div', 'pi-mq-track'), g1 = el('div', 'pi-mq-g'), g2 = el('div', 'pi-mq-g');
+    g2.setAttribute('aria-hidden', 'true');
+    function item(t, first) {
+      var it = el('span', 'pi-mq-i');
+      if (first) { var lg = logo(cfg, 'pal-int-logo pi-mq-logo'); if (lg) it.appendChild(lg); if (cfg.kicker) it.appendChild(el('span', 'pi-mq-k', cfg.kicker)); }
+      it.appendChild(el('span', null, t));
+      if (first && st.target) it.appendChild(el('span', null, kst(st.target.at)));
+      if (first && cfg.banner.showCountdown && cfg.countdown.enabled) it.appendChild(cdChip(cfg));
+      it.appendChild(el('i', 'pi-mq-sep'));
+      return it;
+    }
+    function fillGroup(grp, reps) { grp.textContent = ''; for (var r = 0; r < reps; r++) phrases.forEach(function (t, i) { grp.appendChild(item(t, i === 0)); }); }
+    fillGroup(g1, 1); fillGroup(g2, 1);
+    track.appendChild(g1); track.appendChild(g2); vp.appendChild(track); b.appendChild(vp);
+    function layout() { // 한 묶음이 화면보다 넓어질 때까지 문구를 반복하고, 흐르는 속도(초)를 맞춰요
+      var vw = vp.clientWidth; if (!vw || !b.isConnected) return false;
+      var reps = 1; fillGroup(g1, reps);
+      while (g1.scrollWidth < vw && reps < 24) { reps++; fillGroup(g1, reps); }
+      fillGroup(g2, reps);
+      track.style.setProperty('--pi-dur', Math.max(6, g1.scrollWidth / cfg.banner.speed).toFixed(1) + 's');
+      return true;
+    }
+    var tries = 0, lastW = 0;
+    (function wait() { if (layout()) { lastW = vp.clientWidth; if (g.ResizeObserver) new ResizeObserver(function () { if (Math.abs(vp.clientWidth - lastW) > 40) { lastW = vp.clientWidth; layout(); } }).observe(vp); return; } if (++tries < 120) requestAnimationFrame(wait); })();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (b.isConnected) layout(); });
+    var cap = el('div', 'pi-mq-cap');
+    if (cfg.banner.showLink) { var a = linkEl(cfg.link, 'pi-mq-btn'); if (a) cap.appendChild(a); }
+    var pz = el('button', 'pi-mq-ctl pi-mq-pause'); pz.type = 'button'; pz.setAttribute('aria-label', '움직임 멈추기'); pz.innerHTML = PAUSE_SVG;
+    pz.addEventListener('click', function () { var on = b.classList.toggle('paused'); pz.innerHTML = on ? PLAY_SVG : PAUSE_SVG; pz.setAttribute('aria-label', on ? '움직임 다시 시작' : '움직임 멈추기'); });
+    cap.appendChild(pz);
+    if (cfg.banner.dismissible && !(opts && opts.preview)) {
+      var x = el('button', 'pi-x pi-mq-ctl'); x.innerHTML = X_SVG; x.type = 'button'; x.setAttribute('aria-label', '배너 닫기');
+      x.addEventListener('click', function () { try { sessionStorage.setItem('pal_int_bx_' + cfg.id, String(cfg.version)); } catch (e) {} b.remove(); });
+      cap.appendChild(x);
+    }
+    b.appendChild(cap); return b;
+  }
   function banner(cfg, opts) {
     opts = opts || {}; css();
+    if (cfg.banner.style === 'marquee') return bigBanner(cfg, opts);
     var b = wrapTheme(cfg, el('div', 'pal-int-banner')); b.setAttribute('role', 'region'); b.setAttribute('aria-label', cfg.kicker || '안내');
     var lg = logo(cfg, 'pal-int-logo'); if (lg) b.appendChild(lg);
     if (cfg.kicker) b.appendChild(el('span', 'pi-lab', cfg.kicker));
-    b.appendChild(el('span', 'pi-txt', cfg.banner.text || cfg.title));
+    b.appendChild(el('span', 'pi-txt', (cfg.banner.text || cfg.title).replace(/\s*\|\s*/g, ' · ')));
     var st = state(cfg);
     if (st.target) { b.appendChild(el('span', 'pi-sep', '|')); b.appendChild(el('span', null, kst(st.target.at))); }
     if (cfg.banner.showCountdown && cfg.countdown.enabled) { b.appendChild(el('span', 'pi-sep', '|')); b.appendChild(cdChip(cfg)); }
@@ -560,7 +664,7 @@
   }
   function run() { var first = true, sig = ''; loadAll(function (list) { var n = JSON.stringify(list); if (n === sig) return; sig = n; mount(list, first); first = false; }); }
 
-  g.PalIntegration = { DEFAULTS: DEFAULTS, BBALD: BBALD, PALMATH: PALMATH, BUILTIN: BUILTIN, blank: blank, validId: validId, compose: compose, loadAll: loadAll, PRESETS: PRESETS, FREQ: FREQ, normalize: normalize, state: state, visible: visible, parseAt: parseAt, toInput: toInput, kst: kst, load: load, parts: parts, build: { banner: banner, notice: notice, popup: popup, cdBox: cdBox, cdChip: cdChip, body: bodyEl, timeline: timeline, css: css } };
+  g.PalIntegration = { DEFAULTS: DEFAULTS, BBALD: BBALD, PALMATH: PALMATH, NEWLOGO: NEWLOGO, BUILTIN: BUILTIN, blank: blank, validId: validId, compose: compose, loadAll: loadAll, PRESETS: PRESETS, FREQ: FREQ, normalize: normalize, state: state, visible: visible, parseAt: parseAt, toInput: toInput, kst: kst, load: load, parts: parts, build: { banner: banner, notice: notice, popup: popup, cdBox: cdBox, cdChip: cdChip, body: bodyEl, timeline: timeline, css: css } };
   if (!g.PAL_INT_NO_AUTO && g.top === g) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
   }

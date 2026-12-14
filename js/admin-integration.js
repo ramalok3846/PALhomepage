@@ -248,7 +248,9 @@ export function init(ctx) {
     pvBanner = h('div', { class: 'int-pv' }); pvNotice = h('div', { class: 'int-pv' });
     const banner = h('section', { class: 'bl-card' }, h('h3', { text: '상단 배너' }),
       sw('배너 사용', () => cfg.banner.enabled, (v) => (cfg.banner.enabled = v), '홈페이지 맨 위에 얇은 띠로 떠요. (기존 홈 편집의 "공지 배너"와는 별개라, 중복이 싫으면 사이트 설정에서 기존 배너를 끄세요.)'),
-      field('배너 문구 (짧게)', () => cfg.banner.text, (v) => (cfg.banner.text = v), { max: 200, wide: true }),
+      select('배너 모양', [['line', '얇은 한 줄 (기본)'], ['marquee', '큰 배너 — 글씨가 왼쪽으로 계속 흘러가요']], () => cfg.banner.style, (v) => (cfg.banner.style = v), '큰 배너는 마우스를 올리거나 일시정지를 누르면 멈추고, 기기의 "동작 줄이기" 설정에서는 흐르지 않아요.'),
+      field('배너 문구 (짧게)', () => cfg.banner.text, (v) => (cfg.banner.text = v), { max: 200, wide: true, hint: '큰 배너에서는 | 로 나누면 문구가 차례로 이어져 흘러가요. 예) 첫 문구|둘째 문구' }),
+      field('흐르는 속도 (큰 배너, 초당 픽셀)', () => cfg.banner.speed, (v) => (cfg.banner.speed = Number(v) || 70), { type: 'number', hint: '20(느림) ~ 200(빠름), 기본 70' }),
       sw('남은 시간 표시', () => cfg.banner.showCountdown, (v) => (cfg.banner.showCountdown = v)), sw('이동 버튼 표시', () => cfg.banner.showLink, (v) => (cfg.banner.showLink = v)), sw('방문자가 배너 닫기 허용', () => cfg.banner.dismissible, (v) => (cfg.banner.dismissible = v)),
       h('h4', { class: 'int-h4', text: '미리보기' }), pvBanner);
     const notice = h('section', { class: 'bl-card' }, h('h3', { text: '공지 카드' }),
