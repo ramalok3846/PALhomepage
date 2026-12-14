@@ -25,7 +25,7 @@
   async function check(sid, cfg, opt) {
     opt = opt || {}; cfg = Object.assign({}, AC.KIOSK_DEF || {}, cfg || {});
     const s = Object.assign({ id: sid }, S.students[sid] || {});
-    const now = new Date(), t = now.getTime(), day = AC.ymd(now), nm = minOf(now), by = opt.by || '출석체크';
+    const now = AC.now(), t = now.getTime(), day = AC.ymd(now), nm = minOf(now), by = opt.by || '출석체크';
     const cur = (await db().get(P(`checkins/${day}/${sid}`))) || null;
     let kind = opt.force || '';
     if (!kind) {
@@ -71,6 +71,22 @@
   }
   AC.kioskCheck = check;
 
+  /* ---------- 팝업 (키오스크 · 설정 미리 보기 공용) ----------
+   * AC.showPopup(over, node, { mode: 'auto' | 'confirm', sec, touch: 'close' | 'reset', setT(타이머), onClose })
+   *  auto = sec 초 뒤 자동으로 사라짐(아래 막대가 줄어들어요). 팝업을 터치하면 touch 설정대로 바로 닫히거나 막대 시간이 처음부터 다시 시작
+   *  confirm = “확인” 버튼을 눌러야 사라짐 (바깥을 눌러도 안 닫혀요) */
+  AC.showPopup = (over, node, o) => {
+    o = o || {}; let timer = 0;
+    const close = () => { clearTimeout(timer); over.hidden = true; mount(over); o.onClose && o.onClose(); };
+    const arm = (ms) => { clearTimeout(timer); timer = setTimeout(close, ms); o.setT && o.setT(timer); };
+    mount(over, node); over.hidden = false;
+    if (o.mode === 'confirm') { over.onclick = null; (node.querySelector('.kz-rbody') || node).appendChild(el('button', { type: 'button', class: 'kz-key ok kz-okbtn', onclick: close }, '확인')); return { close }; }
+    const sec = Math.max(1, Math.min(60, Number(o.sec) || 4.5)), bar = el('i', { class: 'kz-bar' }); bar.style.animationDuration = sec + 's'; node.appendChild(bar);
+    over.onclick = (e) => { if (e.target === over) close(); };
+    node.onclick = () => { if (o.touch === 'reset') { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; bar.style.animationDuration = sec + 's'; arm(sec * 1000); } else close(); };
+    arm(sec * 1000); return { close };
+  };
+
   /* ---------- 소리 ---------- */
   let actx = null;
   let sfxOn = true, sfxVol = 2;
@@ -107,36 +123,35 @@
     /* 안내 음성은 전부 Google 신경망 음성이에요. 이름이 들어간 문장은 “이름 부분”(처음 한 번만 만들어 저장)과 “나머지 문장”(음성 팩)을 이어서 읽어서, 인터넷이 약해도 나머지 문장은 또렷하게 나와요. 기기 기본(시스템) 음성은 구글 음성이 하나도 없을 때만 써요 */
     /* 상황(등원 · 지각 · 하원 · 조퇴 · 이미 등원 · 이미 하원 · 못 찾음 · 실패 · 잠금 번호 틀림)마다: 음성 켜기/끄기 · 효과음 종류 · 팝업(없음/자동 사라짐/확인 버튼) · 팝업 시간 */
     const nCfg = (key) => { const sc = sayCfg(); return Object.assign({ voice: sc.on !== false, sfx: sc.sfx === false ? 'off' : 'auto', popup: 'auto', sec: key === 'err' || key === 'notFound' ? 4 : 4.5 }, (sc.n || {})[key] || {}); };
-    const BASE_SFX = { in: 'in', late: 'in', out: 'out', early: 'out', again: 'again', againOut: 'again', notFound: 'err', err: 'err', pinErr: 'pinerr' };
+    const BASE_SFX = { in: 'in', late: 'in', out: 'out', early: 'out', again: 'again', againOut: 'again', notFound: 'err', err: 'err', pinErr: 'pinerr', notQr: 'err', short: 'err' };
     function sfxFor(key) { const n = nCfg(key); sfxVol = volOf(); if (n.sfx === 'off' || !g.Lab || !Lab.sfx) return; Lab.sfx(!n.sfx || n.sfx === 'auto' ? BASE_SFX[key] || 'info' : n.sfx, sfxVol); }
     /* 팝업: 자동으로 사라짐(아래 막대가 줄어들어요 · 터치하면 닫히거나 시간이 처음부터) / 확인 버튼을 눌러야 사라짐 / 팝업 없음 */
     function popup(key, node) {
-      const n = nCfg(key); if (n.popup === 'off') return;
-      if (n.popup === 'confirm') { (node.querySelector('.kz-rbody') || node).appendChild(el('button', { type: 'button', class: 'kz-key ok kz-okbtn', onclick: closeOver }, '확인')); openOver(node, 0, true); return; }
-      const sec = Math.max(1, Math.min(60, Number(n.sec) || 4.5)), bar = el('i', { class: 'kz-bar' }); bar.style.animationDuration = sec + 's'; node.appendChild(bar);
-      node.onclick = () => { if (sayCfg().touch === 'reset') { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; bar.style.animationDuration = sec + 's'; clearTimeout(overT); overT = setTimeout(closeOver, sec * 1000); } else closeOver(); };
-      openOver(node, sec * 1000);
+      const n = nCfg(key); if (n.popup === 'off') return; clearTimeout(overT);
+      AC.showPopup(over, node, { mode: n.popup, sec: n.sec, touch: sayCfg().touch, setT: (id) => { overT = id; } });
     }
     function speak(kind, name) {
       const sc = sayCfg(); sfxVol = volOf(); if (sc.on === false || !nCfg(kind).voice || !g.Lab || !Lab.say) return;
       const tpl = String(sc[kind] || '').trim(); if (!tpl) return;
-      const m = /^\{이름\}\s*(학생|님)?(은|는|이|가)?\s*[,，]?\s*([\s\S]*)$/.exec(tpl); const tok = ++sayTok;
-      const o = { gain: volOf(), noSystem: true };
+      const m = /^\{이름\}\s*(학생|님)?(은|는|이|가)?\s*[,，]?\s*([\s\S]*)$/.exec(tpl); const tok = ++sayTok; const o = { gain: volOf(), noSystem: true };
+      const head = m && name ? String(name).trim() + (m[1] ? ' ' + m[1] : '') + (m[2] || '') : '', tail = m ? (m[3] || '').trim() : tpl.replace(/\{이름\}/g, name || '').replace(/\s+/g, ' ').trim();
+      if (tail) Lab.warmVoice(tail); if (head && navigator.onLine !== false) Lab.warmVoice(head); // 재생 전에 미리 불러 둬요 (지연 줄이기)
       setTimeout(async () => {
         try {
-          await voiceInit(); if (tok !== sayTok) return; if (curSay && curSay.stop) curSay.stop();
-          if (m && name) { // “김학생 학생” + “어서 오세요.”
-            const head = String(name).trim() + (m[1] ? ' ' + m[1] : '') + (m[2] || ''), tail = (m[3] || '').trim();
-            if (navigator.onLine !== false) { curSay = Lab.say(head, o); await curSay; if (tok !== sayTok) return; }
-            if (tail) { curSay = Lab.say(tail, Object.assign({}, o, { noSystem: false })); }
-          } else {
-            const text = tpl.replace(/\{이름\}/g, name || '').replace(/\s+/g, ' ').trim(); if (text) curSay = Lab.say(text, Object.assign({}, o, { noSystem: false }));
-          }
+          voiceInit(); if (Lab.voiceReady) await Promise.race([Lab.voiceReady, new Promise((r) => setTimeout(r, 1200))]); if (tok !== sayTok) return; if (curSay && curSay.stop) curSay.stop();
+          if (head && navigator.onLine !== false) { curSay = Lab.say(head, Object.assign({}, o, { timeout: 1500 })); await curSay; if (tok !== sayTok) return; } // “김학생 학생” — 이름 음성이 미리 저장돼 있으면 바로, 없으면 1.5초 안에 못 받아도 기다리지 않고 다음 문장으로 넘어가요
+          if (tail) curSay = Lab.say(tail, Object.assign({}, o, { noSystem: false }));
         } catch (e) {}
-      }, 420);
+      }, 120);
     }
-    sfxOn = sayCfg().sfx !== false; sfxVol = volOf(); voiceInit();
-    let mode = 'phone', buf = '', raw = '', busyNow = false, day = AC.ymd(new Date()), chk = {}, offChk = null, overT = null, cam = null, wake = null;
+    /* 학생 이름 음성을 미리 만들어 이 기기에 저장해 둬요 → 찍자마자 이름까지 바로 나와요 (백그라운드 · 이미 있는 건 건너뜀) */
+    const prefetchNames = async () => {
+      try { await voiceInit(); if (!g.Lab || !Lab.prefetchTexts) return; const sc = sayCfg(); const heads = new Set();
+        for (const k of ['in', 'late', 'out', 'early', 'again', 'againOut']) { const m = /^\{이름\}\s*(학생|님)?(은|는|이|가)?/.exec(String(sc[k] || '')); if (!m) continue; AC.studentList().filter((x) => x.status !== 'left' && x.status !== 'expelled' && x.name).slice(0, 400).forEach((x) => heads.add(String(x.name).trim() + (m[1] ? ' ' + m[1] : '') + (m[2] || ''))); }
+        await Lab.prefetchTexts(Array.from(heads).slice(0, 800)); } catch (e) {}
+    };
+    sfxOn = sayCfg().sfx !== false; sfxVol = volOf(); voiceInit(); setTimeout(prefetchNames, 4000); const tNames = setInterval(prefetchNames, 30 * 60e3);
+    let mode = 'phone', buf = '', raw = '', busyNow = false, day = AC.ymd(AC.now()), chk = {}, offChk = null, overT = null, cam = null, wake = null;
 
     const ic = (n, z) => el('span', { class: 'kz-ic', 'aria-hidden': 'true', html: g.Lab && g.Lab.icon ? g.Lab.icon(n, z || 20) : '' });
     const clock = el('div', { class: 'kz-clock' }), sec = el('span', { class: 'kz-sec' }), date = el('div', { class: 'kz-date' });
@@ -161,13 +176,24 @@
           el('div', { class: 'kz-card kz-recent' }, el('h3', {}, ic('clock', 18), '방금 기록'), feed)),
         el('section', { class: 'kz-panel kz-card' }, el('div', { class: 'kz-ptitle' }, el('h2', {}, '등원 · 하원'), modes), disp, hint, camBox, keys)),
       over));
-    const netState = () => { const on = navigator.onLine !== false; net.className = 'kz-net ' + (on ? 'on' : 'off'); mount(net, ic(on ? 'wifi' : 'wifiOff', 16), on ? '연결됨' : '인터넷 끊김'); };
+    /* 연결 상태: 인터넷 · 서버 응답(핑) · 서버 시계와의 차이. 서버 시간으로 출결을 기록해서 컴퓨터 시계가 틀려도 정확해요 */
+    const netState = () => {
+      const n = g.Lab && Lab.net ? Lab.net() : { online: navigator.onLine !== false, reachable: null }; const on = n.online && n.reachable !== false; const off = Math.abs(n.offset || 0);
+      net.className = 'kz-net ' + (on ? (n.rtt != null && n.rtt > 1500 ? 'warn' : 'on') : 'off');
+      const tz = new Date().getTimezoneOffset() === -540; const parts = [on ? '연결됨' : (n.online ? '서버에 연결 안 됨' : '인터넷 끊김')];
+      if (on && n.rtt != null) parts.push(`핑 ${n.rtt}ms`);
+      if (on && n.synced) parts.push(off >= 1500 ? `이 컴퓨터 시계 ${(off / 1000).toFixed(1)}초 ${n.offset > 0 ? '느림' : '빠름'}` : '서버 시간 맞춤');
+      if (!tz) parts.push('시간대가 한국이 아니에요');
+      net.title = parts.join(' · '); mount(net, ic(on ? 'wifi' : 'wifiOff', 16), parts.join(' · '));
+    };
+    if (g.Lab && Lab.onNet) Lab.onNet(netState);
     g.addEventListener('online', netState); g.addEventListener('offline', netState); netState();
 
     /* 시계 · 날짜 바뀜 */
     const tick = () => {
-      const d = new Date(); clock.textContent = AC.pad(d.getHours()) + ':' + AC.pad(d.getMinutes()); sec.textContent = AC.pad(d.getSeconds());
-      date.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${AC.DAYS[d.getDay()]}요일`;
+      const d = AC.now(), h24 = d.getHours(), h12 = h24 % 12 || 12;
+      clock.textContent = ''; clock.appendChild(el('span', { class: 'kz-ap' }, h24 < 12 ? '오전' : '오후')); clock.appendChild(document.createTextNode(h12 + ':' + AC.pad(d.getMinutes()))); sec.textContent = AC.pad(d.getSeconds());
+      date.textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${AC.DAYS[d.getDay()]}요일`;
       const k = AC.ymd(d); if (k !== day) { day = k; listen(); }
     };
     tick(); const tClock = setInterval(tick, 1000);
@@ -211,7 +237,7 @@
       if (busyNow) return;
       const text = raw.length > 8 ? raw : buf; raw = '';
       const code = text.length > 8 ? parseCode(text) : '';
-      if (!code) { if (buf.length === 4) await byPhone(buf); else if (buf.length) { beep('err'); flash('전화번호 뒤 4자리를 모두 눌러 주세요'); } return; }
+      if (!code) { if (buf.length === 4) await byPhone(buf); else if (text.length > 8) { sfxFor('notQr'); speak('notQr', ''); flash('PAL 학생 카드 QR이 아니에요'); } else if (buf.length) { sfxFor('short'); speak('short', ''); flash('전화번호 뒤 4자리를 모두 눌러 주세요'); } return; }
       await byCode(code);
     }
     const findCode = (code) => Object.keys(S.students).find((id) => S.students[id] && S.students[id].palNo === code && S.students[id].status !== 'left' && S.students[id].status !== 'expelled');
@@ -286,7 +312,7 @@
             let txt = '';
             if (det) { const r = await det.detect(video); if (r && r[0]) txt = r[0].rawValue; }
             else { const w = 640, h = Math.round((w * video.videoHeight) / (video.videoWidth || 1)) || 480; cv.width = w; cv.height = h; cx.drawImage(video, 0, 0, w, h); const r = g.jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' }); if (r) txt = r.data; }
-            if (txt && !(txt === last && Date.now() - lastAt < 5000)) { last = txt; lastAt = Date.now(); const code = parseCode(txt); if (code) await byCode(code); else { beep('err'); flash('PAL 학생 카드 QR이 아니에요'); } }
+            if (txt && !(txt === last && Date.now() - lastAt < 5000)) { last = txt; lastAt = Date.now(); const code = parseCode(txt); if (code) await byCode(code); else { sfxFor('notQr'); speak('notQr', ''); flash('PAL 학생 카드 QR이 아니에요'); } }
           } catch (e) { /* 다음 장면에서 다시 */ } finally { scanning = false; }
         };
         cam = { stream, timer: setInterval(scan, 220) };
@@ -336,7 +362,7 @@
         fsAll();
       };
       const only = () => { unlock(); closeOver(); }; // 잠금만 풀고 출석체크 화면은 그대로
-      const leave = async () => { await unlock(); document.removeEventListener('keydown', onKey); camOff(); clearInterval(tClock); clearInterval(tRefresh); clearInterval(tCfg); if (tLock) clearInterval(tLock); if (typeof offChk === 'function') offChk(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} location.href = location.pathname + '#/parents/kiosk'; };
+      const leave = async () => { await unlock(); document.removeEventListener('keydown', onKey); camOff(); clearInterval(tClock); clearInterval(tRefresh); if (tCfg) clearInterval(tCfg); if (typeof offCfg === 'function') offCfg(); clearInterval(tNames); if (tLock) clearInterval(tLock); if (typeof offChk === 'function') offChk(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} location.href = location.pathname + '#/parents/kiosk'; };
       const M = { exit: ['출석체크를 끝낼까요?', '학원 관리 화면(학부모 · 출석체크)으로 돌아가요.', '끝내기', '관리 화면으로 가려면 잠금 번호를 눌러요.'], unlock: ['앱 고정을 풀까요?', '전체 화면이 풀리고 작업 표시줄이 보여요. 출석체크 화면은 그대로 써요.', '풀기', '앱 고정을 풀려면 잠금 번호를 눌러요.'], restart: ['앱을 다시 시작할까요?', '앱이 꺼졌다가 바로 다시 열려요. 새 버전을 받아 둔 게 있으면 이때 설치돼요.', '다시 시작', '다시 시작하려면 잠금 번호를 눌러요.'], quit: ['앱을 종료할까요?', '앱이 완전히 꺼져요. 다시 쓰려면 앱을 직접 켜야 해요.', '종료', '앱을 종료하려면 잠금 번호를 눌러요.'] }[mode];
       const act = { exit: leave, unlock: only, restart: () => { Lab.appRestart(); }, quit: () => { Lab.appQuit(); } }[mode];
       if (!cfg.pin) {
@@ -354,7 +380,8 @@
 
     /* 10분마다 학생 · 반 · 설정 새로 읽기 (새 전화번호 · QR 카드 반영) */
     const tRefresh = setInterval(async () => { try { await AC.loadBase(); AC.faces = null; await AC.loadFaces(); cfg = Object.assign({}, AC.KIOSK_DEF, (await db().get(P('kiosk'))) || {}); drawModes(); } catch (e) {} }, 10 * 60e3);
-    const tCfg = setInterval(async () => { try { cfg = Object.assign({}, AC.KIOSK_DEF, (await db().get(P('kiosk'))) || {}); sfxOn = sayCfg().sfx !== false; } catch (e) {} }, 60e3);
+    let offCfg = null; if (db().on) { try { offCfg = db().on(P('kiosk'), (v) => { cfg = Object.assign({}, AC.KIOSK_DEF, v || {}); sfxOn = sayCfg().sfx !== false; sfxVol = volOf(); drawModes(); }); } catch (e) {} } // 설정을 바꾸면 키오스크에 바로 반영돼요
+    const tCfg = db().on && offCfg ? null : setInterval(async () => { try { cfg = Object.assign({}, AC.KIOSK_DEF, (await db().get(P('kiosk'))) || {}); sfxOn = sayCfg().sfx !== false; } catch (e) {} }, 60e3);
 
     drawModes(); drawDisp(); drawKeys(); setHint();
     /* 시작: 전체 화면은 사용자가 한 번 눌러야 켤 수 있어요 */

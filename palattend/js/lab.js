@@ -46,6 +46,67 @@
   const DTMF = { 1: [697, 1209], 2: [697, 1336], 3: [697, 1477], 4: [770, 1209], 5: [770, 1336], 6: [770, 1477], 7: [852, 1209], 8: [852, 1336], 9: [852, 1477], '*': [941, 1209], 0: [941, 1336], '#': [941, 1477] };
   Lab.tone = (freqs, ms, vol) => { const c = ctx(); if (!c) return; const t = c.currentTime, gn = c.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(vol || 0.08, t + 0.01); gn.gain.setValueAtTime(vol || 0.08, t + ms / 1000 - 0.02); gn.gain.linearRampToValueAtTime(0, t + ms / 1000); gn.connect(c.destination); [].concat(freqs).forEach((f) => { const o = c.createOscillator(); o.frequency.value = f; o.connect(gn); o.start(t); o.stop(t + ms / 1000 + 0.02); }); };
 
+
+
+  /* ---------- QR 카메라 읽기 ----------
+   * Lab.scanQr({ title, hint, onText(text) → true 를 돌려주면 읽기 끝(창 닫힘), onClose })
+   * BarcodeDetector 가 있으면 그걸로, 없으면 jsQR(/palattend/vendor/jsqr/jsQR.js)로 읽어요. 같은 글자는 3초 안에 다시 처리하지 않아요. */
+  let jsqrP = null;
+  const loadJsqr = () => jsqrP || (jsqrP = new Promise((res, rej) => { if (g.jsQR) return res(g.jsQR); const sc = document.createElement('script'); sc.src = (NATIVE ? '' : '') + '/palattend/vendor/jsqr/jsQR.js'; sc.onload = () => (g.jsQR ? res(g.jsQR) : rej(new Error('qr'))); sc.onerror = () => { jsqrP = null; rej(new Error('qr')); }; document.head.appendChild(sc); }));
+  Lab.scanQr = (o) => {
+    o = o || {}; const { h, mount } = Lab; const back = h('div.pa-modal-bg'); const video = h('video', { playsinline: true, muted: true, autoplay: true }); const msg = h('p', o.hint || 'QR 코드를 네모 안에 맞춰 주세요.'); const errEl = h('p.pa-scan-err', '');
+    let stream = null, stopped = false, timer = null, det = null, last = '', lastAt = 0, busy = false;
+    const close = () => { stopped = true; clearInterval(timer); try { stream && stream.getTracks().forEach((t) => t.stop()); } catch (e) {} back.remove(); o.onClose && o.onClose(); };
+    mount(back, h('div.pa-modal.pa-inst.pa-scan', h('div.pa-inst-head', h('h3', o.title || 'QR 코드 읽기'), h('button.pa-inst-x', { type: 'button', 'aria-label': '닫기', onclick: close }, 'svg:close:18')), h('div.pa-scan-box', video, h('div.pa-scan-frame')), msg, errEl, h('div.pa-row', h('button', { type: 'button', onclick: close }, '닫기'))));
+    document.body.appendChild(back); back.addEventListener('click', (e) => { if (e.target === back) close(); });
+    (async () => {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }); if (stopped) { stream.getTracks().forEach((t) => t.stop()); return; }
+        video.srcObject = stream; try { await video.play(); } catch (e) {}
+        try { if ('BarcodeDetector' in g) { const f = await g.BarcodeDetector.getSupportedFormats(); if (f.includes('qr_code')) det = new g.BarcodeDetector({ formats: ['qr_code'] }); } } catch (e) {}
+        if (!det) await loadJsqr();
+        const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+        timer = setInterval(async () => {
+          if (busy || stopped || !video.videoWidth) return; busy = true;
+          try {
+            let txt = ''; if (det) { const r = await det.detect(video); if (r && r[0]) txt = r[0].rawValue; } else { const w = 640, hh = Math.round((w * video.videoHeight) / video.videoWidth) || 480; cv.width = w; cv.height = hh; cx.drawImage(video, 0, 0, w, hh); const r = g.jsQR(cx.getImageData(0, 0, w, hh).data, w, hh, { inversionAttempts: 'dontInvert' }); if (r) txt = r.data; }
+            if (txt && !(txt === last && Date.now() - lastAt < 3000)) { last = txt; lastAt = Date.now(); errEl.textContent = ''; const done = await o.onText(txt, (m) => { errEl.textContent = m || ''; }); if (done) close(); }
+          } catch (e) {} finally { busy = false; }
+        }, 250);
+      } catch (e) { errEl.textContent = e && e.name === 'NotAllowedError' ? '카메라 사용이 막혀 있어요. 설정에서 카메라를 허용해 주세요.' : '카메라를 쓸 수 없어요. 휴대폰 기본 카메라 앱으로 QR을 찍어 주세요.'; }
+    })();
+    return { close };
+  };
+
+  /* ---------- 서버 시간 · 연결 상태 (컴퓨터 시계가 틀려도 정확하게) ----------
+   * Lab.now() = 서버 기준 현재 시각(ms) · Lab.date() = 그 Date · Lab.net() = { online, reachable, rtt(핑 ms), offset(서버-내 시계 ms), synced }
+   * 서버에 가볍게 3번 물어서(가장 빠른 응답 기준) 시계 차이를 재요. 5분마다 · 인터넷이 다시 연결될 때 · 화면이 다시 보일 때 다시 맞춰요. */
+  const T = { offset: 0, rtt: null, synced: 0, reachable: null }; const netCbs = [];
+  Lab.now = () => Date.now() + T.offset; Lab.date = () => new Date(Lab.now());
+  Lab.net = () => ({ online: navigator.onLine !== false, reachable: T.reachable, rtt: T.rtt, offset: T.offset, synced: T.synced });
+  Lab.onNet = (cb) => { netCbs.push(cb); return () => { const i = netCbs.indexOf(cb); if (i >= 0) netCbs.splice(i, 1); }; };
+  const netEmit = () => netCbs.slice().forEach((cb) => { try { cb(Lab.net()); } catch (e) {} });
+  async function ping() {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null; const to = ctl && setTimeout(() => ctl.abort(), 5000); const t0 = performance.now();
+    try { const r = await fetch(Lab.API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'time' }), cache: 'no-store', signal: ctl ? ctl.signal : undefined }); const j = await r.json(); const t1 = performance.now(); const rtt = t1 - t0; if (!(j && j.t > 0)) throw new Error('bad'); return { rtt, offset: j.t + rtt / 2 - Date.now() }; }
+    catch (e) { return null; } finally { if (to) clearTimeout(to); }
+  }
+  Lab.syncTime = async (n) => {
+    if (navigator.onLine === false) { T.reachable = false; T.rtt = null; netEmit(); return Lab.net(); }
+    let best = null; for (let i = 0; i < (n || 3); i++) { const r = await ping(); if (r && (!best || r.rtt < best.rtt)) best = r; }
+    if (best) { T.offset = best.offset; T.rtt = Math.round(best.rtt); T.synced = Date.now(); T.reachable = true; } else { T.reachable = false; T.rtt = null; }
+    netEmit(); return Lab.net();
+  };
+  let clockOn = false;
+  Lab.startClock = () => {
+    if (clockOn) return; clockOn = true; Lab.syncTime(3);
+    setInterval(() => Lab.syncTime(3), 5 * 60e3); setInterval(() => { if (navigator.onLine !== false) Lab.syncTime(1); }, 30e3); // 30초마다 가볍게 한 번 더: 연결 · 핑 확인
+    g.addEventListener('online', () => Lab.syncTime(3)); g.addEventListener('offline', () => { T.reachable = false; T.rtt = null; netEmit(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) Lab.syncTime(2); });
+  };
+  setTimeout(() => { try { Lab.startClock(); } catch (e) {} }, 800);
+
   /* ---------- 효과음 (출석체크 · 설정 미리 듣기 공용) ----------
    * Lab.sfx(style, vol): style = in · out · again · info · err · pinerr (상황별) / dingdong(띵~동~) · chime(차임) · soft(부드러운 한 번) · alert(주의 삑삑삑)
    * vol 1~3 (소리 크기. 압축기로 찌그러짐을 막아요). 길이(ms)를 돌려줘요 */
@@ -87,7 +148,7 @@
   const idbPut = async (h, b64) => { V.mem.set(h, b64); const d = await idb(); if (!d) return; try { d.transaction('a', 'readwrite').objectStore('a').put(b64, h); } catch (e) {} };
   const online = () => navigator.onLine !== false;
   /** Lab.setVoice({ api, pack:[{h,t,r}] }) — 서버가 알려 준 문구 ↔ 음성 목록을 등록해요 (학부모 앱 · 학원 화면이 설정을 읽은 뒤 불러요) */
-  Lab.setVoice = (o) => { V.api = o.api || V.api; V.map = new Map((o.pack || []).map((x) => [x.t, x.h])); V.pack = o.pack || []; V.on = !!V.api; };
+  Lab.setVoice = (o) => { V.api = o.api || V.api; if (o.voice) V.voice = o.voice; V.map = new Map((o.pack || []).map((x) => [x.t, x.h])); V.pack = o.pack || []; V.on = !!V.api; };
   /** 아직 기기에 없는 음성을 백그라운드로 내려받아 저장해요 → 이후에는 인터넷 없이도 재생. cb(저장됨, 전체) */
   Lab.prefetchVoice = async (cb) => {
     if (!V.on || !online()) return { done: 0, total: (V.pack || []).length };
@@ -100,24 +161,38 @@
     return { done: have, total: (V.pack || []).length };
   };
   /** 직원 화면: 음성 팩이 덜 만들어져 있으면 서버에서 이어서 만들고(원장 · 실장 권한일 때), 이 기기에 저장해 둬요. 방문할 때마다 조용히 돌아가요 */
+  Lab.voiceReady = Promise.resolve(); let vrRes = null;
   Lab.ensureVoicePack = async (api, canBuild) => {
-    if (!online()) return null;
+    if (!online()) return null; Lab.voiceReady = new Promise((r) => { vrRes = r; }); // 첫 설정(setVoice)만 끝나면 바로 음성을 쓸 수 있어요 — 팩을 만들고 내려받는 건 뒤에서 계속해요
     try {
-      let r = await api('arsGet', {}); Lab.setVoice({ api, pack: r.pack });
-      if (canBuild && r.ttsReady < r.ttsTotal) { for (let i = 0; i < 40; i++) { let b; try { b = await api('ttsBuild', { max: 5 }); } catch (e) { break; } if (!b || b.left <= 0 || (b.built === 0)) break; } r = await api('arsGet', {}); Lab.setVoice({ api, pack: r.pack }); }
+      let r = await api('arsGet', {}); Lab.setVoice({ api, pack: r.pack, voice: r.ars && r.ars.voice }); vrRes && vrRes();
+      if (canBuild && r.ttsReady < r.ttsTotal) { for (let i = 0; i < 40; i++) { let b; try { b = await api('ttsBuild', { max: 5 }); } catch (e) { break; } if (!b || b.left <= 0 || (b.built === 0)) break; } r = await api('arsGet', {}); Lab.setVoice({ api, pack: r.pack, voice: r.ars && r.ars.voice }); }
       return await Lab.prefetchVoice();
-    } catch (e) { return null; }
+    } catch (e) { vrRes && vrRes(); return null; }
   };
+
   Lab.voiceStats = async () => { const all = (V.pack || []).filter((x) => x.r); let n = 0; for (const x of all) if (await idbGet(x.h)) n++; return { saved: n, total: all.length, ready: V.on }; };
   const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
+  /** 서버와 똑같은 방식으로 문구의 음성 번호(해시)를 이 기기에서 계산해요 → 인터넷 없이도 저장된 음성을 바로 찾고, 네트워크 왕복 없이 재생해요 */
+  const hashOf = async (text) => { if (!V.voice || !(g.crypto && g.crypto.subtle)) return null; try { const d = await g.crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${V.voice.gender}|${Number(V.voice.rate).toFixed(2)}|${text}`)); return Array.from(new Uint8Array(d).slice(0, 8), (x) => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return null; } };
   async function voiceAudio(text, o) {
     if (!V.on || !text) return null; const ms = (o && o.timeout) || 6500;
-    const h = V.map.get(text);
-    if (h) { const c = await idbGet(h); if (c) return c; if (!online()) return null; try { const r = await withTimeout(V.api('ttsGet', { hashes: [h] }), ms); const a = r && r.audio && r.audio[h]; if (a) { idbPut(h, a); return a; } } catch (e) {} } // 팩에 있는데 아직 안 만들어졌으면 아래에서 즉석에서 만들어요
-    if (text.length > 200 || !online()) return null; // 팩에 없는 문장: 즉석에서 만들어 받아요 (같은 문장은 저장해 두고 다시 써요)
-    try { const r = await withTimeout(V.api('ttsSay', { text }), ms); if (r && r.a) { idbPut(r.h, r.a); return r.a; } } catch (e) {}
-    return null;
+    const h = V.map.get(text) || await hashOf(text);
+    if (h) { const c = await idbGet(h); if (c) return c; if (!online()) return null; }
+    if (h && V.map.get(text)) { try { const r = await withTimeout(V.api('ttsGet', { hashes: [h] }), ms); const a = r && r.audio && r.audio[h]; if (a) { idbPut(h, a); return a; } } catch (e) {} } // 팩에 있는데 아직 안 만들어졌으면 아래에서 즉석에서 만들어요
+    if (text.length > 200 || !online()) return null; // 팩에 없는 문장: 즉석에서 만들어 받아요 (같은 문장은 저장해 두고 다시 써요 — 시간이 걸려도 받던 건 끝까지 받아서 다음번에는 바로 나와요)
+    const p = V.api('ttsSay', { text }).then((r) => { if (r && r.a) { idbPut(r.h, r.a); return r.a; } return null; }).catch(() => null);
+    return await withTimeout(p, ms);
   }
+  /** 미리 불러 두기: 곧 읽을 문구의 음성을 메모리에 올려 둬요 (재생 직전 지연을 없애요) */
+  Lab.warmVoice = (text) => { try { voiceAudio(String(text || '').trim(), { timeout: 8000 }); } catch (e) {} };
+  /** 짧은 문구(학생 이름 등)를 서버에서 미리 만들어 이 기기에 저장해요. 백그라운드로 조용히 이어서 해요. texts 가 많아도 이미 있는 건 건너뛰어요 */
+  Lab.prefetchTexts = async (texts, cb) => {
+    if (!V.on || !V.voice || !online()) return 0; const need = []; let have = 0;
+    for (const t of Array.from(new Set(texts.map((x) => String(x || '').trim()).filter(Boolean)))) { const h = await hashOf(t); if (h && await idbGet(h)) have++; else need.push(t); }
+    for (let i = 0; i < need.length; i += 6) { if (!online()) break; try { const r = await V.api('ttsBatch', { texts: need.slice(i, i + 6) }); for (const it of (r.items || [])) { if (it.a) { await idbPut(it.h, it.a); have++; } } cb && cb(have, have + need.length - i - 6); if (!(r.items || []).length) break; } catch (e) { break; } await new Promise((res) => setTimeout(res, 250)); }
+    return have;
+  };
   /** 소리를 키워서 재생해요 (o.gain > 1 이면 볼륨 증폭 + 찌그러짐 방지). 안 되면 보통 소리로 틀어요 */
   let boostCtx = null;
   function boosted(a, gain) {
@@ -200,11 +275,18 @@
     return 'off';
   };
   Lab.isPinned = () => !!document.fullscreenElement || !!wake;
+  /** 시스템 알림. PC 앱(EXE)은 윈도우 알림으로, 안드로이드 앱은 네이티브 알림으로(웹 Notification 은 앱 안에서 안 돼요), 브라우저·PWA 는 웹 알림으로 보내요. 보냈으면 true */
   Lab.notify = (title, body, tag) => {
     try {
-      if (Lab.notifPerm() !== 'granted') return;
-      if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then((r) => r.showNotification(title, { body, tag: tag || 'palattend', icon: '/palparents/img/icon-192.png', badge: '/palparents/img/icon-192.png', vibrate: [200, 100, 200], renotify: true })).catch(() => {});
+      const d = g.palDesktop; if (d && d.notify) { d.notify(title, body); return true; }
+      const n = NP(); if (n && n.notify) { n.notify({ title, body, id: Math.abs(String(tag || title).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)) % 100000 }); return true; }
+      if (Lab.notifPerm() !== 'granted') return false;
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then((r) => r.showNotification(title, { body, tag: tag || 'palattend', icon: '/palparents/img/icon-192.png', badge: '/palparents/img/icon-192.png', vibrate: [200, 100, 200], renotify: true })).catch(() => { try { new Notification(title, { body, tag: tag || 'palattend' }); } catch (e) {} });
       else new Notification(title, { body, tag: tag || 'palattend' });
-    } catch (e) {}
+      return true;
+    } catch (e) { return false; }
   };
+  /** 학부모 앱(안드로이드): 앱이 꺼져 있어도 알림이 오도록 백그라운드 확인에 로그인 정보를 넘겨요. kids = [{id, token, name}] · 빈 목록이면 멈춰요 */
+  let lastNotifyCfg = '';
+  Lab.syncNotifyService = (kids) => { try { const n = NP(); const key = JSON.stringify((kids || []).map((k) => [k.id, k.token, k.name])); if (key === lastNotifyCfg) return; lastNotifyCfg = key; if (n && n.setNotifyTokens) n.setNotifyTokens({ base: 'https://www.ramalok.kr', kids: (kids || []).map((k) => ({ id: k.id, token: k.token, name: k.name || '' })), enabled: true }).catch(() => {}); } catch (e) {} };
 })(window);

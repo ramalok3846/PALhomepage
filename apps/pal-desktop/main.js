@@ -2,7 +2,7 @@
 //  PAL_APP=parent  → PAL edu 패런츠 (학부모)    PAL_APP=attend → PALAttend 출결 (입구 컴퓨터, 키오스크 고정 + 로그인 때 자동 실행)
 //  빌드할 때 electron-builder.config.cjs 가 package.json 의 palApp 에 값을 넣어요. 개발 중에는 PAL_APP 환경변수로 골라요.
 'use strict';
-const { app, BrowserWindow, ipcMain, Menu, globalShortcut, powerSaveBlocker, session, shell, dialog, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, Tray, nativeImage, Menu, globalShortcut, powerSaveBlocker, session, shell, dialog, Notification } = require('electron');
 const path = require('path');
 const pkg = require('./package.json');
 const KIND = (pkg.palApp || process.env.PAL_APP || 'parent') === 'attend' ? 'attend' : 'parent';
@@ -15,17 +15,20 @@ const ALLOW_HOSTS = new Set(['www.ramalok.kr', 'ramalok.kr', 'palhomepage.vercel
 const trusted = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && (ALLOW_HOSTS.has(x.hostname) || /\.ramalok\.kr$/.test(x.hostname) || /\.firebaseapp\.com$/.test(x.hostname) || /\.googleapis\.com$/.test(x.hostname)); } catch (e) { return false; } };
 
 if (!app.requestSingleInstanceLock()) app.quit();
-let win = null, kiosk = CFG.kiosk, blocker = null;
+let win = null, kiosk = CFG.kiosk, blocker = null, tray = null, quitting = false, trayTipShown = false;
 const ICON = path.join(__dirname, 'build', `icon-${KIND}.png`); // 창 · 작업 표시줄 아이콘 (설치 파일 아이콘은 electron-builder 가 .ico 로 넣어요)
 
 function create() {
   win = new BrowserWindow({ width: KIND === 'attend' ? 1280 : 460, height: KIND === 'attend' ? 800 : 860, minWidth: 360, minHeight: 600, title: CFG.name, backgroundColor: '#0F1B2D', autoHideMenuBar: true, fullscreen: kiosk, kiosk, icon: ICON,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
   Menu.setApplicationMenu(null);
   win.loadURL(CFG.url);
   win.webContents.setWindowOpenHandler(({ url }) => { if (trusted(url)) return { action: 'allow' }; shell.openExternal(url).catch(() => {}); return { action: 'deny' }; }); // 로그인 팝업 등 PAL 주소만 앱 안에서 열어요
   win.webContents.on('will-navigate', (e, url) => { if (!trusted(url)) { e.preventDefault(); shell.openExternal(url).catch(() => {}); } });
   win.on('page-title-updated', (e) => e.preventDefault());
+  win.on('focus', () => { try { win.flashFrame(false); } catch (e) {} });
+  // 학부모 앱: 창을 닫아도 꺼지지 않고 알림 영역(트레이)으로 숨어서 알림을 계속 받아요. 완전히 끄려면 트레이 아이콘 › 완전히 종료
+  win.on('close', (e) => { if (KIND === 'parent' && !quitting && app.isPackaged) { e.preventDefault(); win.hide(); if (!trayTipShown) { trayTipShown = true; try { new Notification({ title: CFG.name, body: '창을 닫아도 알림은 계속 받아요. 완전히 끄려면 작업 표시줄 오른쪽 아래 아이콘에서 “완전히 종료”를 눌러 주세요.', icon: ICON }).show(); } catch (x) {} } } });
 }
 
 /* ---------- 이 컴퓨터의 앱 설정 (설치 시간대 · 켜질 때 바로 설치 · 로그온 자동 실행 최초 등록 여부) ---------- */
@@ -89,6 +92,26 @@ ipcMain.handle('pal:update:schedule', (e, o) => { if (!okSender(e)) return loadS
 function setKiosk(on) { if (!win) return; kiosk = !!on; win.setKiosk(kiosk); win.setFullScreen(kiosk); if (!kiosk) { win.setAlwaysOnTop(false); win.focus(); } }
 ipcMain.handle('pal:kiosk', (e, on) => { if (!trusted(e.senderFrame ? e.senderFrame.url : e.sender.getURL())) return kiosk; setKiosk(on); return kiosk; }); // 웹 화면(잠금 번호를 입력한 뒤)에서 앱 고정 풀기
 ipcMain.handle('pal:isKiosk', () => kiosk);
+// 시스템 알림 (윈도우 알림 센터). 창이 안 보이거나 다른 창을 보고 있어도 떠요. 누르면 앱 창이 앞으로 나와요
+ipcMain.handle('pal:notify', (e, o) => {
+  if (!okSender(e)) return false; o = o || {};
+  try {
+    const n = new Notification({ title: String(o.title || CFG.name).slice(0, 80), body: String(o.body || '').slice(0, 240), icon: ICON, silent: false });
+    n.on('click', () => { if (win) { win.show(); if (win.isMinimized()) win.restore(); win.focus(); } });
+    n.show(); if (win && !win.isFocused()) win.flashFrame(true); // 작업 표시줄 아이콘도 깜빡여요
+  } catch (x) { return false; }
+  return true;
+});
+function setupTray() {
+  if (KIND !== 'parent' || tray) return;
+  try {
+    tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 })); tray.setToolTip(CFG.name);
+    const open = () => { if (!win) return; win.show(); if (win.isMinimized()) win.restore(); win.focus(); };
+    tray.setContextMenu(Menu.buildFromTemplate([{ label: '열기', click: open }, { type: 'separator' }, { label: '완전히 종료', click: () => { quitting = true; app.quit(); } }]));
+    tray.on('click', open);
+  } catch (e) {}
+}
+app.on('before-quit', () => { quitting = true; });
 // 앱 다시 시작 · 종료 (웹 화면에서 잠금 번호를 입력한 뒤 불러요)
 ipcMain.handle('pal:app:quit', (e) => { if (!okSender(e)) return false; setImmediate(() => { try { app.quit(); } catch (x) { app.exit(0); } }); return true; });
 ipcMain.handle('pal:app:relaunch', (e) => { if (!okSender(e)) return false; if (app.isPackaged) { app.relaunch(); setImmediate(() => app.exit(0)); } else { win && win.reload(); } return true; });
@@ -97,13 +120,13 @@ app.whenReady().then(() => {
   // 알림 · 마이크 · 카메라(앱 전화, QR) · 전체 화면 은 PAL 주소에서만 허용해요
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(trusted(wc.getURL()) && ['notifications', 'media', 'fullscreen', 'mediaKeySystem', 'clipboard-sanitized-write'].includes(permission)));
   blocker = powerSaveBlocker.start('prevent-display-sleep'); // 화면 · 앱이 절전으로 멈춰 알림이 늦는 걸 막아요 (안드로이드의 배터리 최적화 제외와 같은 목적)
-  if (app.isPackaged && KIND === 'attend' && !loadSet().autostartInit) { app.setLoginItemSettings({ openAtLogin: true }); saveSet({ autostartInit: true }); } // 입구 컴퓨터는 처음 한 번 '로그온 시 자동 실행'으로 등록해요 (이후에는 설정에서 켜고 끌 수 있어요)
-  app.setAppUserModelId(KIND === 'attend' ? 'kr.ramalok.palattend' : 'kr.ramalok.palparents'); // 윈도우 알림에 앱 이름이 보이게
-  create(); setupUpdates();
+  if (app.isPackaged && !loadSet().autostartInit) { app.setLoginItemSettings({ openAtLogin: true }); saveSet({ autostartInit: true }); } // 처음 한 번 '로그온 시 자동 실행'으로 등록해요 (출결: 입구 컴퓨터 · 학부모: 꺼져 있으면 알림을 못 받아서). 앱 설정에서 끌 수 있어요 (이후에는 설정에서 켜고 끌 수 있어요)
+  app.setAppUserModelId(KIND === 'attend' ? 'kr.ramalok.palattend.desktop' : 'kr.ramalok.palparents.desktop'); // 윈도우 알림에 앱 이름이 보이게
+  create(); setupTray(); setupUpdates();
   // 출결 앱 앱 고정(키오스크) 켜기/끄기: Ctrl+Alt+Shift+K — 학원 직원이 나올 때 써요
   globalShortcut.register('CommandOrControl+Alt+Shift+K', () => setKiosk(!kiosk));
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) create(); });
 });
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('second-instance', () => { if (win) { win.show(); if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('will-quit', () => { globalShortcut.unregisterAll(); if (blocker !== null) powerSaveBlocker.stop(blocker); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

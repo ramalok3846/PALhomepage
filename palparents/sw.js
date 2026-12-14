@@ -1,7 +1,7 @@
 /* PAL edu 패런츠 서비스 워커 — 홈 화면 앱(PWA) · 오프라인 첫 화면 · 알림 누르면 앱 열기
    · /palparents/ 안의 화면 · 스크립트 · 스타일: 인터넷이 되면 최신본 우선(4초), 느리거나 끊기면 저장본
    · 서버(/api/pal-parents)와 다른 사이트 요청은 건드리지 않아요 (항상 실시간) */
-const V = 'pp-v20261215c';
+const V = 'pp-v20261215e';
 const SCOPE = new URL('./', self.location).pathname; // /palparents/
 const SHELL = ['', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'img/icon.svg', 'img/icon-192.png'];
 self.addEventListener('install', (e) => {

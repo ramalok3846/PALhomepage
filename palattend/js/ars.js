@@ -7,6 +7,8 @@
   'use strict';
   const Lab = g.Lab, { h, mount, pad } = Lab;
   /* 표준 멘트 — lib/pal-attend-core.js 의 STD 와 글자까지 같아야 미리 만든 음성(음성 팩)을 써요. 다르면 즉석 생성/기기 음성으로 읽어요. */
+  /** 상담 직원 연결 안내 문구 (서버 lib/pal-attend-core.js 의 connectSay 와 똑같아야 미리 만든 음성을 써요): “상담 상담 직원” 처럼 겹치지 않게 */
+  Lab.connectSay = (dept) => { const d = String(dept || '').replace(/\s+/g, ' ').trim(); const who = !d ? '상담 직원' : /상담/.test(d) ? d.replace(/\s*(직원|담당자?|팀)$/, '') + ' 직원' : /(직원|담당자?|팀)$/.test(d) ? d : d + ' 상담 직원'; return `${who.replace(/상담( 상담)+/g, '상담')}${/팀$/.test(who) ? '을' : /직원$/.test(who) ? '을' : /담당자?$/.test(who) ? '를' : '을'} 연결합니다. 잠시만 기다려 주세요.`; };
   const STD = { wrong: '잘못 누르셨습니다.', soon: '준비 중인 메뉴입니다.', idle: '입력이 없어 통화를 종료합니다. 이용해 주셔서 감사합니다.', thanks: '이용해 주셔서 감사합니다.', vmAsk: '삐 소리가 나면 메시지를 남겨 주세요. 말씀을 마치셨으면 샵 버튼을 눌러 주세요.', vmOk: '메시지가 전달되었습니다. 이용해 주셔서 감사합니다.', vmFail: '메시지를 남기지 못했습니다. 이용해 주셔서 감사합니다.', busy: '상담 직원이 지금 통화할 수 없습니다.', noAttend: '출결 정보를 불러오지 못했습니다.' };
   Lab.STD = STD;
   const KEYS = '0123456789*#'.split('');
@@ -50,7 +52,7 @@
         else if (a.t === 'attend') { await this.speak(await this.attendText()); }
         else if (a.t === 'vm') { const r = await this.voicemail(); if (r.end) return this.finish(r); }
         else if (a.t === 'connect') {
-          this.menu && this.menu(null); await this.speak(`${a.dept ? a.dept + ' ' : ''}상담 직원을 연결합니다. 잠시만 기다려 주세요.`);
+          this.menu && this.menu(null); await this.speak(Lab.connectSay(a.dept));
           const r = await this.doConnect(a.dept || ''); if (r.ok) return this.finish(r); if (this.ended) return;
           await this.speak(r.reason === 'rejected' ? STD.busy : A.noStaff);
           const v = await this.voicemail(); if (v.end) return this.finish(v);

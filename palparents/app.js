@@ -75,7 +75,7 @@
   const tokenId = (tok) => { try { const p = JSON.parse(atob(String(tok).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))); return p.a + ':' + p.s; } catch (e) { return String(tok).slice(0, 24); } };
   const loadKids = () => { try { const a = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(a) ? a.filter((k) => k && k.token && k.id && Number(k.exp) > Date.now()) : []; } catch (e) { return []; } };
   let kids = loadKids();
-  const saveKids = () => { try { localStorage.setItem(LS, JSON.stringify(kids)); } catch (e) {} };
+  const saveKids = () => { try { localStorage.setItem(LS, JSON.stringify(kids)); } catch (e) {} try { if (W.Lab && Lab.syncNotifyService) Lab.syncNotifyService(kids); } catch (e) {} }; // 안드로이드: 앱이 꺼져 있어도 알림 받기
   let cur = kids.find((k) => k.id === localStorage.getItem(LSCUR)) || kids[0] || null;
   let data = null, view = 'home', tRefresh = null, tChat = null, tAtt = null, lastRefresh = 0, installEvt = null, att = null, curCall = null;
 
@@ -118,6 +118,15 @@
     const entered = async (fn) => { cur = await fn(); data = null; view = 'home'; if (location.hash !== '#/home') history.replaceState(null, '', location.pathname + '#/home'); start(); };
     const savedList = () => kids.length ? el('div', { class: 'saved' }, el('div', { class: 'faint' }, '최근 로그인'), kids.map((k) => el('button', { type: 'button', onclick: () => { cur = k; try { localStorage.setItem(LSCUR, k.id); } catch (e) {} data = null; start(); } }, el('span', { class: 'ava' }, initials(k.name)), el('div', { class: 'grow' }, el('b', {}, k.name), el('div', { class: 'faint' }, k.academy || '')), ic('right', 'sm faint')))) : null;
     const head = (sub) => [el('img', { class: 'app-ic', src: 'img/icon-192.png', alt: '' }), el('h1', {}, 'PAL edu 패런츠'), sub ? el('p', { class: 'muted' }, sub) : null];
+    /* 학생 카드 QR 찍기: 학생 카드의 QR(학생 번호)을 읽으면 학원 · 학생 정보를 알아서 찾아 바로 들어와요. 학원 QR(?aid=)을 찍으면 학원만 골라 줘요 */
+    const qrResult = async (txt, fail) => {
+      const s0 = String(txt || ''), m = /[?&#]code=([A-Za-z0-9-]{8,9})/.exec(s0), raw = s0.toUpperCase().replace(/[\s-]+/g, ''); const code = (m ? m[1] : raw).toUpperCase().replace(/-/g, '');
+      if (CODE_RE.test(code)) { mount(box, head('들어가는 중…'), el('div', { class: 'spin', style: 'margin:16px auto' })); try { await entered(() => login(code)); } catch (e) { (ac ? who : pickAcademy)(e.message); } return true; }
+      const a = /[?&]aid=([A-Za-z0-9]+)/.exec(s0);
+      if (a) { try { const j = await call({ action: 'academies', id: a[1] }); const x = j.academies[0]; if (x) { ac = x; try { localStorage.setItem(LSAC, JSON.stringify(x)); } catch (e) {} who(); return true; } } catch (e) {} }
+      fail('PAL 학생 카드 QR이 아니에요. 학원에서 받은 학생 카드의 QR을 찍어 주세요.'); return false;
+    };
+    const qrBtn = (wide) => el('button', { type: 'button', class: 'btn qr-btn' + (wide ? ' wide' : ''), onclick: () => { if (W.Lab && Lab.scanQr) Lab.scanQr({ title: '학생 카드 QR 찍기', hint: '학원에서 받은 학생 카드의 QR 코드를 네모 안에 맞춰 주세요.', onText: qrResult }); else toast('QR 읽기를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); } }, (() => { const sp = ic('qr'); try { sp.innerHTML = W.Lab && Lab.icon ? Lab.icon('qr', 18) : ''; } catch (e) {} return sp; })(), ' 학생 카드 QR 찍기');
     // 1) 학원 고르기
     function pickAcademy(m) {
       const err = el('p', { class: 'err', role: 'alert' }, m || '');
@@ -133,7 +142,7 @@
       };
       q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(find, 250); });
       q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(t); find(); } });
-      mount(box, head('다니는 학원을 찾아 주세요.'), q, list, err, savedList(), el('p', { class: 'login-help' }, '학원에서 받은 QR 코드를 휴대폰 카메라로 찍으면 바로 들어올 수 있어요.'));
+      mount(box, head('다니는 학원을 찾아 주세요.'), q, list, err, el('div', { class: 'qr-or' }, '또는'), qrBtn(true), savedList(), el('p', { class: 'login-help' }, '학생 카드의 QR 코드를 찍으면 학원과 학생을 알아서 찾아 바로 들어와요. (휴대폰 기본 카메라로 찍어도 돼요)'));
       if (!('ontouchstart' in W)) setTimeout(() => q.focus(), 60);
     }
     // 2) 학생 이름 + 전화번호 뒤 4자리
@@ -153,7 +162,7 @@
         el('button', { type: 'button', class: 'ac-chosen', onclick: () => pickAcademy() }, el('div', { class: 'grow' }, el('small', {}, '학원'), el('b', {}, ac.name)), el('span', { class: 'link' }, '바꾸기')),
         el('label', { class: 'f-lb' }, '학생 이름'), nm,
         el('label', { class: 'f-lb' }, '학부모 전화번호 뒤 4자리'), tl,
-        err, go, savedList(),
+        err, go, el('div', { class: 'qr-or' }, '또는'), qrBtn(true), savedList(),
         el('p', { class: 'login-help' }, '학원에 등록된 학부모(또는 학생) 전화번호로 들어와요. 들어가지지 않으면 학원에 번호를 확인해 주세요.'));
       if (!('ontouchstart' in W)) setTimeout(() => nm.focus(), 60);
     }
@@ -201,7 +210,7 @@
     mount(viewBox, el('div', { class: 'center', style: 'padding:40px 0' }, el('div', { class: 'spin', style: 'margin:0 auto' })));
     await refresh(false, true);
     loadAtt();
-    clearInterval(tRefresh); tRefresh = setInterval(() => { if (D.visibilityState === 'visible') refresh(true); }, 60e3);
+    clearInterval(tRefresh); tRefresh = setInterval(() => { refresh(true); }, 60e3); // 화면이 가려져 있어도(최소화 · 백그라운드) 계속 확인해서 알림을 보내요
   }
   async function refresh(silent, first) {
     if (!cur) return;
@@ -232,12 +241,13 @@
     if (fresh.length) {
       const f = fresh[fresh.length - 1], text = `${cur.name}: ${f.text}`;
       toast(text);
-      if (D.visibilityState !== 'visible') sysNotify('PAL edu 패런츠', text);
+      if (D.visibilityState !== 'visible' || !D.hasFocus()) sysNotify('PAL edu 패런츠', text);
     }
-    if (old && (Number(d.unread) || 0) > (Number(old.unread) || 0) && view !== 'msgs') { toast(`${d.academy.name || '학원'}에서 메시지가 왔어요`); if (D.visibilityState !== 'visible') sysNotify('새 메시지', `${d.academy.name || '학원'}에서 메시지가 왔어요`); }
+    if (old && (Number(d.unread) || 0) > (Number(old.unread) || 0) && view !== 'msgs') { toast(`${d.academy.name || '학원'}에서 메시지가 왔어요`); if (D.visibilityState !== 'visible' || !D.hasFocus()) sysNotify('새 메시지', `${d.academy.name || '학원'}에서 메시지가 왔어요`); }
   }
   function sysNotify(title, body) {
     try {
+      if (W.Lab && Lab.notify && Lab.notify(title, body, 'palparents')) return; // PC 앱 · 안드로이드 앱 · 웹 알림 (lab.js)
       if (!('Notification' in W) || Notification.permission !== 'granted') return;
       if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then((reg) => reg.showNotification(title, { body, icon: 'img/icon-192.png', badge: 'img/icon-192.png', tag: 'palparents' })).catch(() => {});
       else new Notification(title, { body, icon: 'img/icon-192.png' });
@@ -368,7 +378,7 @@
   async function loadAtt() {
     att = null; TABS = BASE_TABS.slice(); if (!Lab || !cur) { drawTabs(); return; }
     const me = cur;
-    try { const c = await attApi()('config', {}); if (me === cur) attDl = c.downloads || {}; if (me === cur && c.enabled) { att = c; if (c.pack) { Lab.setVoice({ api: attApi(), pack: c.pack }); Lab.prefetchVoice(); } /* ARS 음성 팩을 기기에 저장해 두면 인터넷이 약해도 또렷하게 나와요 */ TABS = BASE_TABS.slice(0, 4).concat([['call', '전화', 'phone']], BASE_TABS.slice(4)); } } catch (e) {}
+    try { const c = await attApi()('config', {}); if (me === cur) attDl = c.downloads || {}; if (me === cur && c.enabled) { att = c; if (c.pack) { Lab.setVoice({ api: attApi(), pack: c.pack, voice: c.voice }); Lab.prefetchVoice(); } /* ARS 음성 팩을 기기에 저장해 두면 인터넷이 약해도 또렷하게 나와요 */ TABS = BASE_TABS.slice(0, 4).concat([['call', '전화', 'phone']], BASE_TABS.slice(4)); } } catch (e) {}
     if (me !== cur) return; drawTabs(); startAttPoll();
   }
   /** 앱이 켜져 있는 동안 3초마다: 학원이 거는 전화가 있는지 확인하고 '앱이 연결돼 있다'고 학원에 알려요 */
