@@ -276,4 +276,16 @@ public class PalNativePlugin extends Plugin {
             call.reject("알림 설정을 저장하지 못했어요: " + e.getMessage());
         }
     }
+
+    /** 이 앱의 정보 화면(설정 › 앱 › PAL…)을 열어요: 카메라 · 마이크 · 알림 권한을 직접 켤 수 있어요 */
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        try {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+            getActivity().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("설정 화면을 열지 못했어요: " + e.getMessage());
+        }
+    }
 }

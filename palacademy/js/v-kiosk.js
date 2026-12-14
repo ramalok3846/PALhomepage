@@ -198,9 +198,19 @@
     };
     tick(); const tClock = setInterval(tick, 1000);
     /* 오늘 기록 (실시간) */
+    /* 출결 앱이 최소화 · 다른 창에 가려져 있을 때, 다른 기기(선생님 · 다른 키오스크)에서 찍힌 등원 · 하원을 시스템 알림으로 알려요 */
+    let chk0 = false;
+    const notifyChk = (old, now) => {
+      try {
+        if (!old || !g.Lab || !Lab.notify || (!document.hidden && document.hasFocus())) return;
+        Object.keys(now).forEach((id) => { const o = old[id] || {}, r = now[id] || {}; const outNew = r.out && r.out !== o.out, inNew = r.in && r.in !== o.in; if (!outNew && !inNew) return;
+          const st = S.students[id] || {}; Lab.notify('출석체크', `${st.name || '학생'} ${outNew && r.out >= (r.in || 0) ? '하원' : '등원'}했어요 (${hm(outNew ? r.out : r.in)})`, 'chk' + id); });
+      } catch (e) {}
+    };
     const listen = () => {
+      chk0 = false;
       if (typeof offChk === 'function') offChk(); offChk = null;
-      if (db().on) offChk = db().on(P('checkins/' + day), (v) => { chk = v || {}; drawSide(); });
+      if (db().on) offChk = db().on(P('checkins/' + day), (v) => { const old = chk0 ? chk : null; chk = v || {}; chk0 = true; drawSide(); notifyChk(old, chk); });
       else db().get(P('checkins/' + day)).then((v) => { chk = v || {}; drawSide(); }).catch(() => {});
     };
     const drawSide = () => {

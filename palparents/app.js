@@ -209,6 +209,7 @@
     shell();
     mount(viewBox, el('div', { class: 'center', style: 'padding:40px 0' }, el('div', { class: 'spin', style: 'margin:0 auto' })));
     await refresh(false, true);
+    bgNotif(); // 새 아이를 처음 등록하면 기준만 저장해요
     loadAtt();
     clearInterval(tRefresh); tRefresh = setInterval(() => { refresh(true); }, 60e3); // 화면이 가려져 있어도(최소화 · 백그라운드) 계속 확인해서 알림을 보내요
   }
@@ -220,7 +221,6 @@
       if (me !== cur) return;
       const old = data; data = d; lastRefresh = Date.now();
       cur.name = d.child.name; cur.grade = d.child.grade; cur.academy = d.academy.name; saveKids();
-      notifyNew(old, d, first);
       drawTop(); drawTabs();
       if (view !== 'msgs' || first) render(); else if (!tChat) render();
     } catch (e) {
@@ -230,21 +230,31 @@
   }
   D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible' && cur && Date.now() - lastRefresh > 15e3) refresh(true); });
 
-  /* 새 소식 알림 (앱이 열려 있는 동안) */
-  function notifyNew(old, d, first) {
-    const key = LSSEEN + cur.id;
-    const seen = Number(localStorage.getItem(key) || 0);
-    const fresh = d.feed.filter((f) => f.at > seen).sort((a, b) => a.at - b.at);
-    const maxAt = d.feed.reduce((m, f) => Math.max(m, f.at || 0), seen);
-    try { localStorage.setItem(key, String(maxAt)); } catch (e) {}
-    if (!seen && first) return; // 처음 들어온 날은 알리지 않아요
-    if (fresh.length) {
-      const f = fresh[fresh.length - 1], text = `${cur.name}: ${f.text}`;
-      toast(text);
-      if (D.visibilityState !== 'visible' || !D.hasFocus()) sysNotify('PAL edu 패런츠', text);
-    }
-    if (old && (Number(d.unread) || 0) > (Number(old.unread) || 0) && view !== 'msgs') { toast(`${d.academy.name || '학원'}에서 메시지가 왔어요`); if (D.visibilityState !== 'visible' || !D.hasFocus()) sysNotify('새 메시지', `${d.academy.name || '학원'}에서 메시지가 왔어요`); }
+  /* 새 소식 알림: 등록된 모든 아이를 20초마다 가볍게(notif) 확인해서 새 등원 · 하원 · 지각 소식과 새 메시지를 알려요.
+   *  이미 본 소식은 “소식 목록(종류|시각|내용)”으로 기억해서, 시계가 어긋나 있어도 놓치지 않고 · 중복으로 알리지도 않아요. 처음 확인할 때는 기준만 저장하고 알리지 않아요.
+   *  화면이 보이고 앱을 보고 있으면 토스트로, 최소화 · 다른 창을 보는 중이면 시스템 알림(PC=윈도우 알림 · 앱=네이티브 알림)으로 알려요. */
+  const NSEEN = 'palparents:nseen:'; let bgBusy = false;
+  const loadSeen = (id) => { try { return JSON.parse(localStorage.getItem(NSEEN + id) || 'null'); } catch (e) { return null; } };
+  async function bgNotif() {
+    if (bgBusy || !kids.length) return; bgBusy = true;
+    try {
+      for (const k of kids.slice()) {
+        let r; try { r = await call({ action: 'notif', token: k.token }); } catch (e) { continue; }
+        const key = (f) => `${f.t}|${f.at}|${f.text}`, feed = r.feed || [], prev = loadSeen(k.id);
+        const next = { k: Array.from(new Set((prev ? prev.k : []).concat(feed.map(key)))).slice(-60), u: Number(r.unread) || 0 };
+        try { localStorage.setItem(NSEEN + k.id, JSON.stringify(next)); } catch (e) {}
+        if (!prev) continue;
+        const fresh = feed.filter((f) => !prev.k.includes(key(f))).sort((x, y) => x.at - y.at);
+        const away = D.visibilityState !== 'visible' || !D.hasFocus(), isCur = !!cur && cur.id === k.id, name = r.name || k.name || '';
+        fresh.forEach((f) => { const text = `${name}: ${f.text}`; if (isCur && !away) toast(text); else sysNotify('PAL edu 패런츠', text); });
+        const more = next.u > (prev.u || 0);
+        if (more) { const t = `${r.academy || '학원'}에서 메시지가 왔어요`; if (isCur && !away) { if (view !== 'msgs') toast(t); } else sysNotify('새 메시지', t); }
+        if (isCur && (fresh.length || more)) refresh(true);
+      }
+    } finally { bgBusy = false; }
   }
+  setInterval(bgNotif, 20e3); setTimeout(bgNotif, 1500);
+  W.addEventListener('online', () => bgNotif());
   function sysNotify(title, body) {
     try {
       if (W.Lab && Lab.notify && Lab.notify(title, body, 'palparents')) return; // PC 앱 · 안드로이드 앱 · 웹 알림 (lab.js)

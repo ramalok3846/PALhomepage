@@ -48,33 +48,70 @@
 
 
 
+  /** 카메라 · 마이크 권한 상태: 'granted' | 'denied' | 'prompt' | 'unknown' (앱 · 브라우저가 알려 주는 만큼) */
+  Lab.permState = async (name) => { try { if (navigator.permissions && navigator.permissions.query) return (await navigator.permissions.query({ name })).state; } catch (e) {} return 'unknown'; };
+  /** 권한 요청 창을 직접 띄워요 (카메라 'camera' · 마이크 'microphone'). 'granted' | 'denied' | 'nodevice' | 'busy' | 'failed' */
+  Lab.askMedia = async (kind) => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'failed';
+    try { const s = await navigator.mediaDevices.getUserMedia(kind === 'camera' ? { video: true } : { audio: true }); s.getTracks().forEach((t) => t.stop()); return 'granted'; }
+    catch (e) { const n = e && e.name; return n === 'NotAllowedError' || n === 'SecurityError' ? 'denied' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'nodevice' : n === 'NotReadableError' || n === 'AbortError' ? 'busy' : 'failed'; }
+  };
+  Lab.MEDIA_MSG = { granted: '허용됐어요', denied: '막혀 있어요. 아래 “기기 설정 열기”에서 허용해 주세요', nodevice: '이 기기에서 장치를 찾지 못했어요', busy: '다른 프로그램이 쓰고 있어서 열 수 없어요. 그 프로그램을 끄고 다시 해 보세요', failed: '열지 못했어요' };
+  /** 기기(OS)의 권한 설정 화면 열기: PC 앱 = 윈도우 설정(카메라 · 마이크 · 알림), 안드로이드 앱 = 앱 정보 화면. kind: 'camera' | 'microphone' | 'notifications' */
+  Lab.openOsSettings = async (kind) => {
+    try { const d = g.palDesktop; if (d && d.openSettings) { await d.openSettings(kind); return true; } const n = NP(); if (n && n.openAppSettings) { await n.openAppSettings(); return true; } } catch (e) {}
+    return false;
+  };
   /* ---------- QR 카메라 읽기 ----------
-   * Lab.scanQr({ title, hint, onText(text) → true 를 돌려주면 읽기 끝(창 닫힘), onClose })
-   * BarcodeDetector 가 있으면 그걸로, 없으면 jsQR(/palattend/vendor/jsqr/jsQR.js)로 읽어요. 같은 글자는 3초 안에 다시 처리하지 않아요. */
+   * Lab.scanQr({ title, hint, onText(text, showErr) → true 를 돌려주면 읽기 끝(창 닫힘), onClose })
+   * 카메라 고르기 · 카메라 전환(앞/뒤) · 권한 요청 버튼이 있어요. BarcodeDetector 가 있으면 그걸로, 없으면 jsQR 로 읽어요. 같은 글자는 3초 안에 다시 처리하지 않아요. */
   let jsqrP = null;
-  const loadJsqr = () => jsqrP || (jsqrP = new Promise((res, rej) => { if (g.jsQR) return res(g.jsQR); const sc = document.createElement('script'); sc.src = (NATIVE ? '' : '') + '/palattend/vendor/jsqr/jsQR.js'; sc.onload = () => (g.jsQR ? res(g.jsQR) : rej(new Error('qr'))); sc.onerror = () => { jsqrP = null; rej(new Error('qr')); }; document.head.appendChild(sc); }));
+  const loadJsqr = () => jsqrP || (jsqrP = new Promise((res, rej) => { if (g.jsQR) return res(g.jsQR); const sc = document.createElement('script'); sc.src = '/palattend/vendor/jsqr/jsQR.js'; sc.onload = () => (g.jsQR ? res(g.jsQR) : rej(new Error('qr'))); sc.onerror = () => { jsqrP = null; rej(new Error('qr')); }; document.head.appendChild(sc); }));
   Lab.scanQr = (o) => {
-    o = o || {}; const { h, mount } = Lab; const back = h('div.pa-modal-bg'); const video = h('video', { playsinline: true, muted: true, autoplay: true }); const msg = h('p', o.hint || 'QR 코드를 네모 안에 맞춰 주세요.'); const errEl = h('p.pa-scan-err', '');
-    let stream = null, stopped = false, timer = null, det = null, last = '', lastAt = 0, busy = false;
-    const close = () => { stopped = true; clearInterval(timer); try { stream && stream.getTracks().forEach((t) => t.stop()); } catch (e) {} back.remove(); o.onClose && o.onClose(); };
-    mount(back, h('div.pa-modal.pa-inst.pa-scan', h('div.pa-inst-head', h('h3', o.title || 'QR 코드 읽기'), h('button.pa-inst-x', { type: 'button', 'aria-label': '닫기', onclick: close }, 'svg:close:18')), h('div.pa-scan-box', video, h('div.pa-scan-frame')), msg, errEl, h('div.pa-row', h('button', { type: 'button', onclick: close }, '닫기'))));
-    document.body.appendChild(back); back.addEventListener('click', (e) => { if (e.target === back) close(); });
-    (async () => {
+    o = o || {}; const { h, mount } = Lab; const back = h('div.pa-modal-bg'); const video = h('video', { playsinline: true, muted: true, autoplay: true }); video.muted = true;
+    const msg = h('p', o.hint || 'QR 코드를 네모 안에 맞춰 주세요.'), errEl = h('p.pa-scan-err', ''), now = h('div.pa-scan-now', ''), sel = h('select', { 'aria-label': '카메라 고르기', onchange: () => { try { localStorage.setItem('palattend:cam', sel.value); } catch (e) {} facing = ''; openCam(sel.value); } });
+    let stream = null, stopped = false, timer = null, det = null, last = '', lastAt = 0, busy = false, facing = 'environment', devs = [], blackTimer = null;
+    const stopStream = () => { try { stream && stream.getTracks().forEach((t) => t.stop()); } catch (e) {} stream = null; clearTimeout(blackTimer); };
+    const close = () => { stopped = true; clearInterval(timer); stopStream(); back.remove(); o.onClose && o.onClose(); };
+    const errText = (e) => { const n = e && e.name; return n === 'NotAllowedError' || n === 'SecurityError' ? '카메라 사용이 막혀 있어요. “카메라 권한 요청”을 누르거나 “기기 설정 열기”에서 허용해 주세요.' : n === 'NotFoundError' || n === 'OverconstrainedError' ? '카메라를 찾지 못했어요. 카메라가 연결돼 있는지 확인하거나 다른 카메라를 골라 주세요. 휴대폰 기본 카메라 앱으로 QR을 찍어도 돼요.' : n === 'NotReadableError' || n === 'AbortError' ? '다른 프로그램이 카메라를 쓰고 있어요. 그 프로그램을 끄고 “카메라 전환”이나 “카메라 권한 요청”을 눌러 보세요.' : '카메라를 쓸 수 없어요. 휴대폰 기본 카메라 앱으로 QR을 찍어 주세요.'; };
+    const fillList = async () => { try { devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'); } catch (e) { devs = []; }
+      const cur = stream && stream.getVideoTracks()[0] && stream.getVideoTracks()[0].getSettings().deviceId; sel.textContent = '';
+      devs.forEach((d, i) => { const op = document.createElement('option'); op.value = d.deviceId; op.textContent = d.label || ('카메라 ' + (i + 1)); if (d.deviceId === cur) op.selected = true; sel.appendChild(op); });
+      sel.hidden = devs.length < 2; const t = stream && stream.getVideoTracks()[0]; now.textContent = t ? '사용 중: ' + (t.label || '카메라') + (devs.length > 1 ? ` (카메라 ${devs.length}개)` : '') : ''; };
+    const openCam = async (deviceId) => {
+      stopStream(); errEl.textContent = '';
       try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }); if (stopped) { stream.getTracks().forEach((t) => t.stop()); return; }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('nocam'), { name: 'NotFoundError' });
+        const v = deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 1280 } } : { facingMode: { ideal: facing }, width: { ideal: 1280 } };
+        stream = await navigator.mediaDevices.getUserMedia({ video: v, audio: false }); if (stopped) { stopStream(); return; }
         video.srcObject = stream; try { await video.play(); } catch (e) {}
-        try { if ('BarcodeDetector' in g) { const f = await g.BarcodeDetector.getSupportedFormats(); if (f.includes('qr_code')) det = new g.BarcodeDetector({ formats: ['qr_code'] }); } } catch (e) {}
-        if (!det) await loadJsqr();
-        const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
-        timer = setInterval(async () => {
-          if (busy || stopped || !video.videoWidth) return; busy = true;
-          try {
-            let txt = ''; if (det) { const r = await det.detect(video); if (r && r[0]) txt = r[0].rawValue; } else { const w = 640, hh = Math.round((w * video.videoHeight) / video.videoWidth) || 480; cv.width = w; cv.height = hh; cx.drawImage(video, 0, 0, w, hh); const r = g.jsQR(cx.getImageData(0, 0, w, hh).data, w, hh, { inversionAttempts: 'dontInvert' }); if (r) txt = r.data; }
-            if (txt && !(txt === last && Date.now() - lastAt < 3000)) { last = txt; lastAt = Date.now(); errEl.textContent = ''; const done = await o.onText(txt, (m) => { errEl.textContent = m || ''; }); if (done) close(); }
-          } catch (e) {} finally { busy = false; }
-        }, 250);
-      } catch (e) { errEl.textContent = e && e.name === 'NotAllowedError' ? '카메라 사용이 막혀 있어요. 설정에서 카메라를 허용해 주세요.' : '카메라를 쓸 수 없어요. 휴대폰 기본 카메라 앱으로 QR을 찍어 주세요.'; }
+        await fillList();
+        blackTimer = setTimeout(() => { if (!stopped && !video.videoWidth) errEl.textContent = '카메라 화면이 나오지 않아요. 다른 카메라를 고르거나 “카메라 전환”을 눌러 보세요. (다른 프로그램이 쓰는 중이거나, 윈도우/기기 설정에서 카메라가 꺼져 있을 수 있어요)'; }, 3000);
+        if (!det && !g.__qrDetTried) { g.__qrDetTried = true; try { if ('BarcodeDetector' in g) { const f = await g.BarcodeDetector.getSupportedFormats(); if (f.includes('qr_code')) det = new g.BarcodeDetector({ formats: ['qr_code'] }); } } catch (e) {} }
+        if (!det && !g.jsQR) await loadJsqr();
+      } catch (e) { errEl.textContent = errText(e); now.textContent = ''; await fillList(); }
+    };
+    const toggle = async () => { // 카메라 전환: 카메라가 여러 개면 다음 카메라로, 하나뿐이면 앞/뒤 방향을 바꿔 봐요
+      if (devs.length > 1) { const i = Math.max(0, devs.findIndex((d) => stream && stream.getVideoTracks()[0] && d.deviceId === stream.getVideoTracks()[0].getSettings().deviceId)); const nx = devs[(i + 1) % devs.length]; try { localStorage.setItem('palattend:cam', nx.deviceId); } catch (e) {} await openCam(nx.deviceId); }
+      else { facing = facing === 'environment' ? 'user' : 'environment'; await openCam(''); } };
+    const askPerm = async () => { errEl.textContent = '카메라 권한을 요청하는 중…'; const r = await Lab.askMedia('camera'); if (r === 'granted') await openCam(sel.value || ''); else errEl.textContent = '카메라: ' + Lab.MEDIA_MSG[r]; };
+    mount(back, h('div.pa-modal.pa-inst.pa-scan', h('div.pa-inst-head', h('h3', o.title || 'QR 코드 읽기'), h('button.pa-inst-x', { type: 'button', 'aria-label': '닫기', onclick: close }, 'svg:close:18')),
+      h('div.pa-scan-box', video, h('div.pa-scan-frame')), msg, now, errEl,
+      h('div.pa-scan-ctl', sel, h('button', { type: 'button', onclick: toggle }, '카메라 전환'), h('button', { type: 'button', onclick: askPerm }, '카메라 권한 요청'), h('button', { type: 'button', onclick: () => Lab.openOsSettings('camera') }, '기기 설정 열기')),
+      h('div.pa-row', h('button', { type: 'button', onclick: close }, '닫기'))));
+    document.body.appendChild(back); back.addEventListener('click', (e) => { if (e.target === back) close(); });
+    let saved = ''; try { saved = localStorage.getItem('palattend:cam') || ''; } catch (e) {}
+    (async () => {
+      await openCam(saved);
+      if (stopped) return;
+      const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+      timer = setInterval(async () => {
+        if (busy || stopped || !video.videoWidth) return; busy = true;
+        try {
+          let txt = ''; if (det) { const r = await det.detect(video); if (r && r[0]) txt = r[0].rawValue; } else if (g.jsQR) { const w = 640, hh = Math.round((w * video.videoHeight) / video.videoWidth) || 480; cv.width = w; cv.height = hh; cx.drawImage(video, 0, 0, w, hh); const r = g.jsQR(cx.getImageData(0, 0, w, hh).data, w, hh, { inversionAttempts: 'dontInvert' }); if (r) txt = r.data; }
+          if (txt && !(txt === last && Date.now() - lastAt < 3000)) { last = txt; lastAt = Date.now(); errEl.textContent = ''; const done = await o.onText(txt, (m) => { errEl.textContent = m || ''; }); if (done) close(); }
+        } catch (e) {} finally { busy = false; }
+      }, 250);
     })();
     return { close };
   };

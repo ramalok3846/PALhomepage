@@ -53,3 +53,5 @@
 
 /* QR 카메라 읽기 (학부모 앱 첫 화면 등) */
 .pa-scan{max-width:440px}.pa-scan video{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:#000;display:block}.pa-scan .pa-scan-box{position:relative}.pa-scan .pa-scan-frame{position:absolute;inset:18% 22%;border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none}.pa-scan p{margin:10px 0 4px;font-size:.92rem}.pa-scan .pa-scan-err{color:#b3261e}
+
+.pa-scan .pa-scan-box{overflow:hidden;border-radius:14px}.pa-scan .pa-scan-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}.pa-scan .pa-scan-ctl select{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--pal-line,#CBD5D2);border-radius:10px;font:inherit;background:var(--pal-surface,#fff);color:inherit}.pa-scan .pa-scan-ctl button{border:1px solid var(--pal-line,#CBD5D2);background:var(--pal-surface,#fff);color:inherit;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}.pa-scan .pa-scan-now{color:var(--pal-muted,#5B6B66);font-size:.82rem;margin:2px 0}
