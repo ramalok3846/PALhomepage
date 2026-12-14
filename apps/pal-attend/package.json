@@ -5,13 +5,14 @@
   "description": "PALAttend 출결 앱 안드로이드 (Capacitor). 입구 태블릿용: 라이브 PAL 아카데미 출석체크 화면을 열고, 알림 · 배터리 최적화 제외 · 앱 고정(화면 고정)을 네이티브로 요청해요.",
   "scripts": {
     "web": "node scripts/prepare.mjs",
-    "android": "npm run web && cap add android && node scripts/patch-native.mjs && cap sync android"
+    "android": "npm run web && cap add android && node scripts/patch-native.mjs && capacitor-assets generate --android && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "9.1.1",
     "@capacitor/core": "9.1.1"
   },
   "devDependencies": {
+    "@capacitor/assets": "4.0.0",
     "@capacitor/cli": "9.1.1"
   },
   "engines": {
