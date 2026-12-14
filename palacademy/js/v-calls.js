@@ -75,6 +75,7 @@
     try { const r = await api('status', {}); A.isAdmin = r.isAdmin; A.downloads = r.downloads || {}; }
     catch (e) { A.error = e.message; A.isAdmin = false; }
     A.loaded = true; await loadTheme(); if (usable()) startPoll();
+    if (!A.error && Lab.ensureVoicePack) setTimeout(() => { Lab.ensureVoicePack(api, true).catch(() => {}); }, 2500); // 학원 화면에 들어오면 음성 팩을 서버에서 완성하고 이 기기에 저장해 둬요
   };
   function stopPoll() { clearInterval(poller); poller = null; }
   function startPoll() {
@@ -280,11 +281,12 @@
       await db().update(P('kiosk'), v); toast('출결 시간을 저장했어요 (키오스크는 1분 안에 새 설정을 받아요)', 'ok'); }) }, '출결 시간 저장');
     /* 안내 음성 · 효과음 */
     const sc = Object.assign({}, AC.KIOSK_SAY, cfg.say || {});
-    const SAYS = [['in', '등원', '정시에 등원했을 때'], ['late', '지각 등원', '지각 기준을 넘겨 등원했을 때'], ['out', '하원', '하원했을 때'], ['early', '조퇴', '수업이 남았는데 하원했을 때'], ['again', '이미 등원', '하원 가능 시간 전에 다시 찍었을 때'], ['againOut', '이미 하원', '하원 직후 다시 찍었을 때'], ['err', '오류 · 못 찾음', '카드·번호를 못 찾았을 때']];
+    const SAYS = [['in', '등원', '정시에 등원했을 때'], ['late', '지각 등원', '지각 기준을 넘겨 등원했을 때'], ['out', '하원', '하원했을 때'], ['early', '조퇴', '수업이 남았는데 하원했을 때'], ['again', '이미 등원', '하원 가능 시간 전에 다시 찍었을 때'], ['againOut', '이미 하원', '하원 직후 다시 찍었을 때'], ['notFound', '못 찾음', '카드·전화번호로 학생을 못 찾았을 때'], ['err', '기록 실패', '인터넷 문제 등으로 기록하지 못했을 때'], ['pinErr', '잠금 번호 틀림', '키오스크 잠금 번호를 잘못 눌렀을 때']];
     const sayF = {}; SAYS.forEach(([k]) => { sayF[k] = h('input.pal-input', { type: 'text', maxlength: 120, value: sc[k] || '', placeholder: AC.KIOSK_SAY[k] }); });
     const sayChk = { on: sc.on !== false, sfx: sc.sfx !== false };
+    const volSel = h('select.pal-input', { style: 'max-width:200px' }, [['1', '보통'], ['2', '크게'], ['3', '아주 크게']].map(([v, t]) => h('option', { value: v, selected: String(Math.round(Number(sc.vol) || 2)) === v }, t)));
     const saySw = (k, text) => h('label.pal-switch', h('input', { type: 'checkbox', checked: sayChk[k], onchange: (e) => { sayChk[k] = e.target.checked; } }), text);
-    const readSay = () => { const v = { on: sayChk.on, sfx: sayChk.sfx }; SAYS.forEach(([k]) => { v[k] = (sayF[k].value || '').trim().slice(0, 120) || AC.KIOSK_SAY[k]; }); return v; };
+    const readSay = () => { const v = { on: sayChk.on, sfx: sayChk.sfx, vol: Number(volSel.value) || 2 }; SAYS.forEach(([k]) => { v[k] = (sayF[k].value || '').trim().slice(0, 120) || AC.KIOSK_SAY[k]; }); return v; };
     const sayApi = Lab.staffApi(() => S.aid);
     const prevSay = (k) => async (e) => { const btn = e.currentTarget; const t = (sayF[k].value || AC.KIOSK_SAY[k]).replace(/\{이름\}/g, '홍길동').trim(); btn.disabled = true; try { const r = await sayApi('ttsPreview', { text: t }); const a = new Audio('data:audio/mpeg;base64,' + r.a); await a.play(); } catch (x) { try { Lab.say(t, {}); } catch (y) {} } btn.disabled = false; };
     const saveSay = h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { if (!AC.need('students')) return; await db().update(P('kiosk'), { say: readSay() }); toast('안내 음성을 저장했어요 (키오스크는 1분 안에 받아요). 인터넷 없이도 읽으려면 ‘전화 · ARS’의 음성 팩 만들기를 눌러 주세요', 'ok'); }) }, '안내 음성 저장');
@@ -333,8 +335,8 @@
         h('div.pa-grid3', lbl('하원 후 다시 등원 (몇 분 뒤부터)', f.reenter, '그 전에 다시 찍으면 “이미 하원”으로만 안내해요'), lbl('조퇴 기준 (수업이 몇 분 넘게 남았을 때)', f.earlyMin), lbl('화면 잠금 번호 (키오스크에서 나갈 때)', f.pin)),
         lbl('등원 인사말', f.hello), swt('early', '수업이 남았는데 하원하면 조퇴로 바꾸기'), swt('latePoint', `지각이면 '지각' 포인트도 주기${lateSkill ? ` (${lateSkill.pts}점)` : ' (포인트 항목에 지각을 먼저 만들어 주세요)'}`), swt('phone4', '전화번호 뒤 4자리로도 찍기'), swt('camera', '카메라로 QR 학생 카드 읽기'),
         h('div.pa-actions', saveK)),
-      h('div.pal-card.pa-card', h('h3.pal-h3', '출석체크 안내 음성 · 효과음'), h('p.pal-small', '학생이 찍으면 효과음(딩동)과 함께 안내 멘트를 읽어줘요. 문구의 {이름}은 학생 이름으로 바뀌어요. 인터넷이 되면 Google 신경망 음성으로 이름까지 읽고, 인터넷이 없으면 기기에 저장된 음성 팩(이름 없는 문장)으로 읽어요. 목소리 · 속도는 ‘전화 · ARS’ 설정과 같아요.'),
-        saySw('on', '안내 멘트 읽어주기'), saySw('sfx', '효과음 (딩동 · 삑)'),
+      h('div.pal-card.pa-card', h('h3.pal-h3', '출석체크 안내 음성 · 효과음'), h('p.pal-small', '학생이 찍으면 효과음(딩동)과 함께 안내 멘트를 읽어줘요. 문구의 {이름}은 학생 이름으로 바뀌어요. 안내 음성은 모두 Google 신경망 음성이에요. 이 사이트·앱에 들어오면 음성 팩이 자동으로 만들어져 이 기기에 저장되고, 인터넷이 없어도 저장된 음성(이름 없는 문장)으로 읽어요. 목소리 · 속도는 ‘전화 · ARS’ 설정과 같아요.'),
+        saySw('on', '안내 멘트 읽어주기'), saySw('sfx', '효과음 (등원·하원 딩동 · 못 찾음/실패 삑삑 · 잠금 번호 틀림 부부부)'), lbl('소리 크기 (효과음 + 안내 음성)', volSel, '키오스크가 시끄러운 곳이면 “아주 크게”'),
         SAYS.map(([k, name, hint]) => lbl(name + ' 멘트', h('div.row', sayF[k], h('button.pal-btn.is-ghost', { type: 'button', onclick: prevSay(k) }, '미리 듣기')), hint)),
         h('div.pa-actions', saveSay)),
       h('div.pal-card.pa-card', h('h3.pal-h3', 'PC · 태블릿 앱 (업데이트 · 자동 실행)'), pcBox),
