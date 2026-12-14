@@ -68,7 +68,12 @@
     mount(main, AC.head('워드 문서', fid === 'new' ? '새 워드 문서' : '불러오는 중'), el('div', { class: 'card empty' }, el('p', { class: 'muted' }, '워드 편집기를 불러오는 중…')));
     try {
       let buf = null, f;
-      if (fid === 'new') f = { name: '새 워드 문서.docx', folder: qs.get('f') || '' };
+      if (fid === 'new' && qs.get('tpl') === 'exam') {
+        // 새 문제지: 제목 · 이름/반/점수 칸 · 안내문이 있는 시험지 틀로 시작
+        f = { name: '새 문제지.docx', folder: qs.get('f') || '' };
+        const blob = AC.office.docx({ title: '새 문제지', subtitle: '', notice: '', concept: { title: '', body: '' }, secNotes: {}, total: 100, view: 'exam', cols: 1, fs: 10.5, withAnswers: false, problems: [], subject: (AC.subjects && AC.subjects()[0]) || '수학', grade: '' }, 'exam', { academy: (AC.S.academy && AC.S.academy.name) || '', withAnswers: false, figs: {} });
+        buf = await blob.arrayBuffer();
+      } else if (fid === 'new') f = { name: '새 워드 문서.docx', folder: qs.get('f') || '' };
       else {
         const raw = await db().get(P('files/' + fid));
         if (!raw || raw.link || !AC.fileStore.isWord(raw)) return mount(main, el('div', { class: 'card empty' }, '없는 워드 파일이에요. 옛 .doc 파일은 워드에서 .docx 로 저장해 올려 주세요. ', el('a', { href: '#/folders' }, '폴더로 가기')));
