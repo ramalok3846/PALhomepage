@@ -1,0 +1,166 @@
+/* PAL Edu Book — 화면 공통 도구 (DOM · 모달 · 알림 · 데이터 · 그림 저장 · AI 호출 · 화면 전환)
+ * 데이터 (paledubook/users/{uid}/ 아래, 규칙: database.rules.all.json — 본인만 읽고 써요)
+ *   books/{bid}          {title, author, publisher, subject, level, area, memo, cover:bool, coverThumb, pages, items, pageSeq, createdAt, updatedAt}
+ *   pages/{bid}/{pid}    {ord, thumb, w, h, mode, at, done: 정리한 항목 수, area}
+ *   items/{bid}/{iid}    {area: word|listening|reading|problem, page: pid, ord, at, d: {영역별 내용 — docs/paledubook.md}}
+ *   blobs/{key}/{i}      JPEG base64 조각 (key: 페이지 pid · 표지 'c_'+bid)
+ * PAL 아카데미 가져오기: 같은 계정(uid)으로 items 를 골라 문제지·단어 시험으로 옮길 수 있게 id·영역을 고정해 두었어요. */
+(function (g) {
+  'use strict';
+  const PEB = g.PEB = g.PEB || {};
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') n.className = v;
+      else if (k === 'html') n.innerHTML = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(n.style, v);
+      else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+      else if (k === 'value') n.value = v;
+      else if (k === 'checked' || k === 'selected' || k === 'disabled' || k === 'hidden' || k === 'multiple' || k === 'muted' || k === 'autoplay' || k === 'playsinline') { n[k === 'playsinline' ? 'playsInline' : k] = !!v; if (v) n.setAttribute(k, ''); }
+      else n.setAttribute(k, v === true ? '' : v);
+    }
+    add(n, kids);
+    return n;
+  }
+  function add(n, kids) { for (const k of kids.flat(Infinity)) { if (k === null || k === undefined || k === false) continue; n.appendChild(k instanceof Node ? k : document.createTextNode(String(k))); } }
+  const mount = (node, ...kids) => { node.replaceChildren(); add(node, kids); return node; };
+  const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function toast(msg, kind) {
+    let box = $('#toasts'); if (!box) { box = el('div', { id: 'toasts', 'aria-live': 'polite' }); document.body.appendChild(box); }
+    const t = el('div', { class: 'toast ' + (kind || '') }, msg); box.appendChild(t);
+    setTimeout(() => t.classList.add('out'), 2800); setTimeout(() => t.remove(), 3300);
+  }
+  /** modal(title, body, buttons=[{label, primary, danger, onclick → false 면 닫지 않음}], {wide, full}) → Promise(누른 버튼 label) */
+  function modal(title, body, buttons, opts) {
+    opts = opts || {}; let closer = null;
+    const pr = new Promise((resolve) => {
+      const close = (v) => { wrap.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+      const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.sc-root')) close(null); };
+      const foot = el('div', { class: 'm-foot' }, (buttons || [{ label: '닫기', primary: true }]).map((b) => el('button', { class: 'btn ' + (b.primary ? 'btn-primary' : b.danger ? 'btn-danger' : 'btn-ghost'), type: 'button', onclick: async (e) => { if (b.onclick) { const btn = e.currentTarget; btn.disabled = true; btn.classList.add('loading'); let r; try { r = await b.onclick(); } catch (err) { console.error(err); toast(err.message || String(err), 'err'); r = false; } btn.disabled = false; btn.classList.remove('loading'); if (r === false) return; } close(b.label); } }, b.label)));
+      const card = el('div', { class: 'm-card' + (opts.wide ? ' wide' : '') + (opts.full ? ' full' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+        el('div', { class: 'm-head' }, el('h2', {}, title), el('button', { class: 'm-x', type: 'button', 'aria-label': '닫기', onclick: () => close(null) }, '✕')),
+        el('div', { class: 'm-body' }, body), foot);
+      const wrap = el('div', { class: 'm-wrap', onclick: (e) => { if (e.target === wrap && !opts.sticky) close(null); } }, card);
+      document.body.appendChild(wrap); document.addEventListener('keydown', onKey);
+      const f = card.querySelector('input:not([type=file]),textarea,select'); if (f && !opts.nofocus) setTimeout(() => f.focus(), 30);
+      closer = close;
+    });
+    pr.close = () => closer && closer(null);
+    return pr;
+  }
+  const confirmBox = (title, msg, okLabel, danger) => modal(title, el('p', {}, msg), [{ label: '취소' }, { label: okLabel || '확인', primary: !danger, danger: !!danger }]).then((v) => v === (okLabel || '확인'));
+  const fld = (label, input, hint) => el(input && /^(INPUT|SELECT|TEXTAREA)$/.test(input.tagName) ? 'label' : 'div', { class: 'fld' }, el('span', {}, label), input, hint ? el('small', { class: 'faint' }, hint) : null);
+  const busy = async (btn, fn) => { btn.disabled = true; btn.classList.add('loading'); try { return await fn(); } catch (e) { console.error(e); toast(e.message || String(e), 'err'); } finally { btn.disabled = false; btn.classList.remove('loading'); } };
+  const fmtDate = (ts) => (ts ? new Date(ts).toLocaleDateString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric' }) : '');
+  const CH = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  const rid = (n) => { const a = new Uint32Array(n); g.crypto.getRandomValues(a); return Array.from(a, (v) => CH[v % CH.length]).join(''); };
+  const list = (o) => Object.keys(o || {}).map((id) => Object.assign({ id }, o[id]));
+  const arr = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : []);
+
+  /* ---------- 과목 · 영역 ---------- */
+  const AREAS = { word: '단어', listening: '리스닝', reading: '리딩', problem: '문제' };
+  const AREA_VIEW = { word: '단어장', listening: '리스닝 (대본 · 문제)', reading: '리딩 (지문 · 문제)', problem: '문제' };
+  const SUBJECTS = ['영어', '수학', '국어', '과학', '사회', '기타'];
+  const SUBJECT_AREAS = { 영어: ['word', 'listening', 'reading', 'problem'], 수학: ['problem'], 국어: ['reading', 'problem', 'word'], 과학: ['problem', 'word'], 사회: ['problem', 'word'], 기타: ['word', 'listening', 'reading', 'problem'] };
+  const LEVELS = { 영어: ['TOEFL', 'TOEIC', 'IELTS', 'TEPS', '수능', '고3', '고2', '고1', '중3', '중2', '중1', '초등'], 수학: ['수능', '고3', '고2', '고1', '중3', '중2', '중1', '초6', '초5', '초4', '초3'], '': ['수능', '고3', '고2', '고1', '중3', '중2', '중1', '초등'] };
+  const SUBJ_COLOR = { 영어: '#2F5F9E', 수학: '#B5543C', 국어: '#3B7D57', 과학: '#2E7F86', 사회: '#7A4E8C', 기타: '#5B6B7F' };
+
+  /* ---------- 데이터 ---------- */
+  const S = PEB.S = { user: null };
+  const db = () => { if (!g.pebDb) throw new Error('데이터베이스에 연결하지 못했어요. 새로고침해 주세요.'); return g.pebDb; };
+  const U = (sub) => `paledubook/users/${S.user.uid}${sub ? '/' + sub : ''}`;
+
+  /* ---------- 그림 저장 (JPEG → base64 조각) ---------- */
+  const CHUNK = 700000;
+  const jpeg64 = (canvas, q) => canvas.toDataURL('image/jpeg', q || 0.86).split(',')[1];
+  function thumbOf(canvas, w) { const k = Math.min(1, (w || 200) / canvas.width); const c = document.createElement('canvas'); c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.62); }
+  async function putImage(key, canvas, q) {
+    let data = jpeg64(canvas, q); if (data.length > 3600000) data = jpeg64(canvas, 0.7);
+    const n = Math.ceil(data.length / CHUNK) || 1; const patch = {};
+    for (let i = 0; i < n; i++) patch[i] = data.slice(i * CHUNK, (i + 1) * CHUNK);
+    await db().set(U('blobs/' + key), patch);
+    return n;
+  }
+  const imgCache = new Map();
+  async function getImage64(key) { const v = await db().get(U('blobs/' + key)); if (!v) return ''; return arr(v).join(''); }
+  async function imageUrl(key) {
+    if (imgCache.has(key)) return imgCache.get(key);
+    const b = await getImage64(key); if (!b) return '';
+    const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u], { type: 'image/jpeg' })); imgCache.set(key, url); return url;
+  }
+  const dropImage = (key) => { const u = imgCache.get(key); if (u) URL.revokeObjectURL(u); imgCache.delete(key); };
+  const loadImage = (url) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('그림을 열지 못했어요')); im.src = url; });
+
+  /* ---------- AI (서버 /api/edubook-ai 를 거쳐 Gemini) ---------- */
+  async function ai(action, payload) {
+    const token = await g.palAuth.getIdToken(false);
+    let r;
+    try { r = await fetch('/api/edubook-ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(Object.assign({ action }, payload || {})) }); }
+    catch (e) { throw new Error('AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!r.ok || !j || !j.ok) {
+      if (r.status === 404 && !j) throw new Error('AI 서버(/api/edubook-ai)를 찾지 못했어요. 배포된 주소에서 이용해 주세요.');
+      throw new Error((j && j.message) || ('AI 요청에 실패했어요 (' + ((j && j.error) || r.status) + ')'));
+    }
+    return j;
+  }
+
+  /* ---------- 발음 (브라우저 음성 합성) ---------- */
+  function speak(text, opts) {
+    if (!g.speechSynthesis) return toast('이 브라우저는 읽어 주기를 지원하지 않아요.', 'warn');
+    g.speechSynthesis.cancel(); if (!text) return;
+    const parts = String(text).split(/\n+/).map((s) => s.trim()).filter(Boolean);
+    const voices = g.speechSynthesis.getVoices().filter((v) => /^en[-_]/i.test(v.lang));
+    const pick = (i) => voices.length ? voices[i % Math.min(voices.length, 3)] : null;
+    const speakers = {};
+    parts.forEach((line) => {
+      const m = /^([A-Za-z][A-Za-z .()]{0,24}|[MW]):\s*(.*)$/.exec(line); let who = '', say = line;
+      if (m && opts && opts.script) { who = m[1].trim(); say = m[2]; }
+      const u = new SpeechSynthesisUtterance(say); u.lang = 'en-US'; u.rate = (opts && opts.rate) || 0.95;
+      if (who) { if (!(who in speakers)) speakers[who] = Object.keys(speakers).length; const v = pick(speakers[who]); if (v) u.voice = v; }
+      else { const v = pick(0); if (v) u.voice = v; }
+      g.speechSynthesis.speak(u);
+    });
+  }
+
+  /* ---------- 수식 (KaTeX) ---------- */
+  function typeset(node) { if (!node || !g.renderMathInElement) return; try { g.renderMathInElement(node, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false }); } catch (e) {} }
+
+  /* ---------- 내보내기 ---------- */
+  function download(name, data, type) { const b = data instanceof Blob ? data : new Blob([data], { type: type || 'text/plain' }); const a = el('a', { href: URL.createObjectURL(b), download: name }); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+  const csv = (name, rows) => download(name, '﻿' + rows.map((r) => r.map((x) => `"${String(x === undefined || x === null ? '' : x).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
+  function printHtml(title, inner, css) {
+    const w = g.open('', '_blank'); if (!w) { toast('팝업을 허용해 주세요', 'err'); return; }
+    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="${location.origin}/palmath/vendor/katex/katex.min.css"><style>body{font-family:'Malgun Gothic',system-ui,sans-serif;margin:16mm 14mm;color:#111;font-size:13px;line-height:1.55}h1{font-size:19px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top}th{background:#f3f3f3}.muted{color:#666}.pre{white-space:pre-wrap}${css || ''}</style></head><body>${inner}<script src="${location.origin}/palmath/vendor/katex/katex.min.js"><\/script><script src="${location.origin}/palmath/vendor/katex/auto-render.min.js"><\/script><script>onload=function(){try{renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}catch(e){}setTimeout(function(){print()},350)}<\/script></body></html>`);
+    w.document.close();
+  }
+
+  /* ---------- 화면 전환 (#/경로) ---------- */
+  const routes = {}; let leaves = [];
+  const route = (name, fn) => { routes[name] = fn; };
+  const onLeave = (fn) => { leaves.push(fn); };
+  const go = (hash) => { if (location.hash === hash) render(); else location.hash = hash; };
+  async function render() {
+    const parts = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'home').split('/');
+    const fn = routes[parts[0]] || routes.home;
+    const lv = leaves; leaves = []; lv.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
+    $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === parts[0] || ((parts[0] === 'book' || parts[0] === 'page') && a.dataset.r === 'home')));
+    const main = $('#main'); if (!main) return; g.scrollTo(0, 0);
+    try { await fn(main, parts.slice(1).map(decodeURIComponent)); } catch (e) { console.error(e); mount(main, el('div', { class: 'card empty' }, '화면을 불러오지 못했어요. ', /permission/i.test(e && (e.code || e.message)) ? '권한이 없거나 데이터베이스 규칙이 아직 게시되지 않았어요.' : (e.message || ''))); }
+  }
+  g.addEventListener('hashchange', () => { if (S.user) render(); });
+  const head = (title, kicker, ...right) => el('div', { class: 'phead' }, el('div', { class: 'grow' }, kicker ? el('div', { class: 'kicker' }, kicker) : null, el('h1', {}, title)), el('div', { class: 'row' }, right));
+  function tabs(items, cur, onPick) {
+    const bar = el('div', { class: 'tabs', role: 'tablist' });
+    items.forEach(([k, t]) => bar.appendChild(el('button', { type: 'button', class: k === cur ? 'on' : '', role: 'tab', onclick: () => { $$('button', bar).forEach((b) => b.classList.remove('on')); bar.querySelector(`[data-k="${k}"]`).classList.add('on'); onPick(k); }, 'data-k': k }, t)));
+    return bar;
+  }
+
+  Object.assign(PEB, { $, $$, el, mount, esc, toast, modal, confirmBox, fld, busy, fmtDate, rid, list, arr, AREAS, AREA_VIEW, SUBJECTS, SUBJECT_AREAS, LEVELS, SUBJ_COLOR, db, U, putImage, getImage64, imageUrl, dropImage, loadImage, thumbOf, ai, speak, typeset, download, csv, printHtml, route, onLeave, go, render, head, tabs });
+})(window);

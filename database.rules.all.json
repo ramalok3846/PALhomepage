@@ -3270,6 +3270,36 @@
         ".write": false
       }
     },
+    "paledubook": {
+      "users": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          "books": {
+            "$bid": {
+              ".validate": "!newData.exists() || (newData.hasChildren(['title','createdAt']) && newData.child('title').isString() && newData.child('title').val().length <= 120)"
+            }
+          },
+          "blobs": {
+            "$key": {
+              "$i": {
+                ".validate": "newData.isString() && newData.val().length <= 800000"
+              }
+            }
+          }
+        }
+      },
+      "aiUsage": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": false
+        }
+      },
+      "$other": {
+        ".read": false,
+        ".write": false
+      }
+    },
     "palacademy": {
       "shared": {
         ".read": "auth != null",

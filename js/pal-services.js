@@ -8,6 +8,7 @@
     palmath: { name: 'PALMath (맞춤 수학 학습)', path: '/palmath/', hosts: ['math.ramalok.kr'] },
     'edu-palbank': { name: 'PALEnglish · PALEnglishBank (맞춤 영어 학습)', path: '/edu-palbank/' },
     palacademy: { name: 'PAL 아카데미 (학원 관리)', path: '/palacademy/' },
+    paledubook: { name: 'PAL Edu Book (교재 스캔 · 정리)', path: '/paledubook/' },
     pal_monitor: { name: 'PAL 모니터', path: '/pal_monitor/' },
     pal_browser: { name: 'PAL 브라우저', path: '/pal_browser/' },
     'poland-quiz': { name: '폴란드 퀴즈', path: '/poland-quiz/' },
