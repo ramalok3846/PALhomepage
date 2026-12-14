@@ -18,6 +18,7 @@
     }));
   }
 
+  const FROM_SETS = () => /[?&]from=sets/.test(location.hash);
   async function editor(main, f, buf, isNew) {
     let alive = true, ed = null, dirty = false, busy = false;
     const prevUnload = g.onbeforeunload; g.onbeforeunload = () => (dirty ? '저장하지 않은 변경이 있어요.' : undefined);
@@ -26,15 +27,15 @@
     const setDirty = (v) => { dirty = v; stat.textContent = dirty ? '저장 안 됨' : '저장됨'; stat.className = 'hwp-stat' + (dirty ? ' dirty' : ''); };
     const host = el('div', { class: 'dxe-host' });
     const base = () => f.name.replace(/\.docx$/i, '');
-    const back = f.folder ? '#/folders/' + f.folder : '#/library/docs';
+    const back = FROM_SETS() ? '#/sets' : f.folder ? '#/folders/' + f.folder : '#/library/docs';
     const bytesOf = async () => { const b = ed && await ed.save(); if (!b || !b.byteLength) throw new Error('내보낸 파일이 비어 있어요.'); return new Uint8Array(b); };
     async function save() {
       if (!ed || busy) return; busy = true;
       try {
         const b = await bytesOf();
         if (isNew && !f.id) {
-          const ids = await AC.fileStore.upload([new File([b], f.name, { type: MIME })], f.folder || await AC.fileStore.ensureFolder('한글 · 워드 문서'));
-          if (!ids[0]) return; f.id = ids[0]; isNew = false; history.replaceState(null, '', location.pathname + location.search + '#/word/' + f.id);
+          const ids = await AC.fileStore.upload([new File([b], f.name, { type: MIME })], f.folder || await AC.fileStore.ensureFolder(FROM_SETS() ? '문제지' : '한글 · 워드 문서'));
+          if (!ids[0]) return; f.id = ids[0]; isNew = false; history.replaceState(null, '', location.pathname + location.search + '#/word/' + f.id + (FROM_SETS() ? '?from=sets' : ''));
         } else await AC.fileStore.replace(f, b, MIME);
         setDirty(false); toast('저장했어요', 'ok');
       } catch (e) { toast('저장하지 못했어요: ' + (e.message || e), 'err'); } finally { busy = false; }
@@ -71,7 +72,7 @@
       if (fid === 'new' && qs.get('tpl') === 'exam') {
         // 새 문제지: 제목 · 이름/반/점수 칸 · 안내문이 있는 시험지 틀로 시작
         f = { name: '새 문제지.docx', folder: qs.get('f') || '' };
-        const blob = AC.office.docx({ title: '새 문제지', subtitle: '', notice: '', concept: { title: '', body: '' }, secNotes: {}, total: 100, view: 'exam', cols: 1, fs: 10.5, withAnswers: false, problems: [], subject: (AC.subjects && AC.subjects()[0]) || '수학', grade: '' }, 'exam', { academy: (AC.S.academy && AC.S.academy.name) || '', withAnswers: false, figs: {} });
+        const blob = AC.office.docx({ title: '새 문제지', subtitle: '', notice: '', concept: { title: '', body: '' }, secNotes: {}, total: 100, view: 'exam', cols: 1, fs: 10.5, withAnswers: false, problems: [], subject: (AC.subjects && AC.subjects()[0]) || '수학', grade: '' }, 'exam', { academy: (AC.S.academy && AC.S.academy.name) || '', withAnswers: false, figs: {}, noSep: true });
         buf = await blob.arrayBuffer();
       } else if (fid === 'new') f = { name: '새 워드 문서.docx', folder: qs.get('f') || '' };
       else {
