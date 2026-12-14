@@ -47,6 +47,7 @@
   /* ---------- 앱 전화 상태 · 수신 전화 ---------- */
   let poller = null, cur = null, incomingUp = false; const seen = new Set();
   let initP = null;
+  AC.loadTheme = () => loadTheme(); // 출석체크 키오스크 화면도 학원이 고른 색을 써요 (전화 수신 확인은 하지 않아요)
   AC.attendInit = () => (initP = run());
   /** 설정(앱 전화 켜짐 · 화면 색) 읽기가 끝날 때까지 기다려요 */
   AC.attendReady = () => (A.loaded ? Promise.resolve() : (initP || AC.attendInit()));

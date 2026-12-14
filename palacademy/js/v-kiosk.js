@@ -101,25 +101,39 @@
       return;
     }
     document.body.classList.add('kz-body');
+    if (AC.loadTheme) await AC.loadTheme().catch(() => {}); // 학원이 설정에서 고른 화면 색
     let cfg = Object.assign({}, AC.KIOSK_DEF, (await db().get(P('kiosk')).catch(() => null)) || {});
     await AC.loadFaces().catch(() => {});
     let mode = 'phone', buf = '', raw = '', busyNow = false, day = AC.ymd(new Date()), chk = {}, offChk = null, overT = null, cam = null, wake = null;
 
-    const clock = el('div', { class: 'kz-clock' }), date = el('div', { class: 'kz-date' });
+    const ic = (n, z) => el('span', { class: 'kz-ic', 'aria-hidden': 'true', html: g.Lab && g.Lab.icon ? g.Lab.icon(n, z || 20) : '' });
+    const clock = el('div', { class: 'kz-clock' }), sec = el('span', { class: 'kz-sec' }), date = el('div', { class: 'kz-date' });
     const disp = el('div', { class: 'kz-disp', 'aria-live': 'polite' }), hint = el('div', { class: 'kz-hint' });
     const keys = el('div', { class: 'kz-keys' }), modes = el('div', { class: 'kz-modes', role: 'tablist' });
-    const side = el('div', { class: 'kz-side' }), over = el('div', { class: 'kz-over', hidden: true });
+    const stats = el('div', { class: 'kz-stats' }), feed = el('div', { class: 'kz-feed' });
+    const over = el('div', { class: 'kz-over', hidden: true });
     const camBox = el('div', { class: 'kz-cam', hidden: true });
-    const fsBtn = el('button', { class: 'kz-fs', type: 'button', onclick: () => goFull(), title: '전체 화면' }, '전체 화면');
-    mount(app, el('div', { class: 'kz' },
-      el('header', { class: 'kz-top' }, el('div', { class: 'kz-brand' }, el('span', { class: 'kz-mark' }, 'PAL'), el('div', {}, el('b', {}, '출석체크'), el('span', {}, S.academy.name || ''))), el('div', { class: 'kz-time' }, clock, date), fsBtn),
-      el('main', { class: 'kz-main' }, el('section', { class: 'kz-pad' }, modes, disp, hint, camBox, keys), side),
-      el('footer', { class: 'kz-foot' }, el('span', {}, '전화번호 뒤 4자리를 누르거나 QR 학생 카드를 보여 주세요'), el('button', { class: 'kz-admin', type: 'button', onclick: () => { if (g.Lab && Lab.appSetup) Lab.appSetup('attend'); } }, '앱 설정'), el('button', { class: 'kz-admin', type: 'button', onclick: () => askExit() }, '관리')),
+    const net = el('span', { class: 'kz-net' });
+    const tool = (icon, label, on, extra) => el('button', { class: 'kz-tool' + (extra ? ' ' + extra : ''), type: 'button', onclick: on, title: label }, ic(icon, 18), el('span', {}, label));
+    const fsBtn = tool('expand', '전체 화면', () => goFull(), 'kz-fs');
+    const mark = ((S.academy.name || 'P').trim()[0] || 'P').toUpperCase();
+    mount(app, el('div', { class: 'kz pal' },
+      el('header', { class: 'kz-top' },
+        el('div', { class: 'kz-brand' }, el('span', { class: 'kz-mark' }, mark), el('div', {}, el('b', {}, '출석체크'), el('span', {}, S.academy.name || ''))),
+        el('div', { class: 'kz-tools' }, net, fsBtn, tool('shield', '앱 설정', () => { if (g.Lab && Lab.appSetup) Lab.appSetup('attend'); }), tool('logout', '나가기', () => askExit()))),
+      el('main', { class: 'kz-main' },
+        el('section', { class: 'kz-info' },
+          el('div', { class: 'kz-hello' }, el('span', { class: 'kz-hi' }, '안녕하세요!'), el('div', { class: 'kz-time' }, clock, sec), date),
+          stats,
+          el('div', { class: 'kz-card kz-recent' }, el('h3', {}, ic('clock', 18), '방금 기록'), feed)),
+        el('section', { class: 'kz-panel kz-card' }, el('div', { class: 'kz-ptitle' }, el('h2', {}, '등원 · 하원'), modes), disp, hint, camBox, keys)),
       over));
+    const netState = () => { const on = navigator.onLine !== false; net.className = 'kz-net ' + (on ? 'on' : 'off'); mount(net, ic(on ? 'wifi' : 'wifiOff', 16), on ? '연결됨' : '인터넷 끊김'); };
+    g.addEventListener('online', netState); g.addEventListener('offline', netState); netState();
 
     /* 시계 · 날짜 바뀜 */
     const tick = () => {
-      const d = new Date(); clock.textContent = AC.pad(d.getHours()) + ':' + AC.pad(d.getMinutes()) + ':' + AC.pad(d.getSeconds());
+      const d = new Date(); clock.textContent = AC.pad(d.getHours()) + ':' + AC.pad(d.getMinutes()); sec.textContent = AC.pad(d.getSeconds());
       date.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${AC.DAYS[d.getDay()]}요일`;
       const k = AC.ymd(d); if (k !== day) { day = k; listen(); }
     };
@@ -131,26 +145,30 @@
       else db().get(P('checkins/' + day)).then((v) => { chk = v || {}; drawSide(); }).catch(() => {});
     };
     const drawSide = () => {
-      const ids = Object.keys(chk), here = ids.filter((id) => chk[id] && chk[id].in && !(chk[id].out && chk[id].out >= chk[id].in)).length, out = ids.filter((id) => chk[id] && chk[id].out && chk[id].out >= (chk[id].in || 0)).length;
-      const ev = []; ids.forEach((id) => { const r = chk[id] || {}, nm = (S.students[id] || {}).name || ''; if (r.in) ev.push({ t: r.in, k: 'in', nm }); if (r.out && r.out >= (r.in || 0)) ev.push({ t: r.out, k: 'out', nm }); });
+      const ids = Object.keys(chk), isHere = (r) => r && r.in && !(r.out && r.out >= r.in), isOut = (r) => r && r.out && r.out >= (r.in || 0);
+      const here = ids.filter((id) => isHere(chk[id])).length, out = ids.filter((id) => isOut(chk[id])).length;
+      let wait = 0; try { wait = AC.studentList().filter((s) => AC.sessionsOn(s, day).length && !(chk[s.id] && chk[s.id].in)).length; } catch (e) {}
+      const stat = (cls, icon, n, label) => el('div', { class: 'kz-stat ' + cls }, el('span', { class: 'kz-sico' }, ic(icon, 22)), el('div', {}, el('b', {}, String(n)), el('span', {}, label)));
+      mount(stats, stat('in', 'arrowIn', here, '학원에 있어요'), stat('out', 'arrowOut', out, '하원했어요'), stat('wait', 'clock', wait, '아직 안 왔어요'));
+      const ev = []; ids.forEach((id) => { const r = chk[id] || {}, st = S.students[id] || {}; if (r.in) ev.push({ t: r.in, k: 'in', st: Object.assign({ id }, st) }); if (isOut(r)) ev.push({ t: r.out, k: 'out', st: Object.assign({ id }, st) }); });
       ev.sort((a, b) => b.t - a.t);
-      mount(side, el('div', { class: 'kz-count' }, el('div', {}, el('b', {}, String(here)), el('span', {}, '학원에 있어요')), el('div', {}, el('b', {}, String(out)), el('span', {}, '하원했어요'))),
-        el('h3', {}, '방금'), ev.length ? el('ul', { class: 'kz-recent' }, ev.slice(0, 8).map((e) => el('li', {}, el('span', { class: 'kz-tag ' + e.k }, e.k === 'in' ? '등원' : '하원'), el('b', {}, mask(e.nm)), el('span', {}, hm(e.t))))) : el('p', { class: 'kz-faint' }, '아직 기록이 없어요.'));
+      mount(feed, ev.length ? el('ul', { class: 'kz-recent' }, ev.slice(0, 7).map((e) => el('li', {}, AC.faceEl(e.st, 'kz-ava'), el('b', {}, mask(e.st.name || '')), el('span', { class: 'kz-tag ' + e.k }, e.k === 'in' ? '등원' : '하원'), el('time', {}, hm(e.t))))) : el('p', { class: 'kz-empty' }, ic('bell', 22), '아직 기록이 없어요. 첫 번째로 찍어 보세요!'));
     };
     listen();
 
     /* 입력 칸 · 키패드 */
     const drawDisp = () => {
-      if (mode === 'cam') { mount(disp); return; }
+      if (mode === 'cam') { mount(disp); disp.hidden = true; return; }
+      disp.hidden = false;
       mount(disp, Array.from({ length: 4 }, (_, i) => el('span', { class: 'kz-box' + (i < buf.length ? ' on' : '') + (i === buf.length ? ' cur' : '') }, buf[i] || '')));
     };
     const key = (label, onclick, cls) => el('button', { type: 'button', class: 'kz-key ' + (cls || ''), onclick: (e) => { e.preventDefault(); onclick(); } }, label);
     const drawKeys = () => {
-      if (mode === 'cam') { mount(keys, key('전화번호로 찍기', () => setMode('phone'), 'wide')); return; }
-      mount(keys, el('div', { class: 'kz-grid k3' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((c) => key(c, () => push(c))), key('⌫', back, 'fn'), key('0', () => push('0')), key('지우기', clear, 'fn')));
+      if (mode === 'cam') { mount(keys, el('button', { type: 'button', class: 'kz-key wide fn', onclick: () => setMode('phone') }, ic('phone', 22), '전화번호로 찍기')); return; }
+      mount(keys, el('div', { class: 'kz-grid k3' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((c) => key(c, () => push(c))), el('button', { type: 'button', class: 'kz-key fn', 'aria-label': '모두 지우기', onclick: (e) => { e.preventDefault(); clear(); } }, '지움'), key('0', () => push('0')), el('button', { type: 'button', class: 'kz-key fn', 'aria-label': '한 칸 지우기', onclick: (e) => { e.preventDefault(); back(); } }, ic('backspace', 28))));
     };
-    const drawModes = () => mount(modes, [['phone', '전화번호 뒤 4자리'], cfg.camera ? ['cam', 'QR 카메라'] : null].filter(Boolean).map(([k, t]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(mode === k), class: 'kz-mode' + (mode === k ? ' on' : ''), onclick: () => setMode(k) }, t)));
-    const setHint = () => { hint.textContent = mode === 'phone' ? '학생 또는 학부모 전화번호 뒤 4자리를 눌러요' : 'QR 학생 카드를 카메라에 보여 주세요'; };
+    const drawModes = () => mount(modes, [['phone', '전화번호', 'phone'], cfg.camera ? ['cam', 'QR 카드', 'qr'] : null].filter(Boolean).map(([k, t, i]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(mode === k), class: 'kz-mode' + (mode === k ? ' on' : ''), onclick: () => setMode(k) }, ic(i, 18), t)));
+    const setHint = () => { mount(hint, ic(mode === 'phone' ? 'phone' : 'camera', 18), mode === 'phone' ? '학생 또는 학부모 전화번호 뒤 4자리를 눌러요' : 'QR 학생 카드를 카메라에 보여 주세요'); hint.classList.remove('warn'); };
     function setMode(k) { mode = k; buf = ''; raw = ''; drawModes(); drawDisp(); drawKeys(); setHint(); if (k === 'cam') camOn(); else camOff(); }
     function push(c) { if (buf.length >= 4) return; buf += c; drawDisp(); if (buf.length === 4) setTimeout(submit, 120); }
     function back() { buf = buf.slice(0, -1); drawDisp(); }
@@ -189,26 +207,29 @@
       showResult(r);
     }
 
-    /* 결과 화면 */
+    /* 결과 화면: 등원(초록) · 하원(파랑) · 이미 찍음(노랑) · 오류(빨강) */
     function showResult(r) {
       const s = r.s, face = AC.faceEl(s, 'kz-face');
       db().get(P('photos/' + s.id + '/face')).then((src) => { if (src && face.tagName === 'IMG') face.src = src; else if (src) { const im = el('img', { class: 'ava face kz-face', src, alt: s.name || '' }); face.replaceWith(im); } }).catch(() => {});
-      const T = { in: ['등원', '어서 오세요!'], out: ['하원', '안녕히 가세요!'], again: ['이미 등원했어요', `${hm(r.at)}에 등원했어요`], 'again-out': ['이미 하원했어요', `${hm(r.at)}에 하원했어요`] }[r.kind];
+      const T = { in: ['등원했어요', '어서 오세요!', 'check'], out: ['하원했어요', '안녕히 가세요!', 'arrowOut'], again: ['이미 등원했어요', `${hm(r.at)}에 등원했어요`, 'clock'], 'again-out': ['이미 하원했어요', `${hm(r.at)}에 하원했어요`, 'clock'] }[r.kind];
       const lines = [];
+      const late = r.marks.some((m) => m.st === 'late');
       if (r.kind === 'in') {
-        r.marks.forEach((m) => lines.push(el('li', {}, el('span', { class: 'kz-dot', style: { background: m.x.c.color || '#2F5F9E' } }), el('b', {}, m.x.c.name), ` ${m.x.s}~${m.x.e} · `, el('span', { class: 'att-chip att-' + m.st }, (AC.ATT[m.st] || [m.st])[0] + (m.st === 'late' && m.min ? ` ${m.min}분` : '')), m.kept ? ' (이미 체크됨)' : '')));
-        if (!r.marks.length) lines.push(el('li', { class: 'kz-faint' }, r.sess.length ? '지금은 출석으로 넣을 수업이 없어요 (등원 기록만 남겼어요).' : '오늘 시간표에 수업이 없어요 (등원 기록만 남겼어요).'));
+        r.marks.forEach((m) => lines.push(el('li', {}, el('span', { class: 'kz-dot', style: { background: m.x.c.color || '#2F5F9E' } }), el('b', {}, m.x.c.name), el('span', { class: 'kz-ct' }, `${m.x.s}~${m.x.e}`), el('span', { class: 'att-chip att-' + m.st }, (AC.ATT[m.st] || [m.st])[0] + (m.st === 'late' && m.min ? ` ${m.min}분` : '')), m.kept ? el('small', {}, '이미 체크됨') : null)));
+        if (!r.marks.length) lines.push(el('li', { class: 'kz-none' }, r.sess.length ? '지금은 출석으로 넣을 수업이 없어요 (등원 기록만 남겼어요).' : '오늘 시간표에 수업이 없어요 (등원 기록만 남겼어요).'));
       } else if (r.kind === 'out') {
-        r.marks.forEach((m) => lines.push(el('li', {}, el('b', {}, m.x.c.name), m.st === 'early' ? ` · 조퇴 (${m.left}분 일찍)` : ' · 수업 전에 가서 출석 체크를 지웠어요')));
+        r.marks.forEach((m) => lines.push(el('li', {}, el('span', { class: 'kz-dot', style: { background: m.x.c.color || '#2F5F9E' } }), el('b', {}, m.x.c.name), m.st === 'early' ? el('span', { class: 'att-chip att-early' }, `조퇴 · ${m.left}분 일찍`) : el('small', {}, '수업 전에 가서 출석 체크를 지웠어요'))));
       }
-      openOver(el('div', { class: 'kz-res k-' + r.kind, onclick: () => closeOver() },
-        el('div', { class: 'kz-rtop' }, el('span', { class: 'kz-rbadge' }, T[0]), el('span', { class: 'kz-rtime' }, hm(r.t))),
-        face, el('div', { class: 'kz-rname' }, s.name || ''), el('div', { class: 'kz-rsub' }, r.kind === 'in' ? (cfg.hello || '오늘도 화이팅!') : T[1]),
-        lines.length ? el('ul', { class: 'kz-rl' }, lines) : null,
-        r.kind === 'in' || r.kind === 'out' ? el('div', { class: 'kz-rpt' }, '포인트 ', el('b', {}, String((S.students[s.id] || s).pt || 0))) : null), 4500);
+      const tone = r.kind === 'in' ? (late ? 'late' : 'in') : r.kind === 'out' ? 'out' : 'again';
+      openOver(el('div', { class: 'kz-res k-' + tone, onclick: () => closeOver() },
+        el('div', { class: 'kz-rhead' }, el('span', { class: 'kz-ricon' }, ic(T[2], 38)), el('div', { class: 'kz-rtitle' }, T[0]), el('time', { class: 'kz-rtime' }, hm(r.t))),
+        el('div', { class: 'kz-rbody' }, face, el('div', { class: 'kz-rname' }, s.name || ''), el('div', { class: 'kz-rsub' }, r.kind === 'in' ? (late ? '조금 늦었지만 잘 왔어요!' : (cfg.hello || '오늘도 화이팅!')) : T[1]),
+          lines.length ? el('ul', { class: 'kz-rl' }, lines) : null,
+          r.kind === 'in' || r.kind === 'out' ? el('div', { class: 'kz-rpt' }, ic('check', 16), '포인트 ', el('b', {}, String((S.students[s.id] || s).pt || 0))) : null),
+        el('i', { class: 'kz-bar' })), 4500);
     }
-    function showMsg(kind, title, text) { openOver(el('div', { class: 'kz-res k-' + kind, onclick: () => closeOver() }, el('div', { class: 'kz-rtop' }, el('span', { class: 'kz-rbadge' }, '!')), el('div', { class: 'kz-rname' }, title), el('div', { class: 'kz-rsub' }, text)), 4000); }
-    function flash(text) { hint.textContent = text; hint.classList.add('warn'); setTimeout(() => { hint.classList.remove('warn'); setHint(); }, 1800); }
+    function showMsg(kind, title, text) { openOver(el('div', { class: 'kz-res k-' + kind, onclick: () => closeOver() }, el('div', { class: 'kz-rhead' }, el('span', { class: 'kz-ricon' }, ic('alert', 38)), el('div', { class: 'kz-rtitle' }, '다시 확인해 주세요')), el('div', { class: 'kz-rbody' }, el('div', { class: 'kz-rname sm' }, title), el('div', { class: 'kz-rsub' }, text)), el('i', { class: 'kz-bar' })), 4000); }
+    function flash(text) { mount(hint, ic('alert', 18), text); hint.classList.add('warn'); setTimeout(() => { hint.classList.remove('warn'); setHint(); }, 1800); }
     function openOver(node, ms) { clearTimeout(overT); mount(over, node); over.hidden = false; over.onclick = (e) => { if (e.target === over) closeOver(); }; if (ms) overT = setTimeout(closeOver, ms); }
     function closeOver() { clearTimeout(overT); over.hidden = true; mount(over); }
 
@@ -250,7 +271,7 @@
       if (e.key.length !== 1) return;
       raw = (raw + e.key).slice(-200);
       const c = e.key.toUpperCase();
-      if (/^https?:|code=/i.test(raw)) { if (raw.length > 9) hint.textContent = 'QR 읽는 중…'; return; } // 바코드 스캐너
+      if (/^https?:|code=/i.test(raw)) { if (raw.length > 9) mount(hint, ic('qr', 18), 'QR 읽는 중…'); return; } // 바코드 스캐너
       if (/\d/.test(c)) { if (mode === 'cam') setMode('phone'); push(c); }
     };
     document.addEventListener('keydown', onKey);
@@ -287,7 +308,7 @@
 
     drawModes(); drawDisp(); drawKeys(); setHint();
     /* 시작: 전체 화면은 사용자가 한 번 눌러야 켤 수 있어요 */
-    openOver(el('div', { class: 'kz-start' }, el('span', { class: 'kz-mark big' }, 'PAL'), el('h1', {}, '출석체크'), el('p', {}, S.academy.name || ''),
-      el('button', { type: 'button', class: 'kz-key ok big', onclick: () => { closeOver(); goFull(); } }, '시작하기'), el('p', { class: 'kz-faint' }, '시작하면 전체 화면으로 바뀌고 화면이 꺼지지 않아요.')));
+    openOver(el('div', { class: 'kz-start' }, el('span', { class: 'kz-mark big' }, mark), el('h1', {}, '출석체크'), el('p', { class: 'kz-acn' }, S.academy.name || ''),
+      el('button', { type: 'button', class: 'kz-go', onclick: () => { closeOver(); goFull(); } }, ic('check', 24), '시작하기'), el('p', { class: 'kz-faint' }, '시작하면 전체 화면으로 바뀌고 화면이 꺼지지 않아요.')));
   };
 })(window);
