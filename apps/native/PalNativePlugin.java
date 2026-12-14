@@ -109,4 +109,26 @@ public class PalNativePlugin extends Plugin {
             call.resolve();
         });
     }
+
+    /** 부팅 시 자동 실행: enabled = 켜 둠, canStart = 실제로 열 수 있는 상태(안드로이드 10+ 은 “다른 앱 위에 표시” 허용 필요) */
+    @PluginMethod
+    public void bootState(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("enabled", getContext().getSharedPreferences(BootReceiver.PREFS, Context.MODE_PRIVATE).getBoolean(BootReceiver.KEY, false));
+        r.put("canStart", BootReceiver.canStart(getContext()));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void setBoot(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        getContext().getSharedPreferences(BootReceiver.PREFS, Context.MODE_PRIVATE).edit().putBoolean(BootReceiver.KEY, on).apply();
+        if (on && !BootReceiver.canStart(getContext())) {
+            try {
+                Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getContext().getPackageName()));
+                getActivity().startActivity(i);
+            } catch (Exception ignored) { }
+        }
+        bootState(call);
+    }
 }

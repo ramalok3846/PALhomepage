@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const PERMS = ['POST_NOTIFICATIONS', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', 'WAKE_LOCK', 'RECORD_AUDIO', 'CAMERA', 'MODIFY_AUDIO_SETTINGS', 'VIBRATE'];
+const PERMS = ['POST_NOTIFICATIONS', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', 'WAKE_LOCK', 'RECORD_AUDIO', 'CAMERA', 'MODIFY_AUDIO_SETTINGS', 'VIBRATE', 'RECEIVE_BOOT_COMPLETED', 'SYSTEM_ALERT_WINDOW'];
 
 function findFile(dir, name) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -21,6 +21,7 @@ export function patchAndroid(appDir) {
   const dest = path.join(java, 'kr/ramalok/palnative');
   fs.mkdirSync(dest, { recursive: true });
   fs.copyFileSync(path.join(here, 'PalNativePlugin.java'), path.join(dest, 'PalNativePlugin.java'));
+  fs.copyFileSync(path.join(here, 'BootReceiver.java'), path.join(dest, 'BootReceiver.java'));
   // 2) MainActivity 에 플러그인 등록 (registerPlugin 은 super.onCreate 보다 먼저 불러야 해요)
   const main = findFile(java, 'MainActivity.java');
   if (!main) throw new Error('MainActivity.java 를 찾지 못했어요 (Capacitor 템플릿이 바뀌었는지 확인해 주세요)');
@@ -44,6 +45,17 @@ public class MainActivity extends BridgeActivity {
   let x = fs.readFileSync(mf, 'utf8');
   const add = PERMS.filter((p) => !x.includes(`android.permission.${p}"`)).map((p) => `    <uses-permission android:name="android.permission.${p}" />`).join('\n');
   if (add) x = x.replace(/<application/, `${add}\n    <application`);
+  // 부팅 시 자동 실행용 수신기 (설정에서 켠 경우에만 동작)
+  if (!x.includes('kr.ramalok.palnative.BootReceiver')) {
+    x = x.replace(/<\/application>/, `    <receiver android:name="kr.ramalok.palnative.BootReceiver" android:enabled="true" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>`);
+  }
   fs.writeFileSync(mf, x);
   console.log('android: PalNative 플러그인 · 권한(' + PERMS.join(', ') + ') 추가');
 }

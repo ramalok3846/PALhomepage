@@ -28,29 +28,63 @@ function create() {
   win.on('page-title-updated', (e) => e.preventDefault());
 }
 
+/* ---------- 이 컴퓨터의 앱 설정 (설치 시간대 · 켜질 때 바로 설치 · 로그온 자동 실행 최초 등록 여부) ---------- */
+const fs = require('fs');
+const SET_FILE = () => path.join(app.getPath('userData'), 'pal-settings.json');
+const DEF = { installFrom: 3, installTo: 5, startupInstall: true, autostartInit: false };
+function loadSet() { try { return Object.assign({}, DEF, JSON.parse(fs.readFileSync(SET_FILE(), 'utf8'))); } catch (e) { return Object.assign({}, DEF); } }
+function saveSet(o) { const c = loadSet(); const n = Object.assign(c, o); n.installFrom = Math.min(23, Math.max(0, Math.round(Number(n.installFrom)))); n.installTo = Math.min(24, Math.max(0, Math.round(Number(n.installTo)))); n.startupInstall = !!n.startupInstall; try { fs.writeFileSync(SET_FILE(), JSON.stringify(n)); } catch (e) {} return n; }
+const inWindow = (h, from, to) => (from === to ? false : from < to ? h >= from && h < to : h >= from || h < to); // 자정을 넘는 시간대(예 22~6)도 돼요
+
 /* ---------- 자동 업데이트 (electron-updater) ----------
  * 새 버전이 사이트에 올라오면(GitHub Actions 가 main 빌드를 올려요) 앱이 알아서 받아 둬요.
  *  · 학부모 앱: 받은 뒤 "지금 다시 시작 / 나중에" 를 물어요 (나중에 = 앱을 끌 때 설치)
- *  · 출결 앱(입구 컴퓨터): 수업 중에 갑자기 꺼지지 않게, 새벽(03~05시)에 자동으로 다시 시작해서 설치해요 (끌 때도 설치)
+ *  · 출결 앱(입구 컴퓨터): 수업 중에 갑자기 꺼지지 않게 ① 설치 시간대(기본 03~05시, 설정에서 변경)에 자동으로 다시 시작해서 설치 ② 컴퓨터를 켜서 앱이 막 시작됐을 때(10분 안) 새 버전이 있으면 바로 설치 ③ 직원이 설정에서 "지금 설치" ④ 끌 때도 설치
  *  개발 중(npm start)에는 확인하지 않아요. 확인 주소는 설치 파일에 들어 있는 app-update.yml 이에요. */
+const upd = { status: 'idle', version: '', percent: 0, checkedAt: 0, error: '', current: app.getVersion() }; // idle | checking | none | downloading | ready | error | dev
+let updater = null;
+function installNow() { if (updater && upd.status === 'ready') { try { updater.quitAndInstall(KIND === 'attend', true); return true; } catch (e) { return false; } } return false; }
+function autoInstallIfDue() {
+  if (KIND !== 'attend' || upd.status !== 'ready') return;
+  const st = loadSet();
+  if (inWindow(new Date().getHours(), st.installFrom, st.installTo) || (st.startupInstall && process.uptime() < 600)) installNow();
+}
+function checkNow() {
+  if (!updater) { upd.status = 'dev'; return Promise.resolve(upd); }
+  if (upd.status === 'checking' || upd.status === 'downloading') return Promise.resolve(upd);
+  upd.status = 'checking'; upd.error = '';
+  return updater.checkForUpdates().then((r) => { upd.checkedAt = Date.now(); if (upd.status === 'checking') upd.status = 'none'; return upd; }).catch((e) => { upd.status = 'error'; upd.error = String((e && e.message) || e).slice(0, 120); return upd; });
+}
 function setupUpdates() {
-  if (!app.isPackaged) return;
-  let autoUpdater; try { ({ autoUpdater } = require('electron-updater')); } catch (e) { return; }
-  autoUpdater.autoDownload = true; autoUpdater.autoInstallOnAppQuit = true; autoUpdater.allowDowngrade = false;
-  let ready = null;
-  autoUpdater.on('update-downloaded', (info) => {
-    ready = info;
-    try { new Notification({ title: CFG.name, body: `새 버전(${info.version})을 받았어요. ` + (KIND === 'attend' ? '새벽에 자동으로 설치해요.' : '다시 시작하면 설치돼요.') }).show(); } catch (e) {}
+  if (!app.isPackaged) { upd.status = 'dev'; return; }
+  try { ({ autoUpdater: updater } = require('electron-updater')); } catch (e) { upd.status = 'dev'; return; }
+  updater.autoDownload = true; updater.autoInstallOnAppQuit = true; updater.allowDowngrade = false;
+  updater.on('update-available', (info) => { upd.status = 'downloading'; upd.version = info.version; upd.percent = 0; });
+  updater.on('download-progress', (p) => { upd.percent = Math.round(p.percent || 0); });
+  updater.on('update-not-available', () => { upd.status = 'none'; });
+  updater.on('update-downloaded', (info) => {
+    upd.status = 'ready'; upd.version = info.version; upd.percent = 100;
+    try { new Notification({ title: CFG.name, body: `새 버전(${info.version})을 받았어요. ` + (KIND === 'attend' ? '설치 시간대에 자동으로 설치해요.' : '다시 시작하면 설치돼요.') }).show(); } catch (e) {}
     if (KIND !== 'attend' && win) {
       dialog.showMessageBox(win, { type: 'info', buttons: ['지금 다시 시작', '나중에'], defaultId: 0, cancelId: 1, title: '업데이트', message: `새 버전(${info.version})을 받았어요.`, detail: '지금 다시 시작하면 바로 설치돼요. 나중에를 고르면 앱을 끌 때 설치돼요.' })
-        .then((r) => { if (r.response === 0) autoUpdater.quitAndInstall(); }).catch(() => {});
+        .then((r) => { if (r.response === 0) installNow(); }).catch(() => {});
     }
+    autoInstallIfDue();
   });
-  autoUpdater.on('error', () => { /* 인터넷이 없거나 서버가 바쁠 때는 조용히 다음 번에 다시 확인해요 */ });
-  const check = () => { try { autoUpdater.checkForUpdates().catch(() => {}); } catch (e) {} };
-  setTimeout(check, 20 * 1000); setInterval(check, 3 * 3600 * 1000);
-  if (KIND === 'attend') setInterval(() => { const h = new Date().getHours(); if (ready && h >= 3 && h < 5) autoUpdater.quitAndInstall(true, true); }, 10 * 60 * 1000); // 출결 앱: 새벽에 설치 후 자동으로 다시 열어요
+  updater.on('error', (e) => { upd.status = 'error'; upd.error = String((e && e.message) || e).slice(0, 120); /* 인터넷이 없거나 서버가 바쁠 때는 조용히 다음 번에 다시 확인해요 */ });
+  setTimeout(checkNow, 20 * 1000); setInterval(checkNow, 3 * 3600 * 1000);
+  setInterval(autoInstallIfDue, 5 * 60 * 1000); // 설치 시간대가 되면 받아 둔 업데이트를 설치해요
 }
+
+/* ---------- 웹 화면(PAL 주소)이 부르는 기능 (preload.js 의 palDesktop) ---------- */
+const okSender = (e) => trusted(e.senderFrame ? e.senderFrame.url : e.sender.getURL());
+const autostartOn = () => { try { return !!app.getLoginItemSettings().openAtLogin; } catch (e) { return false; } };
+ipcMain.handle('pal:autostart:get', (e) => ({ supported: app.isPackaged && process.platform !== 'linux', on: autostartOn() }));
+ipcMain.handle('pal:autostart:set', (e, on) => { if (!okSender(e) || !app.isPackaged) return autostartOn(); try { app.setLoginItemSettings({ openAtLogin: !!on }); } catch (x) {} return autostartOn(); });
+ipcMain.handle('pal:update:status', () => Object.assign({ kind: KIND }, upd, loadSet()));
+ipcMain.handle('pal:update:check', async (e) => { if (!okSender(e)) return upd; await checkNow(); return Object.assign({ kind: KIND }, upd, loadSet()); });
+ipcMain.handle('pal:update:install', (e) => { if (!okSender(e)) return false; return installNow(); });
+ipcMain.handle('pal:update:schedule', (e, o) => { if (!okSender(e)) return loadSet(); return o && typeof o === 'object' ? saveSet({ installFrom: o.installFrom, installTo: o.installTo, startupInstall: o.startupInstall }) : loadSet(); });
 
 function setKiosk(on) { if (!win) return; kiosk = !!on; win.setKiosk(kiosk); win.setFullScreen(kiosk); if (!kiosk) { win.setAlwaysOnTop(false); win.focus(); } }
 ipcMain.handle('pal:kiosk', (e, on) => { if (!trusted(e.senderFrame ? e.senderFrame.url : e.sender.getURL())) return kiosk; setKiosk(on); return kiosk; }); // 웹 화면(잠금 번호를 입력한 뒤)에서 앱 고정 풀기
@@ -60,7 +94,7 @@ app.whenReady().then(() => {
   // 알림 · 마이크 · 카메라(앱 전화, QR) · 전체 화면 은 PAL 주소에서만 허용해요
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(trusted(wc.getURL()) && ['notifications', 'media', 'fullscreen', 'mediaKeySystem', 'clipboard-sanitized-write'].includes(permission)));
   blocker = powerSaveBlocker.start('prevent-display-sleep'); // 화면 · 앱이 절전으로 멈춰 알림이 늦는 걸 막아요 (안드로이드의 배터리 최적화 제외와 같은 목적)
-  if (app.isPackaged && KIND === 'attend') app.setLoginItemSettings({ openAtLogin: true }); // 입구 컴퓨터는 켜면 바로 출결 앱
+  if (app.isPackaged && KIND === 'attend' && !loadSet().autostartInit) { app.setLoginItemSettings({ openAtLogin: true }); saveSet({ autostartInit: true }); } // 입구 컴퓨터는 처음 한 번 '로그온 시 자동 실행'으로 등록해요 (이후에는 설정에서 켜고 끌 수 있어요)
   app.setAppUserModelId(KIND === 'attend' ? 'kr.ramalok.palattend' : 'kr.ramalok.palparents'); // 윈도우 알림에 앱 이름이 보이게
   create(); setupUpdates();
   // 출결 앱 앱 고정(키오스크) 켜기/끄기: Ctrl+Alt+Shift+K — 학원 직원이 나올 때 써요

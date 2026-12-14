@@ -39,6 +39,7 @@
     refresh: '<path d="M20 11a8 8 0 0 0-14.500-3.500M4 5v3.500h3.500M4 13a8 8 0 0 0 14.500 3.500M20 19v-3.500h-3.500"/>',
     qr: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.500v2.500H14zM19 14v6M14 19.500h3"/>',
     wave: '<path d="M3 12h2.500M8 8v8M11.500 5v14M15 9v6M18.500 11v2M21 12"/>',
+    power: '<path d="M12 3.500v8"/><path d="M7.200 6.500a7.500 7.500 0 1 0 9.600 0"/>',
     lock: '<rect x="5" y="10.500" width="14" height="9.500" rx="2"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/>',
     play: '<path d="M8 5.500v13l11-6.500z"/>',
     stop: '<rect x="6.500" y="6.500" width="11" height="11" rx="1.500"/>',
