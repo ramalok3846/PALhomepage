@@ -111,7 +111,14 @@
     const hit = all.find((x) => !x.parent && x.name === name); if (hit) return hit.id;
     const id = AC.rid(10); await db().set(P('folders/' + id), { name, parent: '', at: Date.now(), by: by() }); return id;
   }
-  AC.fileStore = { upload, blobOf, loadAll, ext, size, isPdf, isHwp, isWord, isDoc, replace, ensureFolder, MAX, MAXPDF };
+  /** 파일 지우기 (확인 창 포함) → 지웠으면 true */
+  async function removeFile(f) {
+    if (!AC.need('folders')) return false;
+    if (!(await confirmBox('삭제', `"${f.name}" 파일을 삭제할까요? 되돌릴 수 없어요.`, '삭제', true))) return false;
+    try { await db().remove(P('files/' + f.id)); await db().remove(P('blobs/' + f.id)); await db().remove(P('filetext/' + f.id)); toast('지웠어요', 'ok'); return true; }
+    catch (e) { toast('지우지 못했어요: ' + (e.message || e), 'err'); return false; }
+  }
+  AC.fileStore = { remove: removeFile, upload, blobOf, loadAll, ext, size, isPdf, isHwp, isWord, isDoc, replace, ensureFolder, MAX, MAXPDF };
 
   /* ---------- 고르기 창 ---------- */
   function pickFolder(D, title, exclude) {
