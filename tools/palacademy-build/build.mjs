@@ -19,7 +19,9 @@ import zlib from 'node:zlib';
 function vendor() {
   const nm = path.join(root, 'tools/palacademy-build/node_modules'), out = path.join(root, 'palacademy/vendor');
   const cp = (from, to) => { fs.mkdirSync(path.dirname(path.join(out, to)), { recursive: true }); fs.cpSync(path.join(nm, from), path.join(out, to), { recursive: true }); };
-  fs.rmSync(out, { recursive: true, force: true });
+  // rhwp-studio · rhwp-editor 는 이미 만들어 둔 한글 편집기(손으로 갱신 — palacademy/vendor/README.md)라 지우지 않아요
+  fs.mkdirSync(out, { recursive: true });
+  for (const n of fs.readdirSync(out)) if (!/^rhwp-(studio|editor)$/.test(n)) fs.rmSync(path.join(out, n), { recursive: true, force: true });
   cp('pdfjs-dist/build/pdf.min.mjs', 'pdfjs/pdf.min.mjs');
   cp('pdfjs-dist/build/pdf.worker.min.mjs', 'pdfjs/pdf.worker.min.mjs');
   cp('pdfjs-dist/cmaps', 'pdfjs/cmaps');
@@ -32,17 +34,11 @@ function vendor() {
   cp('qrcode-generator/dist/qrcode.js', 'qrcode/qrcode.js');
   cp('jsqr/dist/jsQR.js', 'jsqr/jsQR.js'); // 출석체크 키오스크: 카메라로 QR 학생 카드 읽기 (BarcodeDetector 가 없는 아이패드 등)
   cp('jsqr/LICENSE', 'jsqr/LICENSE');
-  // 한글(HWP · HWPX) 읽기·고치기 엔진 rhwp(WASM) — 외부 서버 없이 사이트에 내장. wasm 은 gzip 으로 줄여 올려요(Cloudflare 25MB 한도 안).
-  fs.mkdirSync(path.join(out, 'rhwp'), { recursive: true });
-  cp('@rhwp/core/rhwp.js', 'rhwp/rhwp.js');
-  cp('@rhwp/core/LICENSE', 'rhwp/LICENSE');
-  cp('@rhwp/core/notices/THIRD_PARTY_LICENSES.md', 'rhwp/THIRD_PARTY_LICENSES.md');
-  fs.writeFileSync(path.join(out, 'rhwp/rhwp_bg.wasm.gz.bin'), zlib.gzipSync(fs.readFileSync(path.join(nm, '@rhwp/core/rhwp_bg.wasm')), { level: 9 }));
   // 워드(DOCX) 읽기 mammoth
   cp('mammoth/mammoth.browser.min.js', 'mammoth/mammoth.browser.min.js');
   cp('mammoth/LICENSE', 'mammoth/LICENSE');
   const v = (p) => JSON.parse(fs.readFileSync(path.join(nm, p, 'package.json'), 'utf8')).version;
-  fs.writeFileSync(path.join(out, 'README.md'), `# palacademy/vendor — 자동 복사(고치지 마세요). npm run build:academy\n\n- pdfjs-dist ${v('pdfjs-dist')} (Apache-2.0, Mozilla) — pdfjs/LICENSE\n- pdf-lib ${v('pdf-lib')} (MIT, Andrew Dillon) — pdf-lib/LICENSE.md\n- qrcode-generator ${v('qrcode-generator')} (MIT, Kazuhiko Arase)\n- jsQR ${v('jsqr')} (Apache-2.0, Cosmo Wolfe) — jsqr/LICENSE\n- @rhwp/core ${v('@rhwp/core')} (MIT, Edward Kim) — rhwp/LICENSE, rhwp/THIRD_PARTY_LICENSES.md (wasm 은 gzip: rhwp_bg.wasm.gz.bin)\n- mammoth ${v('mammoth')} (BSD-2-Clause, Michael Williamson) — mammoth/LICENSE\n`);
+  fs.writeFileSync(path.join(out, 'README.md'), `# palacademy/vendor — 자동 복사(고치지 마세요). npm run build:academy\n\n- pdfjs-dist ${v('pdfjs-dist')} (Apache-2.0, Mozilla) — pdfjs/LICENSE\n- pdf-lib ${v('pdf-lib')} (MIT, Andrew Dillon) — pdf-lib/LICENSE.md\n- qrcode-generator ${v('qrcode-generator')} (MIT, Kazuhiko Arase)\n- jsQR ${v('jsqr')} (Apache-2.0, Cosmo Wolfe) — jsqr/LICENSE\n- rhwp-studio 0.9.2 + rhwp-editor SDK (MIT, Edward Kim — github.com/edwardkim/rhwp) — 한글 편집기를 통째로 내장(손으로 갱신, 아래 설명 · 글꼴 라이선스는 rhwp-studio/fonts/licenses). wasm 은 25MB 한도 때문에 gzip(assets/rhwp_bg-*.wasm.gz.bin)으로 두고 편집기 코드의 wasm 주소를 그 파일을 풀어 쓰게 고쳤어요. 갱신: 저장소 rhwp-studio 에서 RHWP_WITHOUT_HWPCTRL=1 RHWP_WITHOUT_AI=1 RHWP_DISABLE_EXTERNAL_WEBFONTS=1 vite build --base /palacademy/vendor/rhwp-studio/ → samples · sw · canvaskit wasm 지우고 wasm gzip + 코드 패치 (docs/HWP-EDITOR.md)\n- mammoth ${v('mammoth')} (BSD-2-Clause, Michael Williamson) — mammoth/LICENSE\n`);
 }
 vendor();
 if (process.argv.includes('--watch')) { const ctx = await esbuild.context(opts); await ctx.watch(); }
