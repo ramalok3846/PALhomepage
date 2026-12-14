@@ -1,6 +1,6 @@
 // 내 계정: 프로필(사진·이름) · 이메일 · 비밀번호 · 개인정보·혜택(생일 등록, 선택 동의) · 동의 내역 · 회원 탈퇴
 // 저장 위치: Firebase Auth(이름·이메일·비밀번호) / profiles/{uid}(사진·생일: 본인만 읽고 씀) / users/{uid}/consent(동의 기록)
-import { app } from '/js/firebase-init.js?v=20261104d';
+import { app } from '/js/firebase-init.js?v=20261214a';
 import { getDatabase, ref, get, set, update, remove } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import * as Photo from '/js/profile-photo.js?v=20261129d';
 
@@ -70,10 +70,40 @@ function profileCard(u, d, rerender) {
     row('가입일', Mb.fmtDate(u.metadata && u.metadata.creationTime ? Date.parse(u.metadata.creationTime) : 0)));
 }
 
-function securityCard(u) {
-  const ids = providers(u), hasPw = !ids.length || ids.includes('password');
+function securityCard(u, rerender) {
+  const ids = providers(u), hasPw = !ids.length || ids.includes('password'), hasGoogle = ids.includes('google.com');
   const msg = msgBox();
   const kids = [];
+  // ---- 로그인 방법: Google 과 이메일을 한 계정에 함께 연결해 둘 수 있어요 (Google 로그인이 종료돼도 이메일로 계속 쓸 수 있게) ----
+  const methodActs = h('div', { class: 'mb-acts', style: 'margin:0' });
+  if (hasGoogle && !hasPw && u.email) {
+    const add = h('button', { type: 'button', class: 'mb-btn sm pri', text: '이메일 로그인 추가' });
+    add.addEventListener('click', async () => {
+      const n1 = h('input', { type: 'password', autocomplete: 'new-password', 'aria-label': '새 비밀번호' }), n2 = h('input', { type: 'password', autocomplete: 'new-password', 'aria-label': '새 비밀번호 확인' });
+      const body = h('div', null, h('p', { class: 'sub', text: `${u.email} 에 비밀번호를 정하면 이 이메일과 비밀번호로도 로그인할 수 있어요.` }), h('label', { class: 'mb-f' }, h('span', { text: '비밀번호 (6자 이상)' }), n1), h('label', { class: 'mb-f' }, h('span', { text: '비밀번호 확인' }), n2));
+      if (!(await Mb.dialog({ title: '이메일 로그인 추가', body, ok: '추가하기', validate: () => (n1.value.length < 6 ? '비밀번호는 6자 이상이어야 해요.' : n1.value !== n2.value ? '비밀번호 두 칸이 달라요.' : '') }))) return;
+      await guard(add, async () => {
+        try { await P().linkPassword(n1.value); }
+        catch (e) { if (e && e.code === 'auth/requires-recent-login') { await P().reauthenticateWithGoogle(u.email); await P().linkPassword(n1.value); } else throw e; }
+        Mb.toast('이메일 로그인을 추가했어요.'); rerender();
+      });
+    });
+    methodActs.appendChild(add);
+  }
+  if (hasPw && !hasGoogle) {
+    const add = h('button', { type: 'button', class: 'mb-btn sm', text: 'Google 연결' });
+    add.addEventListener('click', () => guard(add, async () => { await P().linkGoogle(u.email); Mb.toast('Google 로그인을 연결했어요.'); rerender(); }));
+    methodActs.appendChild(add);
+  }
+  if (hasPw && hasGoogle) {
+    const off = h('button', { type: 'button', class: 'mb-btn sm', text: 'Google 연결 해제' });
+    off.addEventListener('click', async () => {
+      if (!(await Mb.dialog({ title: 'Google 연결을 해제할까요?', text: '해제하면 이메일과 비밀번호로만 로그인할 수 있어요. 언제든 다시 연결할 수 있어요.', ok: '해제하기' }))) return;
+      await guard(off, async () => { await P().unlinkProvider('google.com'); Mb.toast('Google 연결을 해제했어요.'); rerender(); });
+    });
+    methodActs.appendChild(off);
+  }
+  kids.push(row('로그인 방법', h('div', null, h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, h('span', { class: 'mb-pill ' + (hasPw ? 'ok' : ''), text: '이메일 · 비밀번호' + (hasPw ? ' 사용 중' : ' 없음') }), h('span', { class: 'mb-pill ' + (hasGoogle ? 'ok' : ''), text: 'Google' + (hasGoogle ? ' 사용 중' : ' 없음') })), h('small', null, hasGoogle && !hasPw ? 'Google 로그인이 곧 종료될 예정이에요. 지금 이메일 로그인도 추가해 두면 계속 같은 계정으로 쓸 수 있어요.' : '같은 이메일이면 어느 방법으로 로그인해도 같은 계정이에요.')), methodActs));
   if (hasPw) {
     const chg = h('button', { type: 'button', class: 'mb-btn sm', text: '비밀번호 변경' });
     chg.addEventListener('click', async () => {
@@ -90,9 +120,9 @@ function securityCard(u) {
       ver.addEventListener('click', () => guard(ver, async () => { await P().sendVerificationEmail(); msg.say('인증 메일을 보냈어요.', true); }));
       kids.push(row('이메일 인증', h('span', { class: 'mb-pill warn', text: '인증 전' }), ver));
     } else kids.push(row('이메일 인증', h('span', { class: 'mb-pill ok' }, ic('check'), '인증됨')));
-  } else kids.push(row('비밀번호', h('div', null, 'Google 계정으로 로그인 중이에요.', h('small', null, '비밀번호와 보안 설정은 Google 계정에서 관리해요.'))));
+  } else kids.push(row('비밀번호', h('div', null, '아직 비밀번호가 없어요.', h('small', null, '위의 "이메일 로그인 추가"로 비밀번호를 정할 수 있어요.'))));
   if (ids.includes('google.com')) kids.push(row('계정 변경', h('div', null, 'Google 계정의 이메일은 Google에서 관리해서 PAL에서 바꿀 수 없어요.', h('small', null, '다른 Google 계정을 쓰려면 그 계정으로 새로 가입한 뒤, 필요하면 이전 계정을 탈퇴하세요. 이전 계정의 데이터는 자동으로 옮겨지지 않아요. 옮겨야 할 데이터가 있다면 고객지원으로 문의해 주세요.')), h('a', { class: 'mb-btn sm', href: '/support#consult', text: '문의하기' })));
-  const out = h('button', { type: 'button', class: 'mb-btn sm', onclick: async () => { await P().signOut(); Mb.toast('로그아웃했어요.'); } }, ic('logout'), '로그아웃');
+  const out = h('button', { type: 'button', class: 'mb-btn sm', onclick: async () => { if (window.PalSSO && window.PalSSO.logout) { window.PalSSO.logout({ page: true, redirect: location.origin + '/', service: 'home' }); return; } await P().signOut(); Mb.toast('로그아웃했어요.'); } }, ic('logout'), '로그아웃');
   kids.push(row('이 기기', h('div', null, '지금 이 브라우저에서 로그인돼 있어요.', h('small', null, '활동이 없으면 정해진 시간 뒤 자동으로 로그아웃돼요.')), out));
   return card('security', 'shield', '보안', '로그인 정보를 안전하게 관리해요.', ...kids, msg);
 }
@@ -204,7 +234,7 @@ async function render(u) {
   const re = () => { render(window.palAuth.currentUser()); };
   const SIDE = [['profile', 'user', '프로필'], ['security', 'shield', '보안'], ['privacy', 'gift', '개인정보 · 혜택'], ['consents', 'check', '동의 내역'], ['danger', 'trash', '회원 탈퇴']];
   const side = h('nav', { class: 'mb-side', 'aria-label': '계정 메뉴' }, SIDE.map((s, i) => h('a', { href: '#' + s[0], class: (i === 0 ? 'on ' : '') + (s[0] === 'danger' ? 'danger' : ''), 'data-k': s[0] }, ic(s[1]), s[2])));
-  const main = h('div', { class: 'mb-main' }, profileCard(u, d, re), securityCard(u), privacyCard(u, d, re), consentCard(u, d), dangerCard(u));
+  const main = h('div', { class: 'mb-main' }, profileCard(u, d, re), securityCard(u, re), privacyCard(u, d, re), consentCard(u, d), dangerCard(u));
   root.replaceChildren(h('div', { class: 'mb-cols' }, side, main));
   if (window.IntersectionObserver) {
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) side.querySelectorAll('a').forEach((a) => a.classList.toggle('on', a.dataset.k === e.target.id)); }), { rootMargin: '-25% 0px -65% 0px' });

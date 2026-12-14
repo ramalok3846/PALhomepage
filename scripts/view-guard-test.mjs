@@ -22,7 +22,7 @@ ok(D({ ua: IPAD }) === 'none' && D({ ua: ATAB }) === 'none', '정상: 태블릿�
 ok(D({ ua: ANDROID_DESKTOP }) === 'none', '정상: 폰에서 "PC 사이트 보기"(데스크톱 UA)도 서버가 PC로 보므로 확인 창 없음');
 ok(D({ ua: WIN, uaMobile: undefined, path: '/support' }) === 'none', '정상: PC 의 고객지원 페이지');
 for (const p of cfg.mobile.skipPaths) ok(D({ ua: IPHONE, path: p }) === 'none' && D({ ua: IPHONE, path: p + '/x' }) === 'none', '한 주소만 쓰는 화면은 폰이어도 확인 창 없음: ' + p);
-ok(D({ ua: IPHONE, path: '/login' }) === 'none' && D({ ua: IPHONE, path: '/account' }) === 'none' && D({ ua: IPHONE, path: '/billing' }) === 'none', '로그인·계정·요금제는 폰에서 확인 창 없음');
+ok(D({ ua: IPHONE, path: '/login' }) === 'none' && D({ ua: IPHONE, path: '/account' }) === 'none' && D({ ua: IPHONE, path: '/logout' }) === 'none' && D({ ua: IPHONE, path: '/billing' }) === 'none', '로그인·계정·요금제는 폰에서 확인 창 없음');
 ok(D({ host: 'evil.com', ua: IPHONE }) === 'none' && D({ ua: IPHONE, top: false }) === 'none', '남의 사이트·iframe 은 건드리지 않음');
 ok(D({ host: 'palhomepage.vercel.app', ua: IPHONE }) === 'modal' && D({ host: 'mpalhomepage.vercel.app', ua: WIN }) === 'modal', 'vercel 주소도 같은 규칙');
 // 일부러 고른 경우: 버튼만

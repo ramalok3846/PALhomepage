@@ -69,7 +69,7 @@
     }) }, '학원 등록');
     const jn = el('button', { class: 'btn btn-ghost', onclick: (e) => busy(e.currentTarget, async () => { const aid = await joinAcademy(code.value); localStorage.setItem(LS, aid); start(); }) }, '참여');
     mount($('#app'), el('div', { class: 'onb wrap narrow' },
-      el('div', { class: 'row between', style: 'margin:18px 0' }, el('a', { class: 'brand', href: './' }, el('span', { class: 'mark' }, 'PAL'), '아카데미'), el('span', { class: 'muted' }, S.user.email || '', ' · ', el('a', { href: '#', onclick: (e) => { e.preventDefault(); g.PalSSO && g.PalSSO.logout().then(() => location.reload()); } }, '로그아웃'))),
+      el('div', { class: 'row between', style: 'margin:18px 0' }, el('a', { class: 'brand', href: './' }, el('span', { class: 'mark' }, 'PAL'), '아카데미'), el('span', { class: 'muted' }, S.user.email || '', ' · ', el('a', { href: '#', onclick: (e) => { e.preventDefault(); g.PalSSO && g.PalSSO.logout({ page: true, service: 'palacademy' }); } }, '로그아웃'))),
       list && list.length ? el('div', { class: 'card sec' }, el('h2', {}, '내 학원'), list.map((a) => el('button', { class: 'list-row btn-row', onclick: () => { localStorage.setItem(LS, a.id); start(); } }, el('b', { class: 'grow' }, a.name), el('span', { class: 'pill' }, ROLES[a.role] || a.role), ''))) : null,
       el('div', { class: 'card sec' }, el('h2', {}, '학원 등록'),
         fld('학원 이름', name), fld('학원 소개', intro, '수업 방식·대상·특징 등. 자동 작성할 때 참고해요.'),
@@ -90,7 +90,7 @@
         el('a', { class: 'brand', href: '#/home' }, el('span', { class: 'mark' }, 'PAL'), el('span', {}, '아카데미')),
         el('div', { class: 'ac-name' }, sel || el('b', {}, S.academy.name), el('span', { class: 'pill' }, ROLES[S.role] || '')),
         el('nav', { class: 'nav', 'aria-label': '메뉴' }, NAV.filter((n) => !AC.ROUTE_PERM[n[0]] || AC.can(AC.ROUTE_PERM[n[0]])).map(([r, t]) => el('a', { href: '#/' + r, 'data-r': r }, t))),
-        el('div', { class: 'side-foot' }, el('span', { class: 'faint' }, S.user.displayName || S.user.email), el('div', { class: 'row' }, el('a', { href: '/palmath/', class: 'faint' }, 'PAL Math'), el('a', { href: '#', class: 'faint', onclick: (e) => { e.preventDefault(); if (list.length < 2) { localStorage.removeItem(LS); onboarding(list); } else $('.ac-pick').focus(); } }, '학원 추가'), el('a', { href: '#', class: 'faint', onclick: (e) => { e.preventDefault(); g.PalSSO && g.PalSSO.logout().then(() => location.reload()); } }, '로그아웃')))),
+        el('div', { class: 'side-foot' }, el('span', { class: 'faint' }, S.user.displayName || S.user.email), el('div', { class: 'row' }, el('a', { href: '/palmath/', class: 'faint' }, 'PAL Math'), el('a', { href: '#', class: 'faint', onclick: (e) => { e.preventDefault(); if (list.length < 2) { localStorage.removeItem(LS); onboarding(list); } else $('.ac-pick').focus(); } }, '학원 추가'), el('a', { href: '#', class: 'faint', onclick: (e) => { e.preventDefault(); g.PalSSO && g.PalSSO.logout({ page: true, service: 'palacademy' }); } }, '로그아웃')))),
       el('main', { id: 'main', class: 'main', tabindex: '-1' })));
   }
 

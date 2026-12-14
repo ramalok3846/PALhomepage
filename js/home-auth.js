@@ -13,7 +13,7 @@
 
   function loadFb() {
     if (!fbPromise) {
-      fbPromise = Promise.all([import('/js/firebase-init.js?v=20261104d'), import(DB_MOD)]).then(function (r) {
+      fbPromise = Promise.all([import('/js/firebase-init.js?v=20261214a'), import(DB_MOD)]).then(function (r) {
         return { app: r[0].app, P: window.palAuth, m: r[1], db: r[1].getDatabase(r[0].app) };
       });
     }
@@ -51,7 +51,8 @@
     var map = {
       'auth/invalid-email': '이메일 형식이 올바르지 않아요.',
       'auth/missing-password': '비밀번호를 입력해 주세요.',
-      'auth/invalid-credential': '이메일 또는 비밀번호가 맞지 않아요.',
+      'auth/invalid-credential': '이메일 또는 비밀번호가 맞지 않아요. Google 로 가입한 계정이라면 "Google 로 계속하기"를 눌러 주세요.',
+      'auth/account-exists-with-different-credential': '이 이메일은 이메일·비밀번호로 가입된 계정이에요. 이메일로 로그인한 뒤 내 계정에서 Google 을 연결할 수 있어요.',
       'auth/wrong-password': '이메일 또는 비밀번호가 맞지 않아요.',
       'auth/user-not-found': '이메일 또는 비밀번호가 맞지 않아요.',
       'auth/too-many-requests': '시도가 너무 많아요. 잠시 후 다시 해 주세요.',
@@ -191,6 +192,7 @@
 
   // ---------- 로그아웃 ----------
   function doLogout() {
+    if (window.PalSSO && window.PalSSO.logout) { window.PalSSO.logout({ page: true, service: 'home' }); return; } // 통합 로그아웃 화면(/logout)에서 안내하고 돌아와요
     loadFb().then(function (fb) { return fb.P.signOut(); }).then(function () { toast('로그아웃했어요.'); }).catch(function (err) { toast(errText(err)); });
   }
 

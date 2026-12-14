@@ -197,8 +197,9 @@
       "auth/invalid-email": "이메일 형식이 올바르지 않습니다.",
       "auth/user-not-found": "가입되지 않은 이메일입니다.",
       "auth/wrong-password": "비밀번호가 올바르지 않습니다.",
-      "auth/invalid-credential": "이메일 또는 비밀번호가 올바르지 않습니다.",
-      "auth/email-already-in-use": "이미 가입된 이메일입니다.",
+      "auth/invalid-credential": "이메일 또는 비밀번호가 올바르지 않습니다. Google 로 가입한 계정이라면 Google 로 로그인해 주세요.",
+      "auth/account-exists-with-different-credential": "이 이메일은 이메일·비밀번호로 가입된 계정입니다. 이메일로 로그인한 뒤 내 계정에서 Google 을 연결할 수 있어요.",
+      "auth/email-already-in-use": "이미 가입된 이메일입니다. (Google 로 가입했다면 Google 로 로그인해 주세요)",
       "auth/weak-password": "비밀번호는 6자 이상이어야 합니다.",
       "auth/popup-closed-by-user": "로그인 창이 닫혔습니다.",
       "auth/too-many-requests": "너무 많은 시도가 있었습니다. 잠시 후 다시 시도해 주세요.",
@@ -330,7 +331,8 @@
     ]);
     var logoutBtn = el("button", { class: "pal-auth-logout", type: "button", html: "로그아웃" });
     logoutBtn.addEventListener("click", function () {
-      window.palAuth.signOut();
+      if (window.PalSSO && window.PalSSO.logout) window.PalSSO.logout({ page: true }); // 통합 로그아웃 화면(/logout)에서 안내하고 이 화면으로 돌아와요
+      else window.palAuth.signOut();
     });
     slot.appendChild(userBox);
     slot.appendChild(logoutBtn);

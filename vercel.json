@@ -10,6 +10,10 @@
       "destination": "/site/login"
     },
     {
+      "source": "/logout",
+      "destination": "/site/logout"
+    },
+    {
       "source": "/signup",
       "destination": "/site/signup"
     },
@@ -263,6 +267,11 @@
     {
       "source": "/login.html",
       "destination": "/login",
+      "permanent": true
+    },
+    {
+      "source": "/logout.html",
+      "destination": "/logout",
       "permanent": true
     },
     {

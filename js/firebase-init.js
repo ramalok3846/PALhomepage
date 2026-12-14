@@ -26,6 +26,10 @@ import {
   updatePassword,
   sendEmailVerification,
   reauthenticateWithPopup,
+  linkWithCredential,
+  linkWithPopup,
+  unlink,
+  fetchSignInMethodsForEmail,
   signInWithCustomToken,
   sendSignInLinkToEmail,
   isSignInWithEmailLink,
@@ -65,11 +69,43 @@ window.palAuth = {
   // 수집 정보 확인 화면)이 뜨도록 prompt: "select_account"를 지정합니다.
   // 이걸 지정하지 않으면 브라우저에 이미 로그인된 계정이 하나뿐일 때
   // 선택 화면 없이 바로 로그인되어 버립니다.
-  signInWithGoogle: () => {
+  // hint(가입한 이메일)를 주면 Google 로그인 창에서 그 계정이 먼저 골라져요.
+  signInWithGoogle: (hint) => {
     const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
+    provider.setCustomParameters(hint ? { prompt: "select_account", login_hint: hint } : { prompt: "select_account" });
     return signInWithPopup(auth, provider);
   },
+  // ---- 구글 ↔ 이메일 로그인 호환 (한 사람이 두 방법으로 같은 계정에 들어오게) ----
+  // 현재 계정에 연결된 로그인 방법 ["google.com", "password"]
+  providerIds: () => (auth.currentUser ? auth.currentUser.providerData.map((p) => p.providerId) : []),
+  // 이메일로 이미 가입된 계정에 Google 로 로그인하려다 막혔을 때(auth/account-exists-with-different-credential) 그 Google 자격을 꺼내 둬요 → 이메일로 로그인한 뒤 linkCredential 로 연결
+  credentialFromError: (err) => GoogleAuthProvider.credentialFromError(err),
+  linkCredential: (cred) => {
+    const user = auth.currentUser;
+    if (!user) return Promise.reject(new Error("로그인 상태가 아닙니다."));
+    return linkWithCredential(user, cred);
+  },
+  // Google 로 가입한 계정에 이메일·비밀번호 로그인을 추가해요 (이메일은 지금 계정의 이메일 그대로)
+  linkPassword: (password) => {
+    const user = auth.currentUser;
+    if (!user || !user.email) return Promise.reject(new Error("로그인 상태가 아니거나 이메일이 없는 계정입니다."));
+    return linkWithCredential(user, EmailAuthProvider.credential(user.email, password));
+  },
+  // 이메일로 가입한 계정에 Google 로그인을 추가해요
+  linkGoogle: (hint) => {
+    const user = auth.currentUser;
+    if (!user) return Promise.reject(new Error("로그인 상태가 아닙니다."));
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters(hint ? { prompt: "select_account", login_hint: hint } : { prompt: "select_account" });
+    return linkWithPopup(user, provider);
+  },
+  unlinkProvider: (providerId) => {
+    const user = auth.currentUser;
+    if (!user) return Promise.reject(new Error("로그인 상태가 아닙니다."));
+    return unlink(user, providerId);
+  },
+  // 이메일로 가입한 방법(["google.com"] 등). 이메일 열거 보호가 켜져 있으면 빈 목록이 와요 → 안내 문구는 어느 쪽이든 쓸 수 있게 써요.
+  fetchSignInMethods: (email) => fetchSignInMethodsForEmail(auth, email).catch(() => []),
   signOut: () => signOut(auth),
   resetPassword: (email) => sendPasswordResetEmail(auth, email),
   getIdToken: (forceRefresh) => {

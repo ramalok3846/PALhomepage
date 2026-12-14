@@ -1,7 +1,7 @@
 // 법정대리인(보호자) 동의 페이지 — 만 14세 미만 아동이 가입하면 보호자 이메일로 이 페이지의 링크(/guardian?c=아동UID)를 보내요.
 // 1) 보호자가 메일의 링크를 열면 Firebase 이메일 링크 로그인으로 "그 이메일의 주인"임을 확인하고
 // 2) 아동의 가입 요청(minors/{uid})을 보여준 뒤 동의 여부를 받아 기록해요. (규칙: 보호자 이메일로 확인된 사람만 status 를 바꿀 수 있어요)
-import { app } from '/js/firebase-init.js?v=20261124a';
+import { app } from '/js/firebase-init.js?v=20261214a';
 import { getDatabase, ref, get, update } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const P = window.palAuth;

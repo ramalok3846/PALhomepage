@@ -1,5 +1,5 @@
 // PAL PurpleTalk — Firebase Realtime Database 얇은 래퍼 (PAL 통합 DB 의 pt/ 아래만 써요)
-import { app } from '/js/firebase-init.js?v=20261104d';
+import { app } from '/js/firebase-init.js?v=20261214a';
 import { getDatabase, ref, get, set, update, push, remove, onValue, onChildAdded, onChildChanged, onChildRemoved, query, orderByChild, limitToLast, limitToFirst, startAt, endAt, equalTo, serverTimestamp, onDisconnect, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 export const db = getDatabase(app);
@@ -56,7 +56,7 @@ export function login(redirect) {
   location.href = '/login?redirect=' + encodeURIComponent(redirect || location.href);
   return Promise.resolve(null);
 }
-export async function logout() { try { if (window.PalSSO) await window.PalSSO.logout(); else await window.palAuth.signOut(); } catch (_) {} }
+export async function logout() { try { if (window.PalSSO) await window.PalSSO.logout({ page: true, redirect: location.origin + '/purpletalk/', service: 'purpletalk' }); else await window.palAuth.signOut(); } catch (_) {} }
 
 // ---------- 요금제 · 크레딧 (PAL 통합 요금) ----------
 export async function billing() {

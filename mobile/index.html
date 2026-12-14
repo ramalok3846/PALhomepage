@@ -112,8 +112,8 @@
 <script src="/js/legal-render.js?v=20261119a" defer></script>
 <script src="/js/integration-notice.js?v=20261214b" defer></script>
 <script src="/js/view-guard.js?v=20261129d" defer></script>
-<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
-<script src="/js/pal-sso.js?v=20261105a"></script>
+<script type="module" src="/js/firebase-init.js?v=20261214a"></script>
+<script src="/js/pal-sso.js?v=20261214a"></script>
 <script src="/js/home-render.js?v=20261201a"></script>
 <script src="/js/home-extras.js?v=20261129a"></script>
 <script>
@@ -168,7 +168,7 @@
   });
   // 로그인 (통합 로그인 허브로 이동 → 돌아오면 이 주소가 로그인을 이어받아요)
   $('login').addEventListener('click', function () { if (window.PalSSO) window.PalSSO.login(); });
-  $('logout').addEventListener('click', function () { if (window.PalSSO) window.PalSSO.logout(); });
+  $('logout').addEventListener('click', function () { if (window.PalSSO) window.PalSSO.logout({ page: true, service: 'home' }); });
   function who(u) { $('myAcc').hidden = !u; $('myBill').hidden = !u; $('login').hidden = !!u; $('logout').hidden = !u; $('who').hidden = !u; if (u) $('who').textContent = u.email || u.displayName || '로그인됨'; }
   function wire() { if (window.PalSSO) window.PalSSO.onChange(who); else setTimeout(wire, 100); }
   wire();
