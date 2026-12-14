@@ -10,8 +10,8 @@
   const { h, mount } = Lab;
   Lab.TERMS_VER = '2026-12-15'; // 앱 이용 약관이 바뀌면 올려요 (통화 녹음 안내 추가)
   const APPS = {
-    parent: { name: 'PAL edu 패런츠', desc: '아이의 등원 · 하원 알림을 받고 학원과 앱으로 전화해요', start: '/palparents/', perms: ['알림 허용', '배터리 최적화 제외'], apk: 'parentApk', exe: 'parentExe' },
-    attend: { name: 'PALAttend 출결', desc: '입구 태블릿에서 학생 등원 · 하원을 찍는 출결 앱이에요', start: '/palacademy/?mode=attend', perms: ['알림 허용', '배터리 최적화 제외', '앱 고정(화면 고정)'], apk: 'attendApk', exe: 'attendExe' },
+    parent: { name: 'PAL edu 패런츠', desc: '아이의 등원 · 하원 알림을 받고 학원과 앱으로 전화해요', start: '/palparents/', perms: ['알림 허용', '배터리 최적화 제외', '로그온(부팅) 시 자동 실행 (선택)'], apk: 'parentApk', exe: 'parentExe' },
+    attend: { name: 'PALAttend 출결', desc: '입구 태블릿에서 학생 등원 · 하원을 찍는 출결 앱이에요', start: '/palacademy/?mode=attend', perms: ['알림 허용', '배터리 최적화 제외', '앱 고정(화면 고정)', '로그온(부팅) 시 자동 실행 (선택)'], apk: 'attendApk', exe: 'attendExe' },
   };
   Lab.APPS = APPS;
   let deferred = null; g.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
@@ -74,17 +74,39 @@
     return { close };
   };
 
+
+  /* ---------- 로그온(부팅) 시 자동 실행 · PC 앱 업데이트 ---------- */
+  const PD = () => g.palDesktop || null;
+  /** 이 기기에서 "켜면 앱 자동 실행"이 되는지: { kind:'pc'|'android'|'none', on, ready } — ready=false 면 켜도 아직 안 열려요(안드로이드 10+ “다른 앱 위에 표시” 허용 필요) */
+  Lab.autostartState = async () => {
+    const d = PD(); if (d && d.autostart) { try { const r = await d.autostart.get(); return r.supported ? { kind: 'pc', on: !!r.on, ready: true } : { kind: 'none' }; } catch (e) { return { kind: 'none' }; } }
+    const n = Lab.native(); if (n && n.bootState) { try { const r = await n.bootState(); return { kind: 'android', on: !!r.enabled, ready: !!r.canStart }; } catch (e) {} }
+    return { kind: 'none' };
+  };
+  Lab.setAutostart = async (on) => {
+    const d = PD(); if (d && d.autostart) { try { await d.autostart.set(!!on); } catch (e) {} return Lab.autostartState(); }
+    const n = Lab.native(); if (n && n.setBoot) { try { await n.setBoot({ enabled: !!on }); } catch (e) {} }
+    return Lab.autostartState();
+  };
+  Lab.pcUpdate = () => { const d = PD(); return d && d.update ? d.update : null; };
+  const UPD_TXT = { idle: '아직 확인하지 않았어요', checking: '새 버전을 확인하는 중…', none: '최신 버전이에요', downloading: '새 버전을 받는 중…', ready: '새 버전을 받아 두었어요 · 설치할 수 있어요', error: '확인하지 못했어요 (인터넷을 확인해 주세요)', dev: '이 실행에서는 업데이트를 확인하지 않아요' };
+  Lab.updText = (u) => (UPD_TXT[u.status] || '') + (u.status === 'downloading' && u.percent ? ` ${u.percent}%` : '') + (u.version && (u.status === 'ready' || u.status === 'downloading') ? ` (v${u.version})` : '');
+
   /** 앱별 권한 설정 창: 알림 · 배터리 최적화 제외 (+ 출결 앱은 앱 고정). 상태를 보여주고 버튼으로 요청해요 */
   Lab.appSetup = (appKey) => {
     const app = APPS[appKey] || APPS.parent; const back = h('div.pa-modal-bg'); const body = h('div'); const close = () => back.remove();
     const badge = (st) => h('span.pa-st.' + (st === 'granted' ? 'ok' : st === 'denied' ? 'bad' : ''), st === 'granted' ? '켜짐' : st === 'denied' ? '막힘' : st === 'unsupported' ? '지원 안 함' : st === 'unknown' ? '확인 불가' : '꺼짐');
     const row = (ic, t, d, st, btn) => h('div.pa-set-row', h('div.pa-inst-ic', 'svg:' + ic + ':22'), h('div.pa-inst-tx', h('b', t, ' ', st ? badge(st) : null), h('small', d)), btn);
     const draw = async () => {
-      const [ns, bs] = await Promise.all([Lab.notifState(), Lab.batteryState()]); const pinned = Lab.isPinned();
+      const [ns, bs, au] = await Promise.all([Lab.notifState(), Lab.batteryState(), Lab.autostartState()]); const pinned = Lab.isPinned(); const pcu = appKey === 'attend' ? Lab.pcUpdate() : null; const up = pcu ? await pcu.status().catch(() => null) : null;
       mount(body,
         row('bell', '알림 허용', '등원 · 하원 · 전화 · 메시지를 알려 드려요', ns, ns === 'granted' || ns === 'unsupported' ? null : h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.askNotif(); Lab.toast(r === 'granted' ? '알림을 켰어요' : '알림이 허용되지 않았어요. 기기 설정에서 허용해 주세요.'); draw(); } }, '허용')),
         row('battery', '배터리 최적화 제외', Lab.native() ? '앱이 닫혀 있어도 알림이 오도록 “제한 없음”으로 바꿔요' : '웹에서는 직접 바꿀 수 없어서 설정 화면을 열어 드려요 (설정 → 앱 → 배터리 → 제한 없음)', bs, bs === 'granted' ? null : h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.askBattery(); if (r === 'manual') Lab.toast('설정 → 앱 → ' + app.name + ' → 배터리 → 제한 없음 으로 바꿔 주세요'); setTimeout(draw, 1500); } }, '설정')),
-        appKey === 'attend' ? row('lock', '앱 고정 (화면 고정)', Lab.native() ? '학생이 다른 앱으로 나가지 못하게 이 앱에 화면을 고정해요' : '전체 화면 + 화면 꺼짐 방지로 고정해요. (기기의 “화면 고정”은 설정 › 보안에서 켤 수 있어요)', pinned ? 'granted' : 'default', h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.pinApp(!pinned); Lab.toast(r === 'off' ? '앱 고정을 풀었어요' : r === 'failed' ? '앱 고정을 할 수 없어요. 기기 설정을 확인해 주세요.' : '앱을 고정했어요'); draw(); } }, pinned ? '풀기' : '고정')) : null);
+        appKey === 'attend' ? row('lock', '앱 고정 (화면 고정)', Lab.native() ? '학생이 다른 앱으로 나가지 못하게 이 앱에 화면을 고정해요' : '전체 화면 + 화면 꺼짐 방지로 고정해요. (기기의 “화면 고정”은 설정 › 보안에서 켤 수 있어요)', pinned ? 'granted' : 'default', h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.pinApp(!pinned); Lab.toast(r === 'off' ? '앱 고정을 풀었어요' : r === 'failed' ? '앱 고정을 할 수 없어요. 기기 설정을 확인해 주세요.' : '앱을 고정했어요'); draw(); } }, pinned ? '풀기' : '고정')) : null,
+        au.kind !== 'none' ? row('power', au.kind === 'pc' ? '윈도우 로그온 시 자동 실행' : '기기를 켜면 앱 자동 실행', au.kind === 'pc' ? '컴퓨터를 켜고 로그인하면 이 앱이 저절로 열려요' : (au.on && !au.ready ? '“다른 앱 위에 표시”를 허용해야 켜질 때 열려요. 설정 화면에서 허용해 주세요' : '기기를 켜면 이 앱이 저절로 열려요 (안드로이드 10 이상은 “다른 앱 위에 표시” 허용이 필요해요)'), au.on && au.ready ? 'granted' : 'default',
+          h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.setAutostart(!au.on); Lab.toast(r.on ? (r.ready ? '로그온 시 자동 실행을 켰어요' : '켰어요. 이제 “다른 앱 위에 표시”를 허용해 주세요') : '자동 실행을 껐어요'); draw(); } }, au.on ? '끄기' : '켜기')) : null,
+        up && up.status !== 'dev' ? row('download', '앱 업데이트', Lab.updText(up) + ' · 설치 시간대 ' + String(up.installFrom).padStart(2, '0') + '~' + String(up.installTo).padStart(2, '0') + '시', up.status === 'ready' ? 'granted' : '', h('button.pa-inst-btn', { type: 'button', onclick: async () => { if (up.status === 'ready') { await pcu.install(); return; } const r = await pcu.check(); Lab.toast(Lab.updText(r)); setTimeout(draw, 800); } }, up.status === 'ready' ? '지금 설치' : '지금 확인')) : null,
+      );
     };
     mount(back, h('div.pa-modal.pa-inst', h('div.pa-inst-head', h('h3', `${app.name} 권한`), h('button.pa-inst-x', { type: 'button', 'aria-label': '닫기', onclick: close }, 'svg:close:18')), h('p.pa-inst-sub', '처음 한 번만 설정하면 돼요. 아래 상태가 모두 “켜짐”이면 준비 끝이에요.'), body, h('div.pa-row', h('button.pri', { type: 'button', onclick: close }, '닫기'))));
     document.body.appendChild(back); draw(); back.addEventListener('click', (e) => { if (e.target === back) close(); });

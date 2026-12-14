@@ -254,6 +254,25 @@
     const sayApi = Lab.staffApi(() => S.aid);
     const prevSay = (k) => async (e) => { const btn = e.currentTarget; const t = (sayF[k].value || AC.KIOSK_SAY[k]).replace(/\{이름\}/g, '홍길동').trim(); btn.disabled = true; try { const r = await sayApi('ttsPreview', { text: t }); const a = new Audio('data:audio/mpeg;base64,' + r.a); await a.play(); } catch (x) { try { Lab.say(t, {}); } catch (y) {} } btn.disabled = false; };
     const saveSay = h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { if (!AC.need('students')) return; await db().update(P('kiosk'), { say: readSay() }); toast('안내 음성을 저장했어요 (키오스크는 1분 안에 받아요). 인터넷 없이도 읽으려면 ‘전화 · ARS’의 음성 팩 만들기를 눌러 주세요', 'ok'); }) }, '안내 음성 저장');
+
+    /* PC 앱(EXE) 업데이트 · 로그온 자동 실행 — 이 컴퓨터(앱)에만 저장돼요. 브라우저에서는 안내만 보여요 */
+    const pcBox = h('div');
+    const drawPc = async () => {
+      const u = Lab.pcUpdate(); const au = await Lab.autostartState();
+      if (!u && au.kind === 'none') { mount(pcBox, h('p.pal-small', 'PC 앱(PALAttend 출결 EXE)이나 안드로이드 앱에서 이 설정을 열면, 이 기기의 업데이트 시간과 “켜면 자동 실행”을 정할 수 있어요.')); return; }
+      const st = u ? await u.status().catch(() => null) : null; const hrs = (v, max) => h('select.pal-input', { style: 'max-width:120px' }, Array.from({ length: max + 1 }, (_, i) => h('option', { value: i, selected: i === v }, String(i).padStart(2, '0') + '시')));
+      const from = st ? hrs(st.installFrom, 23) : null, to = st ? hrs(st.installTo, 24) : null; const su = st ? h('input', { type: 'checkbox', checked: st.startupInstall !== false }) : null;
+      mount(pcBox,
+        au.kind !== 'none' ? h('label.pal-switch', h('input', { type: 'checkbox', checked: au.on, onchange: (e) => busy(e.target, async () => { const r = await Lab.setAutostart(e.target.checked); e.target.checked = r.on; toast(r.on ? (r.ready ? '로그온(부팅) 시 자동 실행을 켰어요' : '켰어요. 안드로이드는 “다른 앱 위에 표시”를 허용해야 열려요') : '자동 실행을 껐어요', 'ok'); }) }), au.kind === 'pc' ? '윈도우 로그온 시 이 앱 자동 실행' : '기기를 켜면 이 앱 자동 실행') : null,
+        st && st.status !== 'dev' ? h('div', h('p.pal-small', `현재 v${st.current} · ${Lab.updText(st)}`),
+          h('div.pa-grid3', lbl('설치 시간대 시작', from, '이 시간대에 새 버전이 있으면 자동으로 설치하고 다시 열어요'), lbl('설치 시간대 끝', to, '시작과 같으면 시간대 설치를 안 해요')),
+          h('label.pal-switch', su, '컴퓨터를 켜서 앱이 막 시작됐을 때(10분 안) 새 버전이 있으면 바로 설치'),
+          h('div.pa-actions',
+            h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { await u.schedule({ installFrom: Number(from.value), installTo: Number(to.value), startupInstall: su.checked }); toast('업데이트 시간을 저장했어요', 'ok'); }) }, '시간 저장'),
+            h('button.pal-btn.is-ghost', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { const r = await u.check(); toast(Lab.updText(r), 'ok'); drawPc(); }) }, '지금 업데이트 확인'),
+            st.status === 'ready' ? h('button.pal-btn', { type: 'button', onclick: async () => { toast('설치하려고 앱을 다시 시작해요', 'ok'); await u.install(); } }, '지금 설치하고 다시 시작') : null)) : null);
+    };
+    drawPc();
     /* 3) 전화 · ARS 시간 */
     const callSw = h('label.pal-switch', h('input', { type: 'checkbox', checked: usable(), onchange: (e) => busy(e.target, async () => { if (!(await AC.setCalls(e.target.checked))) e.target.checked = !e.target.checked; else toast(e.target.checked ? '앱 전화를 켰어요' : '앱 전화를 껐어요', 'ok'); }) }), '앱 전화 사용');
     const arsBox = h('div.pa-ars-set');
@@ -284,6 +303,7 @@
         saySw('on', '안내 멘트 읽어주기'), saySw('sfx', '효과음 (딩동 · 삑)'),
         SAYS.map(([k, name, hint]) => lbl(name + ' 멘트', h('div.row', sayF[k], h('button.pal-btn.is-ghost', { type: 'button', onclick: prevSay(k) }, '미리 듣기')), hint)),
         h('div.pa-actions', saveSay)),
+      h('div.pal-card.pa-card', h('h3.pal-h3', 'PC · 태블릿 앱 (업데이트 · 자동 실행)'), pcBox),
       h('div.pal-card.pa-card', h('h3.pal-h3', '앱 전화 · ARS'), callSw, h('p.pal-small', '켜면 학부모 앱(PAL edu 패런츠)에 전화 탭이 생기고, 학부모가 거는 전화가 PAL 아카데미 어디서든 울려요. 끄면 전화 탭이 사라져요.'), arsBox)));
     loadArs();
   };
