@@ -1718,7 +1718,7 @@ function setSection(sec) {
     adsMod.then((api) => api.show()).catch((err) => { console.error(err); toast('광고 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'notice') {
-    if (!noticeMod) noticeMod = import('./admin-integration.js?v=20261124a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
+    if (!noticeMod) noticeMod = import('./admin-integration.js?v=20261214a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     noticeMod.then((api) => api.show()).catch((err) => { console.error(err); toast('통합 공지 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'academy') {
