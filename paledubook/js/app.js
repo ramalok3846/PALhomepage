@@ -187,16 +187,28 @@
     // 수학(개념 + 문제)은 한 번 읽어서 개념 · 문제로 나눠 담아요
     const rows = area === 'math' ? arr(r.concepts).map((d) => ['concept', d]).concat(arr(r.problems).map((d) => ['problem', d]))
       : (area === 'word' ? arr(r.words) : area === 'grammar' ? arr(r.grammars) : area === 'listening' ? arr(r.listenings) : area === 'reading' ? arr(r.readings) : area === 'answer' ? arr(r.answers) : area === 'concept' ? arr(r.concepts) : arr(r.problems)).map((d) => [area, d]);
-    const kinds = area === 'math' ? ['concept', 'problem'] : [area];
+    return storeRows(b, p, area, rows, 'AI 정리');
+  }
+  /** AI 없이 글자 읽기 (OCR) — 쪽을 골라 읽고, 나눈 결과를 확인한 뒤 저장 */
+  function ocrPages(b, pages, area) {
+    if (!pages.length) return toast('읽을 쪽이 없어요', 'warn');
+    if (pages.length > 20) { toast('한 번에 20쪽까지 읽어요 (앞 20쪽)', 'warn'); pages = pages.slice(0, 20); }
+    const first = pages[0];
+    return PEB.ocr.run({ b, pages, area: area || (first.session === ANS ? 'answer' : first.area || b.area || 'word'), areas: areasFor(b),
+      save: (p, a, rows) => storeRows(b, p, a, rows, '글자 읽기', { ocr: true }) }).then(async () => { await recount(b.id, b.space); PEB.render(true); });
+  }
+  /** 한 쪽에서 정리한 내용 저장 (AI · 글자 읽기 공용) — rows = [[area, d]] · 같은 쪽 같은 영역의 예전 내용은 바꿔요 */
+  async function storeRows(b, p, area, rows, label, extra) {
+    const kinds = area === 'math' ? ['concept', 'problem'] : Array.from(new Set([area].concat(rows.map((r) => r[0]))));
     // 이 페이지에서 같은 영역으로 정리했던 것은 새 결과로 바꿔요 (잘라 둔 그림도)
     const old = list(await db(b.space).get(U('items/' + b.id, b.space))).filter((it) => it.page === p.id && kinds.includes(it.area));
     const patch = {}, figs = []; old.forEach((it) => { patch[it.id] = null; if (it.d && it.d.fig && it.d.fig.key) figs.push(it.d.fig.key); });
     const add = rows.map(([a, d], i) => [rid(14), { area: a, page: p.id, session: p.session || '', ord: (p.ord || 0) * 1000 + i, at: Date.now(), d }]);
     await cropFigs(p, add, b.space).catch((e) => console.warn('fig', e));
     add.forEach(([id, rec]) => { patch[id] = rec; });
-    PEB.note('AI 정리'); try { await db(b.space).update(U('items/' + b.id, b.space), patch); } finally { PEB.note(null); }
+    PEB.note(label); try { await db(b.space).update(U('items/' + b.id, b.space), patch); } finally { PEB.note(null); }
     if (figs.length) await db(b.space).update(U('blobs', b.space), Object.fromEntries(figs.map((k) => [k, null])));
-    await db(b.space).update(U(`pages/${b.id}/${p.id}`, b.space), { done: rows.length, area });
+    await db(b.space).update(U(`pages/${b.id}/${p.id}`, b.space), Object.assign({ done: rows.length, area }, extra || {}));
     return rows.length;
   }
   /* ---------- 수학 그림: AI가 알려 준 영역(0~1000)을 페이지에서 잘라 'f_'+iid 로 저장 ---------- */
@@ -357,7 +369,8 @@
     const top = el('div', { class: 'bk-head' }, coverNode(b, 'sm'),
       el('div', { class: 'grow' }, el('div', { class: 'kicker' }, el('a', { href: K('#/home') }, shelf()), ' / ', b.subject || ''), el('h1', {}, b.title),
         el('div', { class: 'muted' }, [b.author, b.publisher].filter(Boolean).join(' · ')), el('div', { style: 'margin-top:4px' }, metaLine(b).map((t) => el('span', { class: 'tag', style: 'margin-right:4px' }, t)), b.solved ? el('span', { class: 'tag', style: 'margin-right:4px' }, '푼 책') : null, el('span', { class: 'faint' }, ` ${pages.length}쪽 · 정리 ${items.length}개`))),
-      el('div', { class: 'row bk-acts' }, el('button', { class: 'btn btn-ghost', onclick: () => scanInto(b, null, () => go('#/book/' + bid + '/pages'), scanSess()) }, '페이지 스캔'), el('button', { class: 'btn btn-ghost', onclick: () => pick.click() }, '사진 올리기'), pick, el('button', { class: 'btn btn-ghost', title: '정답과 해설 페이지를 찍어 문제에 정답을 채워요', onclick: scanAns }, '답지 등록'), aiBtn, el('button', { class: 'btn btn-ghost', onclick: () => editBookModal(b) }, '책 정보'),
+      el('div', { class: 'row bk-acts' }, el('button', { class: 'btn btn-ghost', onclick: () => scanInto(b, null, () => go('#/book/' + bid + '/pages'), scanSess()) }, '페이지 스캔'), el('button', { class: 'btn btn-ghost', onclick: () => pick.click() }, '사진 올리기'), pick, el('button', { class: 'btn btn-ghost', title: '정답과 해설 페이지를 찍어 문제에 정답을 채워요', onclick: scanAns }, '답지 등록'), aiBtn,
+        el('button', { class: 'btn btn-ghost', title: 'AI 없이 브라우저에서 글자를 읽어 정리해요 (무료)', onclick: () => { const P = pages.filter(inSess); const todo = P.filter((p) => !p.done); ocrPages(b, todo.length ? todo : P); } }, '글자 읽기'), el('button', { class: 'btn btn-ghost', onclick: () => editBookModal(b) }, '책 정보'),
         SHR() ? el('button', { class: 'btn btn-ghost', title: '이 책을 내 책장으로 복사해요', onclick: (e) => busy(e.currentTarget, () => copyBook(b, 'mine')) }, '내 책장으로 복사') : null,
         SHR() ? el('button', { class: 'btn btn-ghost c-neg', title: '저작권 · 부적절한 내용 등을 관리자에게 알려요', onclick: () => reportBook(b) }, '신고') : null));
     const T = [['content', '정리한 내용'], ['pages', '페이지']].concat(SHR() ? [['history', '기록']] : [], [['export', '내보내기 · PAL 아카데미']]);
@@ -416,6 +429,7 @@
           await db().update(U(''), patch); toast('옮겼어요', 'ok'); PEB.render();
         }) }, '세션으로 옮기기'),
         el('button', { class: 'btn btn-ghost btn-sm', onclick: () => runAI(b, pages.filter((p) => sel.has(p.id)), `고른 ${sel.size}쪽`) }, 'AI 돌리기'),
+        el('button', { class: 'btn btn-ghost btn-sm', title: 'AI 없이 글자 읽기', onclick: () => ocrPages(b, pages.filter((p) => sel.has(p.id))) }, '글자 읽기'),
         el('button', { class: 'btn btn-ghost btn-sm', title: '연필 풀이 · 답 · 표시를 AI로 지워요 (원본은 남아요)', onclick: () => cleanPages(b, pages.filter((p) => sel.has(p.id))) }, '손글씨 지우기'),
         el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { sel.clear(); draw(); } }, '고르기 취소'));
     };
@@ -713,7 +727,8 @@
             el('button', { class: 'btn btn-primary btn-sm', onclick: (e) => busy(e.currentTarget, async () => {
               if (items.length && !(await confirmBox('다시 정리', `이 쪽의 ${AREAS[areaSel.value]} 내용을 새로 정리한 결과로 바꿀까요?`, '바꾸기'))) return;
               const n = await extractPage(b, p, areaSel.value); await recount(b.id); toast(n ? `${n}개를 정리했어요` : '정리할 내용을 찾지 못했어요', n ? 'ok' : 'warn'); PEB.render();
-            }) }, items.length ? '다시 정리' : '정리하기')),
+            }) }, items.length ? '다시 정리' : '정리하기'),
+            el('button', { class: 'btn btn-ghost btn-sm', title: 'AI 없이 브라우저에서 글자를 읽어 나눠요 (무료)', onclick: () => ocrPages(b, [p], areaSel.value) }, '글자 읽기')),
           el('p', { class: 'faint', style: 'margin:6px 0 0;font-size:.82rem' }, { word: '단어 · 발음 · 뜻 · 예문 · 어원 · 유의어를 뽑아요.', grammar: '문법 설명 · 표 · 예문(해석) · 주의할 점 · 연습문제를 옮겨요.', listening: '대본 원문(화자 표시) · 해석 · 어휘 · 문제를 옮겨요.', reading: '지문 원문 · 해석 · 어휘 · 문제를 옮겨요.', problem: '문제 · 보기 · 정답 · 해설을 옮겨요 (수식 LaTeX).', answer: '답지의 단원 · 쪽 구분과 번호 · 정답 · 해설을 옮겨요. 답지 내용에서 "답 맞추기"로 문제에 채워요.' }[areaSel.value] || '')),
           el('div', { class: 'row between', style: 'margin:4px 0 8px' }, el('b', {}, `이 쪽 내용 ${items.length}`), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => addManual(b, areaSel.value, pid) }, '+ 직접 추가')),
           items.length ? items.map((it) => I.itemNode(it, { tools: itemTools(b, it) })) : el('div', { class: 'card empty faint' }, '아직 정리하지 않았어요.'))));

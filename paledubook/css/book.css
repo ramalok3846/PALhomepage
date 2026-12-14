@@ -166,3 +166,12 @@
 .hs-prev{margin-top:6px;max-height:260px;overflow:auto}
 .hs-prev .card{margin:0}
 @media (max-width:640px){.hs-row{grid-template-columns:1fr}.hs-acts{flex-direction:row;align-items:center}}
+/* ---------- 글자 읽기 (OCR) ---------- */
+.oc-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.oc-page{margin:0}
+.oc-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:6px}
+.oc-text{width:100%;font-family:ui-monospace,Menlo,monospace;font-size:.82rem;min-height:220px}
+.oc-prev{max-height:340px;overflow:auto;font-size:.9rem}
+.oc-prev .card,.oc-prev .eb-word{margin:6px 0}
+@media (max-width:760px){.oc-grid{grid-template-columns:1fr}}
+.oc-area{width:auto;padding:2px 6px;font-size:.82rem}
