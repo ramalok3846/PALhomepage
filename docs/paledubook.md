@@ -34,6 +34,15 @@
 - 책 정보 "좀 푼 책이에요" 를 켜면 페이지 탭에 "손글씨 지우기 (N쪽)" 이 보여요.
 - 그림만으로 연필을 자동으로 지우는 방법(진하기 · 덩어리 크기)은 시험해 봤지만 작은 인쇄 글자까지 지워져서 쓰지 않아요.
 
+### 수학 (개념 + 문제 · 수식)
+- 수학 책의 정리 방식: **개념 + 문제**(`math` — 한 번 읽어 개념 · 문제로 나눠 담아요), 개념(`concept`), 문제(`problem`). 세션 기본 이름은 "단원 01".
+- 수식은 모두 LaTeX(`$…$`, `$$…$$`)로 받아 KaTeX 로 그려요. 프롬프트가 `\frac`·`\sqrt`·`^{}` 등을 쓰고 유니코드 수학 기호(², √, ≤)는 쓰지 않게 해요.
+- 그림(도형 · 그래프 · 표): AI가 영역 `fig:[ymin,xmin,ymax,xmax]`(0~1000)를 알려 주면 페이지에서 잘라 `blobs/f_{iid}` 에 저장. 문제 · 개념의 "그림" 버튼으로 직접 끌어서 자르거나 뺄 수 있어요.
+- 수식 점검: KaTeX 로 그려 보고 안 되는 식은 "수식 오류 N" 표시 → "수식 오류 AI로 고치기". 고치기 창에는 수식 도우미(분수 · 루트 · Σ · lim · ∫ · 행렬 · 연립 …)와 실시간 미리보기가 있어요.
+- 문제: 단원 · 유형 · 난이도(★) 고르기, 단계별 풀이(`steps`), AI 수정 묶음(단계별 풀이 채우기 · 유사 문제 만들기 · 유형 채우기 …).
+- 개념 카드: 설명 · 꼭 외울 공식(상자) · 예제(풀이 보기) · 주의, "이 단원 문제 N개 보기 →".
+- 인쇄: 시험지 만들기(2단/1단 · 문제 수 · 섞기 · 난이도 순 · 풀이 공간 · 빠른 정답 · 해설), 개념 정리, 공식 모음(2단). 인쇄 창의 수식은 앱에서 미리 그려 넣어요.
+
 ## 데이터 (Realtime Database, `paledubook/users/{uid}/` — 본인만 읽기·쓰기)
 | 경로 | 내용 |
 |---|---|
@@ -41,7 +50,7 @@
 | `books/{bid}/sessions/{sid}` | `{name, ord}` — Day · Chapter · Passage 처럼 책을 나눠요 |
 | `pages/{bid}/{pid}` | `{ord, thumb, w, h, mode, session('@ans' = 답지), at, done, area, orig?, cleaned?, erased?}` |
 | `items/{bid}/{iid}` | `{area, page, session, ord, at, d}` — 아래 |
-| `blobs/{pid \| 'o_'+pid \| 'c_'+bid}/{i}` | JPEG base64 조각 (≤ 800,000자) — `o_` 는 손글씨 지우기 전 원본 |
+| `blobs/{pid \| 'o_'+pid \| 'c_'+bid \| 'f_'+iid}/{i}` | JPEG base64 조각 (≤ 800,000자) — `o_` 는 손글씨 지우기 전 원본, `f_` 는 문제 · 개념 그림 |
 | `paledubook/aiUsage/{uid}/{YYYYMMDD}` | AI 사용 횟수 (서버만 씀) |
 
 `d` 모양 (영역별)
@@ -49,7 +58,8 @@
 - `grammar` — `{title, point, explanation, table[[]], examples[{en, ko, wrong}], tips[], questions[Q]}`
 - `listening` — `{title, kind: lecture|conversation|other, script(대본 원문, "Professor: …" 줄), scriptKo, keywords[{word, meaning, etym}], questions[Q]}`
 - `reading` — `{title, passage(문단은 빈 줄), passageKo, keywords[], questions[Q]}`
-- `problem` — `Q + {unit, difficulty}` (수식 `$…$`)
+- `problem` — `Q + {unit, difficulty, type(유형), steps[](단계별 풀이), fig?{box, key}}` (수식 `$…$`)
+- `concept` — `{title, unit, body, formulas[](LaTeX, $ 없이), examples[{q, sol, answer}], tips[], fig?{box, key}}` (수학 개념)
 - `answer` — `{label(단원 · 쪽 구분), list[{no, answer, explain}]}` (답지)
 - `Q = {no, stem, choices[], answer(객관식은 1부터 번호), explain}`
 

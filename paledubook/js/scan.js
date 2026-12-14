@@ -93,7 +93,7 @@
     if (worker !== null) return worker;
     try {
       if (!g.Worker || !g.OffscreenCanvas || !g.createImageBitmap || !OffscreenCanvas.prototype.convertToBlob) throw new Error('no');
-      worker = new Worker('/paledubook/js/scan-worker.js?v=20261214g');
+      worker = new Worker('/paledubook/js/scan-worker.js?v=20261214m');
       worker.onmessage = (e) => { const w = waits.get(e.data.id); if (!w) return; waits.delete(e.data.id); if (e.data.error) w.rej(new Error(e.data.error)); else w.res(e.data.pages); };
       worker.onerror = (e) => { console.warn('스캔 워커 오류 — 화면에서 계산해요', e); worker = false; waits.forEach((w) => w.rej(new Error('worker'))); waits.clear(); };
     } catch (e) { worker = false; }

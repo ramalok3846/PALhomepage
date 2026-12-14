@@ -63,10 +63,10 @@
   const arr = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : []);
 
   /* ---------- 과목 · 영역 ---------- */
-  const AREAS = { word: '단어', grammar: '문법', listening: '리스닝', reading: '리딩', problem: '문제', answer: '답지' };
-  const AREA_VIEW = { word: '단어장', grammar: '문법 (설명 · 문제)', listening: '리스닝 (대본 · 문제)', reading: '리딩 (지문 · 문제)', problem: '문제', answer: '답지 (정답 · 해설)' };
+  const AREAS = { word: '단어', grammar: '문법', listening: '리스닝', reading: '리딩', problem: '문제', answer: '답지', concept: '개념', math: '개념 + 문제' };
+  const AREA_VIEW = { word: '단어장', grammar: '문법 (설명 · 문제)', listening: '리스닝 (대본 · 문제)', reading: '리딩 (지문 · 문제)', problem: '문제', answer: '답지 (정답 · 해설)', concept: '개념 (정의 · 공식 · 예제)', math: '개념 + 문제' };
   const SUBJECTS = ['영어', '수학', '국어', '과학', '사회', '기타'];
-  const SUBJECT_AREAS = { 영어: ['word', 'grammar', 'listening', 'reading', 'problem'], 수학: ['problem'], 국어: ['reading', 'grammar', 'problem', 'word'], 과학: ['problem', 'word'], 사회: ['problem', 'word'], 기타: ['word', 'grammar', 'listening', 'reading', 'problem'] };
+  const SUBJECT_AREAS = { 영어: ['word', 'grammar', 'listening', 'reading', 'problem'], 수학: ['math', 'concept', 'problem'], 국어: ['reading', 'grammar', 'problem', 'word'], 과학: ['problem', 'word'], 사회: ['problem', 'word'], 기타: ['word', 'grammar', 'listening', 'reading', 'problem'] };
   const LEVELS = { 영어: ['TOEFL', 'TOEIC', 'IELTS', 'TEPS', '수능', '고3', '고2', '고1', '중3', '중2', '중1', '초등'], 수학: ['수능', '고3', '고2', '고1', '중3', '중2', '중1', '초6', '초5', '초4', '초3'], '': ['수능', '고3', '고2', '고1', '중3', '중2', '중1', '초등'] };
   const SUBJ_COLOR = { 영어: '#2F5F9E', 수학: '#B5543C', 국어: '#3B7D57', 과학: '#2E7F86', 사회: '#7A4E8C', 기타: '#5B6B7F' };
 
@@ -138,16 +138,29 @@
   }
 
   /* ---------- 수식 (KaTeX) ---------- */
+  /** 수식 점검: 글 속 $..$ / $$..$$ 를 KaTeX 로 그려 보고 틀린 식을 돌려줘요 ([] 면 모두 괜찮아요) */
+  function texErrors(text) {
+    const K = g.katex; if (!K || !text) return [];
+    const out = [], s = String(text), re = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g; let m;
+    while ((m = re.exec(s))) { const t = m[1] || m[2]; try { K.renderToString(t, { throwOnError: true, displayMode: !!m[1] }); } catch (e) { out.push({ tex: t, msg: String(e.message || e).replace(/^KaTeX parse error:\s*/, '').slice(0, 120) }); } }
+    if ((s.replace(/\\\$/g, '').match(/\$/g) || []).length % 2) out.push({ tex: '$', msg: '$ 짝이 안 맞아요' });
+    return out;
+  }
+  const tex = (t, display) => { try { return g.katex ? g.katex.renderToString(String(t || ''), { throwOnError: false, displayMode: !!display, output: 'html' }) : esc(t); } catch (e) { return esc(t); } };
   function typeset(node) { if (!node || !g.renderMathInElement) return; try { g.renderMathInElement(node, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false }); } catch (e) {} }
 
   /* ---------- 내보내기 ---------- */
   function download(name, data, type) { const b = data instanceof Blob ? data : new Blob([data], { type: type || 'text/plain' }); const a = el('a', { href: URL.createObjectURL(b), download: name }); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
   const csv = (name, rows) => download(name, '﻿' + rows.map((r) => r.map((x) => `"${String(x === undefined || x === null ? '' : x).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
+  // 인쇄: 수식은 여기서 미리 KaTeX 로 그려 넣어요 (인쇄 창이 스크립트를 기다리지 않게)
+  const unesc = (t) => String(t).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const texHtml = (html) => String(html).replace(/(<[^>]*>)|\$\$([\s\S]+?)\$\$|\$([^$\n<]+?)\$/g, (m, tag, a, b) => (tag ? tag : tex(unesc(a || b), !!a)));
   function printHtml(title, inner, css) {
     const w = g.open('', '_blank'); if (!w) { toast('팝업을 허용해 주세요', 'err'); return; }
-    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="${location.origin}/palmath/vendor/katex/katex.min.css"><style>body{font-family:'Malgun Gothic',system-ui,sans-serif;margin:16mm 14mm;color:#111;font-size:13px;line-height:1.55}h1{font-size:19px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top}th{background:#f3f3f3}.muted{color:#666}.pre{white-space:pre-wrap}${css || ''}</style></head><body>${inner}<script src="${location.origin}/palmath/vendor/katex/katex.min.js"><\/script><script src="${location.origin}/palmath/vendor/katex/auto-render.min.js"><\/script><script>onload=function(){try{renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}catch(e){}setTimeout(function(){print()},350)}<\/script></body></html>`);
+    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="${location.origin}/palmath/vendor/katex/katex.min.css"><style>body{font-family:'Malgun Gothic',system-ui,sans-serif;margin:16mm 14mm;color:#111;font-size:13px;line-height:1.55}h1{font-size:19px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top}th{background:#f3f3f3}.muted{color:#666}.pre{white-space:pre-wrap}.katex-display{margin:.4em 0}${css || ''}</style></head><body>${texHtml(inner)}<script>window.onload=function(){(document.fonts&&document.fonts.ready||Promise.resolve()).then(function(){setTimeout(function(){print()},250)})}<\/script></body></html>`);
     w.document.close();
   }
+
 
   /* ---------- 화면 전환 (#/경로) ---------- */
   const routes = {}; let leaves = [];
@@ -170,5 +183,5 @@
     return bar;
   }
 
-  Object.assign(PEB, { $, $$, el, mount, esc, toast, modal, confirmBox, fld, busy, fmtDate, rid, list, arr, AREAS, AREA_VIEW, SUBJECTS, SUBJECT_AREAS, LEVELS, SUBJ_COLOR, db, U, putImage, putB64, blob64, blobUrl, getImage64, imageUrl, dropImage, loadImage, thumbOf, ai, speak, typeset, download, csv, printHtml, route, onLeave, go, render, head, tabs });
+  Object.assign(PEB, { $, $$, el, mount, esc, toast, modal, confirmBox, fld, busy, fmtDate, rid, list, arr, AREAS, AREA_VIEW, SUBJECTS, SUBJECT_AREAS, LEVELS, SUBJ_COLOR, db, U, putImage, putB64, blob64, blobUrl, getImage64, imageUrl, dropImage, loadImage, thumbOf, ai, speak, typeset, texErrors, tex, download, csv, printHtml, route, onLeave, go, render, head, tabs });
 })(window);

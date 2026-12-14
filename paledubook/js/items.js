@@ -4,14 +4,34 @@
  *   listening d = { title, kind, script, scriptKo, keywords[{word,meaning,etym}], questions[Q] }
  *   reading   d = { title, passage, passageKo, keywords[], questions[Q] }
  *   grammar   d = { title, point, explanation, table[[]], examples[{en, ko, wrong}], tips[], questions[Q] }
- *   problem   d = Q + { unit, difficulty }          Q = { no, stem, choices[], answer, explain }
+ *   problem   d = Q + { unit, difficulty, type, steps[], fig{box, key} }   Q = { no, stem, choices[], answer, explain }
+ *   concept   d = { title, unit, body, formulas[], examples[{q, sol, answer}], tips[], fig{box, key} }   (수학 개념)
+ *   수식은 LaTeX ($...$ · $$...$$) 로 쓰고 KaTeX 로 그려요. fig.key = 'f_'+iid 그림(페이지에서 잘라 낸 도형 · 그래프)
  *   answer    d = { label, list[{no, answer, explain}] }   (답지 — 답 맞추기로 문제에 채워 넣어요) */
 (function (g) {
   'use strict';
-  const PEB = g.PEB, { el, mount, toast, modal, fld, arr, speak, typeset } = PEB;
+  const PEB = g.PEB, { el, mount, toast, modal, fld, arr, speak, typeset, texErrors } = PEB;
   const CIRC = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
   const circ = (n) => CIRC[Number(n) - 1] || n;
   const lines = (s) => String(s || '').split('\n');
+
+  /* ---------- 수학 조각 ---------- */
+  function figNode(d) {
+    if (!d || !d.fig || !d.fig.key) return null;
+    const im = el('img', { class: 'eb-fig', alt: '그림', loading: 'lazy' });
+    PEB.imageUrl(d.fig.key).then((u) => { if (u) im.src = u; else im.remove(); }, () => im.remove());
+    return im;
+  }
+  /** 수식 오류 찾기 (문제 · 개념) → [{tex, msg}] */
+  function texIssues(it) {
+    const d = (it && it.d) || {}; let t = [];
+    if (it.area === 'problem') t = [d.stem, d.answer, d.explain].concat(arr(d.choices), arr(d.steps));
+    else if (it.area === 'concept') t = [d.title, d.body].concat(arr(d.formulas).map((f) => '$$' + f + '$$'), arr(d.tips), ...arr(d.examples).map((x) => [x.q, x.sol, x.answer]));
+    else return [];
+    return t.filter(Boolean).reduce((a, x) => a.concat(texErrors(x)), []);
+  }
+  const errBadge = (it) => { const e = texIssues(it); return e.length ? el('span', { class: 'pill eb-texerr', title: e.map((x) => x.tex + '  →  ' + x.msg).join('\n') }, '수식 오류 ' + e.length) : null; };
+  const stars = (n) => el('span', { class: 'eb-dif', title: '난이도 ' + n }, '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n)));
 
   /* ---------- 공통 조각 ---------- */
   const sayBtn = (text, opts, label) => el('button', { class: 'btn btn-ghost btn-xs', type: 'button', title: '읽어 주기', onclick: (e) => { e.stopPropagation(); speak(text, opts); } }, label || '듣기');
@@ -24,15 +44,15 @@
     kws = arr(kws); if (!kws.length) return null;
     return el('div', { class: 'eb-kw' }, el('h4', {}, '주요 어휘'), el('table', { class: 'tbl' }, el('tbody', {}, kws.map((k) => el('tr', {}, el('td', {}, el('b', {}, k.word), ' ', sayBtn(k.word, null, '♪')), el('td', {}, k.meaning || ''), el('td', { class: 'faint' }, k.etym ? '어원 · ' + k.etym : ''))))));
   }
-  function questionsNode(qs) {
+  function questionsNode(qs, bare) {
     qs = arr(qs); if (!qs.length) return null;
     const box = el('ol', { class: 'eb-qs' }, qs.map((q) => {
       const ans = el('div', { class: 'eb-ans', hidden: true }, el('b', {}, '정답 '), /^\d+$/.test(q.answer) && arr(q.choices).length ? CIRC[Number(q.answer) - 1] || q.answer : q.answer || '—', q.explain ? el('div', { class: 'muted pre' }, q.explain) : null);
-      return el('li', { class: 'eb-q' }, el('div', { class: 'eb-stem pre' }, q.no ? el('span', { class: 'eb-no' }, q.no + '. ') : null, q.stem),
-        arr(q.choices).length ? el('ol', { class: 'eb-ch' }, arr(q.choices).map((c, i) => el('li', {}, el('span', { class: 'eb-ci' }, CIRC[i] || i + 1), ' ', c))) : null,
+      return el('li', { class: 'eb-q' }, el('div', { class: 'eb-stem pre' }, q.no ? el('span', { class: 'eb-no' }, q.no + '. ') : null, q.stem), figNode(q),
+        arr(q.choices).length ? el('ol', { class: 'eb-ch' + (arr(q.choices).every((c) => String(c).length <= 14) ? ' short' : '') }, arr(q.choices).map((c, i) => el('li', {}, el('span', { class: 'eb-ci' }, CIRC[i] || i + 1), ' ', c))) : null,
         el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: (e) => { ans.hidden = !ans.hidden; e.currentTarget.textContent = ans.hidden ? '정답 보기' : '정답 숨기기'; } }, '정답 보기'), ans);
     }));
-    return el('div', {}, el('h4', {}, `문제 ${qs.length}개`), box);
+    return bare ? box : el('div', {}, el('h4', {}, `문제 ${qs.length}개`), box);
   }
 
   /* ---------- 영역별 보기 ---------- */
@@ -74,8 +94,21 @@
       return el('div', { class: 'card sec eb-block' }, el('div', { class: 'row between' }, el('h3', {}, d.title || '리딩'), el('div', { class: 'row' }, tb, o.tools || null)),
         passageNode(d.passage), tr, keywordsNode(d.keywords), questionsNode(d.questions));
     }
-    // problem
-    const n = el('div', { class: 'card sec eb-block' }, el('div', { class: 'row between' }, el('span', { class: 'faint' }, [d.unit, d.difficulty ? '난이도 ' + d.difficulty : ''].filter(Boolean).join(' · ')), o.tools || null), questionsNode([d]));
+    if (it.area === 'concept') { // 수학 개념: 설명 · 꼭 외울 공식 · 예제 · 주의
+      const n = el('div', { class: 'card sec eb-block eb-concept' },
+        el('div', { class: 'row between' }, el('div', { class: 'row', style: 'gap:8px' }, el('span', { class: 'eb-ctag' }, '개념'), el('h3', {}, d.title || '개념')), el('div', { class: 'row' }, d.unit ? el('span', { class: 'pill' }, d.unit) : null, errBadge(it), o.tools || null)),
+        d.body ? el('div', { class: 'eb-cbody' }, lines(d.body).map((ln) => el('p', {}, ln || '\u00A0'))) : null,
+        figNode(d),
+        arr(d.formulas).length ? el('div', { class: 'eb-formulas' }, el('b', { class: 'eb-flabel' }, '꼭 외울 공식'), arr(d.formulas).map((f) => el('div', { class: 'eb-formula' }, '$$' + f + '$$'))) : null,
+        arr(d.examples).map((x, i) => { const [tb, tr] = toggle('풀이 보기', el('div', { class: 'eb-csol pre' }, x.sol || '', x.answer ? el('div', { class: 'eb-cans' }, el('b', {}, '답 '), x.answer) : null)); return el('div', { class: 'eb-cex' }, el('div', { class: 'row between' }, el('b', {}, '예제 ' + (i + 1)), tb), el('div', { class: 'pre' }, x.q), tr); }),
+        arr(d.tips).length ? el('div', { class: 'eb-tips' }, el('b', {}, '주의 '), el('ul', {}, arr(d.tips).map((t) => el('li', {}, t)))) : null,
+        o.related || null);
+      typeset(n); return n;
+    }
+    // problem (수학이면 단원 · 유형 · 난이도 · 그림 · 단계별 풀이)
+    const st = arr(d.steps), [sb, sn] = st.length ? toggle('단계별 풀이', el('ol', { class: 'eb-steps' }, st.map((x) => el('li', { class: 'pre' }, x)))) : [null, null];
+    const n = el('div', { class: 'card sec eb-block' }, el('div', { class: 'row between' }, el('div', { class: 'row eb-mchips' }, d.unit ? el('span', { class: 'pill' }, d.unit) : null, d.type ? el('span', { class: 'tag' }, d.type) : null, d.difficulty ? stars(Number(d.difficulty)) : null, errBadge(it)), o.tools || null),
+      questionsNode([d], true), sb ? el('div', { style: 'margin-top:6px' }, sb, sn) : null);
     typeset(n); return n;
   }
   function itemNode(it, o) { return it.area === 'word' ? wordRow(it, o) : blockCard(it, o); }
@@ -130,13 +163,45 @@
       const main = ta(L ? d.script : d.passage, 10, L ? 'Professor: Today we…\nStudent: …' : '문단은 빈 줄로 나눠요'), tr = ta(L ? d.scriptKo : d.passageKo, 5), kw = ta(kwText(d.keywords), 4, '단어 | 뜻 | 어원 (한 줄에 하나)'), qe = qEditor(d.questions);
       body = el('div', {}, el('div', { class: 'grid', style: 'grid-template-columns:1fr 140px;gap:10px' }, fld('제목', title), L ? fld('종류', kind) : el('span')), fld(L ? '대본 (스크립트 원문)' : '지문', main, L ? '화자를 "M:", "Professor:" 처럼 줄 앞에 쓰면 목소리를 바꿔 읽어 줘요.' : null), fld('해석', tr), fld('주요 어휘', kw), el('h4', {}, '문제'), qe.node);
       get = () => Object.assign({ title: title.value.trim(), keywords: kwParse(kw.value), questions: qe.get() }, L ? { kind: kind.value, script: main.value.trim(), scriptKo: tr.value.trim() } : { passage: main.value.trim(), passageKo: tr.value.trim() });
+    } else if (area === 'concept') {
+      const title = inp(d.title, '곱셈 공식'), unit = inp(d.unit, 'Ⅰ. 다항식 > 1. 다항식의 연산'), bd = ta(d.body, 6, '• 설명 (줄마다, 수식은 $x^{2}$ 처럼)'), fm = ta(arr(d.formulas).join('\n'), 4, '(a+b)^{2}=a^{2}+2ab+b^{2}\n(한 줄에 공식 하나, $ 없이)'), tips = ta(arr(d.tips).join('\n'), 2, '주의할 점 (줄마다)');
+      let exs = arr(d.examples).map((x) => Object.assign({}, x)); const exBox = el('div');
+      const drawEx = () => mount(exBox, exs.map((x, i) => { const q = ta(x.q, 2, '예제'), so = ta(x.sol, 3, '풀이'), an = inp(x.answer, '답');
+        [q, so, an].forEach((f) => f.addEventListener('input', () => { x.q = q.value; x.sol = so.value; x.answer = an.value.trim(); }));
+        return el('div', { class: 'eb-qedi' }, el('div', { class: 'row between' }, el('b', {}, '예제 ' + (i + 1)), el('button', { class: 'btn btn-danger btn-xs', type: 'button', onclick: () => { exs.splice(i, 1); drawEx(); bump(); } }, '빼기')), q, so, an); }),
+      el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { exs.push({ q: '', sol: '', answer: '' }); drawEx(); } }, '+ 예제 추가'));
+      drawEx();
+      body = el('div', {}, el('div', { class: 'grid g2' }, fld('개념 이름', title), fld('단원', unit)), fld('설명', bd), fld('꼭 외울 공식', fm, '수식만 LaTeX 로 — 아래 미리보기에서 바로 확인해요.'), el('h4', {}, '예제'), exBox, fld('주의할 점', tips));
+      get = () => { const o2 = { title: title.value.trim(), unit: unit.value.trim(), body: bd.value.trim(), formulas: fm.value.split('\n').map((l) => l.trim().replace(/^\$+|\$+$/g, '')).filter(Boolean), examples: exs.filter((x) => String(x.q || '').trim()), tips: tips.value.split('\n').map((l) => l.trim()).filter(Boolean) }; if (!o2.title && !o2.body && !o2.formulas.length) throw new Error('개념 이름이나 설명을 입력해 주세요'); if (d.fig) o2.fig = d.fig; return o2; };
     } else {
-      const qe = qEditor([d], true), unit = inp(d.unit, '단원'), dif = el('select', {}, [1, 2, 3, 4, 5].map((n) => el('option', { value: n, selected: Number(d.difficulty || 3) === n }, '난이도 ' + n)));
-      body = el('div', {}, qe.node, el('div', { class: 'grid g2' }, fld('단원', unit), fld('난이도', dif)));
-      get = () => { const q = qe.get()[0]; if (!q) throw new Error('문제를 입력해 주세요'); return Object.assign(q, { unit: unit.value.trim(), difficulty: Number(dif.value) || 3 }); };
+      const qe = qEditor([d], true), unit = inp(d.unit, '단원'), type = inp(d.type, '유형 (예: 나머지정리 활용)'), steps = ta(arr(d.steps).join('\n'), 4, '단계별 풀이 (한 줄에 한 단계)\n$x^{2}-5x+6=0$ 에서 인수분해\n$(x-2)(x-3)=0$ 이므로 $x=2$ 또는 $x=3$'), dif = el('select', {}, [1, 2, 3, 4, 5].map((n) => el('option', { value: n, selected: Number(d.difficulty || 3) === n }, '난이도 ' + n)));
+      body = el('div', {}, qe.node, fld('단계별 풀이', steps), el('div', { class: 'grid g3' }, fld('단원', unit), fld('유형', type), fld('난이도', dif)));
+      get = () => { const q = qe.get()[0]; if (!q) throw new Error('문제를 입력해 주세요'); return Object.assign(q, { unit: unit.value.trim(), type: type.value.trim(), steps: steps.value.split('\n').map((l) => l.trim()).filter(Boolean), difficulty: Number(dif.value) || 3 }); };
+    }
+    // 수학(문제 · 개념): 수식 도우미 + 그려 보기(미리보기 · 수식 오류)
+    let bump = () => {};
+    if (area === 'problem' || area === 'concept') {
+      const pv = el('div', { class: 'eb-preview' }), pal = palette(body); let tm = 0;
+      bump = () => { clearTimeout(tm); tm = setTimeout(() => { try { const it = { area, d: get() }; const e = texIssues(it); mount(pv, el('div', { class: 'row between' }, el('b', {}, '미리보기'), e.length ? el('span', { class: 'c-neg' }, '수식 오류 ' + e.length + ' · ' + e.slice(0, 2).map((x) => x.tex.slice(0, 30) + ' → ' + x.msg).join(' / ')) : el('span', { class: 'c-pos' }, '수식 이상 없음')), blockCard(it, {})); } catch (er) { mount(pv, el('span', { class: 'faint' }, '미리보기: ' + er.message)); } }, 250); };
+      body.addEventListener('input', bump); body.addEventListener('click', (e) => { if (e.target.closest('button')) bump(); });
+      body = el('div', {}, pal, body, pv); bump();
     }
     let out = null;
     return modal((d0 ? '고치기 · ' : '직접 추가 · ') + PEB.AREAS[area], body, [{ label: '취소' }, { label: '저장', primary: true, onclick: () => { out = get(); } }], { wide: area !== 'word' }).then((v) => (v === '저장' ? out : null));
+  }
+
+  /* ---------- 수식 도우미 (마지막으로 누른 칸에 LaTeX 넣기) ---------- */
+  const PAL = [['$ $', '$|$', '수식 칸'], ['a/b', '\\frac{|}{}', '분수'], ['√', '\\sqrt{|}', '루트'], ['ⁿ√', '\\sqrt[n]{|}', 'n제곱근'], ['x²', '^{|}', '거듭제곱'], ['xₙ', '_{|}', '아래첨자'], ['×', '\\times ', ''], ['÷', '\\div ', ''], ['±', '\\pm ', ''], ['≤', '\\le ', ''], ['≥', '\\ge ', ''], ['≠', '\\ne ', ''], ['π', '\\pi ', ''], ['θ', '\\theta ', ''], ['∞', '\\infty ', ''], ['∠', '\\angle ', ''], ['°', '^{\\circ}', ''], ['△', '\\triangle ', ''], ['∥', '\\parallel ', ''], ['⊥', '\\perp ', ''], ['∈', '\\in ', ''], ['⊂', '\\subset ', ''], ['∪', '\\cup ', ''], ['∩', '\\cap ', ''], ['log', '\\log_{|}', '로그'], ['sin', '\\sin ', ''], ['cos', '\\cos ', ''], ['tan', '\\tan ', ''], ['Σ', '\\sum_{k=1}^{n} |', '시그마'], ['lim', '\\lim_{x \\to |}', '극한'], ['∫', '\\int_{|}^{} \\,dx', '적분'], ['f′', "f'(x)", '미분'], ['→a', '\\vec{|}', '벡터'], ['|x|', '\\left| | \\right|', '절댓값'], ['{ 연립', '\\begin{cases} | \\\\ \\end{cases}', '연립'], ['( 행렬', '\\begin{pmatrix} | & \\\\ & \\end{pmatrix}', '행렬'], ['nCr', '{}_{n}\\mathrm{C}_{|}', '조합']];
+  function palette(scope) {
+    let last = null; scope.addEventListener('focusin', (e) => { if (/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) last = e.target; });
+    const put = (snip) => {
+      const f = last || scope.querySelector('textarea'); if (!f) return;
+      const a = f.selectionStart || 0, z = f.selectionEnd || a, v = f.value, inMath = ((v.slice(0, a).match(/\$/g) || []).length % 2) === 1;
+      let t = snip; if (snip !== '$|$' && !inMath) t = '$' + snip + '$';
+      const cur = t.indexOf('|'), txt = t.replace('|', ''), pos = a + (cur < 0 ? txt.length : cur);
+      f.value = v.slice(0, a) + txt + v.slice(z); f.focus(); f.setSelectionRange(pos, pos); f.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    return el('div', { class: 'eb-pal', title: '수식 도우미 — 고른 칸의 글쇠 자리에 넣어요' }, PAL.map(([lab, snip, tip]) => el('button', { type: 'button', class: 'eb-palb', title: tip || snip, onmousedown: (e) => e.preventDefault(), onclick: () => put(snip) }, lab)));
   }
 
   /* ---------- 단어 암기 카드 ---------- */
@@ -154,5 +219,5 @@
     modal('암기 카드', body, [{ label: '닫기' }], { wide: true, nofocus: true }).then(() => document.removeEventListener('keydown', onKey));
   }
 
-  PEB.items = { itemNode, wordRow, blockCard, editItem, flashcards, questionsNode, CIRC };
+  PEB.items = { itemNode, wordRow, blockCard, editItem, flashcards, questionsNode, texIssues, figNode, CIRC };
 })(window);

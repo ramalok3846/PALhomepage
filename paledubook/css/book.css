@@ -120,3 +120,30 @@
 .er-wrap{display:flex;justify-content:center;background:#555;padding:8px;border-radius:4px;max-height:74vh;overflow:auto}
 .er-canvas{max-width:100%;max-height:72vh;height:auto;touch-action:none;cursor:crosshair;background:#fff}
 .btn.on{background:#2F5F9E;color:#fff;border-color:#2F5F9E}
+/* ---------- 수학: 개념 · 문제 · 그림 · 수식 도우미 ---------- */
+.eb-concept{border-left:4px solid #1F6FEB}
+.eb-ctag{font-size:.72rem;font-weight:700;color:#fff;background:#1F6FEB;border-radius:4px;padding:2px 7px}
+.eb-cbody p{margin:3px 0;line-height:1.75}
+.eb-formulas{margin:10px 0;padding:8px 14px;border:1.5px solid #1F6FEB;border-radius:10px;background:#F4F8FF}
+.eb-flabel{display:block;font-size:.78rem;color:#1F6FEB;margin-bottom:2px}
+.eb-formula{overflow-x:auto}
+.eb-formula .katex-display{margin:.5em 0}
+.eb-cex{margin:8px 0;padding:8px 12px;border-left:3px solid var(--line,#dde3ea);background:var(--bg2,#f7f9fb);border-radius:0 8px 8px 0}
+.eb-csol{margin-top:6px;color:var(--ink2,#334)}
+.eb-cans{margin-top:4px}
+.eb-rel{margin-top:8px}
+.eb-fig{display:block;max-width:min(100%,520px);max-height:340px;margin:8px auto;border:1px solid var(--line,#e3e7ec);border-radius:6px;background:#fff}
+.eb-mchips{gap:6px;flex-wrap:wrap}
+.eb-dif{color:#E3A008;letter-spacing:1px;font-size:.8rem}
+.eb-texerr{background:#FDECEC;color:#C0362C;border-color:#F5C2BE}
+.eb-steps{margin:6px 0;padding-left:22px}
+.eb-steps li{margin:3px 0}
+.eb-preview{margin-top:12px;padding:10px;border:1px dashed var(--line,#cfd6de);border-radius:10px;background:var(--bg2,#f7f9fb)}
+.eb-preview .card{margin:8px 0 0}
+.eb-pal{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;padding:6px;border-radius:8px;background:var(--bg2,#f3f6f9);position:sticky;top:-1px;z-index:2}
+.eb-palb{min-width:32px;padding:3px 7px;border:1px solid var(--line,#d5dbe2);border-radius:6px;background:#fff;font-size:.82rem;cursor:pointer}
+.eb-palb:hover{border-color:#1F6FEB;color:#1F6FEB}
+.fc-wrap{max-height:70vh;overflow:auto;text-align:center}
+.fc-canvas{max-width:100%;cursor:crosshair;touch-action:none}
+.eb-ch.short{display:flex;flex-wrap:wrap;gap:4px 26px}
+.eb-block .eb-qs:first-child{margin-top:4px}

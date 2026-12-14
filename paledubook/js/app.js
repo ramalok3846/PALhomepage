@@ -137,7 +137,7 @@
   const ANS = '@ans', ANS_S = { id: ANS, name: '답지' };
   const areasFor = (b) => (SUBJECT_AREAS[b.subject] || Object.keys(AREAS).filter((k) => k !== 'answer')).concat('answer');
   const SKEY = (bid) => 'peb:sess:' + bid;
-  const sessName = (b, n) => ({ word: 'Day ', grammar: 'Chapter ', reading: 'Passage ', listening: 'Lecture ' }[b.area] || '세션 ') + String(n).padStart(2, '0');
+  const sessName = (b, n) => (b.subject === '수학' ? '단원 ' : { word: 'Day ', grammar: 'Chapter ', reading: 'Passage ', listening: 'Lecture ' }[b.area] || '세션 ') + String(n).padStart(2, '0');
   async function newSession(b, name) {
     const ss = sessList(b), ord = (ss.length ? Math.max(...ss.map((x) => x.ord || 0)) : 0) + 1;
     const rec = { name: String(name || sessName(b, ord)).slice(0, 40), ord }, sid = rid(10);
@@ -178,14 +178,53 @@
     let data = data0 || await PEB.getImage64(p.id); if (!data) throw new Error('페이지 그림이 없어요');
     if (data.length > 3800000) { const im = await PEB.loadImage(await PEB.imageUrl(p.id)); data = PEB.scan.fit(im, 1500).toDataURL('image/jpeg', 0.8).split(',')[1]; }
     const r = await PEB.ai('extract', { area, subject: b.subject, level: b.level, title: b.title, file: { mime: 'image/jpeg', data } });
-    const rows = area === 'word' ? arr(r.words) : area === 'grammar' ? arr(r.grammars) : area === 'listening' ? arr(r.listenings) : area === 'reading' ? arr(r.readings) : area === 'answer' ? arr(r.answers) : arr(r.problems);
-    // 이 페이지에서 같은 영역으로 정리했던 것은 새 결과로 바꿔요
-    const old = list(await db().get(U('items/' + b.id))).filter((it) => it.page === p.id && it.area === area);
-    const patch = {}; old.forEach((it) => { patch[it.id] = null; });
-    rows.forEach((d, i) => { patch[rid(14)] = { area, page: p.id, session: p.session || '', ord: (p.ord || 0) * 1000 + i, at: Date.now(), d }; });
+    // 수학(개념 + 문제)은 한 번 읽어서 개념 · 문제로 나눠 담아요
+    const rows = area === 'math' ? arr(r.concepts).map((d) => ['concept', d]).concat(arr(r.problems).map((d) => ['problem', d]))
+      : (area === 'word' ? arr(r.words) : area === 'grammar' ? arr(r.grammars) : area === 'listening' ? arr(r.listenings) : area === 'reading' ? arr(r.readings) : area === 'answer' ? arr(r.answers) : area === 'concept' ? arr(r.concepts) : arr(r.problems)).map((d) => [area, d]);
+    const kinds = area === 'math' ? ['concept', 'problem'] : [area];
+    // 이 페이지에서 같은 영역으로 정리했던 것은 새 결과로 바꿔요 (잘라 둔 그림도)
+    const old = list(await db().get(U('items/' + b.id))).filter((it) => it.page === p.id && kinds.includes(it.area));
+    const patch = {}, figs = []; old.forEach((it) => { patch[it.id] = null; if (it.d && it.d.fig && it.d.fig.key) figs.push(it.d.fig.key); });
+    const add = rows.map(([a, d], i) => [rid(14), { area: a, page: p.id, session: p.session || '', ord: (p.ord || 0) * 1000 + i, at: Date.now(), d }]);
+    await cropFigs(p, add).catch((e) => console.warn('fig', e));
+    add.forEach(([id, rec]) => { patch[id] = rec; });
     await db().update(U('items/' + b.id), patch);
+    if (figs.length) await db().update(U('blobs'), Object.fromEntries(figs.map((k) => [k, null])));
     await db().update(U(`pages/${b.id}/${p.id}`), { done: rows.length, area });
     return rows.length;
+  }
+  /* ---------- 수학 그림: AI가 알려 준 영역(0~1000)을 페이지에서 잘라 'f_'+iid 로 저장 ---------- */
+  async function cropBox(pid, box) {
+    const im = await PEB.loadImage(await PEB.imageUrl(pid)), W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+    const pad = 12, y0 = Math.max(0, box[0] / 1000 * H - pad), x0 = Math.max(0, box[1] / 1000 * W - pad), y1 = Math.min(H, box[2] / 1000 * H + pad), x1 = Math.min(W, box[3] / 1000 * W + pad);
+    const k = Math.min(1, 1100 / Math.max(1, x1 - x0)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round((x1 - x0) * k)); c.height = Math.max(1, Math.round((y1 - y0) * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height); return c;
+  }
+  async function cropFigs(p, add) {
+    for (const [id, rec] of add) {
+      const f = rec.d && rec.d.fig; if (!f || !Array.isArray(f.box)) { if (rec.d) delete rec.d.fig; continue; }
+      const key = 'f_' + id; await PEB.putImage(key, await cropBox(p.id, f.box), 0.9); PEB.dropImage(key); rec.d.fig = { box: f.box, key };
+    }
+  }
+  /** 그림 직접 자르기: 페이지 위에서 끌어 네모를 그려요 */
+  async function figCrop(b, it) {
+    const im = await PEB.loadImage(await PEB.imageUrl(it.page)).catch(() => null); if (!im) return toast('페이지 그림이 없어요', 'err');
+    const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, k = Math.min(1, 1400 / W), c = el('canvas', { class: 'fc-canvas' }); c.width = Math.round(W * k); c.height = Math.round(H * k);
+    const x = c.getContext('2d'); let box = (it.d.fig && it.d.fig.box) || null, st = null;
+    const draw = () => { x.drawImage(im, 0, 0, c.width, c.height); if (!box) return; const [y0, x0, y1, x1] = box.map((v, i) => v / 1000 * (i % 2 ? c.width : c.height)); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, x0 / k, y0 / k, (x1 - x0) / k, (y1 - y0) / k, x0, y0, x1 - x0, y1 - y0); x.strokeStyle = '#1F6FEB'; x.lineWidth = 3; x.strokeRect(x0, y0, x1 - x0, y1 - y0); };
+    const at = (e) => { const r = c.getBoundingClientRect(); return [Math.max(0, Math.min(1000, (e.clientY - r.top) / r.height * 1000)), Math.max(0, Math.min(1000, (e.clientX - r.left) / r.width * 1000))]; };
+    c.addEventListener('pointerdown', (e) => { st = at(e); c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointermove', (e) => { if (!st) return; const q = at(e); box = [Math.min(st[0], q[0]), Math.min(st[1], q[1]), Math.max(st[0], q[0]), Math.max(st[1], q[1])].map(Math.round); draw(); });
+    c.addEventListener('pointerup', () => { st = null; });
+    draw();
+    const v = await modal('그림 자르기', el('div', {}, el('p', { class: 'faint' }, '문제의 도형 · 그래프 · 표를 끌어서 네모로 감싸요.'), el('div', { class: 'fc-wrap' }, c)),
+      [{ label: '취소' }].concat(it.d.fig ? [{ label: '그림 빼기' }] : [], [{ label: '저장', primary: true }]), { wide: true, nofocus: true });
+    const key = 'f_' + it.id;
+    if (v === '그림 빼기') { const d = Object.assign({}, it.d); delete d.fig; await db().update(U(''), { [`items/${b.id}/${it.id}/d`]: d, [`blobs/${key}`]: null }); PEB.dropImage(key); toast('그림을 뺐어요', 'ok'); return PEB.render(true); }
+    if (v !== '저장') return;
+    if (!box || box[2] - box[0] < 15 || box[3] - box[1] < 15) return toast('그림 영역을 끌어서 그려 주세요', 'warn');
+    await PEB.putImage(key, await cropBox(it.page, box), 0.9); PEB.dropImage(key);
+    await db().update(U(`items/${b.id}/${it.id}/d`), { fig: { box, key } }); toast('그림을 넣었어요', 'ok'); PEB.render(true);
   }
   async function pool(arr0, n, fn, stopped) {
     let i = 0; await Promise.all(Array.from({ length: Math.min(n, arr0.length) }, async () => { while (i < arr0.length && !stopped()) { const k = i++; await fn(arr0[k], k); } }));
@@ -256,12 +295,13 @@
     grammar: ['설명을 중학생도 알기 쉽게 다시 써 줘', '예문마다 해석 채우기', '문제 해설을 문법 근거와 함께 자세히', '헷갈리기 쉬운 점(tips)을 2개씩 추가', '비슷한 연습문제 3개 더 만들기'],
     reading: ['빈 해석을 채워 줘', '문제 해설을 근거 문장과 함께 자세히', '주요 어휘를 10개 뽑고 어원도', '빠진 정답을 지문 근거로 채워 줘'],
     listening: ['빈 해석을 채워 줘', '문제 해설을 대본 근거와 함께 자세히', '주요 어휘를 10개 뽑고 어원도', '화자 표시를 Professor/Student 로 통일'],
-    problem: ['빠진 정답 · 해설 채우기', '해설을 단계별로 자세히', '수식을 LaTeX 로 정리', '난이도 다시 매기기'],
+    problem: ['빠진 정답 · 해설 채우기', '단계별 풀이(steps) 채우기', '수식 오류 고치기 (KaTeX 로 안 그려지는 LaTeX)', '수식을 LaTeX 로 정리', '유형(type) 채우기', '난이도 다시 매기기', '비슷한 유사 문제 2개씩 만들기 (숫자만 바꿔서, 정답 · 풀이 포함)'],
+    concept: ['설명을 더 쉽게, 줄마다 핵심만', '꼭 외울 공식 빠진 것 채우기', '예제마다 풀이를 단계별로', '주의할 점(tips) 2개씩 추가', '수식 오류 고치기 (KaTeX 로 안 그려지는 LaTeX)', '공식 증명을 설명에 짧게 추가'],
   };
-  const BATCH = { word: 30, grammar: 4, reading: 4, listening: 4, problem: 15 };
-  function reviseAI(b, its, area) {
+  const BATCH = { word: 30, grammar: 4, reading: 4, listening: 4, problem: 12, concept: 6, answer: 4 };
+  function reviseAI(b, its, area, preset) {
     its = its.filter((it) => it.area === area); if (!its.length) return toast('고칠 내용이 없어요', 'warn');
-    const ins = el('textarea', { rows: 3, maxlength: 1500, placeholder: '예: 뜻을 짧게 줄이고, 어원이 빈 단어는 채워 줘' });
+    const ins = el('textarea', { rows: 3, maxlength: 1500, placeholder: '예: 뜻을 짧게 줄이고, 어원이 빈 단어는 채워 줘' }, preset || '');
     const chips = el('div', { class: 'row', style: 'gap:6px;margin-bottom:8px' }, (PRESETS[area] || []).map((t) => el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: () => { ins.value = ins.value ? ins.value + ', ' + t : t; ins.focus(); } }, t)));
     const info = el('p', { class: 'muted' }, `${AREAS[area]} ${its.length}개를 고쳐요${its.length > BATCH[area] ? ` (${BATCH[area]}개씩 나눠 동시에)` : ''}. 지시와 관계없는 칸은 그대로 둬요.`);
     let undo = null; const res = el('div');
@@ -272,10 +312,11 @@
       mount(res, el('p', { class: 'faint' }, `고치는 중… (${groups.length}묶음)`));
       await pool(groups, 3, async (gr, gi) => {
         try {
-          const r = await PEB.ai('revise', { area, subject: b.subject, level: b.level, title: b.title, instruction: ins.value.trim(), items: gr.map((it) => ({ id: it.id, d: it.d || {} })) });
+          const noFig = (d) => { const o = Object.assign({}, d || {}); delete o.fig; return o; }; // 그림은 AI가 못 고쳐요 — 그대로 둬요
+          const r = await PEB.ai('revise', { area, subject: b.subject, level: b.level, title: b.title, instruction: ins.value.trim(), items: gr.map((it) => ({ id: it.id, d: noFig(it.d) })) });
           arr(r.items).forEach((x) => {
-            if (x.id && byId.has(x.id)) { const it = byId.get(x.id); before[x.id] = it; const d = Object.assign({}, it.d, x.d); patch[x.id + '/d'] = d; it.d = d; ch++; }
-            else if (!x.id) { const nid = rid(14), last = gr[gr.length - 1]; before[nid] = null; patch[nid] = { area, page: last.page || '', session: last.session || '', ord: (last.ord || 0) + 0.5 + add, at: Date.now(), d: x.d }; add++; }
+            if (x.id && byId.has(x.id)) { const it = byId.get(x.id); before[x.id] = it; const d = Object.assign({}, it.d, noFig(x.d)); patch[x.id + '/d'] = d; it.d = d; ch++; }
+            else if (!x.id) { const nid = rid(14), last = gr[gr.length - 1]; before[nid] = null; patch[nid] = { area, page: last.page || '', session: last.session || '', ord: (last.ord || 0) + 0.5 + add, at: Date.now(), d: noFig(x.d) }; add++; }
           });
           arr(r.remove).forEach((id) => { if (byId.has(id)) { before[id] = byId.get(id); patch[id] = null; del++; } });
         } catch (e) { fail++; toast(e.message, 'err'); }
@@ -383,18 +424,22 @@
   function contentTab(host, b, items, pages, S1) {
     if (!items.length) return mount(host, el('div', { class: 'card empty' }, el('p', {}, (S1 ? `"${S1.name}" 세션에 ` : '') + '아직 정리한 내용이 없어요. 페이지를 찍은 뒤 "AI 돌리기"를 누르거나 직접 추가해요.'),
       el('div', { class: 'row', style: 'justify-content:center' }, pages.length ? el('button', { class: 'btn btn-primary', onclick: () => runAI(b, pages, S1 ? S1.name : '책 전체') }, 'AI 돌리기') : null, el('button', { class: 'btn btn-ghost', onclick: () => addManual(b, b.area || 'word', '', S1) }, '직접 추가'))));
-    const areas = Object.keys(AREAS).filter((a) => items.some((it) => it.area === a));
-    let cur = areas.includes(b.area) ? b.area : areas[0];
-    const inner = el('div');
-    const draw = () => { const its = items.filter((it) => it.area === cur); if (cur === 'word') wordsView(inner, b, its, S1); else blocksView(inner, b, its, cur, S1); };
-    mount(host, areas.length > 1 ? tabs(areas.map((a) => [a, AREA_VIEW[a] + ' ' + items.filter((it) => it.area === a).length]), cur, (k) => { cur = k; draw(); }) : null, inner);
-    draw();
+    const order = ['concept'].concat(Object.keys(AREAS).filter((a) => a !== 'concept')); // 개념이 문제보다 먼저
+    const areas = order.filter((a) => items.some((it) => it.area === a));
+    const AK = 'peb:area:' + b.id, last = sessionStorage.getItem(AK); // 고친 뒤 다시 그려도 보던 탭 그대로
+    let cur = areas.includes(last) ? last : areas.includes(b.area) ? b.area : areas[0];
+    const inner = el('div'), tabBox = el('div'), F = { unit: '' }; // F: 수학 필터 (개념 → 같은 단원 문제로 넘어갈 때)
+    const nav = (a, unit) => { cur = a; F.unit = unit || ''; drawTabs(); draw(); inner.scrollIntoView({ block: 'start' }); };
+    const drawTabs = () => mount(tabBox, areas.length > 1 ? tabs(areas.map((a) => [a, AREA_VIEW[a] + ' ' + items.filter((it) => it.area === a).length]), cur, (k) => { cur = k; F.unit = ''; draw(); }) : null);
+    const draw = () => { sessionStorage.setItem(AK, cur); const its = items.filter((it) => it.area === cur); if (cur === 'word') wordsView(inner, b, its, S1); else if (cur === 'problem' || cur === 'concept') mathView(inner, b, its, cur, S1, { F, nav, all: items }); else blocksView(inner, b, its, cur, S1); };
+    mount(host, tabBox, inner); drawTabs(); draw();
   }
   function itemTools(b, it) {
     return el('span', { class: 'row eb-tools' },
       el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: () => reviseAI(b, [it], it.area) }, 'AI 수정'),
-      el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: async () => { const d = await I.editItem(it.area, it.d); if (!d) return; await db().update(U(`items/${b.id}/${it.id}`), { d }); toast('고쳤어요', 'ok'); PEB.render(); } }, '고치기'),
-      el('button', { class: 'btn btn-danger btn-xs', type: 'button', onclick: async () => { if (!(await confirmBox('지우기', '이 내용을 지울까요?', '지우기', true))) return; await db().remove(U(`items/${b.id}/${it.id}`)); if (it.page) { const p = await db().get(U(`pages/${b.id}/${it.page}`)); if (p) await db().update(U(`pages/${b.id}/${it.page}`), { done: Math.max(0, (p.done || 1) - 1) }); } await recount(b.id); PEB.render(); } }, '지우기'));
+      el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: async () => { const d = await I.editItem(it.area, it.d); if (!d) return; await db().update(U(`items/${b.id}/${it.id}`), { d }); toast('고쳤어요', 'ok'); PEB.render(true); } }, '고치기'),
+      (it.area === 'problem' || it.area === 'concept') && it.page ? el('button', { class: 'btn btn-ghost btn-xs', type: 'button', title: '페이지에서 도형 · 그래프를 잘라 넣어요', onclick: () => figCrop(b, it) }, it.d && it.d.fig ? '그림 ✓' : '그림') : null,
+      el('button', { class: 'btn btn-danger btn-xs', type: 'button', onclick: async () => { if (!(await confirmBox('지우기', '이 내용을 지울까요?', '지우기', true))) return; await db().remove(U(`items/${b.id}/${it.id}`)); if (it.d && it.d.fig && it.d.fig.key) await db().remove(U('blobs/' + it.d.fig.key)); if (it.page) { const p = await db().get(U(`pages/${b.id}/${it.page}`)); if (p) await db().update(U(`pages/${b.id}/${it.page}`), { done: Math.max(0, (p.done || 1) - 1) }); } await recount(b.id); PEB.render(); } }, '지우기'));
   }
   async function addManual(b, area, pid, S1) {
     const d = await I.editItem(area, null); if (!d) return;
@@ -429,6 +474,70 @@
       el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printBlocks(b, its, area, false, S1) }, '문제지 인쇄'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printBlocks(b, its, area, true, S1) }, '답지 인쇄'),
       el('button', { class: 'btn btn-ghost btn-sm', onclick: () => addManual(b, area, '', S1) }, '+ 직접 추가')),
     its.map((it) => I.blockCard(it, { tools: itemTools(b, it) })));
+  }
+
+  /* ---------- 수학: 문제 · 개념 보기 (단원 · 유형 · 난이도 고르기, 수식 점검, 시험지) ---------- */
+  function mathView(host, b, its, area, S1, o) {
+    const P = area === 'problem', uniq = (f) => Array.from(new Set(its.map((it) => ((it.d || {})[f] || '').trim()).filter(Boolean)));
+    const units = uniq('unit'), types = P ? uniq('type') : [];
+    const f = { unit: units.includes(o.F.unit) ? o.F.unit : '', type: '', dif: '', q: '', err: false };
+    const sel = (opts, all, key) => opts.length > 1 ? el('select', { onchange: (e) => { f[key] = e.target.value; draw(); } }, el('option', { value: '' }, all), opts.map((u) => el('option', { value: u, selected: f[key] === u }, u))) : null;
+    const errs = new Map(its.map((it) => [it.id, I.texIssues(it).length]));
+    const nErr = its.filter((it) => errs.get(it.id)).length;
+    const shown = () => its.filter((it) => { const d = it.d || {};
+      if (f.unit && (d.unit || '').trim() !== f.unit) return false; if (f.type && (d.type || '').trim() !== f.type) return false;
+      if (f.dif && String(d.difficulty || '') !== f.dif) return false; if (f.err && !errs.get(it.id)) return false;
+      return !f.q || JSON.stringify(d).toLowerCase().includes(f.q); });
+    const listBox = el('div'), cnt = el('span', { class: 'faint' });
+    const probsOf = (u) => o.all.filter((x) => x.area === 'problem' && (x.d || {}).unit === u).length;
+    const draw = () => { const s = shown(); cnt.textContent = `${s.length}개`;
+      mount(listBox, s.length ? s.map((it) => I.blockCard(it, { tools: itemTools(b, it), related: !P && (it.d || {}).unit && probsOf(it.d.unit) ? el('button', { class: 'btn btn-ghost btn-xs eb-rel', type: 'button', onclick: () => o.nav('problem', it.d.unit) }, `이 단원 문제 ${probsOf(it.d.unit)}개 보기 →`) : null })) : el('div', { class: 'card empty faint' }, '고른 조건에 맞는 내용이 없어요.')); };
+    const errBtn = nErr ? el('button', { class: 'btn btn-ghost btn-sm c-neg', title: 'KaTeX 로 그려지지 않는 수식이 있는 것만 보기', onclick: (e) => { f.err = !f.err; e.currentTarget.classList.toggle('on', f.err); draw(); } }, `수식 오류 ${nErr}`) : null;
+    mount(host,
+      el('div', { class: 'row toolbar' }, el('input', { type: 'search', placeholder: P ? '문제 · 해설 찾기' : '개념 · 공식 찾기', oninput: (e) => { f.q = e.target.value.trim().toLowerCase(); draw(); } }),
+        sel(units, '전체 단원', 'unit'), sel(types, '전체 유형', 'type'),
+        P ? el('select', { onchange: (e) => { f.dif = e.target.value; draw(); } }, el('option', { value: '' }, '전체 난이도'), [1, 2, 3, 4, 5].map((n) => el('option', { value: String(n) }, '★'.repeat(n)))) : null,
+        errBtn, cnt, el('span', { class: 'grow' }),
+        nErr ? el('button', { class: 'btn btn-ghost btn-sm', onclick: () => reviseAI(b, its.filter((it) => errs.get(it.id)), area, '수식 오류 고치기 — KaTeX 로 그려지지 않는 LaTeX 를 바르게 고쳐 줘. 내용은 바꾸지 마.') }, '수식 오류 AI로 고치기') : null,
+        el('button', { class: 'btn btn-ghost btn-sm', onclick: () => reviseAI(b, shown(), area) }, 'AI 수정'),
+        P ? el('button', { class: 'btn btn-primary btn-sm', onclick: () => examMaker(b, shown(), S1) }, '시험지 만들기')
+          : [el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printConcepts(b, shown(), false, S1) }, '개념 정리 인쇄'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => printConcepts(b, shown(), true, S1) }, '공식 모음 인쇄')],
+        el('button', { class: 'btn btn-ghost btn-sm', onclick: () => addManual(b, area, '', S1) }, '+ 직접 추가')),
+      listBox);
+    draw();
+  }
+
+  /* ---------- 수학 인쇄: 시험지(1단 · 2단, 섞기, 빠른 정답 · 해설) · 개념 정리 · 공식 모음 ---------- */
+  const figData = async (d) => { if (!d || !d.fig || !d.fig.key) return ''; const b64 = await PEB.getImage64(d.fig.key).catch(() => ''); return b64 ? 'data:image/jpeg;base64,' + b64 : ''; };
+  async function examMaker(b, its, S1) {
+    if (!its.length) return toast('문제가 없어요', 'warn');
+    const title = el('input', { type: 'text', value: `${b.title}${S1 ? ' · ' + S1.name : ''} 평가` }), cols = el('select', {}, el('option', { value: '2' }, '2단 (시험지)'), el('option', { value: '1' }, '1단'));
+    const max = el('input', { type: 'number', min: 1, max: its.length, value: Math.min(its.length, 20) });
+    const chk = (t, on) => { const c = el('input', { type: 'checkbox', checked: on }); return [c, el('label', { class: 'row', style: 'gap:6px' }, c, t)]; };
+    const [shuf, l1] = chk('문제 순서 섞기', false), [space, l2] = chk('문제마다 풀이 공간', true), [quick, l3] = chk('빠른 정답 쪽 붙이기', true), [sol, l4] = chk('해설 · 단계별 풀이 쪽 붙이기', true), [byDif, l5] = chk('쉬운 문제부터 (난이도 순)', false);
+    const v = await modal('시험지 만들기', el('div', {}, fld('제목', title), el('div', { class: 'grid g2' }, fld('모양', cols), fld(`문제 수 (고른 ${its.length}개 중)`, max)), el('div', { class: 'grid g2', style: 'gap:6px' }, l1, l5, l2, l3, l4)), [{ label: '취소' }, { label: '인쇄', primary: true }]);
+    if (v !== '인쇄') return;
+    let qs = its.slice(); if (shuf.checked) for (let k = qs.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [qs[k], qs[j]] = [qs[j], qs[k]]; }
+    if (byDif.checked) qs.sort((x, y) => (Number((x.d || {}).difficulty) || 3) - (Number((y.d || {}).difficulty) || 3));
+    qs = qs.slice(0, Math.max(1, Number(max.value) || qs.length));
+    const figs = await Promise.all(qs.map((it) => figData(it.d)));
+    const C = I.CIRC, ansOf = (d) => (/^\d+$/.test(d.answer || '') && arr(d.choices).length ? C[Number(d.answer) - 1] || E(d.answer) : E(d.answer || '—'));
+    const body = qs.map((it, i) => { const d = it.d || {}; return `<div class="q"><div class="pre"><b class="no">${i + 1}.</b> ${E(d.stem)}${d.difficulty ? ` <span class="dif">${'★'.repeat(d.difficulty)}</span>` : ''}</div>${figs[i] ? `<img class="fig" src="${figs[i]}">` : ''}${arr(d.choices).length ? `<ol class="ch${arr(d.choices).every((c) => c.length < 18) ? ' row5' : ''}">${arr(d.choices).map((c, k) => `<li>${C[k] || k + 1} ${E(c)}</li>`).join('')}</ol>` : ''}${space.checked ? '<div class="space"></div>' : ''}</div>`; }).join('');
+    const quickHtml = quick.checked ? `<section class="pb"><h2>빠른 정답</h2><table class="quick"><tr>${qs.map((it, i) => `<td><b>${i + 1}</b> ${ansOf(it.d || {})}</td>${(i + 1) % 5 ? '' : '</tr><tr>'}`).join('')}</tr></table></section>` : '';
+    const solHtml = sol.checked ? `<section class="${quick.checked ? '' : 'pb'}"><h2>해설</h2>${qs.map((it, i) => { const d = it.d || {}; return `<div class="sol"><b>${i + 1}.</b> 정답 ${ansOf(d)}${arr(d.steps).length ? `<ol class="steps">${arr(d.steps).map((x) => `<li class="pre">${E(x)}</li>`).join('')}</ol>` : ''}${d.explain ? `<div class="pre muted">${E(d.explain)}</div>` : ''}</div>`; }).join('')}</section>` : '';
+    const two = cols.value === '2';
+    PEB.printHtml(title.value, `<header class="eh"><h1>${E(title.value)}</h1><div class="muted">${E([b.subject, b.level].filter(Boolean).join(' · '))} · ${qs.length}문항 · 이름 ______________ 점수 ______</div></header><div class="${two ? 'two' : ''}">${body}</div>${quickHtml}${solHtml}`,
+      `.eh{border-bottom:2px solid #111;padding-bottom:6px;margin-bottom:10px}.two{column-count:2;column-gap:9mm;column-rule:1px solid #bbb}.q{break-inside:avoid;margin:0 0 14px}.no{margin-right:2px}.dif{color:#999;font-size:10px}.fig{display:block;max-width:100%;max-height:60mm;margin:6px auto}.ch{list-style:none;padding-left:10px;margin:6px 0}.ch.row5{display:flex;flex-wrap:wrap;gap:4px 16px}.space{height:${two ? 32 : 42}mm}.pb{break-before:page}.quick td{width:20%;text-align:left}.sol{break-inside:avoid;margin:0 0 10px;padding-bottom:8px;border-bottom:1px dashed #ccc}.steps{margin:4px 0;padding-left:20px}.katex{font-size:1.06em}`);
+  }
+  async function printConcepts(b, its, formulasOnly, S1) {
+    if (!its.length) return toast('개념이 없어요', 'warn');
+    const figs = formulasOnly ? [] : await Promise.all(its.map((it) => figData(it.d)));
+    let lastUnit = null;
+    const html = its.map((it, i) => { const d = it.d || {}, u = (d.unit || '').trim(), uh = u && u !== lastUnit ? `<h2 class="unit">${E(u)}</h2>` : ''; lastUnit = u || lastUnit;
+      if (formulasOnly) return arr(d.formulas).length ? `${uh}<div class="fm"><b>${E(d.title || '')}</b>${arr(d.formulas).map((x) => `<div>$$${E(x)}$$</div>`).join('')}</div>` : '';
+      return `${uh}<div class="cc"><h3>${E(d.title || '개념')}</h3>${d.body ? `<div class="pre">${E(d.body)}</div>` : ''}${figs[i] ? `<img class="fig" src="${figs[i]}">` : ''}${arr(d.formulas).length ? `<div class="box">${arr(d.formulas).map((x) => `<div>$$${E(x)}$$</div>`).join('')}</div>` : ''}${arr(d.examples).map((x, k) => `<div class="ex"><b>예제 ${k + 1}</b> <span class="pre">${E(x.q)}</span>${x.sol ? `<div class="pre muted">풀이 ${E(x.sol)}${x.answer ? ` — 답 ${E(x.answer)}` : ''}</div>` : ''}</div>`).join('')}${arr(d.tips).length ? `<ul class="tips">${arr(d.tips).map((t) => `<li>${E(t)}</li>`).join('')}</ul>` : ''}</div>`; }).join('');
+    PEB.printHtml(b.title + (formulasOnly ? ' 공식 모음' : ' 개념 정리'), `<h1>${E(b.title)}${S1 ? ' · ' + E(S1.name) : ''} — ${formulasOnly ? '공식 모음' : '개념 정리'}</h1><p class="muted">${E([b.subject, b.level].filter(Boolean).join(' · '))}</p><div class="${formulasOnly ? 'two' : ''}">${html}</div>`,
+      '.unit{border-left:5px solid #1F6FEB;padding-left:8px;margin-top:20px}.cc{break-inside:avoid;margin:10px 0 16px}.cc h3{font-size:15px;margin:0 0 4px}.box{border:1.5px solid #1F6FEB;border-radius:6px;padding:4px 10px;margin:8px 0;background:#F4F8FF}.ex{margin:6px 0;padding-left:8px;border-left:3px solid #ddd}.tips{color:#a33;margin:4px 0}.fig{display:block;max-width:70%;max-height:60mm;margin:6px auto}.two{column-count:2;column-gap:9mm}.fm{break-inside:avoid;margin:0 0 10px;border-bottom:1px dashed #ccc}');
   }
 
   /* ---------- 답 맞추기 (답지 → 문제 정답 · 해설) ---------- */
@@ -585,7 +694,7 @@
             el('span', { class: 'grow' }),
             el('button', { class: 'btn btn-danger btn-sm', onclick: async () => {
               if (!(await confirmBox('페이지 지우기', `${p.ord}쪽과 이 쪽에서 정리한 내용 ${items.length}개를 지울까요?`, '지우기', true))) return;
-              const patch = {}; items.forEach((it) => { patch[`items/${bid}/${it.id}`] = null; }); patch[`pages/${bid}/${pid}`] = null; patch[`blobs/${pid}`] = null; patch[`blobs/o_${pid}`] = null;
+              const patch = {}; items.forEach((it) => { patch[`items/${bid}/${it.id}`] = null; if (it.d && it.d.fig && it.d.fig.key) patch[`blobs/${it.d.fig.key}`] = null; }); patch[`pages/${bid}/${pid}`] = null; patch[`blobs/${pid}`] = null; patch[`blobs/o_${pid}`] = null;
               await db().update(U(''), patch); PEB.dropImage(pid); await recount(bid); toast('지웠어요', 'ok'); go(`#/book/${bid}/pages`);
             } }, '지우기'))),
         el('div', { class: 'pg-right' },
@@ -619,13 +728,17 @@
             el('button', { class: 'btn btn-ghost', disabled: !words.length, onclick: () => PEB.csv(`${b.title}-단어장.csv`, [['단어', '발음', '품사', '뜻', '예문', '예문 해석', '어원', '유의어', '반의어', 'Day·Unit']].concat(words.map((w) => { const d = w.d || {}; return [d.word, d.pron, d.pos, d.meaning, d.example, d.exampleKo, d.etym, arr(d.syn).join(', '), arr(d.ant).join(', '), d.unit]; }))) }, '단어장 (엑셀 CSV)'),
             el('button', { class: 'btn btn-ghost', disabled: !words.length, onclick: () => printWords(b, words, false) }, '단어장 인쇄'),
             el('button', { class: 'btn btn-ghost', disabled: !words.length, onclick: () => printWords(b, words, true) }, '단어 시험지 인쇄 (뜻 쓰기)'),
-            el('button', { class: 'btn btn-ghost', disabled: !(cnt('listening') + cnt('reading') + cnt('problem')), onclick: () => printBlocks(b, items.filter((it) => it.area !== 'word'), '', false) }, '지문 · 문제지 인쇄'),
+            cnt('problem') && b.subject === '수학' ? el('button', { class: 'btn btn-ghost', onclick: () => examMaker(b, items.filter((it) => it.area === 'problem')) }, '수학 시험지 만들기') : null,
+            cnt('concept') ? el('button', { class: 'btn btn-ghost', onclick: () => printConcepts(b, items.filter((it) => it.area === 'concept'), false) }, '개념 정리 인쇄') : null,
+            cnt('concept') ? el('button', { class: 'btn btn-ghost', onclick: () => printConcepts(b, items.filter((it) => it.area === 'concept'), true) }, '공식 모음 인쇄') : null,
+            el('button', { class: 'btn btn-ghost', disabled: !(cnt('listening') + cnt('reading') + cnt('problem')), onclick: () => printBlocks(b, items.filter((it) => it.area !== 'word' && it.area !== 'concept' && it.area !== 'answer'), '', false) }, '지문 · 문제지 인쇄'),
             el('button', { class: 'btn btn-ghost', disabled: !(cnt('listening') + cnt('reading') + cnt('problem')), onclick: () => printBlocks(b, items.filter((it) => it.area !== 'word'), '', true) }, '답지 인쇄')))),
       el('div', { class: 'card sec danger-zone' }, el('h2', {}, '책 지우기'), el('p', { class: 'muted' }, '책 정보 · 찍은 페이지 · 정리한 내용을 모두 지워요. 되돌릴 수 없어요.'),
         el('button', { class: 'btn btn-danger btn-sm', onclick: async () => {
           if (!(await confirmBox('책 지우기', `"${b.title}"을(를) 모두 지울까요?`, '모두 지우기', true))) return;
           const pages = await getPages(b.id); const patch = { [`books/${b.id}`]: null, [`pages/${b.id}`]: null, [`items/${b.id}`]: null, [`blobs/c_${b.id}`]: null };
-          pages.forEach((p) => { patch[`blobs/${p.id}`] = null; });
+          pages.forEach((p) => { patch[`blobs/${p.id}`] = null; patch[`blobs/o_${p.id}`] = null; });
+          (await getItems(b.id)).forEach((it) => { if (it.d && it.d.fig && it.d.fig.key) patch[`blobs/${it.d.fig.key}`] = null; });
           await db().update(U(''), patch); toast('지웠어요', 'ok'); go('#/home');
         } }, '이 책 지우기')));
   }
