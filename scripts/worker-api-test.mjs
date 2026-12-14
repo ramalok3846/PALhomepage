@@ -46,6 +46,7 @@ async function fakeFetch(input, init) {
     const obj = decodeURIComponent(u.pathname.split('/').slice(2).join('/'));
     if (!u.searchParams.get('X-Goog-Signature')) return new Response('', { status: 403 });
     if (!storageObjs.has(obj)) return new Response('', { status: 404 });
+    if (typeof storageObjs.get(obj) === 'string') return new Response(storageObjs.get(obj), { status: 200 }); // 작은 텍스트 파일(latest.yml)
     return new Response('x', { status: 206, headers: { 'content-range': 'bytes 0-0/' + storageObjs.get(obj) } });
   }
   if (u.host === 'oauth2.googleapis.com') {
@@ -425,6 +426,22 @@ setAt('users/M2/consent', null);
   ok(d.status === 200 && d.body.files['PALbrowserSetup.exe'].ready === true && d.body.files['PALbrowserSetup.apk'].ready === false, '다운로드: 상태 조회(로그인 없이) — 있는 파일만 ready');
   d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'), ENV);
   ok(d.status === 500 && d.body.error === 'server_misconfigured', '다운로드: 저장소 이름 환경변수가 없으면 500 안내');
+  // PAL 윈도우 앱 자동 업데이트 (electron-updater generic): /api/app-update/<종류>/latest.yml · 설치 파일 이동
+  storageObjs.set('releases/apps/update/attend/latest.yml', 'version: 1.0.9\nfiles:\n  - url: PAL-attend-setup-1.0.9.exe\n    sha512: abc\n    size: 123\npath: PAL-attend-setup-1.0.9.exe\nsha512: abc\nreleaseDate: \'2026-12-14T00:00:00.000Z\'\n');
+  storageObjs.set('releases/apps/update/attend/PAL-attend-setup-1.0.9.exe', 90000000);
+  const up = async (path) => { const r = await worker.fetch(new Request('https://www.ramalok.kr/api/app-update/' + path, { redirect: 'manual' }), ENVD); return { status: r.status, text: await r.text(), loc: r.headers.get('location'), type: r.headers.get('content-type'), cache: r.headers.get('cache-control') }; };
+  d = await up('attend/latest.yml');
+  ok(d.status === 200 && /^version: 1\.0\.9/.test(d.text) && /yaml/.test(d.type) && /no-store/.test(d.cache), '자동 업데이트: latest.yml 을 그대로 돌려줘요 (캐시 안 함)');
+  d = await up('attend/PAL-attend-setup-1.0.9.exe');
+  ok(d.status === 302 && /^https:\/\/storage\.googleapis\.com\/.*releases%2Fapps%2Fupdate%2Fattend%2FPAL-attend-setup-1\.0\.9\.exe/.test(decodeURIComponent(d.loc || '') .replace(/\//g, '%2F').replace('storage.googleapis.com%2F', 'storage.googleapis.com/')) || (d.status === 302 && /storage\.googleapis\.com/.test(d.loc || '') && /PAL-attend-setup-1\.0\.9\.exe/.test(d.loc || '')), '자동 업데이트: 설치 파일은 잠깐 유효한 저장소 링크로 이동(302)');
+  d = await up('parent/latest.yml');
+  ok(d.status === 404, '자동 업데이트: 아직 올라오지 않은 종류는 404');
+  d = await up('other/latest.yml');
+  ok(d.status === 404 || d.status === 400, '자동 업데이트: 모르는 앱 이름은 거부');
+  d = await up('attend/..%2Fsecret.exe');
+  ok(d.status !== 302 && d.status !== 200, '자동 업데이트: 경로를 벗어나는 이름은 거부');
+  d = await up('attend/evil.sh');
+  ok(d.status === 400, '자동 업데이트: 정해진 확장자(exe · blockmap · latest.yml)만 허용');
   // PAL 앱(학부모 · 출결) 설치 파일: GitHub Actions 가 올린 것을 로그인 없이 (앱 이용 약관 버전과 함께) 받아요
   storageObjs.set('releases/apps/PAL-parents.apk', 18000000);
   d = await get('?status=pal_apps');
