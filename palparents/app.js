@@ -75,7 +75,7 @@
   const tokenId = (tok) => { try { const p = JSON.parse(atob(String(tok).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))); return p.a + ':' + p.s; } catch (e) { return String(tok).slice(0, 24); } };
   const loadKids = () => { try { const a = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(a) ? a.filter((k) => k && k.token && k.id && Number(k.exp) > Date.now()) : []; } catch (e) { return []; } };
   let kids = loadKids();
-  const saveKids = () => { try { localStorage.setItem(LS, JSON.stringify(kids)); } catch (e) {} };
+  const saveKids = () => { try { localStorage.setItem(LS, JSON.stringify(kids)); } catch (e) {} try { if (W.Lab && Lab.syncNotifyService) Lab.syncNotifyService(kids); } catch (e) {} }; // 안드로이드: 앱이 꺼져 있어도 알림 받기
   let cur = kids.find((k) => k.id === localStorage.getItem(LSCUR)) || kids[0] || null;
   let data = null, view = 'home', tRefresh = null, tChat = null, tAtt = null, lastRefresh = 0, installEvt = null, att = null, curCall = null;
 
@@ -210,7 +210,7 @@
     mount(viewBox, el('div', { class: 'center', style: 'padding:40px 0' }, el('div', { class: 'spin', style: 'margin:0 auto' })));
     await refresh(false, true);
     loadAtt();
-    clearInterval(tRefresh); tRefresh = setInterval(() => { if (D.visibilityState === 'visible') refresh(true); }, 60e3);
+    clearInterval(tRefresh); tRefresh = setInterval(() => { refresh(true); }, 60e3); // 화면이 가려져 있어도(최소화 · 백그라운드) 계속 확인해서 알림을 보내요
   }
   async function refresh(silent, first) {
     if (!cur) return;
@@ -241,12 +241,13 @@
     if (fresh.length) {
       const f = fresh[fresh.length - 1], text = `${cur.name}: ${f.text}`;
       toast(text);
-      if (D.visibilityState !== 'visible') sysNotify('PAL edu 패런츠', text);
+      if (D.visibilityState !== 'visible' || !D.hasFocus()) sysNotify('PAL edu 패런츠', text);
     }
-    if (old && (Number(d.unread) || 0) > (Number(old.unread) || 0) && view !== 'msgs') { toast(`${d.academy.name || '학원'}에서 메시지가 왔어요`); if (D.visibilityState !== 'visible') sysNotify('새 메시지', `${d.academy.name || '학원'}에서 메시지가 왔어요`); }
+    if (old && (Number(d.unread) || 0) > (Number(old.unread) || 0) && view !== 'msgs') { toast(`${d.academy.name || '학원'}에서 메시지가 왔어요`); if (D.visibilityState !== 'visible' || !D.hasFocus()) sysNotify('새 메시지', `${d.academy.name || '학원'}에서 메시지가 왔어요`); }
   }
   function sysNotify(title, body) {
     try {
+      if (W.Lab && Lab.notify && Lab.notify(title, body, 'palparents')) return; // PC 앱 · 안드로이드 앱 · 웹 알림 (lab.js)
       if (!('Notification' in W) || Notification.permission !== 'granted') return;
       if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then((reg) => reg.showNotification(title, { body, icon: 'img/icon-192.png', badge: 'img/icon-192.png', tag: 'palparents' })).catch(() => {});
       else new Notification(title, { body, icon: 'img/icon-192.png' });

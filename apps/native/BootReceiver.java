@@ -22,6 +22,12 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context c, Intent in) {
         String a = in == null ? null : in.getAction();
         if (!Intent.ACTION_BOOT_COMPLETED.equals(a) && !"android.intent.action.QUICKBOOT_POWERON".equals(a) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) return;
+        // 학부모 앱 알림 확인(백그라운드)을 켜 둔 경우: 부팅 · 앱 업데이트 뒤에 다시 시작해요
+        try {
+            if (c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("notify_on", false)) {
+                androidx.core.content.ContextCompat.startForegroundService(c, new Intent(c, PalNotifyService.class));
+            }
+        } catch (Exception ignored) { }
         if (!c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false)) return;
         if (!canStart(c)) return;
         try {
