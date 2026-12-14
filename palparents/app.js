@@ -459,7 +459,7 @@
       { icon: 'plus', label: '아이 추가', on: () => loginView() },
       canNotify ? { icon: 'bell', label: '알림 켜기', sub: '등하원, 새 메시지', on: async () => { try { const p = await Notification.requestPermission(); toast(p === 'granted' ? '알림을 켰어요' : '알림을 허용하지 않았어요'); } catch (e) {} } } : null,
       !NATIVE && W.Lab ? { icon: 'install', label: '앱 받기 (EXE · APK · PWA)', sub: '약관 동의 후 받아요', on: () => Lab.installDialog({ app: 'parent', downloads: attDl }) } : null,
-      W.Lab ? { icon: 'bell', label: '알림 · 배터리 설정', sub: '알림 허용 · 배터리 최적화 제외', on: () => Lab.appSetup('parent') } : null,
+      W.Lab ? { icon: 'bell', label: '앱 설정 · 업데이트', sub: '알림 · 배터리 · 자동 실행 · 앱 업데이트 확인', on: () => Lab.appSetup('parent') } : null,
       isIOS() && !standalone() && !NATIVE ? { icon: 'share', label: '홈 화면에 추가하는 법', sub: null, on: () => toast('공유 버튼 → 홈 화면에 추가') } : null,
       { icon: 'logout', label: `${cur.name} 로그아웃`, cls: 'danger', on: () => { dropKid(cur, '로그아웃했어요'); } },
     ]);
