@@ -13,10 +13,13 @@ const SKIP = new Set(['sw.js', 'manifest.webmanifest']); // 앱에서는 서비�
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(src, out, { recursive: true, filter: (p) => !SKIP.has(path.basename(p)) });
+// 앱 전화 · ARS 엔진(PALAttend)은 학원 화면과 같은 파일을 /palattend/ 로 같이 넣어요 (index.html 이 /palattend/... 로 불러요)
+fs.cpSync(path.resolve(app, '../../palattend'), path.join(out, 'palattend'), { recursive: true });
 
 const cfg = {
   PALPARENTS_NATIVE: true,
   PALPARENTS_API: process.env.PALPARENTS_API || 'https://www.ramalok.kr/api/pal-parents',
+  PALATTEND_API: process.env.PALATTEND_API || 'https://www.ramalok.kr/api/pal-attend',
   PALPARENTS_API2: process.env.PALPARENTS_API2 || 'https://palhomepage.vercel.app/api/pal-parents',
   PALPARENTS_APP_VERSION: pkg.version,
 };

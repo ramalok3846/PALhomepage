@@ -77,6 +77,7 @@
         el('div', { class: 'grid g2' }, fld('형태', kind), fld('전화번호', phone)), fld('주소', addr),
         el('div', { class: 'row', style: 'margin-top:12px' }, mk)),
       el('div', { class: 'card sec' }, el('h2', {}, '초대 코드로 참여'), el('div', { class: 'row' }, code, jn))));
+    if (AC.attendAdminEntry) AC.attendAdminEntry($('.onb'));
     name.focus();
   }
 
@@ -102,6 +103,7 @@
     S.aid = a.id; S.role = a.role; S.perm = a.perm; S.academy = a;
     try { await AC.loadBase(); } catch (e) { console.error(e); toast('학원 데이터를 읽지 못했어요: ' + (e.message || e), 'err'); }
     if (MODE === 'attend' && AC.kiosk) return AC.kiosk(list);
+    if (AC.attendInit) AC.attendInit().then(() => {}).catch(() => {}); // PALAttend 이용권 · 화면 색 · 수신 전화
     shell(list);
     if (AC.parentsBadge) AC.parentsBadge();
     if (!location.hash) location.hash = '#/home'; else AC.render();

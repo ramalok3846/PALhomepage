@@ -30,8 +30,8 @@
     let kind = opt.force || '';
     if (!kind) {
       if (!cur || !cur.in) kind = 'in';
-      else if (cur.out && cur.out >= cur.in) kind = t - cur.out < 3 * 60e3 ? 'again-out' : 'in';
-      else kind = t - cur.in < 10 * 60e3 ? 'again' : 'out';
+      else if (cur.out && cur.out >= cur.in) kind = t - cur.out < Number(cfg.reenter || 3) * 60e3 ? 'again-out' : 'in';
+      else kind = t - cur.in < Number(cfg.again || 10) * 60e3 ? 'again' : 'out';
     }
     const res = { kind, s, t, marks: [], sess: AC.sessionsOn(s, day) };
     if (kind === 'again') { res.at = cur.in; return res; }
@@ -57,7 +57,7 @@
         const st = AC.toMin(x.s), en = AC.toMin(x.e), r = att[x.c.id];
         if (!r || st === null || en === null) continue;
         if (st > nm) { if (r.kiosk && cur && cur.in && (r.at || 0) >= cur.in) { await db().remove(P(`attend/${sid}/${day}/${x.c.id}`)); res.marks.push({ x, st: 'cleared' }); } continue; } // 수업 시작 전에 갔어요
-        if (cfg.early && en - nm > 10 && (r.st === 'in' || r.st === 'late')) {
+        if (cfg.early && en - nm > Number(cfg.earlyMin || 10) && (r.st === 'in' || r.st === 'late')) {
           const note = [r.st === 'late' && r.min ? `지각 ${r.min}분` : '', `${hm(t)} 하원 (${en - nm}분 일찍)`].filter(Boolean).join(' · ');
           await db().update(P(`attend/${sid}/${day}/${x.c.id}`), { st: 'early', note, out: t, at: t, by });
           res.marks.push({ x, st: 'early', left: en - nm });
@@ -94,6 +94,8 @@
   AC.kiosk = async function kiosk() {
     const app = document.getElementById('app');
     document.title = 'PAL 출석체크 · ' + (S.academy.name || '');
+    // 출결 앱을 처음 열면 권한(알림 · 배터리 최적화 제외 · 앱 고정)을 한 번 안내해요
+    try { if (g.Lab && Lab.appSetup && !localStorage.getItem('palattend:kioskSetup')) { localStorage.setItem('palattend:kioskSetup', '1'); setTimeout(() => Lab.appSetup('attend'), 800); } } catch (e) {}
     if (!AC.can('students')) {
       mount(app, el('div', { class: 'kz kz-plain' }, el('div', { class: 'kz-card' }, el('h1', {}, 'PAL 출석체크'), el('p', {}, `이 계정(${S.user.email || ''})은 '학생 관리' 권한이 없어 출석체크를 열 수 없어요.`), el('p', { class: 'faint' }, '원장님께 권한을 요청하거나 다른 계정으로 로그인해 주세요.'), el('a', { class: 'btn btn-primary', href: location.pathname }, 'PAL 아카데미로'))));
       return;
@@ -112,7 +114,7 @@
     mount(app, el('div', { class: 'kz' },
       el('header', { class: 'kz-top' }, el('div', { class: 'kz-brand' }, el('span', { class: 'kz-mark' }, 'PAL'), el('div', {}, el('b', {}, '출석체크'), el('span', {}, S.academy.name || ''))), el('div', { class: 'kz-time' }, clock, date), fsBtn),
       el('main', { class: 'kz-main' }, el('section', { class: 'kz-pad' }, modes, disp, hint, camBox, keys), side),
-      el('footer', { class: 'kz-foot' }, el('span', {}, '전화번호 뒤 4자리를 누르거나 QR 학생 카드를 보여 주세요'), el('button', { class: 'kz-admin', type: 'button', onclick: () => askExit() }, '관리')),
+      el('footer', { class: 'kz-foot' }, el('span', {}, '전화번호 뒤 4자리를 누르거나 QR 학생 카드를 보여 주세요'), el('button', { class: 'kz-admin', type: 'button', onclick: () => { if (g.Lab && Lab.appSetup) Lab.appSetup('attend'); } }, '앱 설정'), el('button', { class: 'kz-admin', type: 'button', onclick: () => askExit() }, '관리')),
       over));
 
     /* 시계 · 날짜 바뀜 */

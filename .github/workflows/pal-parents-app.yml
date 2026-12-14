@@ -11,7 +11,9 @@ on:
     branches: ['**']
     paths:
       - 'palparents/**'
+      - 'palattend/**'
       - 'apps/pal-parents/**'
+      - 'apps/native/**'
       - '.github/workflows/pal-parents-app.yml'
   workflow_dispatch:
     inputs:

@@ -9,11 +9,12 @@
   const NATIVE = !!W.PALPARENTS_NATIVE || location.protocol === 'capacitor:' || location.protocol === 'ionic:' || (location.hostname === 'localhost' && !location.port);
   const API = W.PALPARENTS_API || (NATIVE || location.protocol === 'file:' ? 'https://www.ramalok.kr/api/pal-parents' : '/api/pal-parents');
   const API2 = W.PALPARENTS_API2 || 'https://palhomepage.vercel.app/api/pal-parents';
-  const LS = 'palparents:kids', LSCUR = 'palparents:cur', LSSEEN = 'palparents:seen:';
+  const LS = 'palparents:kids', LSCUR = 'palparents:cur', LSSEEN = 'palparents:seen:', LSSET = 'palparents:setup';
   const CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/;
   const ATT = { in: '출석', late: '지각', early: '조퇴', absent: '결석', excused: '사유 결석' };
   const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
-  const TABS = [['home', '홈', 'home'], ['attend', '출결', 'cal'], ['hw', '숙제', 'book'], ['points', '포인트', 'star'], ['msgs', '메시지', 'chat']];
+  const BASE_TABS = [['home', '홈', 'home'], ['attend', '출결', 'cal'], ['hw', '숙제', 'book'], ['points', '포인트', 'star'], ['msgs', '메시지', 'chat']];
+  let TABS = BASE_TABS.slice(); // 학원이 설정에서 앱 전화를 켰으면 '전화' 탭이 끼어요 (loadAtt)
   /* 아이폰(iPhone · iPad · 아이폰 앱)은 iOS 모양으로 그려요. ?ui=ios / ?ui=android 로 바꿔 볼 수 있어요 */
   const UIQ = new URLSearchParams(location.search).get('ui');
   const IOS = UIQ ? UIQ === 'ios' : (location.protocol === 'capacitor:' || /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
@@ -76,7 +77,7 @@
   let kids = loadKids();
   const saveKids = () => { try { localStorage.setItem(LS, JSON.stringify(kids)); } catch (e) {} };
   let cur = kids.find((k) => k.id === localStorage.getItem(LSCUR)) || kids[0] || null;
-  let data = null, view = 'home', tRefresh = null, tChat = null, lastRefresh = 0, installEvt = null;
+  let data = null, view = 'home', tRefresh = null, tChat = null, tAtt = null, lastRefresh = 0, installEvt = null, att = null, curCall = null;
 
   /* ---------- 서버 ---------- */
   async function call(body) {
@@ -105,7 +106,7 @@
     kids = kids.filter((x) => x.id !== k.id); saveKids();
     if (cur && cur.id === k.id) { cur = kids[0] || null; data = null; stopTimers(); if (cur) { toast(msg || '로그아웃했어요'); start(); } else loginView(msg); }
   }
-  function stopTimers() { clearInterval(tRefresh); clearInterval(tChat); tRefresh = tChat = null; }
+  function stopTimers() { clearInterval(tRefresh); clearInterval(tChat); clearInterval(tAtt); tRefresh = tChat = tAtt = null; }
 
   /* ---------- 로그인 화면: 학원 고르기 → 학생 이름 + 학부모 전화번호 뒤 4자리 (또는 학생 카드 QR) ---------- */
   const LSAC = 'palparents:academy';
@@ -199,6 +200,7 @@
     shell();
     mount(viewBox, el('div', { class: 'center', style: 'padding:40px 0' }, el('div', { class: 'spin', style: 'margin:0 auto' })));
     await refresh(false, true);
+    loadAtt();
     clearInterval(tRefresh); tRefresh = setInterval(() => { if (D.visibilityState === 'visible') refresh(true); }, 60e3);
   }
   async function refresh(silent, first) {
@@ -247,8 +249,8 @@
     if (!viewBox || !data) return;
     clearInterval(tChat); tChat = null;
     drawTabs();
-    const V = { home: homeView, attend: attendView, hw: hwView, points: pointsView, msgs: msgsView }[view] || homeView;
-    const TT = { home: '홈', attend: '출결', hw: '숙제', points: '포인트', msgs: '메시지' };
+    const V = { home: homeView, attend: attendView, hw: hwView, points: pointsView, msgs: msgsView, call: callView }[view] || homeView;
+    const TT = { home: '홈', attend: '출결', hw: '숙제', points: '포인트', msgs: '메시지', call: '전화' };
     mount(viewBox, view === 'msgs' ? null : el('h1', { class: 'ltitle' }, TT[view] || ''), V());
     W.scrollTo(0, 0);
   }
@@ -273,6 +275,7 @@
     const wk = d.attend.filter((a) => a.date > dayKey(d.now - 7 * 864e5)); let n = 0, p = 0; wk.forEach((a) => a.items.forEach((it) => { if (ATT[it.st]) { n++; if (it.st === 'in' || it.st === 'late' || it.st === 'early') p++; } }));
     const hw = d.homework.filter((h) => h.date <= T.today).slice(0, 3);
     return el('div', {},
+      setupCard(),
       el('section', { class: 'card today' }, el('div', { class: 'faint' }, '오늘 ' + mdLabel(T.today)),
         el('div', { class: 'today-st' }, el('span', { class: 'big' }, st)),
         T.firstIn && !T.here ? el('div', { class: 'faint' }, `등원 ${hm(T.firstIn.at)}`) : null,
@@ -356,6 +359,90 @@
     return el('div', { class: 'chat' }, body, el('div', { class: 'chat-send' }, ta, el('button', { class: 'btn pri', type: 'button', onclick: send }, '보내기')));
   }
 
+  /* ---------- PALAttend: 앱 전화 · ARS · 처음 설정(설치 → 알림 → 배터리 최적화 제외) ----------
+   * 전화 엔진은 /palattend/js/ (학원 화면 PAL 아카데미와 같은 파일). 학원이 설정에서 앱 전화를 켠 경우에만 '전화' 탭이 생겨요. */
+  const Lab = W.Lab;
+  if (Lab) Lab.toast = (m, k) => toast(m, k === 'err' ? 'err' : '');
+  const attApi = () => Lab.parentApi(() => cur.token);
+  let attDl = {}; // 설치 파일 주소 (시스템 관리자가 정해요)
+  async function loadAtt() {
+    att = null; TABS = BASE_TABS.slice(); if (!Lab || !cur) { drawTabs(); return; }
+    const me = cur;
+    try { const c = await attApi()('config', {}); if (me === cur) attDl = c.downloads || {}; if (me === cur && c.enabled) { att = c; TABS = BASE_TABS.slice(0, 4).concat([['call', '전화', 'phone']], BASE_TABS.slice(4)); } } catch (e) {}
+    if (me !== cur) return; drawTabs(); startAttPoll();
+  }
+  /** 앱이 켜져 있는 동안 3초마다: 학원이 거는 전화가 있는지 확인하고 '앱이 연결돼 있다'고 학원에 알려요 */
+  let incomingUp = false; const seenCalls = new Set();
+  function startAttPoll() {
+    clearInterval(tAtt); tAtt = null; if (!att) return; let n = 0;
+    const tick = async () => {
+      if (curCall || !att || !cur) return;
+      try {
+        const r = await attApi()('poll', {});
+        if (r.incoming && !seenCalls.has(r.incoming.id) && !incomingUp) {
+          seenCalls.add(r.incoming.id); incomingUp = true; const x = r.incoming; sysNotify('학원에서 전화가 왔어요', x.name);
+          Lab.incoming({ name: att.academy.name || '학원', sub: x.name + ' 선생님', kind: x.kind,
+            onAccept: async () => { incomingUp = false; try { await attApi()('callAccept', { id: x.id }); const c = new Lab.Call({ api: attApi(), id: x.id, kind: x.kind, caller: false, ice: att.ice }); runCall(c, att.academy.name, x.name + ' 선생님'); await c.start(); logCall(x.kind, '받음'); } catch (e) { toast(e.message, 'err'); curCall = null; } },
+            onReject: async () => { incomingUp = false; try { await attApi()('callEnd', { id: x.id, reason: 'rejected' }); } catch (e) {} } });
+        }
+      } catch (e) { if (e.status === 409 || e.status === 402) { clearInterval(tAtt); tAtt = null; } }
+    };
+    tAtt = setInterval(() => { if (D.visibilityState === 'visible' || n++ % 3 === 0) tick(); }, 3000); tick();
+  }
+  const recents = () => { try { return JSON.parse(localStorage.getItem('palparents:calls:' + cur.id) || '[]'); } catch (e) { return []; } };
+  const logCall = (kind, result) => { const r = recents(); r.unshift({ kind, at: Date.now(), result }); try { localStorage.setItem('palparents:calls:' + cur.id, JSON.stringify(r.slice(0, 20))); } catch (e) {} };
+  const onWarn = (n) => { const L = att.ars.legal; Lab.say(n >= 2 ? L.warn2 : L.warn1); };
+  function runCall(c, who, sub) { curCall = c; c.onWarn = onWarn; Lab.callScreen({ name: who, sub, call: c, onEnd: () => { curCall = null; if (view === 'call') render(); } }); }
+  async function callAcademy(kind) {
+    if (curCall) return toast('이미 통화 중이에요', 'err'); Lab.audioCtx();
+    if (!navigator.mediaDevices || !W.RTCPeerConnection) return toast('이 기기에서는 통화를 쓸 수 없어요.', 'err');
+    const api = attApi(); let live = null;
+    Lab.arsPhone({ ars: att.ars, name: att.academy.name, child: att.child, api, today: async () => (await api('today', {})).today,
+      onConnect: async (dept) => {
+        const r = await api('callStart', { kind, dept }); if (!r.queued) return { reason: 'no_staff' };
+        const c = new Lab.Call({ api, id: r.id, kind, caller: true, ice: att.ice }); c.onWarn = onWarn;
+        let res; const waitP = new Promise((ok) => { res = ok; }); const timeout = setTimeout(() => { c.hangup('noanswer'); res({ reason: 'noanswer' }); }, att.ars.waitSec * 1000);
+        c.onInfo = (x) => { if (x.state === 'active') { clearTimeout(timeout); c.onInfo = null; res({ ok: true }); } };
+        c.onEnd = (why) => { clearTimeout(timeout); res({ reason: why === 'rejected' ? 'rejected' : 'noanswer' }); };
+        try { await c.start(); } catch (e) { clearTimeout(timeout); toast(e.message, 'err'); try { await api('callEnd', { id: r.id, reason: 'cancel' }); } catch (x) {} return { reason: 'error' }; }
+        const out = await waitP; if (out.ok) live = c; else c.finish('x', 'system'); return out;
+      },
+      onClose: (r) => { if (r.connected && live) { logCall(kind, '연결됨'); runCall(live, att.academy.name, '상담원 통화'); } else { logCall(kind, r.end === 'vm' ? '메시지 남김' : '연결 안 됨'); if (view === 'call') render(); } } });
+  }
+  function callView() {
+    let num = ''; const disp = el('div', { class: 'pv-disp ph' }, att.academy.name);
+    const upd = () => { disp.textContent = num || att.academy.name; disp.classList.toggle('ph', !num); };
+    const rec = recents();
+    return el('div', {},
+      el('section', { class: 'card' }, el('div', { class: 'pv-phone', style: 'margin:0 auto' }, disp, el('div', { class: 'pv-hint' }, '전화번호 없이 앱으로 바로 걸려요. 처음엔 자동응답(ARS) 안내가 나와요.'),
+        Lab.dialpad({ onKey: (k) => { if (num.length < 12) { num += k; upd(); } } }),
+        el('div', { class: 'pv-callrow' }, el('button', { class: 'pv-round green', type: 'button', 'aria-label': '음성 통화', onclick: () => callAcademy('voice') }, pico('phone', 28)), el('button', { class: 'pv-round blue', type: 'button', 'aria-label': '영상 통화', onclick: () => callAcademy('video') }, pico('video', 28)), el('button', { class: 'pv-round gray', type: 'button', 'aria-label': '지우기', onclick: () => { num = num.slice(0, -1); upd(); } }, pico('back', 26))))),
+      card('최근 통화', null, rec.length ? el('ul', { class: 'list' }, rec.map((r) => el('li', {}, el('span', { class: 'grow' }, `${att.academy.name} · ${r.result}`), el('span', { class: 'when' }, `${r.kind === 'video' ? '영상 ' : ''}${whenOf(r.at, Date.now())}`)))) : el('p', { class: 'empty' }, '통화 기록이 없어요.')),
+      el('p', { class: 'faint', style: 'font-size:.82rem;padding:0 4px' }, '상담 직원이 없거나 시간 밖이면 자동응답에서 메시지를 남길 수 있어요.'));
+  }
+  const pico = (name, size) => { const sp = D.createElement('span'); sp.className = 'ico'; sp.innerHTML = Lab ? Lab.icon(name, size) : ''; return sp; };
+
+  /* 처음 설정: 설치 → 알림 허용 → 배터리 최적화 제외 (홈 맨 위. 끝나면 사라져요) */
+  const setupState = () => { try { return JSON.parse(localStorage.getItem(LSSET) || '{}'); } catch (e) { return {}; } };
+  const setSetup = (o) => { try { localStorage.setItem(LSSET, JSON.stringify(Object.assign(setupState(), o))); } catch (e) {} };
+  function setupCard() {
+    if (!Lab) return null; const s = setupState(), perm = Lab.notifPerm();
+    const done = { install: Lab.standalone() || !!s.install, notif: perm === 'granted', battery: !!s.battery || isIOS() };
+    if ((done.install && done.notif && done.battery) || s.hide) return null;
+    const again = () => { if (view === 'home') render(); };
+    const step = (n, ok, title, desc, ...acts) => el('div', { class: 'step' + (ok ? ' ok' : '') }, el('div', { class: 'sn' }, ok ? ic('check') : String(n)), el('div', { class: 'grow' }, el('b', {}, title), el('div', { class: 'faint' }, desc), el('div', { class: 'row', style: 'flex-wrap:wrap;margin-top:6px' }, acts)));
+    const link = (t, href) => href ? el('a', { class: 'btn sm', href, rel: 'noopener' }, ic('install'), t) : el('span', { class: 'chip note' }, t + ' 준비 중');
+    return el('section', { class: 'card setup' }, el('h2', {}, '알림을 받으려면 3가지만 해 주세요'),
+      step(1, done.install, '앱 설치', isIOS() ? '아이폰 앱은 나중에 나와요. 지금은 공유 버튼 → 홈 화면에 추가를 눌러 주세요.' : '앱으로 설치하면 알림이 더 잘 와요.',
+        installEvt ? el('button', { class: 'btn pri sm', type: 'button', onclick: async () => { try { installEvt.prompt(); await installEvt.userChoice; } catch (e) {} installEvt = null; setSetup({ install: true }); again(); } }, ic('install'), '이 기기에 설치') : null,
+        NATIVE ? null : el('button', { class: 'btn sm', type: 'button', onclick: () => Lab.installDialog({ app: 'parent', downloads: attDl, onClose: again }) }, ic('install'), '앱 받기 (EXE · APK · PWA)'), el('button', { class: 'btn sm', type: 'button', onclick: () => { setSetup({ install: true }); again(); } }, '이미 설치했어요')),
+      step(2, done.notif, '알림 허용', perm === 'denied' ? '알림이 막혀 있어요. 기기 설정에서 이 앱의 알림을 허용해 주세요.' : perm === 'unsupported' ? '이 브라우저는 알림을 지원하지 않아요. 앱을 설치해 주세요.' : '등원 · 하원 · 학원 전화를 알려 드려요.',
+        perm === 'default' ? el('button', { class: 'btn pri sm', type: 'button', onclick: async () => { const r = await Lab.askNotif(); toast(r === 'granted' ? '알림을 켰어요' : '알림이 허용되지 않았어요'); again(); } }, ic('bell'), '알림 허용') : null),
+      step(3, done.battery, '배터리 최적화 제외', isIOS() ? '아이폰은 필요 없어요.' : '꺼 두면 앱이 닫혔을 때 알림이 늦거나 안 와요. “제한 없음 / 최적화 안 함”으로 바꿔 주세요.',
+        el('button', { class: 'btn pri sm', type: 'button', onclick: async () => { const r = await Lab.askBattery(); if (r === 'granted') { setSetup({ battery: true }); toast('배터리 최적화에서 제외했어요'); again(); } else if (r === 'manual') toast('설정 → 앱 → PAL edu 패런츠 → 배터리 → 제한 없음 으로 바꿔 주세요'); } }, ic('right'), '설정 열기'), el('button', { class: 'btn sm', type: 'button', onclick: () => { setSetup({ battery: true }); again(); } }, '설정했어요')),
+      el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', onclick: () => Lab.appSetup('parent') }, ic('check'), '권한 한 번에 보기'), el('button', { class: 'link-btn', type: 'button', onclick: () => { setSetup({ hide: true }); again(); } }, '나중에 하기')));
+  }
+
   /* ---------- 메뉴 (아이 바꾸기 · 추가 · 로그아웃 · 알림 · 설치) ---------- */
   function sheet(title, items) {
     const wrap = el('div', { class: 'sheet-wrap', onclick: (e) => { if (e.target === wrap) close(); } });
@@ -370,7 +457,8 @@
       ...kids.map((k) => ({ icon: k.id === cur.id ? 'check' : 'user', label: k.name, sub: [k.grade, k.academy].filter(Boolean).join(' · '), cls: k.id === cur.id ? 'on' : '', on: () => { if (k.id === cur.id) return; cur = k; try { localStorage.setItem(LSCUR, k.id); } catch (e) {} data = null; start(); } })),
       { icon: 'plus', label: '아이 추가', on: () => loginView() },
       canNotify ? { icon: 'bell', label: '알림 켜기', sub: '등하원, 새 메시지', on: async () => { try { const p = await Notification.requestPermission(); toast(p === 'granted' ? '알림을 켰어요' : '알림을 허용하지 않았어요'); } catch (e) {} } } : null,
-      installEvt ? { icon: 'install', label: '홈 화면에 앱으로 설치', on: async () => { try { installEvt.prompt(); await installEvt.userChoice; } catch (e) {} installEvt = null; } } : null,
+      !NATIVE && W.Lab ? { icon: 'install', label: '앱 받기 (EXE · APK · PWA)', sub: '약관 동의 후 받아요', on: () => Lab.installDialog({ app: 'parent', downloads: attDl }) } : null,
+      W.Lab ? { icon: 'bell', label: '알림 · 배터리 설정', sub: '알림 허용 · 배터리 최적화 제외', on: () => Lab.appSetup('parent') } : null,
       isIOS() && !standalone() && !NATIVE ? { icon: 'share', label: '홈 화면에 추가하는 법', sub: null, on: () => toast('공유 버튼 → 홈 화면에 추가') } : null,
       { icon: 'logout', label: `${cur.name} 로그아웃`, cls: 'danger', on: () => { dropKid(cur, '로그아웃했어요'); } },
     ]);

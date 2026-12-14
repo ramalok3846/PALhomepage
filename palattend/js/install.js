@@ -1,0 +1,86 @@
+/* PALAttend — 앱 받기(EXE · APK · PWA) + 약관 동의 + 앱별 권한 설정
+ *  앱은 두 가지예요:
+ *   · parent  = PAL edu 패런츠 (학부모)  — 알림 허용 · 배터리 최적화 제외
+ *   · attend  = PALAttend 출결 (입구 태블릿 · 학원)  — 알림 허용 · 배터리 최적화 제외 · 앱 고정(화면 고정)
+ *  받기 전에 PAL 이용약관 · 개인정보처리방침 · 앱 이용 안내에 동의해야 해요. 동의 기록은 이 기기에 남겨요 (Lab.consent()).
+ *  설치 파일 주소(APK · EXE)는 시스템 관리자가 정해요 (PAL 아카데미 › 출결 · 학부모 › 시스템 관리자). 비어 있으면 "준비 중"이에요. PWA 는 파일 없이 브라우저에서 바로 설치해요. */
+(function (g) {
+  'use strict';
+  const Lab = g.Lab; if (!Lab) return;
+  const { h, mount } = Lab;
+  Lab.TERMS_VER = '2026-12-14';
+  const APPS = {
+    parent: { name: 'PAL edu 패런츠', desc: '아이의 등원 · 하원 알림을 받고 학원과 앱으로 전화해요', start: '/palparents/', perms: ['알림 허용', '배터리 최적화 제외'], apk: 'parentApk', exe: 'parentExe' },
+    attend: { name: 'PALAttend 출결', desc: '입구 태블릿에서 학생 등원 · 하원을 찍는 출결 앱이에요', start: '/palacademy/?mode=attend', perms: ['알림 허용', '배터리 최적화 제외', '앱 고정(화면 고정)'], apk: 'attendApk', exe: 'attendExe' },
+  };
+  Lab.APPS = APPS;
+  let deferred = null; g.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
+  Lab.canPromptInstall = () => !!deferred;
+  Lab.consent = () => { try { return JSON.parse(localStorage.getItem('palattend:consent') || 'null'); } catch (e) { return null; } };
+  const saveConsent = (app, kind) => { try { localStorage.setItem('palattend:consent', JSON.stringify({ ver: Lab.TERMS_VER, at: Date.now(), app, kind, ua: String(navigator.userAgent).slice(0, 120) })); } catch (e) {} };
+  const origin = () => (Lab.NATIVE ? 'https://www.ramalok.kr' : location.origin);
+
+  /** 이 브라우저에서 PWA(설치형 웹앱)를 깔도록 해요. 안 되면 설치 방법을 안내해요 */
+  async function pwa(app) {
+    if (deferred) { try { deferred.prompt(); const r = await deferred.userChoice; deferred = null; return r && r.outcome === 'accepted' ? '설치했어요' : '설치를 취소했어요'; } catch (e) {} }
+    if (Lab.isIOS()) return '사파리 아래 공유 버튼 → “홈 화면에 추가”를 눌러 주세요.';
+    if (Lab.standalone()) return '이미 앱으로 열려 있어요.';
+    const here = location.pathname.indexOf(APPS[app].start.split('?')[0]) === 0;
+    return here ? '주소창 오른쪽의 설치(앱 설치) 아이콘이나 브라우저 메뉴의 “앱 설치 / 홈 화면에 추가”를 눌러 주세요.' : `${APPS[app].name} 페이지(${origin()}${APPS[app].start})에서 설치할 수 있어요. 열어 드릴게요.`;
+  }
+
+  /** 앱 받기 창. o: { app:'parent'|'attend', downloads:{parentApk,…}, onClose } */
+  Lab.installDialog = (o) => {
+    const app = APPS[o.app] || APPS.parent, dl = o.downloads || {}; const back = h('div.pa-modal-bg'); const close = () => { back.remove(); o.onClose && o.onClose(); };
+    const agree = { terms: false, privacy: false, app: false };
+    const cards = h('div.pa-inst-cards'), note = h('p.pa-inst-note', ''); const all = () => agree.terms && agree.privacy && agree.app;
+    const link = (href, t) => h('a', { href, target: '_blank', rel: 'noopener' }, t);
+    const chk = (k, label, a) => h('label.pa-inst-chk', h('input', { type: 'checkbox', onchange: (e) => { agree[k] = e.target.checked; draw(); } }), h('span', h('b', '[필수] '), label, ' ', a));
+    const opt = (ic, title, sub, btn) => h('div.pa-inst-card' + (all() ? '' : '.off'), h('div.pa-inst-ic', 'svg:' + ic + ':24'), h('div.pa-inst-tx', h('b', title), h('small', sub)), btn);
+    const getBtn = (href, kind) => href ? h('button.pa-inst-btn', { type: 'button', disabled: !all(), onclick: () => { saveConsent(o.app, kind); note.textContent = ''; const a = h('a', { href, rel: 'noopener noreferrer', target: '_blank' }); document.body.appendChild(a); a.click(); a.remove(); note.textContent = `${title(kind)} 받기를 시작했어요. 설치 후 처음 열 때 알림 · 배터리 최적화 안내가 나와요.`; } }, 'svg:download:16', ' 받기') : h('span.pa-inst-soon', '준비 중');
+    const title = (k) => ({ apk: '안드로이드 앱(APK)', exe: '윈도우 앱(EXE)', pwa: '설치형 웹앱(PWA)' }[k]);
+    const draw = () => {
+      mount(cards,
+        opt('desktop', 'EXE — 윈도우 컴퓨터', '입구 컴퓨터 · 학원 PC 에 설치해요 (설치 파일을 받아 실행)', getBtn(dl[app.exe], 'exe')),
+        opt('android', 'APK — 안드로이드', '폰 · 태블릿에 설치해요. 설치할 때 “출처를 알 수 없는 앱” 허용이 필요해요', getBtn(dl[app.apk], 'apk')),
+        opt('tablet', 'PWA — 설치 없이 앱처럼', '브라우저에서 바로 홈 화면에 추가해요 (안드로이드 · 윈도우 · 아이폰 모두)', h('button.pa-inst-btn', { type: 'button', disabled: !all(), onclick: async () => { saveConsent(o.app, 'pwa'); note.textContent = await pwa(o.app); if (!Lab.canPromptInstall() && !Lab.isIOS() && location.pathname.indexOf(app.start.split('?')[0]) !== 0) setTimeout(() => { location.href = app.start; }, 1200); } }, 'svg:plus:16', ' 설치')));
+    };
+    mount(back, h('div.pa-modal.pa-inst', h('div.pa-inst-head', h('h3', `${app.name} 받기`), h('button.pa-inst-x', { type: 'button', 'aria-label': '닫기', onclick: close }, 'svg:close:18')), h('p.pa-inst-sub', app.desc),
+      h('div.pa-inst-perms', h('b', '앱이 요청하는 권한'), h('ul', app.perms.map((p) => h('li', p)))),
+      h('div.pa-inst-terms',
+        h('div.pa-inst-scroll', { tabindex: 0 },
+          h('b', '앱 이용 안내 (요약)'),
+          h('ol', h('li', '이 앱은 PAL 학원 서비스(PAL 아카데미 · PAL edu 패런츠)의 일부이며, 학원과 학부모 사이의 출결 알림 · 메시지 · 앱 전화를 위해 쓰여요.'),
+            h('li', '설치 파일은 PAL 이 정한 주소에서만 받으세요. 다른 곳에서 받은 파일은 안전을 보장할 수 없어요.'),
+            h('li', '알림 권한은 등원 · 하원 · 전화 · 메시지 알림에만 쓰고, 배터리 최적화 제외는 알림이 늦지 않게 하려는 거예요. 언제든 기기 설정에서 끌 수 있어요.'),
+            o.app === 'attend' ? h('li', '앱 고정(화면 고정)은 입구 태블릿에서 학생이 다른 앱으로 나가지 못하게 해요. 나올 때는 학원 잠금 번호나 기기의 화면 고정 해제 방법을 써요.') : null,
+            h('li', '앱 전화는 통화 내용을 녹음하지 않아요. 상담 직원 보호를 위한 폭언 대응 기록(시각 · 경고 단계 · 메모)만 학원에 남아요.'),
+            h('li', '수집하는 정보: 학생 이름 · 학년 · 등원/하원 기록 · 학부모 인증용 전화번호 뒤 4자리(비교만 하고 새로 저장하지 않아요) · 앱 연결 시각 · 이 기기에 저장되는 로그인 정보.'),
+            h('li', '이 앱 이용 안내는 PAL 이용약관 · 개인정보처리방침의 내용을 바꾸지 않고, 서로 다르면 PAL 이용약관 · 개인정보처리방침이 우선해요.')),
+          h('p', link('/app-terms', '앱 이용 약관 전체 보기'))),
+        chk('terms', 'PAL 이용약관에 동의합니다.', link('/terms', '보기')),
+        chk('privacy', '개인정보처리방침을 읽었고 개인정보 수집 · 이용에 동의합니다.', link('/privacy', '보기')),
+        chk('app', `${app.name} 앱 이용 안내와 권한 요청(${app.perms.join(' · ')})에 동의합니다.`, link('/app-terms', '보기'))),
+      cards, note, h('p.pa-inst-foot', '동의 기록(버전 ' + Lab.TERMS_VER + ')은 이 기기에 저장돼요.')));
+    draw(); document.body.appendChild(back);
+    back.addEventListener('click', (e) => { if (e.target === back) close(); });
+    return { close };
+  };
+
+  /** 앱별 권한 설정 창: 알림 · 배터리 최적화 제외 (+ 출결 앱은 앱 고정). 상태를 보여주고 버튼으로 요청해요 */
+  Lab.appSetup = (appKey) => {
+    const app = APPS[appKey] || APPS.parent; const back = h('div.pa-modal-bg'); const body = h('div'); const close = () => back.remove();
+    const badge = (st) => h('span.pa-st.' + (st === 'granted' ? 'ok' : st === 'denied' ? 'bad' : ''), st === 'granted' ? '켜짐' : st === 'denied' ? '막힘' : st === 'unsupported' ? '지원 안 함' : st === 'unknown' ? '확인 불가' : '꺼짐');
+    const row = (ic, t, d, st, btn) => h('div.pa-set-row', h('div.pa-inst-ic', 'svg:' + ic + ':22'), h('div.pa-inst-tx', h('b', t, ' ', st ? badge(st) : null), h('small', d)), btn);
+    const draw = async () => {
+      const [ns, bs] = await Promise.all([Lab.notifState(), Lab.batteryState()]); const pinned = Lab.isPinned();
+      mount(body,
+        row('bell', '알림 허용', '등원 · 하원 · 전화 · 메시지를 알려 드려요', ns, ns === 'granted' || ns === 'unsupported' ? null : h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.askNotif(); Lab.toast(r === 'granted' ? '알림을 켰어요' : '알림이 허용되지 않았어요. 기기 설정에서 허용해 주세요.'); draw(); } }, '허용')),
+        row('battery', '배터리 최적화 제외', Lab.native() ? '앱이 닫혀 있어도 알림이 오도록 “제한 없음”으로 바꿔요' : '웹에서는 직접 바꿀 수 없어서 설정 화면을 열어 드려요 (설정 → 앱 → 배터리 → 제한 없음)', bs, bs === 'granted' ? null : h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.askBattery(); if (r === 'manual') Lab.toast('설정 → 앱 → ' + app.name + ' → 배터리 → 제한 없음 으로 바꿔 주세요'); setTimeout(draw, 1500); } }, '설정')),
+        appKey === 'attend' ? row('lock', '앱 고정 (화면 고정)', Lab.native() ? '학생이 다른 앱으로 나가지 못하게 이 앱에 화면을 고정해요' : '전체 화면 + 화면 꺼짐 방지로 고정해요. (기기의 “화면 고정”은 설정 › 보안에서 켤 수 있어요)', pinned ? 'granted' : 'default', h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.pinApp(!pinned); Lab.toast(r === 'off' ? '앱 고정을 풀었어요' : r === 'failed' ? '앱 고정을 할 수 없어요. 기기 설정을 확인해 주세요.' : '앱을 고정했어요'); draw(); } }, pinned ? '풀기' : '고정')) : null);
+    };
+    mount(back, h('div.pa-modal.pa-inst', h('div.pa-inst-head', h('h3', `${app.name} 권한`), h('button.pa-inst-x', { type: 'button', 'aria-label': '닫기', onclick: close }, 'svg:close:18')), h('p.pa-inst-sub', '처음 한 번만 설정하면 돼요. 아래 상태가 모두 “켜짐”이면 준비 끝이에요.'), body, h('div.pa-row', h('button.pri', { type: 'button', onclick: close }, '닫기'))));
+    document.body.appendChild(back); draw(); back.addEventListener('click', (e) => { if (e.target === back) close(); });
+    return { close, refresh: draw };
+  };
+})(window);

@@ -1,0 +1,50 @@
+# PAL 윈도우 앱(EXE) 빌드 — apps/pal-desktop/ 이 바뀌면 학부모 앱 · 출결 앱 설치 파일을 만들어요. (아직 Actions 에서 실제로 돌려 보지 못했어요)
+name: pal-desktop-app
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'apps/pal-desktop/**'
+      - '.github/workflows/pal-desktop-app.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pal-desktop-app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        app: [parent, attend]
+    defaults:
+      run:
+        working-directory: apps/pal-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 패키지 설치
+        run: npm install --no-audit --no-fund
+      - name: EXE 만들기
+        env:
+          PAL_APP: ${{ matrix.app }}
+        run: npx electron-builder --win nsis --config electron-builder.config.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PAL-${{ matrix.app }}-windows
+          path: apps/pal-desktop/dist/${{ matrix.app }}/*.exe
+          if-no-files-found: error
+      - name: 릴리스에 올리기 (main)
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete pal-desktop-${{ matrix.app }}-latest --yes --cleanup-tag || true
+          gh release create pal-desktop-${{ matrix.app }}-latest dist/${{ matrix.app }}/*.exe --prerelease --target "$GITHUB_SHA" \
+            --title "PAL 윈도우 앱 (${{ matrix.app }}) 최신" \
+            --notes "윈도우 설치 파일(EXE). 서명되지 않아 '알 수 없는 게시자' 경고가 보일 수 있어요."

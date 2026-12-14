@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { patchAndroid } from '../../native/patch-android.mjs'; // 알림 권한 · 배터리 최적화 제외 요청(PalNative) · 마이크/카메라 권한(앱 전화)
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
@@ -43,6 +44,7 @@ if (which === 'android') {
     s = s.replace(/release \{\n(\s*)minifyEnabled true/, (m, sp) => `release {\n${sp}if (System.getenv("PAL_KEYSTORE_FILE")) signingConfig signingConfigs.release\n${sp}minifyEnabled true`);
     return s;
   });
+  patchAndroid(app);
   // 세로 화면 고정
   edit('android/app/src/main/AndroidManifest.xml', (s) => s.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:screenOrientation="portrait"'));
   console.log(`android: versionCode ${code}, versionName ${name}${process.env.PAL_KEYSTORE_FILE ? ', 정식 서명' : ''}`);
