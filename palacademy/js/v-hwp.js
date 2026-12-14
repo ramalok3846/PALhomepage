@@ -11,6 +11,7 @@
   const SDK = '/palacademy/vendor/rhwp-editor/index.js';
   const MIME = { hwp: 'application/x-hwp', hwpx: 'application/hwp+zip' };
 
+  const FROM_SETS = () => /[?&]from=sets/.test(location.hash);
   async function editor(main, f, bytes, isNew) {
     let ext = isNew ? 'hwpx' : AC.fileStore.ext(f.name) === 'hwp' ? 'hwp' : 'hwpx';
     let alive = true, ed = null, dirty = false, baseSeq = null, busy = false;
@@ -20,7 +21,7 @@
     const setDirty = (v) => { dirty = v; stat.textContent = dirty ? '저장 안 됨' : '저장됨'; stat.className = 'hwp-stat' + (dirty ? ' dirty' : ''); };
     const host = el('div', { class: 'hwps-host' }, el('p', { class: 'muted hwps-wait' }, '한글 편집기를 불러오는 중… (처음 한 번은 조금 걸려요)'));
     const base = () => f.name.replace(/\.(hwpx?|HWPX?)$/, '');
-    const back = f.folder ? '#/folders/' + f.folder : '#/library/docs';
+    const back = FROM_SETS() ? '#/sets' : f.folder ? '#/folders/' + f.folder : '#/library/docs';
 
     const bytesOf = async (as) => { const b = as === 'hwp' ? await ed.exportHwp() : await ed.exportHwpx(); if (!b || !b.length) throw new Error('내보낸 파일이 비어 있어요.'); return b; };
     async function save() {
@@ -28,8 +29,8 @@
       try {
         const b = await bytesOf(ext);
         if (isNew && !f.id) {
-          const ids = await AC.fileStore.upload([new File([b], f.name, { type: MIME[ext] })], f.folder || await AC.fileStore.ensureFolder('한글 · 워드 문서'));
-          if (!ids[0]) return; f.id = ids[0]; isNew = false; history.replaceState(null, '', location.pathname + location.search + '#/hwp/' + f.id);
+          const ids = await AC.fileStore.upload([new File([b], f.name, { type: MIME[ext] })], f.folder || await AC.fileStore.ensureFolder(FROM_SETS() ? '문제지' : '한글 · 워드 문서'));
+          if (!ids[0]) return; f.id = ids[0]; isNew = false; history.replaceState(null, '', location.pathname + location.search + '#/hwp/' + f.id + (FROM_SETS() ? '?from=sets' : ''));
         } else await AC.fileStore.replace(f, b, MIME[ext]);
         try { await ed.notifySaved(f.name); } catch (e) { /* 구버전 편집기 */ }
         await syncBase(); setDirty(false); toast('저장했어요', 'ok');

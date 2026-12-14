@@ -174,10 +174,10 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
   const toWord = async () => {
     try {
       const figs = {}; for (const p of d.problems) if (p.fig) { try { figs[p.id] = await figToPngs(p.fig); } catch (e) { /* 그림만 빠져요 */ } }
-      const blob = AC().office.docx(meta(), d.view, { academy, withAnswers: d.withAnswers, figs });
+      const blob = AC().office.docx(meta(), d.view, { academy, withAnswers: d.withAnswers, figs, noSep: true });
       const file = new File([blob], `${title || '문제지'}_${VIEWS.find((v) => v[0] === d.view)[1]}.docx`, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-      const ids = await AC().fileStore.upload([file], await AC().fileStore.ensureFolder('한글 · 워드 문서'));
-      if (ids && ids[0]) { toast('폴더(한글 · 워드 문서)에 저장하고 워드 편집기로 열어요', 'ok'); AC().go('#/word/' + ids[0]); }
+      const ids = await AC().fileStore.upload([file], await AC().fileStore.ensureFolder('문제지'));
+      if (ids && ids[0]) { toast('문제지 목록에 저장하고 워드 편집기로 열어요', 'ok'); AC().go('#/word/' + ids[0] + '?from=sets'); }
     } catch (e) { toast('워드로 열지 못했어요: ' + (e.message || e), 'err'); }
   };
   const toPpt = async () => {

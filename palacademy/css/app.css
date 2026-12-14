@@ -693,3 +693,4 @@ tr.pk-here td{background:#F1F8F3}
 :where(.dxe-host) button{background-color:transparent;background-image:none;padding:0;cursor:pointer}
 :where(.dxe-host) input,:where(.dxe-host) select,:where(.dxe-host) textarea{background-color:transparent}
 :where(.dxe-host) p,:where(.dxe-host) h1,:where(.dxe-host) h2,:where(.dxe-host) h3,:where(.dxe-host) ul,:where(.dxe-host) ol{margin:0}
+.doc-ic.hw{background:#3B7A8C}
