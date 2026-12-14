@@ -18,7 +18,11 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        app: [parent, attend]
+        include:
+          - app: parent
+            name: PAL-parents-setup.exe   # 사이트(/api/download)가 찾는 파일 이름과 같아야 해요
+          - app: attend
+            name: PAL-attend-setup.exe
     defaults:
       run:
         working-directory: apps/pal-desktop
@@ -43,7 +47,7 @@ jobs:
           BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
         run: |
           if [ "${GITHUB_REF}" = "refs/heads/main" ] && [ -n "$CE" ] && [ -n "$PK" ] && [ -n "$PID" ] && [ -n "$BUCKET" ]; then
-            mkdir -p site-out && cp dist/${{ matrix.app }}/*.exe site-out/PAL-${{ matrix.app }}-setup.exe
+            mkdir -p site-out && cp dist/${{ matrix.app }}/*.exe site-out/${{ matrix.name }}
             # 이미 있는 3개 Secrets 로 서비스 계정 키 파일을 임시로 만들어요 (Vercel 환경변수와 같은 값. \n 글자로 저장돼 있어도 줄바꿈으로 바꿔요)
             node -e 'const fs=require("fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/sa.json",JSON.stringify({type:"service_account",project_id:process.env.PID,client_email:process.env.CE,private_key:process.env.PK.replace(/\\n/g,"\n")}))'
             echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
@@ -55,7 +59,7 @@ jobs:
         if: steps.up.outputs.ok == 'true'
         uses: google-github-actions/upload-cloud-storage@v2
         with:
-          path: apps/pal-desktop/site-out/PAL-${{ matrix.app }}-setup.exe
+          path: apps/pal-desktop/site-out/${{ matrix.name }}
           destination: ${{ secrets.FIREBASE_STORAGE_BUCKET }}/releases/apps
           process_gcloudignore: false
       - uses: actions/upload-artifact@v4
