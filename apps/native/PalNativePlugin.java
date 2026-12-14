@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.WindowManager;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -232,5 +233,47 @@ public class PalNativePlugin extends Plugin {
                 call.reject("다시 시작하지 못했어요: " + e.getMessage());
             }
         });
+    }
+
+    /** 앱이 화면에 보이는지 알려요 (보이는 동안은 웹 화면이 알림을 직접 보여 줘서 네이티브 알림은 건너뛰어요) */
+    @Override
+    protected void handleOnResume() { PalNotifier.foreground = true; super.handleOnResume(); }
+
+    @Override
+    protected void handleOnPause() { PalNotifier.foreground = false; super.handleOnPause(); }
+
+    /** 시스템 알림 보내기 */
+    @PluginMethod
+    public void notify(PluginCall call) {
+        String title = call.getString("title", "PAL");
+        String body = call.getString("body", "");
+        int id = call.getInt("id", (int) (System.currentTimeMillis() % 100000));
+        PalNotifier.show(getContext(), id, title, body);
+        call.resolve();
+    }
+
+    /**
+     * 학부모 앱: 앱이 꺼져 있어도 알림을 받도록 백그라운드 확인(75초마다)을 켜고 끕니다.
+     * kids = [{id, token, name}], base = 서버 주소. enabled=false 이거나 kids 가 비어 있으면 멈춰요.
+     */
+    @PluginMethod
+    public void setNotifyTokens(PluginCall call) {
+        try {
+            boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", true));
+            com.getcapacitor.JSArray kids = call.getArray("kids");
+            boolean has = kids != null && kids.length() > 0;
+            org.json.JSONObject cfg = new org.json.JSONObject();
+            cfg.put("base", call.getString("base", "https://www.ramalok.kr"));
+            cfg.put("kids", kids == null ? new org.json.JSONArray() : kids);
+            getContext().getSharedPreferences(BootReceiver.PREFS, Context.MODE_PRIVATE).edit()
+                .putString("notify_cfg", has ? cfg.toString() : "")
+                .putBoolean("notify_on", enabled && has).apply();
+            Intent svc = new Intent(getContext(), PalNotifyService.class);
+            if (enabled && has) ContextCompat.startForegroundService(getContext(), svc);
+            else getContext().stopService(svc);
+            JSObject r = new JSObject(); r.put("running", enabled && has); call.resolve(r);
+        } catch (Exception e) {
+            call.reject("알림 설정을 저장하지 못했어요: " + e.getMessage());
+        }
     }
 }

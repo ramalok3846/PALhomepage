@@ -275,11 +275,18 @@
     return 'off';
   };
   Lab.isPinned = () => !!document.fullscreenElement || !!wake;
+  /** 시스템 알림. PC 앱(EXE)은 윈도우 알림으로, 안드로이드 앱은 네이티브 알림으로(웹 Notification 은 앱 안에서 안 돼요), 브라우저·PWA 는 웹 알림으로 보내요. 보냈으면 true */
   Lab.notify = (title, body, tag) => {
     try {
-      if (Lab.notifPerm() !== 'granted') return;
-      if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then((r) => r.showNotification(title, { body, tag: tag || 'palattend', icon: '/palparents/img/icon-192.png', badge: '/palparents/img/icon-192.png', vibrate: [200, 100, 200], renotify: true })).catch(() => {});
+      const d = g.palDesktop; if (d && d.notify) { d.notify(title, body); return true; }
+      const n = NP(); if (n && n.notify) { n.notify({ title, body, id: Math.abs(String(tag || title).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)) % 100000 }); return true; }
+      if (Lab.notifPerm() !== 'granted') return false;
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then((r) => r.showNotification(title, { body, tag: tag || 'palattend', icon: '/palparents/img/icon-192.png', badge: '/palparents/img/icon-192.png', vibrate: [200, 100, 200], renotify: true })).catch(() => { try { new Notification(title, { body, tag: tag || 'palattend' }); } catch (e) {} });
       else new Notification(title, { body, tag: tag || 'palattend' });
-    } catch (e) {}
+      return true;
+    } catch (e) { return false; }
   };
+  /** 학부모 앱(안드로이드): 앱이 꺼져 있어도 알림이 오도록 백그라운드 확인에 로그인 정보를 넘겨요. kids = [{id, token, name}] · 빈 목록이면 멈춰요 */
+  let lastNotifyCfg = '';
+  Lab.syncNotifyService = (kids) => { try { const n = NP(); const key = JSON.stringify((kids || []).map((k) => [k.id, k.token, k.name])); if (key === lastNotifyCfg) return; lastNotifyCfg = key; if (n && n.setNotifyTokens) n.setNotifyTokens({ base: 'https://www.ramalok.kr', kids: (kids || []).map((k) => ({ id: k.id, token: k.token, name: k.name || '' })), enabled: true }).catch(() => {}); } catch (e) {} };
 })(window);
