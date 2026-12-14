@@ -6,18 +6,24 @@
 | 무엇 | 어디 |
 |---|---|
 | 오늘 출결 · 키오스크 · 학생번호 · 메시지 | PAL 아카데미 › **학부모 · 출석체크** (`#/parents/…`) — 기존 기능 그대로 |
-| 앱 전화 · ARS · 이용권 · 시스템 관리자 | 같은 화면의 **전화 · ARS · PALAttend 이용권 · 시스템 관리자** 탭 |
+| 앱 전화 · ARS · 시스템 관리자 · 앱 받기 | 같은 화면의 **전화 · ARS · 시스템 관리자** 탭, 오늘 출결의 **앱 받기** 카드 |
 | 화면 색(연한 테마) · 출결 시간 · 상담 시간 | PAL 아카데미 › **설정 › 출결 · 전화 · 화면 색** |
 | 학부모 앱 | `/palparents/` (웹 · 안드로이드 · 아이폰): 로그인, 출결, 전화 탭, 처음 설정 안내 |
 | 전화 · ARS 엔진 (공용) | `palattend/` — `js/`(icons · lab · phone · ars) + `css/phone.css`. 학원 화면과 학부모 앱이 같은 파일을 써요 |
-| 서버 | `api/pal-attend.js` → `lib/pal-attend-core.js` (이용권 · 통화 신호 · ARS · 폭언 대응), `lib/pal-parents-core.js` (학부모 로그인) |
+| 서버 | `api/pal-attend.js` → `lib/pal-attend-core.js` (통화 신호 · ARS · 폭언 대응), `lib/pal-parents-core.js` (학부모 로그인) |
 
 화면 모양은 `css/palcss1.css`(palcss1)의 `pal-*` 부품을 쓰고, 색은 학원이 고른 테마(`--primary …`)를 따라요 (`palacademy/css/attend.css`).
 
-## 무료 / 이용권
-- **기존 그대로(무료)**: 출석부 · 출석체크 키오스크 · 학생번호/QR · 학부모 앱 알림(등원·하원·지각·결석) · 메시지.
-- **PALAttend 이용권(추가 요금, 기본 1,000원/30일)**: 앱 전화(음성·영상) · ARS · 폭언 대응 · 음성/글 메시지 남기기. 지금은 Google Pay **테스트 환경**(청구 없음), 학원 대표만 결제. 실제 결제는 막아 두었어요(`live_disabled`) — 통합 요금제 때 `pal-attend-core.js` 의 `pay` 에 연결하세요.
-- **시스템 관리자**(`admins/{uid}=true`): 이용권 지급·회수, 가격·기간·TURN·설치 파일 주소 설정, 어느 학원이든 출결 보기·수정(이용권 없이도). 학원에 속하지 않은 관리자는 학원 고르기 화면에서 열어요.
+## 모두 무료 · 앱 전화 켜기
+유료 · 결제 기능은 없어요(이용권 · Google Pay · 가격 · 지급 모두 삭제). 출결 · 알림 · 메시지 · 키오스크는 늘 쓸 수 있고, **앱 전화(음성·영상) · ARS · 폭언 대응**은 학원이 **설정 › 출결 · 전화 › 앱 전화 사용**을 켜야 동작해요(`data/{aid}/ui/calls`). 꺼져 있으면 학부모 앱에 전화 탭이 없고, 직원 화면은 수신 확인(3초 폴링)도 하지 않아요.
+**시스템 관리자**(`admins/{uid}=true`): 연결(TURN) · 설치 파일 주소 설정, 어느 학원이든 오늘 출결 보기·수정. 학원에 속하지 않은 관리자는 학원 고르기 화면에서 열어요.
+
+## 앱 받기 (EXE · APK · PWA) · 약관 · 권한
+- **받는 곳**: PAL 아카데미 › 학부모 · 출석체크 › 오늘 출결 › **앱 받기** 카드(출결 앱 / 학부모 앱), PAL edu 패런츠 로그인 화면 · 설정 메뉴 · 홈의 처음 설정 카드. (`palattend/js/install.js` 의 `Lab.installDialog`)
+- **약관**: 받기 전에 PAL 이용약관(`/terms`) · 개인정보처리방침(`/privacy`) · 앱 이용 약관(`/app-terms`, `site/app-terms.html`) 세 가지에 모두 동의해야 받기 버튼이 켜져요. 동의 기록(버전 · 시각)은 그 기기에 저장돼요. 앱 이용 약관은 초안이에요 — 실제 운영 방식과 맞는지 검토(필요하면 법률 전문가 확인) 후 쓰세요.
+- **PWA**: 파일 없이 브라우저에서 설치. 학부모 앱은 `/palparents/manifest.webmanifest`, 출결 앱은 `/palacademy/manifest.webmanifest`(키오스크로 시작 · 전체 화면) + `/palacademy/sw.js`.
+- **APK / EXE**: 파일 주소(https)를 시스템 관리자 탭에 넣으면 활성화돼요 (`parentApk · parentExe · attendApk · attendExe · ios`). 비어 있으면 “준비 중”. 만드는 곳: 학부모 APK `apps/pal-parents`(Actions `pal-parents-app`), 출결 APK `apps/pal-attend`(`pal-attend-app`), 윈도우 EXE 둘 다 `apps/pal-desktop`(Electron, `pal-desktop-app`). **새 두 워크플로와 네이티브 플러그인은 Actions 에서 아직 돌려 보지 못했어요.**
+- **권한**: 학부모 앱 = 알림 허용 · 배터리 최적화 제외. 출결 앱 = 알림 허용 · 배터리 최적화 제외 · **앱 고정**(안드로이드 화면 고정 / 웹은 전체 화면 + 화면 꺼짐 방지 / EXE 는 키오스크, `Ctrl+Alt+Shift+K` 로 켜고 끄기). 네이티브 요청은 `apps/native/PalNativePlugin.java`(`Capacitor.Plugins.PalNative`), 웹은 설정 화면 안내만 가능해요. 출결 앱을 처음 열면 권한 안내가 한 번 떠요(`앱 설정` 버튼으로 다시 열기).
 
 ## 학부모 로그인
 학원 링크(`/palparents/?aid=학원코드`) + **자녀 이름 + 학부모 전화번호 뒤 4자리**(학생 정보의 학부모 연락처, 없으면 학생 연락처). 기존 학생번호(8자리 · QR)도 그대로 돼요. 4자리는 약해서 같은 학생 하루 10번 · 같은 IP 하루 40번 틀리면 막고, 등록 번호가 바뀌면 옛 로그인은 풀려요(`lib/pal-parents-core.js` `phoneLogin`).
@@ -31,12 +37,11 @@
 시행규칙 제41조 제1호(폭언 등을 하지 않도록 요청하는 문구 게시 또는 **음성 안내**)에 맞춰, 학부모가 전화를 걸면 인사말 바로 뒤에 안내가 자동으로 나와요(건너뛸 수 없음). 상담 중 `폭언 대응` → 1차 경고 음성 → 2차 경고 후 통화 종료, 기록 저장(`att/{aid}/incidents`), `휴식`(업무 일시 중단) 중에는 수신 전화가 오지 않아요. 문구는 참고용이며 법률 자문이 아니에요 — 국가법령정보센터 원문과 노무 전문가 확인이 필요해요.
 
 ## 데이터 (palacademy/ 아래)
-- 출결·알림은 **PAL 아카데미 기존 데이터**: `data/{aid}/attend · checkins · pfeed · msgs · msgMeta · kiosk` (+ 새 `ui`).
-- 서버 전용(데이터베이스 규칙에 없어 브라우저는 못 읽음 → **규칙 수정 없음**): `attcfg`, `attsub/{aid}`, `attorders/{aid}`, `att/{aid}/…`(ars · hb · staffHb · calls · queue · ring · vm · incidents).
+- 출결·알림은 **PAL 아카데미 기존 데이터**: `data/{aid}/attend · checkins · pfeed · msgs · msgMeta · kiosk` (+ 새 `ui` = 화면 색 · 앱 전화 켜기).
+- 서버 전용(데이터베이스 규칙에 없어 브라우저는 못 읽음 → **규칙 수정 없음**): `attcfg`, `att/{aid}/…`(ars · hb · staffHb · calls · queue · ring · vm · incidents).
 
 ## 아직 안 된 것
 - **앱이 완전히 꺼졌을 때의 알림**: 지금은 앱이 켜져 있는 동안 3초마다 확인해요. 꺼져 있을 때 울리려면 FCM(안드로이드)·APNs(아이폰) 푸시와 서버 비밀키 연결이 필요해요.
-- **배터리 최적화 제외**: 웹은 설정 화면 안내만 가능해요. APK 에서 직접 요청하려면 `apps/pal-parents` 에 네이티브 플러그인(`PalPower.requestIgnoreBatteryOptimizations`, 권한 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`)이 필요해요 — 화면 쪽 호출은 들어 있어요(`Lab.askBattery`).
-- **APK / exe / 아이폰 파일**: 만들지 않았어요. 시스템 관리자 › 설치 파일 주소(https)를 넣으면 학부모 앱 안내의 버튼이 켜져요.
+- **APK / EXE 파일**: 아직 만들어 올리지 않았어요. 워크플로로 빌드한 파일을 파일 호스팅에 올리고 주소를 시스템 관리자 탭에 넣어야 해요(Actions 의 산출물은 로그인한 사람만 받을 수 있어요). EXE 는 서명이 없어 윈도우 “알 수 없는 게시자” 경고가 떠요. 아이폰은 PWA(공유 → 홈 화면에 추가)만 돼요.
 - **통화 연결**: 기기끼리 직접(P2P)이라 엄격한 통신망에서는 TURN 서버가 필요해요(시스템 관리자 탭에서 입력). 호출은 폴링이라 1~3초 지연이 있어요.
 - 실제 폰 · 태블릿에서의 통화 품질 · 알림은 시험하지 못했어요 (브라우저 자동 시험: 가짜 마이크 · 카메라로 연결 · 영상 전환 · ARS · 폭언 대응까지).

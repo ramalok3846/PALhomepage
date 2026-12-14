@@ -96,6 +96,8 @@
   AC.kiosk = async function kiosk() {
     const app = document.getElementById('app');
     document.title = 'PAL 출석체크 · ' + (S.academy.name || '');
+    // 출결 앱을 처음 열면 권한(알림 · 배터리 최적화 제외 · 앱 고정)을 한 번 안내해요
+    try { if (g.Lab && Lab.appSetup && !localStorage.getItem('palattend:kioskSetup')) { localStorage.setItem('palattend:kioskSetup', '1'); setTimeout(() => Lab.appSetup('attend'), 800); } } catch (e) {}
     if (!AC.can('students')) {
       mount(app, el('div', { class: 'kz kz-plain' }, el('div', { class: 'kz-card' }, el('h1', {}, 'PAL 출석체크'), el('p', {}, `이 계정(${S.user.email || ''})은 '학생 관리' 권한이 없어 출석체크를 열 수 없어요.`), el('p', { class: 'faint' }, '원장님께 권한을 요청하거나 다른 계정으로 로그인해 주세요.'), el('a', { class: 'btn btn-primary', href: location.pathname }, 'PAL 아카데미로'))));
       return;
@@ -114,7 +116,7 @@
     mount(app, el('div', { class: 'kz' },
       el('header', { class: 'kz-top' }, el('div', { class: 'kz-brand' }, el('span', { class: 'kz-mark' }, 'PAL'), el('div', {}, el('b', {}, '출석체크'), el('span', {}, S.academy.name || ''))), el('div', { class: 'kz-time' }, clock, date), fsBtn),
       el('main', { class: 'kz-main' }, el('section', { class: 'kz-pad' }, modes, disp, hint, camBox, keys), side),
-      el('footer', { class: 'kz-foot' }, el('span', {}, '학생번호를 누르거나 QR 학생 카드를 보여 주세요'), el('button', { class: 'kz-admin', type: 'button', onclick: () => askExit() }, '관리')),
+      el('footer', { class: 'kz-foot' }, el('span', {}, '학생번호를 누르거나 QR 학생 카드를 보여 주세요'), el('button', { class: 'kz-admin', type: 'button', onclick: () => { if (g.Lab && Lab.appSetup) Lab.appSetup('attend'); } }, '앱 설정'), el('button', { class: 'kz-admin', type: 'button', onclick: () => askExit() }, '관리')),
       over));
 
     /* 시계 · 날짜 바뀜 */

@@ -14,7 +14,7 @@
   const ATT = { in: '출석', late: '지각', early: '조퇴', absent: '결석', excused: '사유 결석' };
   const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
   const BASE_TABS = [['home', '홈', 'home'], ['attend', '출결', 'cal'], ['hw', '숙제', 'book'], ['points', '포인트', 'star'], ['msgs', '메시지', 'chat']];
-  let TABS = BASE_TABS.slice(); // PALAttend 이용권이 켜진 학원이면 '전화' 탭이 끼어요 (loadAtt)
+  let TABS = BASE_TABS.slice(); // 앱 전화를 켠 학원이면 '전화' 탭이 끼어요 (loadAtt)
   /* 아이폰(iPhone · iPad · 아이폰 앱)은 iOS 모양으로 그려요. ?ui=ios / ?ui=android 로 바꿔 볼 수 있어요 */
   const UIQ = new URLSearchParams(location.search).get('ui');
   const IOS = UIQ ? UIQ === 'ios' : (location.protocol === 'capacitor:' || /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
@@ -160,6 +160,7 @@
     mount(app, el('div', { class: 'login' }, el('div', { class: 'login-box' },
       el('img', { class: 'app-ic', src: 'img/icon-192.png', alt: '' }), el('h1', {}, 'PAL edu 패런츠'), segBox, form,
       kids.length ? el('div', { class: 'saved' }, el('div', { class: 'faint' }, '최근 로그인'), kids.map((k) => el('button', { type: 'button', onclick: () => { cur = k; try { localStorage.setItem(LSCUR, k.id); } catch (e) {} data = null; start(); } }, el('span', { class: 'ava' }, initials(k.name)), el('div', { class: 'grow' }, el('b', {}, k.name), el('div', { class: 'faint' }, k.academy || '')), ic('right', 'sm faint')))) : null,
+      NATIVE || !W.Lab ? null : el('button', { class: 'link-btn', type: 'button', style: 'margin-top:12px', onclick: () => Lab.installDialog({ app: 'parent', downloads: attDl }) }, '앱 받기 (EXE · APK · PWA)'),
       el('ul', { class: 'login-help' }, el('li', {}, '실제 전화번호를 알려줄 필요는 없어요. 학원에 등록한 번호의 뒤 4자리만 맞으면 돼요.'), el('li', {}, '들어갈 수 없으면 학원에 문의하세요.')))));
   }
   /* ---------- 앱 틀 ---------- */
@@ -351,14 +352,15 @@
   }
 
   /* ---------- PALAttend: 앱 전화 · ARS · 처음 설정(설치 → 알림 → 배터리 최적화 제외) ----------
-   * 전화 엔진은 /palattend/js/ (학원 화면 PAL 아카데미와 같은 파일). 학원이 PALAttend 이용권을 켠 경우에만 '전화' 탭이 생겨요. */
+   * 전화 엔진은 /palattend/js/ (학원 화면 PAL 아카데미와 같은 파일). 학원이 설정에서 앱 전화를 켠 경우에만 '전화' 탭이 생겨요. */
   const Lab = W.Lab;
   if (Lab) Lab.toast = (m, k) => toast(m, k === 'err' ? 'err' : '');
   const attApi = () => Lab.parentApi(() => cur.token);
+  let attDl = {}; // 설치 파일 주소 (시스템 관리자가 정해요)
   async function loadAtt() {
     att = null; TABS = BASE_TABS.slice(); if (!Lab || !cur) { drawTabs(); return; }
     const me = cur;
-    try { const c = await attApi()('config', {}); if (me === cur && c.sub && c.sub.active) { att = c; TABS = BASE_TABS.slice(0, 4).concat([['call', '전화', 'phone']], BASE_TABS.slice(4)); } } catch (e) {}
+    try { const c = await attApi()('config', {}); if (me === cur) attDl = c.downloads || {}; if (me === cur && c.enabled) { att = c; TABS = BASE_TABS.slice(0, 4).concat([['call', '전화', 'phone']], BASE_TABS.slice(4)); } } catch (e) {}
     if (me !== cur) return; drawTabs(); startAttPoll();
   }
   /** 앱이 켜져 있는 동안 3초마다: 학원이 거는 전화가 있는지 확인하고 '앱이 연결돼 있다'고 학원에 알려요 */
@@ -375,7 +377,7 @@
             onAccept: async () => { incomingUp = false; try { await attApi()('callAccept', { id: x.id }); const c = new Lab.Call({ api: attApi(), id: x.id, kind: x.kind, caller: false, ice: att.ice }); runCall(c, att.academy.name, x.name + ' 선생님'); await c.start(); logCall(x.kind, '받음'); } catch (e) { toast(e.message, 'err'); curCall = null; } },
             onReject: async () => { incomingUp = false; try { await attApi()('callEnd', { id: x.id, reason: 'rejected' }); } catch (e) {} } });
         }
-      } catch (e) { if (e.status === 402) { clearInterval(tAtt); tAtt = null; } }
+      } catch (e) { if (e.status === 409 || e.status === 402) { clearInterval(tAtt); tAtt = null; } }
     };
     tAtt = setInterval(() => { if (D.visibilityState === 'visible' || n++ % 3 === 0) tick(); }, 3000); tick();
   }
@@ -416,7 +418,7 @@
   const setupState = () => { try { return JSON.parse(localStorage.getItem(LSSET) || '{}'); } catch (e) { return {}; } };
   const setSetup = (o) => { try { localStorage.setItem(LSSET, JSON.stringify(Object.assign(setupState(), o))); } catch (e) {} };
   function setupCard() {
-    if (!Lab) return null; const s = setupState(), perm = Lab.notifPerm(), dl = (att && att.downloads) || {};
+    if (!Lab) return null; const s = setupState(), perm = Lab.notifPerm();
     const done = { install: Lab.standalone() || !!s.install, notif: perm === 'granted', battery: !!s.battery || isIOS() };
     if ((done.install && done.notif && done.battery) || s.hide) return null;
     const again = () => { if (view === 'home') render(); };
@@ -425,12 +427,12 @@
     return el('section', { class: 'card setup' }, el('h2', {}, '알림을 받으려면 3가지만 해 주세요'),
       step(1, done.install, '앱 설치', isIOS() ? '아이폰 앱은 나중에 나와요. 지금은 공유 버튼 → 홈 화면에 추가를 눌러 주세요.' : '앱으로 설치하면 알림이 더 잘 와요.',
         installEvt ? el('button', { class: 'btn pri sm', type: 'button', onclick: async () => { try { installEvt.prompt(); await installEvt.userChoice; } catch (e) {} installEvt = null; setSetup({ install: true }); again(); } }, ic('install'), '이 기기에 설치') : null,
-        NATIVE ? null : [link('안드로이드 APK', dl.apk), link('윈도우 exe', dl.exe)], el('button', { class: 'btn sm', type: 'button', onclick: () => { setSetup({ install: true }); again(); } }, '이미 설치했어요')),
+        NATIVE ? null : el('button', { class: 'btn sm', type: 'button', onclick: () => Lab.installDialog({ app: 'parent', downloads: attDl, onClose: again }) }, ic('install'), '앱 받기 (EXE · APK · PWA)'), el('button', { class: 'btn sm', type: 'button', onclick: () => { setSetup({ install: true }); again(); } }, '이미 설치했어요')),
       step(2, done.notif, '알림 허용', perm === 'denied' ? '알림이 막혀 있어요. 기기 설정에서 이 앱의 알림을 허용해 주세요.' : perm === 'unsupported' ? '이 브라우저는 알림을 지원하지 않아요. 앱을 설치해 주세요.' : '등원 · 하원 · 학원 전화를 알려 드려요.',
         perm === 'default' ? el('button', { class: 'btn pri sm', type: 'button', onclick: async () => { const r = await Lab.askNotif(); toast(r === 'granted' ? '알림을 켰어요' : '알림이 허용되지 않았어요'); again(); } }, ic('bell'), '알림 허용') : null),
       step(3, done.battery, '배터리 최적화 제외', isIOS() ? '아이폰은 필요 없어요.' : '꺼 두면 앱이 닫혔을 때 알림이 늦거나 안 와요. “제한 없음 / 최적화 안 함”으로 바꿔 주세요.',
         el('button', { class: 'btn pri sm', type: 'button', onclick: async () => { const r = await Lab.askBattery(); if (r === 'granted') { setSetup({ battery: true }); toast('배터리 최적화에서 제외했어요'); again(); } else if (r === 'manual') toast('설정 → 앱 → PAL edu 패런츠 → 배터리 → 제한 없음 으로 바꿔 주세요'); } }, ic('right'), '설정 열기'), el('button', { class: 'btn sm', type: 'button', onclick: () => { setSetup({ battery: true }); again(); } }, '설정했어요')),
-      el('div', { class: 'row' }, el('button', { class: 'link-btn', type: 'button', onclick: () => { setSetup({ hide: true }); again(); } }, '나중에 하기')));
+      el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', onclick: () => Lab.appSetup('parent') }, ic('check'), '권한 한 번에 보기'), el('button', { class: 'link-btn', type: 'button', onclick: () => { setSetup({ hide: true }); again(); } }, '나중에 하기')));
   }
 
   /* ---------- 메뉴 (아이 바꾸기 · 추가 · 로그아웃 · 알림 · 설치) ---------- */
@@ -447,7 +449,8 @@
       ...kids.map((k) => ({ icon: k.id === cur.id ? 'check' : 'user', label: k.name, sub: [k.grade, k.academy].filter(Boolean).join(' · '), cls: k.id === cur.id ? 'on' : '', on: () => { if (k.id === cur.id) return; cur = k; try { localStorage.setItem(LSCUR, k.id); } catch (e) {} data = null; start(); } })),
       { icon: 'plus', label: '아이 추가', sub: null, on: () => loginView() },
       canNotify ? { icon: 'bell', label: '알림 켜기', sub: '등하원, 새 메시지', on: async () => { try { const p = await Notification.requestPermission(); toast(p === 'granted' ? '알림을 켰어요' : '알림을 허용하지 않았어요'); } catch (e) {} } } : null,
-      installEvt ? { icon: 'install', label: '홈 화면에 앱으로 설치', on: async () => { try { installEvt.prompt(); await installEvt.userChoice; } catch (e) {} installEvt = null; } } : null,
+      !NATIVE && W.Lab ? { icon: 'install', label: '앱 받기 (EXE · APK · PWA)', sub: '약관 동의 후 받아요', on: () => Lab.installDialog({ app: 'parent', downloads: attDl }) } : null,
+      W.Lab ? { icon: 'bell', label: '알림 · 배터리 설정', sub: '알림 허용 · 배터리 최적화 제외', on: () => Lab.appSetup('parent') } : null,
       isIOS() && !standalone() && !NATIVE ? { icon: 'share', label: '홈 화면에 추가하는 법', sub: null, on: () => toast('공유 버튼 → 홈 화면에 추가') } : null,
       { icon: 'logout', label: `${cur.name} 로그아웃`, cls: 'danger', on: () => { dropKid(cur, '로그아웃했어요'); } },
     ]);

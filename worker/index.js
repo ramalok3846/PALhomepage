@@ -186,6 +186,7 @@ const SITE = {
       "/verify-email": "/site/verify-email.html",
       "/terms": "/site/terms.html",
       "/privacy": "/site/privacy.html",
+      "/app-terms": "/site/app-terms.html",
       "/refund": "/site/refund.html",
       "/support": "/site/support.html",
       "/palcss1": "/site/palcss1.html",

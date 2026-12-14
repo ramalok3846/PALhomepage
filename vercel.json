@@ -30,6 +30,10 @@
       "destination": "/site/privacy"
     },
     {
+      "source": "/app-terms",
+      "destination": "/site/app-terms"
+    },
+    {
       "source": "/refund",
       "destination": "/site/refund"
     },
@@ -287,6 +291,11 @@
       "permanent": true
     },
     {
+      "source": "/app-terms.html",
+      "destination": "/app-terms",
+      "permanent": true
+    },
+    {
       "source": "/refund.html",
       "destination": "/refund",
       "permanent": true
@@ -380,6 +389,28 @@
   "headers": [
     {
       "source": "/korail-lcd/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/palacademy/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/palacademy/"
+        }
+      ]
+    },
+    {
+      "source": "/palacademy/manifest.webmanifest",
       "headers": [
         {
           "key": "Cache-Control",

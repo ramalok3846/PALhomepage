@@ -32,7 +32,7 @@
   async function post(url, body, token) {
     let r; try { r = await fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}), body: JSON.stringify(body || {}), cache: 'no-store' }); } catch (e) { const er = new Error('인터넷에 연결되지 않았어요.'); er.code = 'offline'; throw er; }
     let j = null; try { j = await r.json(); } catch (e) { j = null; }
-    if (!r.ok || !j || j.ok === false) { const er = new Error((j && j.message) || (r.status === 402 ? '출결 시스템 이용권이 필요해요.' : r.status === 404 && !j ? '서버 기능(/api/pal-attend)이 아직 배포되지 않았어요.' : '요청에 실패했어요 (' + r.status + (j && j.error ? ' ' + j.error + (j.missing ? ' 필요한 환경변수: ' + j.missing.join(', ') : '') : '') + ')')); er.status = r.status; er.code = (j && j.error) || 'http_' + r.status; throw er; }
+    if (!r.ok || !j || j.ok === false) { const er = new Error((j && j.message) || (r.status === 404 && !j ? '서버 기능(/api/pal-attend)이 아직 배포되지 않았어요.' : '요청에 실패했어요 (' + r.status + (j && j.error ? ' ' + j.error + (j.missing ? ' 필요한 환경변수: ' + j.missing.join(', ') : '') : '') + ')')); er.status = r.status; er.code = (j && j.error) || 'http_' + r.status; throw er; }
     return j;
   }
   /** 직원/관리자: Lab.staffApi(aidGetter) → (action, body) => Promise */
@@ -68,15 +68,39 @@
   Lab.isAndroid = () => /Android/i.test(navigator.userAgent);
   Lab.isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent);
   Lab.standalone = () => (g.matchMedia && g.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true || Lab.NATIVE;
-  Lab.notifPerm = () => ('Notification' in g ? Notification.permission : 'unsupported');
-  Lab.askNotif = async () => { if (!('Notification' in g)) return 'unsupported'; try { return await Notification.requestPermission(); } catch (e) { return 'denied'; } };
-  /** 배터리 최적화 제외: 앱(APK)에서는 네이티브 플러그인 PalPower 를 부르고, 브라우저에서는 안드로이드 설정 화면을 열어 보라고 안내만 해요 (웹은 직접 요청할 수 없어요) */
+  /* 앱(APK) 안에서는 네이티브 플러그인 PalNative 를, 브라우저/PWA 에서는 웹 기능과 설정 화면 안내를 써요 */
+  const NP = () => (g.Capacitor && g.Capacitor.Plugins && g.Capacitor.Plugins.PalNative) || null;
+  Lab.native = () => NP();
+  Lab.notifPerm = () => ('Notification' in g ? Notification.permission : (NP() ? 'default' : 'unsupported'));
+  Lab.askNotif = async () => {
+    const n = NP(); if (n && n.requestNotifications) { try { const r = await n.requestNotifications(); return r && r.granted ? 'granted' : 'denied'; } catch (e) { return 'denied'; } }
+    if (!('Notification' in g)) return 'unsupported'; try { return await Notification.requestPermission(); } catch (e) { return 'denied'; }
+  };
+  /** 알림이 켜져 있는지: 'granted' | 'denied' | 'default' | 'unsupported' (앱에서는 비동기로 확인해요) */
+  Lab.notifState = async () => { const n = NP(); if (n && n.notificationsEnabled) { try { return (await n.notificationsEnabled()).enabled ? 'granted' : 'default'; } catch (e) {} } return Lab.notifPerm(); };
+  /** 배터리 최적화 제외 (알림이 늦거나 안 오는 걸 막아요). 앱: 시스템 창을 바로 띄워요. 웹: 설정 화면을 열어 보라고 안내만 해요(웹은 직접 요청할 수 없어요) */
   Lab.askBattery = async () => {
-    const P = g.Capacitor && g.Capacitor.Plugins && g.Capacitor.Plugins.PalPower;
-    if (P && P.requestIgnoreBatteryOptimizations) { try { const r = await P.requestIgnoreBatteryOptimizations(); return r && r.granted ? 'granted' : 'asked'; } catch (e) { return 'failed'; } }
+    const n = NP(); if (n && n.requestIgnoreBatteryOptimizations) { try { const r = await n.requestIgnoreBatteryOptimizations(); return r && r.granted ? 'granted' : 'asked'; } catch (e) { return 'failed'; } }
     if (Lab.isAndroid()) { try { location.href = 'intent:#Intent;action=android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS;end'; return 'opened'; } catch (e) {} }
     return 'manual';
   };
+  Lab.batteryState = async () => { const n = NP(); if (n && n.isIgnoringBatteryOptimizations) { try { return (await n.isIgnoringBatteryOptimizations()).ignoring ? 'granted' : 'default'; } catch (e) {} } return 'unknown'; };
+  /** 앱 고정 (출결 앱): 앱에서는 Android 화면 고정(LockTask), 웹/PWA 에서는 전체 화면 + 화면 꺼짐 방지예요. 되돌리려면 pinApp(false) */
+  let wake = null;
+  Lab.pinApp = async (on) => {
+    const n = NP();
+    if (on) {
+      if (n && n.startLockTask) { try { await n.startLockTask(); return 'native'; } catch (e) { return 'failed'; } }
+      try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+      try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+      return document.fullscreenElement ? 'fullscreen' : 'failed';
+    }
+    if (n && n.stopLockTask) { try { await n.stopLockTask(); } catch (e) {} }
+    try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
+    try { if (wake) { await wake.release(); wake = null; } } catch (e) {}
+    return 'off';
+  };
+  Lab.isPinned = () => !!document.fullscreenElement || !!wake;
   Lab.notify = (title, body, tag) => {
     try {
       if (Lab.notifPerm() !== 'granted') return;

@@ -51,6 +51,7 @@
       "/verify-email": "/site/verify-email.html",
       "/terms": "/site/terms.html",
       "/privacy": "/site/privacy.html",
+      "/app-terms": "/site/app-terms.html",
       "/refund": "/site/refund.html",
       "/support": "/site/support.html",
     "/palcss1": "/site/palcss1.html",
@@ -187,6 +188,8 @@
   },
   "vercelHeaders": [
     { "source": "/korail-lcd/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }] },
+    { "source": "/palacademy/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }, { "key": "Service-Worker-Allowed", "value": "/palacademy/" }] },
+    { "source": "/palacademy/manifest.webmanifest", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }] },
     { "source": "/palparents/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }, { "key": "Service-Worker-Allowed", "value": "/palparents/" }] },
     { "source": "/palparents/manifest.webmanifest", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }] },
     { "source": "/palparents/", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }] },

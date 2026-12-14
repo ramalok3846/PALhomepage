@@ -1,16 +1,17 @@
-/* PAL 아카데미 — 출결 · 전화 (PALAttend): 오늘 출결 · 앱 전화 · ARS · 이용권 · 시스템 관리자 · 설정(화면 색 · 출결 시간 · 상담 시간)
+/* PAL 아카데미 — 출결 · 전화 (PALAttend): 오늘 출결 · 앱 전화 · ARS · 시스템 관리자 · 설정(화면 색 · 출결 시간 · 상담 시간 · 앱 전화 켜기)
  *  화면은 palcss1(/css/palcss1.css)의 pal-* 모양을 따르고, 전화 엔진은 /palattend/js/ 를 같이 써요 (학부모 앱 PAL edu 패런츠도 같은 엔진).
- *  서버: /api/pal-attend (lib/pal-attend-core.js) — 이용권 · 통화 신호 · ARS · 폭언 대응. 출결 기록 자체는 기존 PAL 아카데미 데이터를 그대로 써요.
- *  화면 색: data/{aid}/ui {accent, soft}   출결 시간 · 키오스크: data/{aid}/kiosk (v-parents.js 의 KDEF 참고)
+ *  서버: /api/pal-attend (lib/pal-attend-core.js) — 통화 신호 · ARS · 폭언 대응. (유료 · 결제 기능은 없어요) 출결 기록 자체는 기존 PAL 아카데미 데이터를 그대로 써요.
+ *  화면 색 · 앱 전화: data/{aid}/ui {accent, soft, calls}   출결 시간 · 키오스크: data/{aid}/kiosk (v-parents.js 의 KDEF 참고)
  *  연보라 테마는 검토 뒤에 넣기로 해서 목록에 자리만 있어요 (THEMES 의 lavender). */
 (function (g) {
   'use strict';
   const AC = g.AC, Lab = g.Lab; if (!AC || !Lab) return;
   const { h, mount } = Lab; const { db, P, S, toast, confirmBox } = AC;
   const api = Lab.staffApi(() => S.aid);
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !Lab.NATIVE) g.addEventListener('load', () => { navigator.serviceWorker.register('/palacademy/sw.js', { scope: '/palacademy/' }).catch(() => {}); }); // 출결 앱(PWA) 설치 · 알림
   Lab.toast = (m, k) => toast(m, k === 'err' ? 'err' : 'ok');
-  const A = AC.attend = { sub: { active: false, until: 0 }, price: 1000, periodDays: 30, isAdmin: false, downloads: {}, loaded: false, error: '' };
-  const usable = () => !!(A.sub.active || A.isAdmin);
+  const A = AC.attend = { isAdmin: false, downloads: {}, loaded: false, error: '' };
+  const usable = () => !!(AC.ui && AC.ui.calls === true); // 앱 전화를 학원이 켰는지 (설정 › 출결 · 전화)
   const err = (e) => toast(e && e.message ? e.message : '실패했어요', 'err');
   const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { err(e); } finally { btn.disabled = false; } };
   const hm = Lab.hm, won = Lab.won;
@@ -43,16 +44,16 @@
     AC.ui = ui || { accent: 'blue', soft: true }; AC.applyTheme(AC.ui);
   }
 
-  /* ---------- 이용권 상태 · 수신 전화 ---------- */
+  /* ---------- 앱 전화 상태 · 수신 전화 ---------- */
   let poller = null, cur = null, incomingUp = false; const seen = new Set();
   let initP = null;
   AC.attendInit = () => (initP = run());
-  /** 이용권 확인이 끝날 때까지 기다려요 (화면이 먼저 그려져도 이용권 상태를 정확히 보려고) */
+  /** 설정(앱 전화 켜짐 · 화면 색) 읽기가 끝날 때까지 기다려요 */
   AC.attendReady = () => (A.loaded ? Promise.resolve() : (initP || AC.attendInit()));
   const run = async () => {
     stopPoll(); A.loaded = false; A.error = '';
-    try { const r = await api('status', {}); A.sub = r.sub; A.price = r.price; A.periodDays = r.periodDays; A.isAdmin = r.isAdmin; A.downloads = r.downloads || {}; }
-    catch (e) { A.error = e.message; A.sub = { active: false, until: 0 }; A.isAdmin = false; }
+    try { const r = await api('status', {}); A.isAdmin = r.isAdmin; A.downloads = r.downloads || {}; }
+    catch (e) { A.error = e.message; A.isAdmin = false; }
     A.loaded = true; await loadTheme(); if (usable()) startPoll();
   };
   function stopPoll() { clearInterval(poller); poller = null; }
@@ -80,18 +81,26 @@
     try { await c.start(); } catch (e) { err(e); c.finish('media', 'me'); cur = null; try { await api('callEnd', { id, reason: 'cancel' }); } catch (x) {} }
   }
   AC.callStudent = async (s, kind) => {
-    if (!usable()) return toast('PALAttend 이용권이 필요해요 (출결 › 이용권)', 'err');
+    if (!usable()) return toast('앱 전화가 꺼져 있어요 (설정 › 출결 · 전화 › 앱 전화 사용)', 'err');
     if (cur) return toast('이미 통화 중이에요', 'err');
     try { const r = await api('callStart', { sid: s.id, kind }); if (!r.parentOnline) toast('학부모 앱이 꺼져 있을 수 있어요. 45초 안에 받지 않으면 부재중으로 남아요.');
       await startCall(true, kind, r.id, s.name + ' 학부모'); } catch (e) { err(e); }
   };
-  /** 학생 한 명에게 거는 작은 버튼 두 개 (이용권이 없으면 null) */
+  /** 학생 한 명에게 거는 작은 버튼 두 개 (앱 전화가 꺼져 있으면 null) */
   AC.callButtons = (s) => (usable() ? h('span.pa-callbtns', h('button.pal-btn.is-ghost.is-sm.is-icon', { type: 'button', 'aria-label': s.name + ' 음성 통화', title: '앱 음성 통화', onclick: () => AC.callStudent(s, 'voice') }, 'svg:phone:16'), h('button.pal-btn.is-ghost.is-sm.is-icon', { type: 'button', 'aria-label': s.name + ' 영상 통화', title: '앱 영상 통화', onclick: () => AC.callStudent(s, 'video') }, 'svg:video:16')) : null);
 
   /* ---------- 공용 조각 ---------- */
   const stat = (label, n, tone) => h('div.pal-card.is-flat.pa-stat' + (tone ? '.' + tone : ''), h('div.pal-stat', h('span', label), h('b', String(n))));
-  const upsell = (what) => scope(h('div.pal-card.pa-upsell', h('div.pa-up-ic', 'svg:lock:26'), h('div', h('h3.pal-h3', 'PALAttend 이용권이 필요해요'), h('p.pal-small', `${what}은(는) 추가 이용권(${won(A.price)} / ${A.periodDays}일)을 켜면 쓸 수 있어요. 출석부 · 키오스크 · 학부모 앱 알림은 지금처럼 그대로 쓸 수 있어요.`), A.error ? h('div.pal-alert.is-warning', h('div', h('b', '서버에 연결하지 못했어요'), A.error)) : null,
-    h('button.pal-btn', { type: 'button', onclick: () => AC.go('#/parents/plan') }, '이용권 보기'))));
+  /** 앱 전화 켜기/끄기 (학원 모두에게 적용). 켜져 있어야 학부모 앱에 전화 탭이 생기고 수신 전화가 울려요 */
+  AC.setCalls = async (on) => {
+    if (!AC.need('settings')) return false;
+    await db().update(P('ui'), { calls: !!on }); AC.ui = Object.assign({}, AC.ui, { calls: !!on });
+    try { localStorage.setItem(LSUI(), JSON.stringify(AC.ui)); } catch (e) {}
+    if (on) startPoll(); else stopPoll(); return true;
+  };
+  const callsOff = (what) => scope(h('div.pal-card.pa-upsell', h('div.pa-up-ic', 'svg:phone:26'), h('div', h('h3.pal-h3', '앱 전화가 꺼져 있어요'), h('p.pal-small', `${what}을(를) 쓰려면 앱 전화를 켜 주세요. 켜면 학부모 앱(PAL edu 패런츠)에 전화 탭이 생기고, 학부모가 거는 전화가 이 화면 어디서든 울려요. 전화번호는 필요 없어요.`),
+    A.error ? h('div.pal-alert.is-warning', h('div', h('b', '서버에 연결하지 못했어요'), A.error)) : null,
+    h('div.pa-actions', h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { if (await AC.setCalls(true)) { toast('앱 전화를 켰어요', 'ok'); AC.render(); } }) }, '앱 전화 켜기'), h('a.pal-btn.is-ghost', { href: '#/settings/attend' }, '설정에서 보기')))));
 
   /* ================= 탭: 오늘 출결 (키오스크 · 등하원) ================= */
   AC.todayTab = async (pane) => {
@@ -105,7 +114,7 @@
       studs.forEach((s) => { const r = chk[s.id]; if (!r || !r.in) c.wait++; else if (r.out && r.out >= r.in) c.out++; else c.in++; });
       mount(stats, stat('학원에 있음', c.in, 'ok'), stat('하원', c.out, 'info'), stat('아직 안 옴', c.wait));
       const act = async (s, kind) => { if (!AC.need('students')) return; try { const r = await AC.kioskCheck(s.id, cfg, { force: kind, by: S.user.displayName || S.user.email || '선생님' }); toast(`${s.name} ${r.kind === 'in' ? '등원' : '하원'} 처리했어요`, 'ok'); } catch (e) { err(e); } };
-      mount(board, studs.length ? h('table.pal-table', h('thead', h('tr', ['학생', '오늘 수업', '상태', '등원', '하원', '처리', A.sub.active || A.isAdmin ? '전화' : ''].map((t) => h('th', t)))),
+      mount(board, studs.length ? h('table.pal-table', h('thead', h('tr', ['학생', '오늘 수업', '상태', '등원', '하원', '처리', usable() ? '전화' : ''].map((t) => h('th', t)))),
         h('tbody', studs.sort((a, b) => ((chk[b.id] && chk[b.id].in) || 0) - ((chk[a.id] && chk[a.id].in) || 0) || AC.byName(a, b)).map((s) => {
           const r = chk[s.id] || {}, here = r.in && !(r.out && r.out >= r.in), done = r.out && r.out >= (r.in || 0);
           return h('tr', h('td', h('a.pa-name', { href: '#/student/' + s.id + '/attend' }, s.name), h('small.pal-small', ' ' + (s.grade || ''))),
@@ -129,13 +138,15 @@
           h('div.pal-card.pa-card', h('h3.pal-h3', 'svg:tablet:18', ' 출석체크 키오스크'), h('p.pal-small', '입구 태블릿에서 열어 두세요. 학생번호 · QR 카드 · 전화번호 뒤 4자리로 등원/하원을 찍어요.'),
             h('div.pa-urlrow', qr(kUrl), h('div', h('code.pa-url', kUrl))), h('div.pa-actions', h('button.pal-btn.is-sm', { type: 'button', onclick: () => { location.href = AC.palNo.KIOSK_URL + '&aid=' + encodeURIComponent(S.aid); } }, '이 기기에서 열기'), h('button.pal-btn.is-ghost.is-sm', { type: 'button', onclick: () => copy(kUrl) }, '주소 복사')),
             h('p.pal-small', '출결 시간 규칙은 ', h('a', { href: '#/settings/attend' }, '설정 › 출결 · 전화'), '에서 바꿔요.')),
+          h('div.pal-card.pa-card', h('h3.pal-h3', 'svg:download:18', ' 앱 받기 (EXE · APK · PWA)'), h('p.pal-small', '약관에 동의하고 받아요. 출결 앱은 입구 태블릿용(알림 · 배터리 최적화 제외 · 앱 고정), 학부모 앱은 학부모에게 안내해 주세요(알림 · 배터리 최적화 제외).'),
+            h('div.pa-actions', h('button.pal-btn.is-sm', { type: 'button', onclick: () => Lab.installDialog({ app: 'attend', downloads: A.downloads }) }, 'svg:tablet:16', ' 출결 앱 받기'), h('button.pal-btn.is-soft.is-sm', { type: 'button', onclick: () => Lab.installDialog({ app: 'parent', downloads: A.downloads }) }, 'svg:users:16', ' 학부모 앱 받기'), h('button.pal-btn.is-ghost.is-sm', { type: 'button', onclick: () => Lab.appSetup('attend') }, 'svg:shield:16', ' 이 기기 권한 설정'))),
           h('div.pal-card.pa-card', h('h3.pal-h3', 'svg:bell:18', ' 학부모 앱 (알림)'), h('p.pal-small', '학부모는 이 주소로 들어와 자녀 이름과 학부모 전화번호 뒤 4자리로 로그인해요. 학생 정보에 학부모 연락처가 있어야 해요.'),
             h('div.pa-urlrow', qr(aUrl), h('div', h('code.pa-url', aUrl))), h('div.pa-actions', h('button.pal-btn.is-sm', { type: 'button', onclick: () => copy(guide, '안내 문구를 복사했어요') }, '안내 문구 복사'), h('button.pal-btn.is-ghost.is-sm', { type: 'button', onclick: () => copy(aUrl) }, '주소 복사')))))));
   };
 
   /* ================= 탭: 전화 ================= */
   AC.callTab = async (pane) => {
-    if (!usable()) return mount(pane, upsell('앱 전화(음성 · 영상)'));
+    if (!usable()) return mount(pane, callsOff('앱 전화(음성 · 영상)'));
     const list = AC.studentList().filter((s) => (s.status || 'active') !== 'left').sort((a, b) => String(a.id).localeCompare(String(b.id))).map((s, i) => Object.assign({}, s, { ext: String(1001 + i) }));
     let num = ''; const disp = h('div.pv-disp', ''), match = h('div.pv-match'), q = h('input.pal-input', { type: 'search', placeholder: '이름으로 찾기' }), cl = h('div.pa-contacts');
     const upd = () => { disp.textContent = num || '내선번호'; disp.classList.toggle('ph', !num); const hit = num ? list.filter((s) => s.ext.startsWith(num)) : []; mount(match, hit.slice(0, 4).map((s) => h('button.pv-cm', { type: 'button', onclick: () => { num = s.ext; upd(); } }, h('b', s.name), ' ', h('small', s.ext)))); };
@@ -163,50 +174,25 @@
 
   /* ================= 탭: ARS ================= */
   AC.arsTab = async (pane) => {
-    if (!usable()) return mount(pane, upsell('ARS(자동응답) 설정'));
     mount(pane, scope(h('div.pal-card.pa-card', '불러오는 중…')));
     try { const r = await api('arsGet', {}); const box = h('div.pa-ars'); mount(pane, scope(h('p.pal-small.pa-lead', '학부모가 학원 앱으로 전화를 걸면 맨 처음 이 안내가 나오고, 번호를 누르면 정해 둔 동작을 해요. 전화기에서 쓰는 ARS 와 같은 방식이에요.'), box));
       Lab.arsEditor(box, r.ars, r.defaults, async (a) => { if (!AC.need('settings')) throw new Error('권한이 없어요'); await api('arsSet', { ars: a }); }); }
     catch (e) { mount(pane, scope(h('div.pal-card.pa-card', e.message))); }
   };
 
-  /* ================= 탭: 이용권 ================= */
-  AC.planTab = async (pane) => {
-    try { await AC.attendInit(); } catch (e) {}
-    const ok = A.sub.active;
-    const pay = h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => {
-      if (S.role !== 'owner') throw new Error('이용권 결제는 학원 대표(원장)만 할 수 있어요.');
-      if (!g.PalGPay) throw new Error('Google Pay 도구를 불러오지 못했어요.');
-      const token = await g.PalGPay.pay({ test: true, price: A.price, cfg: { merchantName: 'PALAttend (테스트)' } });
-      await api('pay', { token, test: true }); toast('테스트 결제 완료 (청구 없음) · 이용권이 켜졌어요', 'ok'); await AC.attendInit(); AC.render();
-    }) }, 'svg:card:18', ` ${won(A.price)} · Google Pay 로 ${A.periodDays}일 ${ok ? '연장' : '켜기'} (테스트)`);
-    const feat = (ic, t, d) => h('li', h('span.pa-fic', 'svg:' + ic + ':20'), h('div', h('b', t), h('div.pal-small', d)));
-    mount(pane, scope(h('div.pa-cols',
-      h('div.pal-card.pa-card.pa-grow', h('h3.pal-h3', 'svg:card:18', ' PALAttend 이용권'), h('div.pa-price', h('b', won(A.price)), h('span', ` / ${A.periodDays}일`)),
-        h('p', ok ? `이용 중이에요 · ${new Date(A.sub.until).toLocaleString('ko-KR')} 까지` : '아직 이용권이 없어요.'),
-        A.error ? h('div.pal-alert.is-warning', h('div', h('b', '서버에 연결하지 못했어요'), A.error)) : null,
-        h('div.pal-alert.is-primary', h('div', h('b', '테스트 환경이에요'), 'Google Pay 테스트 카드로 결제창만 확인하고 실제로 돈이 빠져나가지 않아요. 실제 결제는 통합 요금제와 함께 열어요.')),
-        h('div.pa-actions', pay), h('p.pal-small', '결제는 학원 대표(원장)만 할 수 있어요.')),
-      h('div.pal-card.pa-card.pa-grow', h('h3.pal-h3', '이용권으로 쓸 수 있는 것'), h('ul.pa-feats',
-        feat('phone', '앱 전화 (음성 · 영상)', '전화번호 없이 학원 ↔ 학부모 앱끼리 바로 통화해요.'), feat('list', 'ARS (자동응답)', '처음 안내 → 번호 누르면 상담원 연결 · 안내 · 출결 확인 · 메시지 남기기.'),
-        feat('shield', '폭언 대응 (산업안전보건법 제41조)', '시작 음성 안내 · 1·2차 경고 · 통화 종료 · 기록 · 휴식.'), feat('voicemail', '메시지 남기기', '음성 · 글 메시지를 받아요 (글은 메시지함에도).')),
-        h('p.pal-small', '출석부 · 출석체크 키오스크 · 학부모 앱 알림 · 메시지는 이용권 없이 그대로 쓸 수 있어요.')))));
-  };
-
   /* ================= 탭 · 화면: 시스템 관리자 ================= */
-  async function adminView(box, onOpen) {
+  async function adminView(box) {
     mount(box, scope(h('div.pal-card.pa-card', '불러오는 중…')));
     try {
-      const r = await Lab.staffApi('')('adminList', {}); const cfg = r.cfg; const f = { price: cfg.price, periodDays: cfg.periodDays, ice: JSON.stringify(cfg.ice || []), apk: cfg.downloads.apk, exe: cfg.downloads.exe, ios: cfg.downloads.ios };
-      const fld = (t, k, ty) => h('label.pa-fld', h('span.pal-label', t), h('input.pal-input', { type: ty || 'text', value: f[k], oninput: (e) => { f[k] = e.target.value; } }));
+      const r = await Lab.staffApi('')('adminList', {}); const cfg = r.cfg; const f = { ice: JSON.stringify(cfg.ice || []), parentApk: cfg.downloads.parentApk, parentExe: cfg.downloads.parentExe, attendApk: cfg.downloads.attendApk, attendExe: cfg.downloads.attendExe, ios: cfg.downloads.ios };
+      const fld = (t, k) => h('label.pa-fld', h('span.pal-label', t), h('input.pal-input', { type: 'text', value: f[k], oninput: (e) => { f[k] = e.target.value; } }));
       mount(box, scope(
-        h('div.pal-card.pa-card', h('h3.pal-h3', 'svg:gear:18', ' 이용권 · 설치 파일 · 연결 설정'), h('div.pa-grid3', fld('이용권 가격(원)', 'price', 'number'), fld('이용 기간(일)', 'periodDays', 'number')),
-          fld('TURN/STUN 서버 (JSON, 선택) — 엄격한 통신망에서도 통화가 이어지게 해요', 'ice'), fld('안드로이드 APK 주소(https)', 'apk'), fld('윈도우 exe 주소(https)', 'exe'), fld('아이폰 앱 주소(https)', 'ios'),
-          h('div.pa-actions', h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { let ice; try { ice = JSON.parse(f.ice || '[]'); } catch (x) { throw new Error('TURN 설정이 올바른 JSON 이 아니에요'); } await Lab.staffApi('')('adminSetConfig', { price: Number(f.price), periodDays: Number(f.periodDays), ice, downloads: { apk: f.apk, exe: f.exe, ios: f.ios } }); toast('저장했어요', 'ok'); }) }, '저장'))),
-        h('div.pal-card.pa-card.pa-flush', h('h3.pal-h3.pa-pad', 'svg:school:18', ' 학원별 이용권'), h('table.pal-table', h('thead', h('tr', h('th', '학원'), h('th', '이용권'), h('th', '관리'))),
-          h('tbody', r.academies.map((a) => h('tr', h('td', h('b', a.name)), h('td', a.active ? h('span.pal-badge.is-success', new Date(a.until).toLocaleDateString('ko-KR') + '까지') : h('span.pal-badge.is-soft', '없음')),
-            h('td', h('div.pa-actions', h('button.pal-btn.is-ghost.is-sm', { type: 'button', onclick: () => adminBoard(a) }, '출결 보기'), ...[30, 90].map((d) => h('button.pal-btn.is-soft.is-sm', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { await Lab.staffApi(a.id)('adminGrant', { days: d }); toast(`${a.name} ${d}일 지급`, 'ok'); adminView(box); }) }, '+' + d + '일')), a.active ? h('button.pal-btn.is-ghost.is-sm', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { await Lab.staffApi(a.id)('adminGrant', { days: 0 }); toast('회수했어요', 'ok'); adminView(box); }) }, '회수') : null)))))),
-          h('p.pal-small.pa-pad', '“출결 보기”는 그 학원의 오늘 출결을 시스템 관리자 권한으로 열어 보고 고쳐요 (이용권이 없어도 돼요).'))));
+        h('div.pal-card.pa-card', h('h3.pal-h3', 'svg:gear:18', ' 연결 · 설치 파일 설정'),
+          fld('TURN/STUN 서버 (JSON, 선택) — 엄격한 통신망에서도 통화가 이어지게 해요', 'ice'), h('div.pa-grid3', fld('학부모 앱 APK 주소(https)', 'parentApk'), fld('학부모 앱 EXE 주소(https)', 'parentExe'), fld('아이폰 앱 주소(https)', 'ios')), h('div.pa-grid3', fld('출결 앱 APK 주소(https)', 'attendApk'), fld('출결 앱 EXE 주소(https)', 'attendExe')),
+          h('div.pa-actions', h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { let ice; try { ice = JSON.parse(f.ice || '[]'); } catch (x) { throw new Error('TURN 설정이 올바른 JSON 이 아니에요'); } await Lab.staffApi('')('adminSetConfig', { ice, downloads: { parentApk: f.parentApk, parentExe: f.parentExe, attendApk: f.attendApk, attendExe: f.attendExe, ios: f.ios } }); toast('저장했어요', 'ok'); }) }, '저장'))),
+        h('div.pal-card.pa-card.pa-flush', h('h3.pal-h3.pa-pad', 'svg:school:18', ' 학원별 출결 보기'), h('table.pal-table', h('thead', h('tr', h('th', '학원'), h('th', '관리'))),
+          h('tbody', r.academies.map((a) => h('tr', h('td', h('b', a.name)), h('td', h('button.pal-btn.is-ghost.is-sm', { type: 'button', onclick: () => adminBoard(a) }, '출결 보기')))))),
+          h('p.pal-small.pa-pad', '“출결 보기”는 그 학원의 오늘 출결을 시스템 관리자 권한으로 열어 보고 고쳐요.'))));
     } catch (e) { mount(box, scope(h('div.pal-card.pa-card', e.message))); }
   }
   async function adminBoard(a) {
@@ -222,7 +208,7 @@
   /** 학원이 없는 시스템 관리자용 입구 (학원 고르기 화면에서 부르면 모달로 열려요) */
   AC.attendAdminEntry = async (host) => {
     try { await Lab.staffApi('')('adminList', {}); } catch (e) { return; }
-    host.appendChild(h('div.card.sec', h('h2', 'PALAttend 시스템 관리자'), h('p.muted', '이용권 지급 · 가격 설정 · 학원 출결 보기를 학원에 들어가지 않고도 할 수 있어요.'), h('button.btn.btn-primary', { type: 'button', onclick: () => { const box = h('div'); AC.modal('PALAttend 시스템 관리자', box, [{ label: '닫기', primary: true }], { wide: true }); adminView(box); } }, '열기')));
+    host.appendChild(h('div.card.sec', h('h2', 'PALAttend 시스템 관리자'), h('p.muted', '연결 · 설치 파일 설정과 학원 출결 보기를 학원에 들어가지 않고도 할 수 있어요.'), h('button.btn.btn-primary', { type: 'button', onclick: () => { const box = h('div'); AC.modal('PALAttend 시스템 관리자', box, [{ label: '닫기', primary: true }], { wide: true }); adminView(box); } }, '열기')));
   };
 
   /* ================= 설정 › 출결 · 전화 ================= */
@@ -235,7 +221,7 @@
       h('span.pa-dot', { style: `background:${t.c[0]};box-shadow:0 0 0 4px ${t.c[2]}` }), h('b', t.n), t.soon ? h('small', '검토 후 적용') : null)));
     drawSw();
     const soft = h('input', { type: 'checkbox', checked: ui.soft !== false, onchange: (e) => { ui.soft = e.target.checked; AC.applyTheme(ui); } });
-    const saveUi = h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { if (!AC.need('settings')) return; await db().set(P('ui'), { accent: ui.accent, soft: ui.soft !== false }); AC.ui = { accent: ui.accent, soft: ui.soft !== false }; try { localStorage.setItem(LSUI(), JSON.stringify(AC.ui)); } catch (x) {} toast('화면 색을 저장했어요 (학원 모두에게 적용돼요)', 'ok'); }) }, '화면 색 저장');
+    const saveUi = h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { if (!AC.need('settings')) return; await db().update(P('ui'), { accent: ui.accent, soft: ui.soft !== false }); AC.ui = Object.assign({}, AC.ui, { accent: ui.accent, soft: ui.soft !== false }); try { localStorage.setItem(LSUI(), JSON.stringify(AC.ui)); } catch (x) {} toast('화면 색을 저장했어요 (학원 모두에게 적용돼요)', 'ok'); }) }, '화면 색 저장');
     /* 2) 출결 시간 */
     const f = {
       before: h('input.pal-input', { type: 'number', min: 10, max: 240, value: cfg.before }), grace: h('input.pal-input', { type: 'number', min: 0, max: 60, value: cfg.grace }),
@@ -250,9 +236,9 @@
       const v = { grace: n(f.grace.value, 0, 60, 0), before: n(f.before.value, 10, 240, 120), again: n(f.again.value, 1, 120, 10), reenter: n(f.reenter.value, 1, 60, 3), earlyMin: n(f.earlyMin.value, 1, 120, 10), early: chk.early, latePoint: chk.latePoint, phone4: chk.phone4, camera: chk.camera, pin: f.pin.value.replace(/\D/g, '').slice(0, 6), hello: f.hello.value.trim().slice(0, 40) };
       await db().set(P('kiosk'), v); toast('출결 시간을 저장했어요 (키오스크는 1분 안에 새 설정을 받아요)', 'ok'); }) }, '출결 시간 저장');
     /* 3) 전화 · ARS 시간 */
+    const callSw = h('label.pal-switch', h('input', { type: 'checkbox', checked: usable(), onchange: (e) => busy(e.target, async () => { if (!(await AC.setCalls(e.target.checked))) e.target.checked = !e.target.checked; else toast(e.target.checked ? '앱 전화를 켰어요' : '앱 전화를 껐어요', 'ok'); }) }), '앱 전화 사용');
     const arsBox = h('div.pa-ars-set');
     const loadArs = async () => {
-      if (!usable()) return mount(arsBox, h('p.pal-small', 'PALAttend 이용권을 켜면 상담 시간과 대기 시간을 여기서 정할 수 있어요. ', h('a', { href: '#/parents/plan' }, '이용권 보기')));
       try {
         const r = await api('arsGet', {}); const a = r.ars, days = ['일', '월', '화', '수', '목', '금', '토'];
         const rer = () => loadArsDraw();
@@ -273,10 +259,10 @@
         h('div.pa-grid3', lbl('하원 후 다시 등원 (몇 분 뒤부터)', f.reenter, '그 전에 다시 찍으면 “이미 하원”으로만 안내해요'), lbl('조퇴 기준 (수업이 몇 분 넘게 남았을 때)', f.earlyMin), lbl('화면 잠금 번호 (키오스크에서 나갈 때)', f.pin)),
         lbl('등원 인사말', f.hello), swt('early', '수업이 남았는데 하원하면 조퇴로 바꾸기'), swt('latePoint', `지각이면 '지각' 포인트도 주기${lateSkill ? ` (${lateSkill.pts}점)` : ' (포인트 항목에 지각을 먼저 만들어 주세요)'}`), swt('phone4', '전화번호 뒤 4자리로도 찍기'), swt('camera', '카메라로 QR 학생 카드 읽기'),
         h('div.pa-actions', saveK)),
-      h('div.pal-card.pa-card', h('h3.pal-h3', '전화 · ARS 시간'), arsBox)));
+      h('div.pal-card.pa-card', h('h3.pal-h3', '앱 전화 · ARS'), callSw, h('p.pal-small', '켜면 학부모 앱(PAL edu 패런츠)에 전화 탭이 생기고, 학부모가 거는 전화가 PAL 아카데미 어디서든 울려요. 끄면 전화 탭이 사라져요.'), arsBox)));
     loadArs();
   };
 
   /* ---------- 학원 › 학부모 · 출석체크 의 탭 ---------- */
-  AC.attendTab = (tab, pane) => ({ call: AC.callTab, ars: AC.arsTab, plan: AC.planTab, admin: AC.adminTab }[tab] || AC.todayTab)(pane);
+  AC.attendTab = (tab, pane) => ({ call: AC.callTab, ars: AC.arsTab, admin: AC.adminTab }[tab] || AC.todayTab)(pane);
 })(window);

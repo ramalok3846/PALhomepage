@@ -503,7 +503,7 @@ setAt('users/M2/consent', null);
   q = await worker.fetch(new Request('https://www.ramalok.kr' + PU, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"action":"login","code":"AAAA2222"}' }), { ASSETS: ENV.ASSETS });
   ok(q.status === 500 && (await q.json()).error === 'server_misconfigured', '패런츠: 환경변수가 없으면 500 안내');
 }
-// 10) PALAttend (/api/pal-attend): 이용권(Google Pay 테스트 1,000원) · 앱 전화 · ARS · 폭언 대응 · 시스템 관리자 — 출결/알림은 PAL 아카데미 기존 데이터(attend · checkins · pfeed · msgs)를 써요
+// 10) PALAttend (/api/pal-attend): 앱 전화(학원이 설정에서 켬) · ARS · 폭언 대응 · 시스템 관리자 (유료/결제 없음) — 출결/알림은 PAL 아카데미 기존 데이터(attend · checkins · pfeed · msgs)를 써요
 {
   const AID = 'ACAD0002', D = 'palacademy/data/' + AID, L = 'palacademy/att/' + AID, AU = '/api/pal-attend', PU = '/api/pal-parents';
   const kst = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
@@ -522,15 +522,12 @@ setAt('users/M2/consent', null);
   q = await call({ action: 'roster', aid: AID }, TX);
   ok(q.status === 403 && q.body.error === 'not_member', '출결: 다른 학원 직원 → 403');
   q = await call({ action: 'callStart', aid: AID, sid: 's1', kind: 'voice' }, TT);
-  ok(q.status === 402 && q.body.error === 'subscription_required', 'PALAttend: 이용권이 없으면 전화는 → 402');
+  ok(q.status === 409 && q.body.error === 'calls_off', 'PALAttend: 학원이 앱 전화를 켜기 전에는 전화가 안 걸려요 (409)');
   q = await call({ action: 'status', aid: AID }, TT);
-  ok(q.status === 200 && q.body.price === 1000 && q.body.mode === 'test' && q.body.sub.active === false, 'PALAttend: 이용권 기본 가격 1000원 · 테스트 환경');
-  q = await call({ action: 'pay', aid: AID, token: 'gpay-token', test: true }, TT);
-  ok(q.status === 403 && q.body.error === 'owner_only', 'PALAttend: 결제는 학원 대표만');
-  q = await call({ action: 'pay', aid: AID, token: 'gpay-token', test: false }, TO);
-  ok(q.status === 409 && q.body.error === 'live_disabled', 'PALAttend: 실제 결제는 아직 막힘');
-  q = await call({ action: 'pay', aid: AID, token: 'gpay-token', test: true }, TO);
-  ok(q.status === 200 && q.body.charged === false && q.body.sub.active && getAt('palacademy/attorders/' + AID) && getAt('palacademy/attsub/' + AID).until > Date.now() + 29 * 864e5, 'PALAttend: Google Pay 테스트 결제 → 30일 이용권 (청구 없음)');
+  ok(q.status === 200 && q.body.calls === false && q.body.isAdmin === false && !('price' in q.body) && !('sub' in q.body), 'PALAttend: 상태에는 가격 · 이용권이 없어요 (유료 기능 없음)');
+  q = await call({ action: 'pay', aid: AID, token: 'x', test: true }, TO);
+  ok(q.status === 400 && q.body.error === 'unknown_action', 'PALAttend: 결제 기능은 없어요');
+  setAt(D + '/ui', { calls: true }); // 설정 › 출결 · 전화 › 앱 전화 사용 (학원 화면이 data/{aid}/ui 에 저장)
   // 학부모 로그인 (전화번호 뒤 4자리 · 학생번호) — /api/pal-parents
   q = await post(PU, { action: 'login', aid: AID, name: '김 학생', phone4: '9999' });
   ok(q.status === 404 && q.body.error === 'not_found', '학부모 로그인: 번호가 틀리면 404');
@@ -554,7 +551,7 @@ setAt('users/M2/consent', null);
   q = await call({ action: 'poll', token: ptok2, since: 0 });
   ok(q.status === 200 && getAt(L + '/hb/s1').at, '학부모: 앱 연결 표시(poll)');
   q = await call({ action: 'config', token: ptok2 });
-  ok(q.status === 200 && q.body.academy.name === '출결학원' && q.body.ars.legal.on === true && /폭언/.test(q.body.ars.legal.notice) && q.body.ice[0].urls[0].startsWith('stun:') && q.body.child.name === '김학생' && q.body.sub.active, '학부모: 설정 — ARS 기본 문구에 산업안전보건법 안내 포함');
+  ok(q.status === 200 && q.body.academy.name === '출결학원' && q.body.ars.legal.on === true && /폭언/.test(q.body.ars.legal.notice) && q.body.ice[0].urls[0].startsWith('stun:') && q.body.child.name === '김학생' && q.body.enabled === true, '학부모: 설정 — ARS 기본 문구에 산업안전보건법 안내 포함');
   // 출결은 PAL 아카데미 데이터 — 오늘 등하원 · 출결을 부모가 확인 (ARS 1번)
   setAt(D + '/checkins/' + day + '/s1', { in: Date.now() - 3600e3, n: 1, by: '키오스크' });
   setAt(D + '/attend/s1/' + day + '/c1', { st: 'late', min: 7, at: Date.now() });
@@ -623,20 +620,20 @@ setAt('users/M2/consent', null);
   q = await call({ action: 'adminList' }, TT);
   ok(q.status === 403, '관리자: 일반 직원은 관리자 기능 못 씀');
   q = await call({ action: 'adminList' }, TA);
-  ok(q.status === 200 && q.body.academies.some((a) => a.id === AID && a.active) && q.body.cfg.price === 1000, '관리자: 학원 목록 · 이용권 상태');
-  q = await call({ action: 'adminSetConfig', price: 1500, periodDays: 30, ice: [{ urls: 'turn:turn.example.com:3478', username: 'u', credential: 'c' }, { urls: 'http://bad' }] }, TA);
-  ok(q.status === 200 && q.body.cfg.price === 1500 && q.body.cfg.ice.length === 1, '관리자: 이용권 가격 · TURN 서버 설정');
-  q = await call({ action: 'status', aid: AID }, TO);
-  ok(q.body.price === 1500, '관리자: 바꾼 가격이 학원 화면에 반영');
-  q = await call({ action: 'adminGrant', aid: AID, days: 0 }, TA);
-  q = await call({ action: 'roster', aid: AID }, TT);
-  ok(q.status === 402, '관리자: 이용권 회수');
+  ok(q.status === 200 && q.body.academies.some((a) => a.id === AID) && Array.isArray(q.body.cfg.ice) && !('price' in q.body.cfg), '관리자: 학원 목록 · 연결 설정 (가격 없음)');
+  q = await call({ action: 'adminSetConfig', ice: [{ urls: 'turn:turn.example.com:3478', username: 'u', credential: 'c' }, { urls: 'http://bad' }], downloads: { parentApk: 'https://example.com/a.apk', attendExe: 'javascript:alert(1)', ios: '' } }, TA);
+  ok(q.status === 200 && q.body.cfg.ice.length === 1 && q.body.cfg.downloads.parentApk === 'https://example.com/a.apk' && q.body.cfg.downloads.attendExe === '', '관리자: TURN 서버 · 설치 파일 주소 (https 만)');
+  q = await call({ action: 'adminGrant', aid: AID, days: 30 }, TA);
+  ok(q.status === 400 && q.body.error === 'unknown_action', '관리자: 이용권 지급 기능은 없어요');
   q = await call({ action: 'roster', aid: AID }, TA);
-  ok(q.status === 200 && q.body.isAdmin === true, '관리자: 이용권이 없어도 어느 학원이든 열어서 관리');
-  q = await call({ action: 'poll', token: ptok2, since: 0 });
-  ok(q.status === 402, '학부모: 이용권이 없는 학원은 앱 전화가 꺼짐');
+  ok(q.status === 200 && q.body.isAdmin === true, '관리자: 어느 학원이든 열어서 관리');
+  setAt(D + '/ui', { calls: false });
+  q = await call({ action: 'callStart', token: ptok2, kind: 'voice' });
+  ok(q.status === 409 && q.body.error === 'calls_off', '학부모: 학원이 앱 전화를 끄면 전화가 안 걸려요');
+  q = await call({ action: 'config', token: ptok2 });
+  ok(q.body.enabled === false, '학부모: 설정에 앱 전화 꺼짐이 전달돼요 (전화 탭 숨김)');
   q = await post(PU, { action: 'summary', token: ptok2 });
-  ok(q.status === 200, '학부모: 이용권이 없어도 기존 학부모 앱(출결 · 소식)은 그대로');
+  ok(q.status === 200, '학부모: 앱 전화가 꺼져 있어도 기존 학부모 앱(출결 · 소식)은 그대로');
   q = await call({ action: 'mark', aid: AID, sid: 's2', st: 'in', cid: 'c1' }, TA);
   ok(q.status === 200, '관리자: 출결 직접 수정');
   setAt(D + '/students/s1/parentPhone', '010-4444-7777');

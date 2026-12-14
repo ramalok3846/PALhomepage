@@ -148,8 +148,8 @@
   AC.route('parents', async (main, [tab, arg]) => {
     tab = tab || 'kiosk';
     const A = AC.attend || {};
-    // 오늘 출결(키오스크) · 학생번호 · 메시지는 기존 그대로, 전화 · ARS · 이용권 · 시스템 관리자는 PALAttend (v-calls.js)
-    const T = [['kiosk', '오늘 출결'], ['nos', 'PAL 학생번호'], ['msgs', '메시지' + (unread ? ` (${unread})` : '')], ['call', '전화'], ['ars', 'ARS'], ['plan', 'PALAttend 이용권']].concat(A.isAdmin ? [['admin', '시스템 관리자']] : []);
+    // 오늘 출결(키오스크) · 학생번호 · 메시지는 기존 그대로, 전화 · ARS · 시스템 관리자는 PALAttend (v-calls.js)
+    const T = [['kiosk', '오늘 출결'], ['nos', 'PAL 학생번호'], ['msgs', '메시지' + (unread ? ` (${unread})` : '')], ['call', '전화'], ['ars', 'ARS']].concat(A.isAdmin ? [['admin', '시스템 관리자']] : []);
     const pane = el('div', { id: 'pane' });
     mount(main, AC.head('PAL EDU PARENTS · PALATTEND', '출결 · 학부모', el('a', { class: 'btn btn-ghost', href: APP_URL, target: '_blank', rel: 'noopener' }, '학부모 앱 열어 보기'), el('button', { class: 'btn btn-primary', onclick: openKiosk }, '출석체크 열기')),
       el('div', { class: 'sp-tabs' }, AC.tabs(T, tab, (k) => AC.go('#/parents/' + k))), pane);
