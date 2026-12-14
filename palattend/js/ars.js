@@ -1,4 +1,4 @@
-/* PALAttend(테스트) — ARS(자동응답): 재생 엔진 · 전화 화면 · 학원용 편집기
+/* PALAttend — ARS(자동응답): 재생 엔진 · 전화 화면 · 학원용 편집기
  * 학부모가 학원에 전화를 걸면 맨 처음 안내가 나오고(인사말 → 산업안전보건법 고객응대근로자 보호 안내 → 메뉴), 번호를 누르면 그 동작을 해요.
  *   동작: 하위 메뉴(goto) · 상담원 연결(connect) · 안내 말하기(info) · 메시지 남기기(vm) · 오늘 출결 알려주기(attend) · 끊기(hangup) · 메뉴 다시 듣기(repeat)
  *   키: 0~9 메뉴 번호, * 이전 메뉴, # 처음 메뉴 (안내 중에 눌러도 바로 넘어가요. 단 법정 안내 문구는 끝까지 나와요)
@@ -119,57 +119,57 @@
     return { end };
   };
 
-  /** 글자 한 줄을 받는 작은 창 */
+  /** 글자를 받는 작은 창 */
   Lab.askText = (msg, init) => new Promise((res) => {
-    const ta = h('textarea.in', { rows: 4, maxlength: 500 }, init || ''); const back = h('div.modal-bg');
+    const ta = h('textarea', { rows: 4, maxlength: 500 }, init || ''); const back = h('div.pa-modal-bg');
     const done = (v) => { back.remove(); res(v); };
-    mount(back, h('div.modal', h('p', msg), ta, h('div.row.end', h('button.btn.ghost', { type: 'button', onclick: () => done('') }, '취소'), h('button.btn.primary', { type: 'button', onclick: () => done(ta.value.trim()) }, '보내기'))));
+    mount(back, h('div.pa-modal', h('p', msg), ta, h('div.pa-row', h('button', { type: 'button', onclick: () => done('') }, '취소'), h('button.pri', { type: 'button', onclick: () => done(ta.value.trim()) }, '보내기'))));
     document.body.appendChild(back); ta.focus();
   });
 
-  /* ---------- 학원용 ARS 편집기 ---------- */
+  /* ---------- 학원용 ARS 편집기 (palcss1 모양) ---------- */
   Lab.arsEditor = (box, ars, defaults, onSave) => {
     let A = JSON.parse(JSON.stringify(ars));
-    const inp = (v, on, attrs) => h('input.in', Object.assign({ type: 'text', value: v == null ? '' : v, oninput: (e) => on(e.target.value) }, attrs || {}));
-    const num = (v, on, a, b) => h('input.in.num', { type: 'number', min: a, max: b, value: v, oninput: (e) => on(Number(e.target.value)) });
+    const inp = (v, on, attrs) => h('input.pal-input', Object.assign({ type: 'text', value: v == null ? '' : v, oninput: (e) => on(e.target.value) }, attrs || {}));
+    const num = (v, on, a, b) => h('input.pal-input', { type: 'number', min: a, max: b, value: v, oninput: (e) => on(Number(e.target.value)) });
+    const lab = (t, ctl, hint) => h('label.pa-fld', h('span.pal-label', t), ctl, hint ? h('small.pal-small', hint) : null);
+    const sw = (checked, on, text) => h('label.pal-switch', h('input', { type: 'checkbox', checked, onchange: (e) => on(e.target.checked) }), text);
+    const days = ['일', '월', '화', '수', '목', '금', '토'];
     const draw = () => {
-      const days = ['일', '월', '화', '수', '목', '금', '토'];
       mount(box,
-        h('div.card',
-          h('h3', 'svg:phone:18', ' 기본'), h('label.chk', h('input', { type: 'checkbox', checked: A.enabled, onchange: (e) => { A.enabled = e.target.checked; } }), ' 자동응답(ARS) 사용  ', h('small.muted', '끄면 걸자마자 상담 직원을 호출해요')),
-          h('label.fld', '첫 인사말', inp(A.greeting, (v) => { A.greeting = v; })),
-          h('div.grid3', h('label.fld', '대기 시간(초)', num(A.waitSec, (v) => { A.waitSec = v; }, 10, 60)), h('label.fld', '무입력 대기(초)', num(A.idleSec, (v) => { A.idleSec = v; }, 4, 20)), h('label.fld', '무입력 반복 횟수', num(A.maxRepeat, (v) => { A.maxRepeat = v; }, 0, 5))),
-          h('label.chk', h('input', { type: 'checkbox', checked: A.hours.on, onchange: (e) => { A.hours.on = e.target.checked; draw(); } }), ' 상담 시간 설정 (밖이면 메시지 남기기로 안내)'),
-          A.hours.on ? h('div.row', inp(A.hours.start, (v) => { A.hours.start = v; }, { type: 'time' }), '~', inp(A.hours.end, (v) => { A.hours.end = v; }, { type: 'time' }), days.map((n, i) => h('label.chk.sm', h('input', { type: 'checkbox', checked: A.hours.days.includes(i), onchange: (e) => { A.hours.days = A.hours.days.filter((x) => x !== i).concat(e.target.checked ? [i] : []); } }), n))) : null,
-          h('label.fld', '상담 시간 밖 안내', inp(A.outOfHours, (v) => { A.outOfHours = v; })),
-          h('label.fld', '상담원 연결이 안 될 때 안내', inp(A.noStaff, (v) => { A.noStaff = v; }))),
-        h('div.card.legal',
-          h('h3', 'svg:shield:18', ' 고객응대근로자 보호 안내 (산업안전보건법 제41조)'),
-          h('p.muted', '사업주는 고객의 폭언 등으로부터 상담 직원을 보호해야 하고, 시행규칙 제41조 제1호는 “폭언 등을 하지 않도록 요청하는 문구 게시 또는 ', h('b', '음성 안내'), '”를 들고 있어요. 전화를 걸면 인사말 바로 뒤에 아래 안내가 자동으로 나오고, 건너뛸 수 없어요. 이 문구는 참고용 기본값이며 법률 자문이 아니에요. 학원 상황에 맞는지는 국가법령정보센터 원문이나 노무 전문가에게 확인하세요.'),
-          h('label.chk', h('input', { type: 'checkbox', checked: A.legal.on, onchange: (e) => { A.legal.on = e.target.checked; draw(); } }), ' 시작 안내 사용'),
-          !A.legal.on ? h('div.warnbox', 'svg:alert:18', ' 끄면 폭언 등을 하지 말아 달라는 음성 안내가 나오지 않아요. 다른 방법(문구 게시 등)으로 조치하고 계신지 확인하세요.') : null,
-          h('label.fld', '시작 안내', h('textarea.in', { rows: 3, maxlength: 400, oninput: (e) => { A.legal.notice = e.target.value; } }, A.legal.notice)),
-          h('label.chk', h('input', { type: 'checkbox', checked: A.legal.noRecord, onchange: (e) => { A.legal.noRecord = e.target.checked; } }), ' “', A.legal.noRecordText, '” 도 안내 (이 시스템은 통화를 녹음하지 않아요)'),
-          h('label.fld', '1차 경고 (상담 직원이 [폭언 대응]을 누르면 상대에게 들려줘요)', h('textarea.in', { rows: 2, maxlength: 300, oninput: (e) => { A.legal.warn1 = e.target.value; } }, A.legal.warn1)),
-          h('label.fld', '2차 경고 (이어서 한 번 더 누르면 들려주고 통화를 끊어요)', h('textarea.in', { rows: 2, maxlength: 300, oninput: (e) => { A.legal.warn2 = e.target.value; } }, A.legal.warn2))),
+        h('div.pal-card.pa-card', h('h3.pal-h3', 'svg:phone:18', ' 기본'), sw(A.enabled, (v) => { A.enabled = v; }, '자동응답(ARS) 사용 — 끄면 걸자마자 상담 직원을 호출해요'),
+          lab('첫 인사말', inp(A.greeting, (v) => { A.greeting = v; })),
+          h('div.pa-grid3', lab('상담원 대기 시간(초)', num(A.waitSec, (v) => { A.waitSec = v; }, 10, 60)), lab('무입력 대기(초)', num(A.idleSec, (v) => { A.idleSec = v; }, 4, 20)), lab('무입력 반복 횟수', num(A.maxRepeat, (v) => { A.maxRepeat = v; }, 0, 5))),
+          sw(A.hours.on, (v) => { A.hours.on = v; draw(); }, '상담 시간 정하기 (시간 밖이면 메시지 남기기로 안내)'),
+          A.hours.on ? h('div.pa-row2', inp(A.hours.start, (v) => { A.hours.start = v; }, { type: 'time' }), h('span', '~'), inp(A.hours.end, (v) => { A.hours.end = v; }, { type: 'time' }), days.map((n, i) => h('label.pal-chip' + (A.hours.days.includes(i) ? '.is-active' : ''), { onclick: (e) => { e.preventDefault(); A.hours.days = A.hours.days.includes(i) ? A.hours.days.filter((x) => x !== i) : A.hours.days.concat(i); draw(); } }, n))) : null,
+          lab('상담 시간 밖 안내', inp(A.outOfHours, (v) => { A.outOfHours = v; })),
+          lab('상담원 연결이 안 될 때 안내', inp(A.noStaff, (v) => { A.noStaff = v; }))),
+        h('div.pal-card.pa-card.pa-legal', h('h3.pal-h3', 'svg:shield:18', ' 고객응대근로자 보호 안내 (산업안전보건법 제41조)'),
+          h('p.pal-small', '사업주는 고객의 폭언 등으로부터 상담 직원을 보호해야 하고, 시행규칙 제41조 제1호는 “폭언 등을 하지 않도록 요청하는 문구 게시 또는 ', h('b', '음성 안내'), '”를 들고 있어요. 전화를 걸면 인사말 바로 뒤에 아래 안내가 자동으로 나오고, 건너뛸 수 없어요. 문구는 참고용 기본값이며 법률 자문이 아니에요. 학원 상황에 맞는지는 국가법령정보센터 원문이나 노무 전문가에게 확인하세요.'),
+          sw(A.legal.on, (v) => { A.legal.on = v; draw(); }, '시작 안내 사용'),
+          !A.legal.on ? h('div.pal-alert.is-warning', h('div', h('b', '시작 안내가 꺼져 있어요'), '폭언 등을 하지 말아 달라는 음성 안내가 나오지 않아요. 문구 게시 등 다른 방법으로 조치하고 계신지 확인하세요.')) : null,
+          lab('시작 안내', h('textarea.pal-textarea', { rows: 3, maxlength: 400, oninput: (e) => { A.legal.notice = e.target.value; } }, A.legal.notice)),
+          sw(A.legal.noRecord, (v) => { A.legal.noRecord = v; }, `“${A.legal.noRecordText}” 도 안내 (이 시스템은 통화를 녹음하지 않아요)`),
+          lab('1차 경고 — 상담 중 [폭언 대응]을 누르면 상대에게 들려줘요', h('textarea.pal-textarea', { rows: 2, maxlength: 300, oninput: (e) => { A.legal.warn1 = e.target.value; } }, A.legal.warn1)),
+          lab('2차 경고 — 한 번 더 누르면 들려주고 통화를 끊어요', h('textarea.pal-textarea', { rows: 2, maxlength: 300, oninput: (e) => { A.legal.warn2 = e.target.value; } }, A.legal.warn2))),
         Object.keys(A.nodes).map((id) => nodeCard(id)),
-        h('div.row', h('button.btn.ghost', { type: 'button', onclick: () => { let n = 1; while (A.nodes['menu' + n]) n++; A.nodes['menu' + n] = { say: '', keys: {} }; draw(); } }, 'svg:plus:16', ' 하위 메뉴 추가'),
-          h('button.btn.ghost', { type: 'button', onclick: () => { if (confirm('기본 설정으로 되돌릴까요? (저장하기 전까지는 바뀌지 않아요)')) { A = JSON.parse(JSON.stringify(defaults)); draw(); } } }, '기본값으로'),
-          h('span.grow'), h('button.btn.ghost', { type: 'button', onclick: () => Lab.arsPhone({ ars: A, name: '미리 듣기', child: { name: '김학생' }, preview: true }) }, 'svg:play:16', ' 미리 듣기'),
-          h('button.btn.primary', { type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { await onSave(A); Lab.toast('저장했어요'); } catch (x) { Lab.toast(x.message, 'err'); } e.currentTarget.disabled = false; } }, 'svg:check:16', ' 저장')));
+        h('div.pa-actions', h('button.pal-btn.is-ghost.is-sm', { type: 'button', onclick: () => { let n = 1; while (A.nodes['menu' + n]) n++; A.nodes['menu' + n] = { say: '', keys: {} }; draw(); } }, 'svg:plus:16', ' 하위 메뉴 추가'),
+          h('button.pal-btn.is-ghost.is-sm', { type: 'button', onclick: () => { if (confirm('기본 설정으로 되돌릴까요? (저장하기 전까지는 바뀌지 않아요)')) { A = JSON.parse(JSON.stringify(defaults)); draw(); } } }, '기본값으로'),
+          h('span.pal-grow'), h('button.pal-btn.is-soft', { type: 'button', onclick: () => Lab.arsPhone({ ars: A, name: '미리 듣기', child: { name: '김학생' }, preview: true }) }, 'svg:play:16', ' 미리 듣기'),
+          h('button.pal-btn', { type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { await onSave(A); Lab.toast('ARS 를 저장했어요', 'ok'); } catch (x) { Lab.toast(x.message, 'err'); } e.currentTarget.disabled = false; } }, 'svg:check:16', ' 저장')));
     };
     const nodeCard = (id) => {
       const n = A.nodes[id]; const ids = Object.keys(A.nodes).filter((x) => x !== id);
-      return h('div.card', h('div.row', h('h3.grow', id === 'root' ? 'svg:list:18' : 'svg:list:18', id === 'root' ? ' 첫 메뉴' : ' 하위 메뉴 · ' + id), id !== 'root' ? h('button.btn.ghost.sm', { type: 'button', onclick: () => { delete A.nodes[id]; draw(); } }, 'svg:trash:16', ' 삭제') : null),
-        h('label.fld', '안내 멘트', h('textarea.in', { rows: 3, maxlength: 500, oninput: (e) => { n.say = e.target.value; } }, n.say)),
-        h('div.keys', Object.keys(n.keys).sort().map((k) => {
+      return h('div.pal-card.pa-card', h('div.pa-row2', h('h3.pal-h3.pal-grow', 'svg:list:18', id === 'root' ? ' 첫 메뉴' : ' 하위 메뉴 · ' + id), id !== 'root' ? h('button.pal-btn.is-ghost.is-sm', { type: 'button', onclick: () => { delete A.nodes[id]; draw(); } }, 'svg:trash:16', ' 삭제') : null),
+        lab('안내 멘트', h('textarea.pal-textarea', { rows: 3, maxlength: 500, oninput: (e) => { n.say = e.target.value; } }, n.say)),
+        h('div.pa-keys', Object.keys(n.keys).sort().map((k) => {
           const e = n.keys[k];
-          const sel = h('select.in.sm', { onchange: (ev) => { const t = ev.target.value; e.a = { t }; if (t === 'goto') e.a.to = ids[0] || ''; if (t === 'info') e.a.say = ''; if (t === 'connect') e.a.dept = ''; draw(); } }, Object.entries(ATYPES).map(([v, l]) => h('option', { value: v, selected: e.a.t === v }, l)));
-          const param = e.a.t === 'goto' ? h('select.in.sm', { onchange: (ev) => { e.a.to = ev.target.value; } }, ids.map((x) => h('option', { value: x, selected: e.a.to === x }, x))) : e.a.t === 'info' ? inp(e.a.say, (v) => { e.a.say = v; }, { placeholder: '말할 내용', maxlength: 400 }) : e.a.t === 'connect' ? inp(e.a.dept, (v) => { e.a.dept = v; }, { placeholder: '부서(선택) 예: 상담', maxlength: 20 }) : h('span.faint', '');
-          return h('div.keyrow', h('b.kbadge', k === '*' ? '*' : k), inp(e.label, (v) => { e.label = v; }, { placeholder: '버튼 이름', maxlength: 40 }), sel, param, h('button.btn.ghost.sm', { type: 'button', 'aria-label': '이 번호 지우기', onclick: () => { delete n.keys[k]; draw(); } }, 'svg:close:16'));
+          const sel = h('select.pal-select', { onchange: (ev) => { const t = ev.target.value; e.a = { t }; if (t === 'goto') e.a.to = ids[0] || ''; if (t === 'info') e.a.say = ''; if (t === 'connect') e.a.dept = ''; draw(); } }, Object.entries(ATYPES).map(([v, l]) => h('option', { value: v, selected: e.a.t === v }, l)));
+          const param = e.a.t === 'goto' ? h('select.pal-select', { onchange: (ev) => { e.a.to = ev.target.value; } }, ids.map((x) => h('option', { value: x, selected: e.a.to === x }, x))) : e.a.t === 'info' ? inp(e.a.say, (v) => { e.a.say = v; }, { placeholder: '말할 내용', maxlength: 400 }) : e.a.t === 'connect' ? inp(e.a.dept, (v) => { e.a.dept = v; }, { placeholder: '부서(선택) 예: 상담', maxlength: 20 }) : h('span');
+          return h('div.pa-keyrow', h('b.pa-kbadge', k), inp(e.label, (v) => { e.label = v; }, { placeholder: '버튼 이름', maxlength: 40 }), sel, param, h('button.pal-btn.is-ghost.is-sm.is-icon', { type: 'button', 'aria-label': '이 번호 지우기', onclick: () => { delete n.keys[k]; draw(); } }, 'svg:close:16'));
         })),
-        h('div.row', h('select.in.sm', { id: 'add-' + id }, KEYS.filter((k) => !n.keys[k]).map((k) => h('option', { value: k }, keyName(k) + ' 번'))), h('button.btn.ghost.sm', { type: 'button', onclick: () => { const s = box.querySelector('#add-' + id); if (!s || !s.value) return; n.keys[s.value] = { label: '', a: { t: 'info', say: '' } }; draw(); } }, 'svg:plus:16', ' 번호 추가'),
-          h('small.muted', '* 이전 메뉴 · # 처음 메뉴는 늘 쓸 수 있어요')));
+        h('div.pa-row2', h('select.pal-select.pa-short', { id: 'add-' + id }, KEYS.filter((k) => !n.keys[k]).map((k) => h('option', { value: k }, keyName(k) + ' 번'))), h('button.pal-btn.is-soft.is-sm', { type: 'button', onclick: () => { const s = box.querySelector('#add-' + id); if (!s || !s.value) return; n.keys[s.value] = { label: '', a: { t: 'info', say: '' } }; draw(); } }, 'svg:plus:16', ' 번호 추가'),
+          h('small.pal-small', '* 이전 메뉴 · # 처음 메뉴는 늘 쓸 수 있어요')));
     };
     draw();
   };

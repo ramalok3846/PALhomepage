@@ -1,7 +1,7 @@
 /* PAL 출석체크 — 학원 입구 태블릿용 전체 화면 키오스크 (/palacademy/?mode=attend&aid=학원)
  * 학생이 PAL 학생번호(8자리) · QR 학생 카드(카메라 · 바코드 스캐너) · 전화번호 뒤 4자리로 등원 · 하원을 찍어요.
  *  - 처음 찍으면 등원: 지금 하는 수업과 곧(설정: 120분 안) 시작하는 수업을 반 출석부에 출석 · 지각(n분)으로 넣어요.
- *  - 10분이 지나 다시 찍으면 하원: 수업이 10분 넘게 남았으면 조퇴로 바꾸고(설정), 아직 시작 안 한 수업 체크는 지워요.
+ *  - 설정한 시간(기본 10분)이 지나 다시 찍으면 하원: 수업이 설정한 시간(기본 10분) 넘게 남았으면 조퇴로 바꾸고(설정), 아직 시작 안 한 수업 체크는 지워요.
  *  - 학부모 앱(PAL edu 패런츠)에 "16:02 등원했어요" 같은 소식을 남겨요 (data/{aid}/pfeed/{sid}).
  *  기록: data/{aid}/checkins/{날짜}/{sid} {in, out, n, by} · 출결: data/{aid}/attend/{sid}/{날짜}/{cid} {st, min?, note?, at, by, kiosk:true}
  *  설정: data/{aid}/kiosk — 학원 › 학부모 · 출석체크 › 출석체크 탭에서 바꿔요 (v-parents.js)
@@ -32,8 +32,8 @@
     let kind = opt.force || '';
     if (!kind) {
       if (!cur || !cur.in) kind = 'in';
-      else if (cur.out && cur.out >= cur.in) kind = t - cur.out < 3 * 60e3 ? 'again-out' : 'in';
-      else kind = t - cur.in < 10 * 60e3 ? 'again' : 'out';
+      else if (cur.out && cur.out >= cur.in) kind = t - cur.out < Number(cfg.reenter || 3) * 60e3 ? 'again-out' : 'in';
+      else kind = t - cur.in < Number(cfg.again || 10) * 60e3 ? 'again' : 'out';
     }
     const res = { kind, s, t, marks: [], sess: AC.sessionsOn(s, day) };
     if (kind === 'again') { res.at = cur.in; return res; }
@@ -59,7 +59,7 @@
         const st = AC.toMin(x.s), en = AC.toMin(x.e), r = att[x.c.id];
         if (!r || st === null || en === null) continue;
         if (st > nm) { if (r.kiosk && cur && cur.in && (r.at || 0) >= cur.in) { await db().remove(P(`attend/${sid}/${day}/${x.c.id}`)); res.marks.push({ x, st: 'cleared' }); } continue; } // 수업 시작 전에 갔어요
-        if (cfg.early && en - nm > 10 && (r.st === 'in' || r.st === 'late')) {
+        if (cfg.early && en - nm > Number(cfg.earlyMin || 10) && (r.st === 'in' || r.st === 'late')) {
           const note = [r.st === 'late' && r.min ? `지각 ${r.min}분` : '', `${hm(t)} 하원 (${en - nm}분 일찍)`].filter(Boolean).join(' · ');
           await db().update(P(`attend/${sid}/${day}/${x.c.id}`), { st: 'early', note, out: t, at: t, by });
           res.marks.push({ x, st: 'early', left: en - nm });

@@ -77,9 +77,9 @@
 
   AC.route('settings', async (main, [tab]) => {
     if (tab === 'members') return AC.go('#/staff/team');
-    tab = ['info', 'skills', 'data'].includes(tab) ? tab : 'info';
+    tab = ['info', 'skills', 'attend', 'data'].includes(tab) ? tab : 'info';
     const box = el('div');
-    mount(main, AC.head('SETTINGS', '설정'), AC.tabs([['info', '학원 정보'], ['skills', '포인트 항목'], ['data', '백업·삭제']], tab, (k) => AC.go('#/settings/' + k)), el('p', { class: 'faint' }, '함께 쓰는 사람 · 초대 · 권한은 ', el('a', { href: '#/staff/team' }, '직원 · 업무'), ' 메뉴로 옮겼어요.'), box);
-    await ({ info, skills, data })[tab](box);
+    mount(main, AC.head('SETTINGS', '설정'), AC.tabs([['info', '학원 정보'], ['skills', '포인트 항목'], ['attend', '출결 · 전화 · 화면 색'], ['data', '백업·삭제']], tab, (k) => AC.go('#/settings/' + k)), el('p', { class: 'faint' }, '함께 쓰는 사람 · 초대 · 권한은 ', el('a', { href: '#/staff/team' }, '직원 · 업무'), ' 메뉴로 옮겼어요.'), box);
+    await ({ info, skills, attend: (b) => AC.attendSettings(b), data })[tab](box);
   });
 })(window);

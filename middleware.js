@@ -129,7 +129,7 @@ const SITE = {
     "/palmath/",
     "/palacademy/",
     "/palparents/",
-    "/pallab/",
+    "/palattend/",
     "/purpletalk/",
     "/korail-lcd/",
     "/dronegame/"
@@ -153,7 +153,6 @@ const SITE = {
     "/palmath",
     "/palacademy",
     "/palparents",
-    "/pallab",
     "/purpletalk",
     "/korail-lcd",
     "/dronegame"

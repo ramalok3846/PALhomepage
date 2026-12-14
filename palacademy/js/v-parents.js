@@ -13,7 +13,8 @@
   const VBASE = (() => { try { return new URL('../vendor/', document.currentScript.src).href; } catch (e) { return location.origin + '/palacademy/vendor/'; } })();
   const APP_URL = location.origin + '/palparents/';
   const KIOSK_URL = location.origin + '/palacademy/?mode=attend';
-  const KDEF = { grace: 0, before: 120, early: true, latePoint: false, phone4: true, camera: true, pin: '', hello: '' };
+  // again: 등원 후 몇 분 뒤부터 하원으로 찍는지 · reenter: 하원 후 몇 분 뒤부터 다시 등원으로 찍는지 · earlyMin: 수업이 몇 분 넘게 남았을 때 하원하면 조퇴 (설정 › 출결 · 전화 에서 바꿔요)
+  const KDEF = { grace: 0, before: 120, again: 10, reenter: 3, earlyMin: 10, early: true, latePoint: false, phone4: true, camera: true, pin: '', hello: '' };
   AC.KIOSK_DEF = KDEF;
   const fmtNo = (c) => (c ? String(c).slice(0, 4) + '-' + String(c).slice(4) : '');
   const hm = (t) => { const d = new Date(t); return AC.pad(d.getHours()) + ':' + AC.pad(d.getMinutes()); };
@@ -145,14 +146,17 @@
   /* ---------- 학원 > 학부모 · 출석체크 ---------- */
   let unread = 0;
   AC.route('parents', async (main, [tab, arg]) => {
-    tab = tab || 'nos';
-    const T = [['nos', 'PAL 학생번호'], ['msgs', '메시지' + (unread ? ` (${unread})` : '')], ['kiosk', '출석체크 · 오늘 등하원']];
+    tab = tab || 'kiosk';
+    const A = AC.attend || {};
+    // 오늘 출결(키오스크) · 학생번호 · 메시지는 기존 그대로, 전화 · ARS · 이용권 · 시스템 관리자는 PALAttend (v-calls.js)
+    const T = [['kiosk', '오늘 출결'], ['nos', 'PAL 학생번호'], ['msgs', '메시지' + (unread ? ` (${unread})` : '')], ['call', '전화'], ['ars', 'ARS'], ['plan', 'PALAttend 이용권']].concat(A.isAdmin ? [['admin', '시스템 관리자']] : []);
     const pane = el('div', { id: 'pane' });
-    mount(main, AC.head('PAL EDU PARENTS', '학부모 · 출석체크', el('a', { class: 'btn btn-ghost', href: APP_URL, target: '_blank', rel: 'noopener' }, '학부모 앱 열어 보기'), el('button', { class: 'btn btn-primary', onclick: openKiosk }, '출석체크 화면 열기')),
+    mount(main, AC.head('PAL EDU PARENTS · PALATTEND', '출결 · 학부모', el('a', { class: 'btn btn-ghost', href: APP_URL, target: '_blank', rel: 'noopener' }, '학부모 앱 열어 보기'), el('button', { class: 'btn btn-primary', onclick: openKiosk }, '출석체크 열기')),
       el('div', { class: 'sp-tabs' }, AC.tabs(T, tab, (k) => AC.go('#/parents/' + k))), pane);
     if (tab === 'msgs') return inbox(pane, arg);
-    if (tab === 'kiosk') return kioskTab(pane);
-    return numbersTab(pane);
+    if (tab === 'nos') return numbersTab(pane);
+    if (AC.attendReady) { try { await AC.attendReady(); } catch (e) {} }
+    return AC.attendTab(tab, pane);
   });
   const openKiosk = () => { location.href = KIOSK_URL + '&aid=' + encodeURIComponent(S.aid); };
 
@@ -228,58 +232,6 @@
     drawList();
   }
 
-  /* 탭: 출석체크 설정 + 오늘 등하원 */
-  async function kioskTab(pane) {
-    const cfg = Object.assign({}, KDEF, (await db().get(P('kiosk')).catch(() => null)) || {});
-    const today = AC.ymd(new Date());
-    const num = (v, a, b, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
-    const f = {
-      grace: el('input', { type: 'number', min: 0, max: 60, value: cfg.grace }), before: el('input', { type: 'number', min: 10, max: 240, value: cfg.before }),
-      early: el('input', { type: 'checkbox', checked: cfg.early }), latePoint: el('input', { type: 'checkbox', checked: cfg.latePoint }),
-      phone4: el('input', { type: 'checkbox', checked: cfg.phone4 }), camera: el('input', { type: 'checkbox', checked: cfg.camera }),
-      pin: el('input', { type: 'text', inputmode: 'numeric', maxlength: 6, value: cfg.pin || '', placeholder: '비워 두면 없음', autocomplete: 'off' }), hello: el('input', { type: 'text', maxlength: 40, value: cfg.hello || '', placeholder: '오늘도 화이팅!' }),
-    };
-    const lateSkill = AC.list(S.skills).find((k) => k.name === '지각');
-    const save = el('button', { class: 'btn btn-primary btn-sm', onclick: (e) => busy(e.currentTarget, async () => {
-      if (!AC.need('students')) return;
-      const v = { grace: num(f.grace.value, 0, 60, 0), before: num(f.before.value, 10, 240, 120), early: f.early.checked, latePoint: f.latePoint.checked, phone4: f.phone4.checked, camera: f.camera.checked, pin: f.pin.value.replace(/\D/g, '').slice(0, 6), hello: f.hello.value.trim().slice(0, 40) };
-      await db().set(P('kiosk'), v); toast('출석체크 설정을 저장했어요', 'ok');
-    }) }, '설정 저장');
-    const board = el('div'), sum = el('span', { class: 'muted' });
-    let chk = {};
-    const drawBoard = () => {
-      const studs = AC.studentList().filter((s) => AC.sessionsOn(s, today).length || chk[s.id]);
-      const c = { in: 0, out: 0, wait: 0 };
-      studs.forEach((s) => { const r = chk[s.id]; if (!r || !r.in) c.wait++; else if (r.out && r.out >= r.in) c.out++; else c.in++; });
-      sum.textContent = `학원에 있음 ${c.in} · 하원 ${c.out} · 아직 안 옴 ${c.wait}`;
-      const act = async (s, kind) => { if (!AC.need('students')) return; try { const r = await AC.kioskCheck(s.id, cfg, { force: kind, by: S.user.displayName || S.user.email || '선생님' }); toast(`${s.name} ${kind === 'in' ? '등원' : '하원'} ${hm(r.t)}`, 'ok'); if (!db().on) load(); } catch (e) { toast(e.message, 'err'); } };
-      mount(board, studs.length ? el('div', { class: 'tbl-wrap' }, el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ['이름', '오늘 수업', '등원', '하원', ''].map((h) => el('th', {}, h)))),
-        el('tbody', {}, studs.sort((a, b) => ((chk[b.id] && chk[b.id].in) || 0) - ((chk[a.id] && chk[a.id].in) || 0) || AC.byName(a, b)).map((s) => { const r = chk[s.id] || {}, here = r.in && !(r.out && r.out >= r.in);
-          return el('tr', { class: here ? 'pk-here' : '' }, el('td', {}, AC.faceEl(s, 'sm'), ' ', el('a', { href: '#/student/' + s.id + '/attend' }, el('b', {}, s.name))),
-            el('td', { class: 'faint' }, AC.sessionsOn(s, today).map((x) => `${x.c.name} ${x.s}~${x.e}`).join(', ') || '-'),
-            el('td', {}, r.in ? hm(r.in) : el('span', { class: 'faint' }, '-')), el('td', {}, r.out && r.out >= (r.in || 0) ? hm(r.out) : el('span', { class: 'faint' }, '-')),
-            el('td', {}, here ? el('button', { class: 'btn btn-ghost btn-xs', onclick: () => act(s, 'out') }, '하원 처리') : el('button', { class: 'btn btn-ghost btn-xs', onclick: () => act(s, 'in') }, '등원 처리'))); }))))
-        : el('p', { class: 'muted' }, '오늘 수업이 있는 학생이 없어요.'));
-    };
-    const load = () => db().get(P('checkins/' + today)).then((v) => { chk = v || {}; drawBoard(); }).catch(() => drawBoard());
-    const off = db().on ? db().on(P('checkins/' + today), (v) => { chk = v || {}; drawBoard(); }) : (load(), null);
-    AC.onLeave(() => { if (typeof off === 'function') off(); });
-    mount(pane,
-      el('div', { class: 'grid g2 sec' },
-        el('div', { class: 'card pk-card' }, el('h3', {}, 'PAL 출석체크 (입구 태블릿)'),
-          el('p', { class: 'muted' }, '학원 입구 태블릿에서 아래 주소를 열어 두세요. 학생이 PAL 학생번호 · QR 학생 카드 · 전화번호 뒤 4자리로 등원 · 하원을 찍으면 반 출석부에 바로 들어가고 학부모 앱에 알림이 가요.'),
-          el('div', { class: 'pk-urlrow' }, qrBox(KIOSK_URL + '&aid=' + S.aid, 'pk-qr'), el('div', { class: 'grow' }, el('code', { class: 'pk-url' }, KIOSK_URL + '&aid=' + S.aid), el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'btn btn-primary btn-sm', onclick: openKiosk }, '이 기기에서 열기 (전체 화면)'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => copy(KIOSK_URL + '&aid=' + S.aid) }, '주소 복사')))),
-          el('ul', { class: 'pn-ul faint' }, el('li', {}, '태블릿은 \'학생 관리\' 권한이 있는 학원 계정으로 로그인해 두세요.'), el('li', {}, '처음 찍으면 등원, 10분이 지나 다시 찍으면 하원이에요.'), el('li', {}, 'USB · 블루투스 바코드 스캐너로 QR 카드를 읽어도 돼요.'), el('li', {}, '나갈 때는 오른쪽 아래 관리를 눌러요 (잠금 번호를 정하면 그 번호가 필요해요).'))),
-        el('div', { class: 'card' }, el('h3', {}, '출석체크 설정'),
-          el('div', { class: 'grid g2' }, fld('지각 기준 (수업 시작 후 몇 분까지 출석)', f.grace, '0이면 1분만 늦어도 지각'), fld('등원 인정 (수업 시작 몇 분 전부터)', f.before, '이보다 일찍 온 수업은 나중에 체크')),
-          el('label', { class: 'row' }, f.early, ' 수업이 10분 넘게 남았을 때 하원하면 조퇴로 바꾸기'),
-          el('label', { class: 'row' }, f.latePoint, ` 지각이면 '지각' 포인트도 주기`, lateSkill ? el('span', { class: 'faint' }, ` (${lateSkill.pts}점)`) : el('span', { class: 'faint' }, ' (포인트 항목에 \'지각\'이 없어요)')),
-          el('label', { class: 'row' }, f.phone4, ' 전화번호 뒤 4자리로도 찍기'), el('label', { class: 'row' }, f.camera, ' 카메라로 QR 학생 카드 읽기'),
-          el('div', { class: 'grid g2', style: 'margin-top:8px' }, fld('화면 잠금 번호 (나갈 때)', f.pin), fld('등원 인사말', f.hello)),
-          el('div', { class: 'row' }, save))),
-      el('div', { class: 'card sec' }, el('div', { class: 'row between' }, el('h3', {}, `오늘 등하원 · ${dayLabel(today)}`), sum), board));
-  }
-
   /* ---------- 학생 창 > 학부모 탭 ---------- */
   AC.parentTab = async (pane, s) => {
     const st = S.students[s.id] || s;
@@ -302,7 +254,7 @@
       el('div', { class: 'sp-col' }, el('div', { class: 'card' }, el('h3', {}, '학부모 메시지'), th.node)),
       el('div', { class: 'sp-col' },
         el('div', { class: 'card' }, el('h3', {}, 'PAL 학생번호'), noBox),
-        el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, '오늘 등하원'), AC.kioskCheck ? el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-xs', onclick: async () => { if (!AC.need('students')) return; const cfg = Object.assign({}, KDEF, (await db().get(P('kiosk')).catch(() => null)) || {}); await AC.kioskCheck(s.id, cfg, { force: 'in', by: S.user.displayName || S.user.email || '선생님' }); AC.render(); } }, '등원 처리'), el('button', { class: 'btn btn-ghost btn-xs', onclick: async () => { if (!AC.need('students')) return; const cfg = Object.assign({}, KDEF, (await db().get(P('kiosk')).catch(() => null)) || {}); await AC.kioskCheck(s.id, cfg, { force: 'out', by: S.user.displayName || S.user.email || '선생님' }); AC.render(); } }, '하원 처리')) : null),
+        el('div', { class: 'card' }, el('div', { class: 'row between' }, el('h3', {}, '오늘 등하원'), AC.callButtons ? AC.callButtons(s) : null, AC.kioskCheck ? el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-xs', onclick: async () => { if (!AC.need('students')) return; const cfg = Object.assign({}, KDEF, (await db().get(P('kiosk')).catch(() => null)) || {}); await AC.kioskCheck(s.id, cfg, { force: 'in', by: S.user.displayName || S.user.email || '선생님' }); AC.render(); } }, '등원 처리'), el('button', { class: 'btn btn-ghost btn-xs', onclick: async () => { if (!AC.need('students')) return; const cfg = Object.assign({}, KDEF, (await db().get(P('kiosk')).catch(() => null)) || {}); await AC.kioskCheck(s.id, cfg, { force: 'out', by: S.user.displayName || S.user.email || '선생님' }); AC.render(); } }, '하원 처리')) : null),
           el('p', {}, chk && chk.in ? `등원 ${hm(chk.in)}` + (chk.out && chk.out >= chk.in ? ` · 하원 ${hm(chk.out)}` : ' · 학원에 있어요') : el('span', { class: 'faint' }, '오늘은 아직 등원 기록이 없어요.')),
           el('h4', {}, '학부모 앱에 간 소식'), feed.length ? feed.map((x) => el('div', { class: 'list-row' }, el('span', { class: 'pf-t pf-' + x.t }, x.t === 'in' ? '등원' : x.t === 'out' ? '하원' : '공지'), el('span', { class: 'grow' }, x.text), el('span', { class: 'faint' }, AC.fmtDate(x.at)))) : el('p', { class: 'faint' }, '아직 없어요.')),
         el('div', { class: 'card' }, el('h3', {}, '학부모 앱 공개 항목'), el('p', { class: 'faint' }, '등원 · 하원 시간과 출결, 반 시간표, 숙제(반 진도표의 숙제 · 개별 진도), 포인트, 시험 점수, 메시지예요. 연락처 · 수강료 · 상담 기록 · 메모는 보이지 않아요.')))));
