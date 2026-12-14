@@ -48,19 +48,68 @@
   Lab.dtmf = (k) => { if (DTMF[k]) Lab.tone(DTMF[k], 130, 0.06); };
   Lab.beep = () => Lab.tone([1000], 350, 0.1);
   Lab.ringback = () => { Lab.tone([440, 480], 900, 0.05); };
-  /** 음성 안내. 사람 말처럼 또박또박 읽고, 끝나면(또는 stop() 하면) Promise 가 풀려요. { stop } 도 같이 줘요 */
-  Lab.say = (text, o) => {
+  /* ---------- 음성 안내 ----------
+   * 1) 학원이 미리 만든 신경망 음성(음성 팩, 서버가 Google Cloud TTS 로 만든 MP3)을 기기에 내려받아 저장(IndexedDB)해 두고 → 인터넷이 없어도 또렷하게 재생
+   * 2) 팩에 없는 문장(예: 오늘 출결 안내)은 온라인이면 즉석에서 만들어 받아 저장
+   * 3) 그래도 안 되면 기기에 있는 가장 좋은 한국어 음성(브라우저 TTS)으로 읽어요 */
+  const V = { map: new Map(), api: null, mem: new Map(), db: null, on: false };
+  const idb = () => V.db || (V.db = new Promise((res) => { try { const r = indexedDB.open('palattend-voice', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }));
+  const idbGet = async (h) => { if (V.mem.has(h)) return V.mem.get(h); const d = await idb(); if (!d) return null; return new Promise((res) => { try { const q = d.transaction('a').objectStore('a').get(h); q.onsuccess = () => { if (q.result) V.mem.set(h, q.result); res(q.result || null); }; q.onerror = () => res(null); } catch (e) { res(null); } }); };
+  const idbPut = async (h, b64) => { V.mem.set(h, b64); const d = await idb(); if (!d) return; try { d.transaction('a', 'readwrite').objectStore('a').put(b64, h); } catch (e) {} };
+  const online = () => navigator.onLine !== false;
+  /** Lab.setVoice({ api, pack:[{h,t,r}] }) — 서버가 알려 준 문구 ↔ 음성 목록을 등록해요 (학부모 앱 · 학원 화면이 설정을 읽은 뒤 불러요) */
+  Lab.setVoice = (o) => { V.api = o.api || V.api; V.map = new Map((o.pack || []).map((x) => [x.t, x.h])); V.pack = o.pack || []; V.on = !!V.api; };
+  /** 아직 기기에 없는 음성을 백그라운드로 내려받아 저장해요 → 이후에는 인터넷 없이도 재생. cb(저장됨, 전체) */
+  Lab.prefetchVoice = async (cb) => {
+    if (!V.on || !online()) return { done: 0, total: (V.pack || []).length };
+    const all = (V.pack || []).filter((x) => x.r); let have = 0; const need = [];
+    for (const x of all) { if (await idbGet(x.h)) have++; else need.push(x.h); }
+    cb && cb(have, all.length);
+    for (let i = 0; i < need.length; i += 4) { try { const r = await V.api('ttsGet', { hashes: need.slice(i, i + 4) }); for (const h of Object.keys(r.audio || {})) { await idbPut(h, r.audio[h]); have++; } cb && cb(have, all.length); } catch (e) { break; } }
+    return { done: have, total: all.length };
+  };
+  Lab.voiceStats = async () => { const all = (V.pack || []).filter((x) => x.r); let n = 0; for (const x of all) if (await idbGet(x.h)) n++; return { saved: n, total: all.length, ready: V.on }; };
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
+  async function voiceAudio(text) {
+    if (!V.on || !text) return null;
+    const h = V.map.get(text);
+    if (h) { const c = await idbGet(h); if (c) return c; if (!online()) return null; try { const r = await withTimeout(V.api('ttsGet', { hashes: [h] }), 3500); const a = r && r.audio && r.audio[h]; if (a) { idbPut(h, a); return a; } } catch (e) {} return null; }
+    if (text.length > 200 || !online()) return null; // 팩에 없는 문장: 즉석에서 만들어 받아요 (같은 문장은 저장해 두고 다시 써요)
+    try { const r = await withTimeout(V.api('ttsSay', { text }), 3500); if (r && r.a) { idbPut(r.h, r.a); return r.a; } } catch (e) {}
+    return null;
+  }
+  /** 기기(브라우저) 음성: 가장 자연스러운 한국어 음성을 골라요 (Natural · Neural · Online · Google 우선) */
+  function browserSay(text, o) {
     o = o || {}; let done; const p = new Promise((r) => { done = r; });
     const ss = g.speechSynthesis; text = String(text || '').trim();
     const fake = Math.min(12000, 700 + text.length * 120); // 음성이 없는 기기에서는 글자 수만큼 기다려요
     if (!ss || !g.SpeechSynthesisUtterance || !text) { const t = setTimeout(done, text ? fake : 0); p.stop = () => { clearTimeout(t); done(); }; return p; }
     try { ss.cancel(); } catch (e) {}
-    const u = new g.SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = o.rate || 1; u.pitch = 1; u.volume = o.volume == null ? 1 : o.volume;
-    const vs = ss.getVoices ? ss.getVoices() : []; const v = vs.find((x) => /ko[-_]KR/i.test(x.lang) && /natural|neural|online|google|sun-hi|heami/i.test(x.name)) || vs.find((x) => /^ko/i.test(x.lang)); if (v) u.voice = v;
+    const u = new g.SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = o.rate || 0.96; u.pitch = 1; u.volume = o.volume == null ? 1 : o.volume;
+    const vs = (ss.getVoices ? ss.getVoices() : []).filter((x) => /^ko/i.test(x.lang));
+    const v = vs.find((x) => /natural|neural|online|premium|enhanced/i.test(x.name)) || vs.find((x) => /sun-?hi|in-?joon|heami|yuna|google/i.test(x.name)) || vs[0]; if (v) u.voice = v;
     let fin = false; const end = () => { if (fin) return; fin = true; clearTimeout(guard); done(); };
     u.onend = end; u.onerror = end; const guard = setTimeout(end, fake + 8000);
     try { ss.speak(u); } catch (e) { end(); }
     p.stop = () => { try { ss.cancel(); } catch (e) {} end(); }; return p;
+  }
+  /** 음성 안내. 끝나면(또는 stop() 하면) Promise 가 풀려요 */
+  Lab.say = (text, o) => {
+    o = o || {}; text = String(text || '').trim(); let stopFn = null, stopped = false, res; const p = new Promise((r) => { res = r; });
+    p.stop = () => { stopped = true; if (stopFn) stopFn(); res(); };
+    (async () => {
+      try {
+        const b64 = await voiceAudio(text);
+        if (stopped) return;
+        if (b64) {
+          const a = new Audio('data:audio/mpeg;base64,' + b64); a.volume = o.volume == null ? 1 : o.volume; stopFn = () => { try { a.pause(); } catch (e) {} };
+          const ok = await new Promise((r) => { a.onended = () => r(true); a.onerror = () => r(false); a.play().catch(() => r(false)); });
+          if (stopped) return; if (ok) return res();
+        }
+      } catch (e) {}
+      if (stopped) return; const b = browserSay(text, o); stopFn = b.stop; b.then(res);
+    })();
+    return p;
   };
   Lab.stopSay = () => { try { g.speechSynthesis && g.speechSynthesis.cancel(); } catch (e) {} };
 

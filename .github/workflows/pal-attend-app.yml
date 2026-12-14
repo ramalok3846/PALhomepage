@@ -52,6 +52,30 @@ jobs:
           APK=$(ls android/app/build/outputs/apk/release/*.apk android/app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
           cp "$APK" "out/PAL-attend-$V-${{ github.run_number }}.apk"
           ls -la out
+      - name: 사이트에 올릴 준비 (GitHub Secrets 에 FIREBASE_SERVICE_ACCOUNT · FIREBASE_STORAGE_BUCKET 이 있을 때만)
+        id: up
+        shell: bash
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+        run: |
+          if [ "${GITHUB_REF}" = "refs/heads/main" ] && [ -n "$SA" ] && [ -n "$BUCKET" ]; then
+            mkdir -p site-out && cp out/*.apk site-out/PAL-attend.apk
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "main 이 아니거나 Secrets 가 없어 사이트에는 올리지 않아요 (Actions 산출물로만 받을 수 있어요)."
+          fi
+      - uses: google-github-actions/auth@v2
+        if: steps.up.outputs.ok == 'true'
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: 사이트(Firebase Storage releases/apps)에 올리기 → /api/download 가 이 파일을 내려줘요
+        if: steps.up.outputs.ok == 'true'
+        uses: google-github-actions/upload-cloud-storage@v2
+        with:
+          path: apps/pal-attend/site-out/PAL-attend.apk
+          destination: ${{ secrets.FIREBASE_STORAGE_BUCKET }}/releases/apps
+          process_gcloudignore: false
       - uses: actions/upload-artifact@v4
         with:
           name: PAL-attend-android

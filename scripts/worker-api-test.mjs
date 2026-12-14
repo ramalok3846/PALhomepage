@@ -37,6 +37,7 @@ const setAt = (p, v) => { const ks = p.split('/').filter(Boolean); if (!ks.lengt
 const etagOf = (v) => 'etag-' + crypto.createHash('md5').update(JSON.stringify(v === undefined ? null : v)).digest('hex').slice(0, 8);
 const json = (o, status = 200, headers) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', ...(headers || {}) } });
 
+const ttsCalls = [];
 async function fakeFetch(input, init) {
   const req = input instanceof Request ? input : new Request(input, init);
   const u = new URL(req.url); const method = req.method; const bodyText = ['GET', 'HEAD'].includes(method) ? '' : await req.text();
@@ -53,6 +54,12 @@ async function fakeFetch(input, init) {
     const claims = JSON.parse(Buffer.from(p, 'base64url').toString());
     if (!verified || claims.iss !== EMAIL) return json({ error: 'invalid_grant' }, 400);
     return json({ access_token: 'AT-OK', expires_in: 3600 });
+  }
+  if (u.host === 'texttospeech.googleapis.com') { // 가짜 Cloud Text-to-Speech: 서비스 계정 토큰이 있어야 하고, 문장을 그대로 담은 가짜 MP3 를 돌려줘요
+    if (req.headers.get('authorization') !== 'Bearer AT-OK') return json({ error: { message: 'unauth' } }, 401);
+    const body = JSON.parse(bodyText); ttsCalls.push(body);
+    if (/\[실패\]/.test(body.input.text)) return json({ error: { message: 'quota' } }, 429);
+    return json({ audioContent: Buffer.from('MP3:' + body.voice.name + ':' + body.audioConfig.speakingRate + ':' + body.input.text).toString('base64') });
   }
   if (u.host === 'www.googleapis.com' && u.pathname.includes('/jwk/')) return json({ keys: [gJwk] });
   if (req.headers.get('authorization') !== 'Bearer AT-OK' && u.searchParams.get('access_token') !== 'AT-OK') return json({ error: { message: 'unauth' } }, 401);
@@ -418,6 +425,20 @@ setAt('users/M2/consent', null);
   ok(d.status === 200 && d.body.files['PALbrowserSetup.exe'].ready === true && d.body.files['PALbrowserSetup.apk'].ready === false, '다운로드: 상태 조회(로그인 없이) — 있는 파일만 ready');
   d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'), ENV);
   ok(d.status === 500 && d.body.error === 'server_misconfigured', '다운로드: 저장소 이름 환경변수가 없으면 500 안내');
+  // PAL 앱(학부모 · 출결) 설치 파일: GitHub Actions 가 올린 것을 로그인 없이 (앱 이용 약관 버전과 함께) 받아요
+  storageObjs.set('releases/apps/PAL-parents.apk', 18000000);
+  d = await get('?status=pal_apps');
+  ok(d.status === 200 && d.body.files['PAL-parents.apk'].ready === true && d.body.files['PAL-attend.apk'].ready === false && d.body.files['PAL-parents-setup.exe'].ready === false, 'PAL 앱 다운로드: 사이트에 올라온 파일만 ready (로그인 없이 확인)');
+  d = await get('?file=PAL-parents.apk');
+  ok(d.status === 403 && d.body.error === 'consent_required', 'PAL 앱 다운로드: 약관 동의 버전 없이는 403');
+  d = await get('?file=PAL-parents.apk&consent=2020-01-01');
+  ok(d.status === 403, 'PAL 앱 다운로드: 옛 약관 버전이면 403');
+  d = await get('?file=PAL-parents.apk&consent=2026-12-15');
+  ok(d.status === 200 && /^https:\/\/storage\.googleapis\.com\//.test(d.body.url) && d.body.size === 18000000, 'PAL 앱 다운로드: 로그인 없이 약관 동의 버전만 맞으면 임시 서명 링크');
+  d = await get('?file=PAL-attend.apk&consent=2026-12-15');
+  ok(d.status === 404 && d.body.error === 'file_not_found', 'PAL 앱 다운로드: 아직 안 올라온 파일은 404(준비 중)');
+  d = await get('?file=PALbrowserSetup.exe&consent=2026-12-15');
+  ok(d.status === 401, 'PAL 앱 다운로드: 다른 상품 파일은 여전히 로그인 필요');
 }
 // 9) PAL edu 패런츠 (학부모 앱 API): 학생번호 발급 → 학생번호 로그인 → 요약 · 메시지 → 번호 바꾸기 · 지우기
 {
@@ -633,6 +654,66 @@ setAt('users/M2/consent', null);
   ok(Object.values(getAt(D + '/msgs/s1') || {}).some((m) => m.from === 'parent' && /\[전화 메시지\] 내일 결석합니다/.test(m.text)) && getAt(D + '/msgMeta/s1').unreadA === 1, 'ARS: 남긴 글은 PAL 아카데미 메시지함에도 (안 읽음 +1)');
   q = await call({ action: 'vm', token: ptok2, audio: 'data:text/html;base64,AAAA' });
   ok(q.status === 400, 'ARS: 음성이 아닌 파일은 거부');
+  // 통화 녹음 (기본 켜짐: 시작 안내에 "녹음됩니다" 포함, 원장 · 실장만 듣기)
+  setAt(D + '/ui', { calls: true });
+  q = await call({ action: 'config', token: ptok2 });
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(/산업안전보건법에 따라 상담 직원은 폭언 등으로부터 보호됩니다/.test(q.body.defaults.legal.notice) && /통화는 녹음됩니다/.test(q.body.defaults.legal.notice) && q.body.ars.legal.record === true && q.body.ars.legal.recDays === 30, '녹음: 기본 시작 안내에 “산업안전보건법에 따라 … 보호되며 … 통화가 녹음됩니다” 포함 · 자동 녹음 켜짐 · 30일 보관');
+  q = await call({ action: 'staffPoll', aid: AID, rest: 0 }, TT);
+  q = await call({ action: 'callStart', token: ptok2, kind: 'voice' });
+  const rid = q.body.id; ok(q.body.queued === true && q.body.rec === true, '녹음: 통화가 녹음 대상으로 표시돼요');
+  q = await call({ action: 'callAccept', aid: AID, id: rid }, TT);
+  q = await call({ action: 'callPoll', token: ptok2, id: rid });
+  ok(q.body.rec === true, '녹음: 학부모 쪽에도 “녹음 중”이 전달돼요');
+  const whole = Buffer.from('webm-part-0-' + 'x'.repeat(50) + 'webm-part-1').toString('base64'); const cutAt = 48; const part0 = whole.slice(0, cutAt), part1 = whole.slice(cutAt); // 실제 화면도 4글자 배수로 잘라 올려요
+  q = await call({ action: 'recUpload', aid: AID, id: rid, part: 0, total: 2, data: part0 }, TT);
+  ok(q.status === 200 && q.body.saved === false, '녹음: 조각 올리기(1/2)');
+  q = await call({ action: 'recUpload', aid: AID, id: rid, part: 1, total: 2, data: part1, secs: 75 }, TT);
+  ok(q.status === 200 && q.body.saved === true && getAt(L + '/rec/' + rid).secs === 75 && getAt(L + '/rec/' + rid).parts === 2, '녹음: 마지막 조각 → 녹음 기록 저장');
+  q = await call({ action: 'recUpload', aid: AID, id: rid, part: 0, total: 1, data: '<script>' }, TT);
+  ok(q.status === 400, '녹음: 올바르지 않은 파일은 거부');
+  q = await call({ action: 'recUpload', aid: AID, id: rid, part: 0, total: 1, data: part0 }, mintIdToken('AO'));
+  ok(q.status === 403 && q.body.error === 'not_your_call', '녹음: 그 통화를 받은 직원만 올릴 수 있어요');
+  q = await call({ action: 'recList', aid: AID }, TT);
+  ok(q.status === 403 && q.body.error === 'no_permission', '녹음: 선생님은 목록을 못 봄 (원장 · 실장만)');
+  q = await call({ action: 'recList', aid: AID }, TO);
+  ok(q.status === 200 && q.body.items.length === 1 && q.body.items[0].name === '김학생 학부모' && q.body.days === 30, '녹음: 원장은 목록을 봄');
+  q = await call({ action: 'recGet', aid: AID, id: rid }, TO);
+  ok(q.status === 200 && q.body.audio.startsWith('data:audio/webm;base64,') && Buffer.from(q.body.audio.split(',')[1], 'base64').toString() === 'webm-part-0-' + 'x'.repeat(50) + 'webm-part-1', '녹음: 조각을 이어 붙여 돌려줘요');
+  setAt(L + '/rec/' + rid + '/at', Date.now() - 40 * 864e5);
+  q = await call({ action: 'recList', aid: AID }, TO);
+  ok(q.body.items.length === 0 && Object.keys(getAt(L + '/recData/' + rid) || {}).length === 0, '녹음: 보관 기간(30일)이 지나면 자동으로 지워짐');
+  q = await call({ action: 'callEnd', aid: AID, id: rid }, TT);
+  // 음성 팩 (신경망 음성 미리 만들기 → 기기에 저장)
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(q.body.pack.length > 10 && q.body.ttsReady === 0 && q.body.pack.every((x) => /^[0-9a-f]{16}$/.test(x.h)) && q.body.ars.voice.gender === 'female', '음성 팩: ARS 문구 목록(인사 · 안내 · 경고 · 표준 멘트)과 준비 상태');
+  q = await call({ action: 'ttsBuild', aid: AID }, TT);
+  ok(q.status === 403, '음성 팩: 선생님은 만들 수 없음 (원장 · 실장)');
+  let tb = await call({ action: 'ttsBuild', aid: AID, max: 4 }, TO);
+  ok(tb.status === 200 && tb.body.built === 4 && tb.body.left > 0 && ttsCalls.length === 4 && ttsCalls[0].voice.name === 'ko-KR-Neural2-A' && ttsCalls[0].audioConfig.audioEncoding === 'MP3', '음성 팩: 한 번에 4개씩 신경망 음성(ko-KR Neural2)으로 만듦');
+  for (let i = 0; i < 12 && tb.body.left > 0; i++) tb = await call({ action: 'ttsBuild', aid: AID, max: 8 }, TO);
+  ok(tb.body.left === 0 && tb.body.ready === tb.body.total && tb.body.failed === 0, '음성 팩: 이어서 부르면 모두 준비됨');
+  const before = ttsCalls.length; tb = await call({ action: 'ttsBuild', aid: AID }, TO);
+  ok(tb.body.built === 0 && ttsCalls.length === before, '음성 팩: 이미 만든 것은 다시 만들지 않음');
+  q = await call({ action: 'config', token: ptok2 });
+  const hit = q.body.pack.find((x) => /녹음됩니다/.test(x.t)); ok(q.body.pack.every((x) => x.r === 1) && hit, '음성 팩: 학부모 앱 설정에 문구별 음성 목록이 전달됨');
+  q = await call({ action: 'ttsGet', token: ptok2, hashes: [hit.h, 'zzzz', '0000000000000000'] });
+  ok(q.status === 200 && Object.keys(q.body.audio).length === 1 && Buffer.from(q.body.audio[hit.h], 'base64').toString().includes('녹음됩니다'), '음성 팩: 학부모 기기가 음성 파일을 내려받음 (없는/엉뚱한 해시는 무시)');
+  q = await call({ action: 'ttsSay', token: ptok2, text: '김학생 학생은 오늘 14시 5분에 등원했습니다.' });
+  ok(q.status === 200 && /^[0-9a-f]{16}$/.test(q.body.h) && Buffer.from(q.body.a, 'base64').toString().includes('등원했습니다'), '음성 팩: 미리 만들 수 없는 문장은 즉석에서 만들어 줘요');
+  const n1 = ttsCalls.length; q = await call({ action: 'ttsSay', token: ptok2, text: '김학생 학생은 오늘 14시 5분에 등원했습니다.' });
+  ok(ttsCalls.length === n1, '음성 팩: 같은 문장은 저장해 둔 것을 다시 써요');
+  q = await call({ action: 'ttsSay', token: ptok2, text: 'x'.repeat(201) });
+  ok(q.status === 400, '음성 팩: 너무 긴 문장은 거부');
+  q = await call({ action: 'arsSet', aid: AID, ars: { voice: { gender: 'male', rate: 1.1 } } }, TO);
+  ok(q.body.ars.voice.gender === 'male' && q.body.ars.voice.rate === 1.1, '음성 팩: 목소리(남/여) · 속도 설정');
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(q.body.ttsReady < q.body.ttsTotal, '음성 팩: 목소리를 바꾸면 새로 만들어야 해요 (문구가 바뀐 것으로 봄)');
+  q = await call({ action: 'ttsPreview', aid: AID, text: '미리 듣기 문장', gender: 'male', rate: 0.9 }, TT);
+  ok(q.status === 200 && Buffer.from(q.body.a, 'base64').toString().startsWith('MP3:ko-KR-Neural2-C:0.9:'), '음성 팩: 저장 전 미리 듣기는 저장하지 않고 바로 만들어 줘요');
+  setAt(L + '/ars/nodes/root/say', '[실패] 문구');
+  let fails = 0, errMsg = ''; for (let i = 0; i < 6; i++) { q = await call({ action: 'ttsBuild', aid: AID, max: 8 }, TO); fails += q.body.failed; if (q.body.error) errMsg = q.body.error; if (q.body.built === 0 && !q.body.failed) break; }
+  ok(fails >= 1 && /quota/.test(errMsg) && q.body.ready >= q.body.total - 1, '음성 팩: 음성 서버 오류는 실패로 알려 주고 다른 문구는 계속 만듦')
   // 시스템 관리자
   q = await call({ action: 'adminList' }, TT);
   ok(q.status === 403, '관리자: 일반 직원은 관리자 기능 못 씀');

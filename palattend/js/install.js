@@ -8,7 +8,7 @@
   'use strict';
   const Lab = g.Lab; if (!Lab) return;
   const { h, mount } = Lab;
-  Lab.TERMS_VER = '2026-12-14';
+  Lab.TERMS_VER = '2026-12-15'; // 앱 이용 약관이 바뀌면 올려요 (통화 녹음 안내 추가)
   const APPS = {
     parent: { name: 'PAL edu 패런츠', desc: '아이의 등원 · 하원 알림을 받고 학원과 앱으로 전화해요', start: '/palparents/', perms: ['알림 허용', '배터리 최적화 제외'], apk: 'parentApk', exe: 'parentExe' },
     attend: { name: 'PALAttend 출결', desc: '입구 태블릿에서 학생 등원 · 하원을 찍는 출결 앱이에요', start: '/palacademy/?mode=attend', perms: ['알림 허용', '배터리 최적화 제외', '앱 고정(화면 고정)'], apk: 'attendApk', exe: 'attendExe' },
@@ -19,6 +19,10 @@
   Lab.consent = () => { try { return JSON.parse(localStorage.getItem('palattend:consent') || 'null'); } catch (e) { return null; } };
   const saveConsent = (app, kind) => { try { localStorage.setItem('palattend:consent', JSON.stringify({ ver: Lab.TERMS_VER, at: Date.now(), app, kind, ua: String(navigator.userAgent).slice(0, 120) })); } catch (e) {} };
   const origin = () => (Lab.NATIVE ? 'https://www.ramalok.kr' : location.origin);
+  const DL = () => origin() + '/api/download';
+  /** 사이트에 올라온 설치 파일(GitHub Actions 가 빌드해 Firebase Storage 에 올린 것)이 있는지: { 'PAL-parents.apk': true, … } */
+  Lab.appFilesReady = async () => { try { const r = await fetch(DL() + '?status=pal_apps', { cache: 'no-store' }); const j = await r.json(); const o = {}; Object.keys(j.files || {}).forEach((k) => { o[k] = !!(j.files[k] && j.files[k].ready); }); return o; } catch (e) { return {}; } };
+  const APP_FILES = { parent: { apk: 'PAL-parents.apk', exe: 'PAL-parents-setup.exe' }, attend: { apk: 'PAL-attend.apk', exe: 'PAL-attend-setup.exe' } };
 
   /** 이 브라우저에서 PWA(설치형 웹앱)를 깔도록 해요. 안 되면 설치 방법을 안내해요 */
   async function pwa(app) {
@@ -32,12 +36,15 @@
   /** 앱 받기 창. o: { app:'parent'|'attend', downloads:{parentApk,…}, onClose } */
   Lab.installDialog = (o) => {
     const app = APPS[o.app] || APPS.parent, dl = o.downloads || {}; const back = h('div.pa-modal-bg'); const close = () => { back.remove(); o.onClose && o.onClose(); };
-    const agree = { terms: false, privacy: false, app: false };
+    const agree = { terms: false, privacy: false, app: false }; let ready = {}; // 사이트에 올라와 있는 설치 파일
     const cards = h('div.pa-inst-cards'), note = h('p.pa-inst-note', ''); const all = () => agree.terms && agree.privacy && agree.app;
     const link = (href, t) => h('a', { href, target: '_blank', rel: 'noopener' }, t);
     const chk = (k, label, a) => h('label.pa-inst-chk', h('input', { type: 'checkbox', onchange: (e) => { agree[k] = e.target.checked; draw(); } }), h('span', h('b', '[필수] '), label, ' ', a));
     const opt = (ic, title, sub, btn) => h('div.pa-inst-card' + (all() ? '' : '.off'), h('div.pa-inst-ic', 'svg:' + ic + ':24'), h('div.pa-inst-tx', h('b', title), h('small', sub)), btn);
-    const getBtn = (href, kind) => href ? h('button.pa-inst-btn', { type: 'button', disabled: !all(), onclick: () => { saveConsent(o.app, kind); note.textContent = ''; const a = h('a', { href, rel: 'noopener noreferrer', target: '_blank' }); document.body.appendChild(a); a.click(); a.remove(); note.textContent = `${title(kind)} 받기를 시작했어요. 설치 후 처음 열 때 알림 · 배터리 최적화 안내가 나와요.`; } }, 'svg:download:16', ' 받기') : h('span.pa-inst-soon', '준비 중');
+    const siteFile = (kind) => (APP_FILES[o.app] || {})[kind]; const hasFile = (kind, href) => !!href || !!ready[siteFile(kind)];
+    const getBtn = (href, kind) => hasFile(kind, href) ? h('button.pa-inst-btn', { type: 'button', disabled: !all(), onclick: async () => { saveConsent(o.app, kind); note.textContent = '';
+      if (!href) { try { const r = await fetch(`${DL()}?file=${encodeURIComponent(siteFile(kind))}&consent=${encodeURIComponent(Lab.TERMS_VER)}`, { cache: 'no-store' }); const j = await r.json(); if (!r.ok || !j.url) throw new Error(j.message || '파일을 아직 준비하고 있어요.'); href = j.url; } catch (e) { note.textContent = e.message; return; } }
+      const a = h('a', { href, rel: 'noopener noreferrer', target: '_blank' }); document.body.appendChild(a); a.click(); a.remove(); note.textContent = `${title(kind)} 받기를 시작했어요. 설치 후 처음 열 때 알림 · 배터리 최적화 안내가 나와요.`; } }, 'svg:download:16', ' 받기') : h('span.pa-inst-soon', '준비 중');
     const title = (k) => ({ apk: '안드로이드 앱(APK)', exe: '윈도우 앱(EXE)', pwa: '설치형 웹앱(PWA)' }[k]);
     const draw = () => {
       mount(cards,
@@ -54,7 +61,7 @@
             h('li', '설치 파일은 PAL 이 정한 주소에서만 받으세요. 다른 곳에서 받은 파일은 안전을 보장할 수 없어요.'),
             h('li', '알림 권한은 등원 · 하원 · 전화 · 메시지 알림에만 쓰고, 배터리 최적화 제외는 알림이 늦지 않게 하려는 거예요. 언제든 기기 설정에서 끌 수 있어요.'),
             o.app === 'attend' ? h('li', '앱 고정(화면 고정)은 입구 태블릿에서 학생이 다른 앱으로 나가지 못하게 해요. 나올 때는 학원 잠금 번호나 기기의 화면 고정 해제 방법을 써요.') : null,
-            h('li', '앱 전화는 통화 내용을 녹음하지 않아요. 상담 직원 보호를 위한 폭언 대응 기록(시각 · 경고 단계 · 메모)만 학원에 남아요.'),
+            h('li', '앱 전화는 학원이 켠 경우 통화 음성을 자동으로 녹음해요(시작할 때 “녹음됩니다”라고 알려요). 원장 · 실장만 들을 수 있고 보관 기간(기본 30일)이 지나면 지워져요. 폭언 대응 기록도 학원에 남아요.'),
             h('li', '수집하는 정보: 학생 이름 · 학년 · 등원/하원 기록 · 학부모 인증용 전화번호 뒤 4자리(비교만 하고 새로 저장하지 않아요) · 앱 연결 시각 · 이 기기에 저장되는 로그인 정보.'),
             h('li', '이 앱 이용 안내는 PAL 이용약관 · 개인정보처리방침의 내용을 바꾸지 않고, 서로 다르면 PAL 이용약관 · 개인정보처리방침이 우선해요.')),
           h('p', link('/app-terms', '앱 이용 약관 전체 보기'))),
@@ -62,7 +69,7 @@
         chk('privacy', '개인정보처리방침을 읽었고 개인정보 수집 · 이용에 동의합니다.', link('/privacy', '보기')),
         chk('app', `${app.name} 앱 이용 안내와 권한 요청(${app.perms.join(' · ')})에 동의합니다.`, link('/app-terms', '보기'))),
       cards, note, h('p.pa-inst-foot', '동의 기록(버전 ' + Lab.TERMS_VER + ')은 이 기기에 저장돼요.')));
-    draw(); document.body.appendChild(back);
+    draw(); document.body.appendChild(back); Lab.appFilesReady().then((r) => { ready = r; draw(); });
     back.addEventListener('click', (e) => { if (e.target === back) close(); });
     return { close };
   };
