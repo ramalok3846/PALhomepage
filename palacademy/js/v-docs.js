@@ -3,7 +3,7 @@
 (function (g) {
   'use strict';
   const AC = g.AC, { el, toast, modal, confirmBox, db, P, S } = AC;
-  const KIND = { sets: ['문제지', '#/set/', '#/sets'], decks: ['발표 자료', '#/ppt/', '#/ppt'], designs: ['디자인', '#/design/', '#/design'], books: ['표 문서', '#/timetable/', '#/timetable'] };
+  const KIND = { sets: ['문제지', '#/set/', '#/library/sets'], decks: ['발표 자료', '#/ppt/', '#/ppt'], designs: ['디자인', '#/design/', '#/design'], books: ['표 문서', '#/timetable/', '#/timetable'] };
   AC.DOC_KIND = KIND;
   const by = () => S.user.displayName || S.user.email || '';
 

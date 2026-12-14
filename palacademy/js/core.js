@@ -246,7 +246,7 @@
     const fn = routes[parts[0]] || routes.home;
     const needP = ROUTE_PERM[parts[0]];
     const lv = leaves; leaves = []; lv.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
-    $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === parts[0] || (parts[0] === 'class' && a.dataset.r === 'classes') || (parts[0] === 'student' && a.dataset.r === 'students') || ((parts[0] === 'set' || parts[0] === 'code') && a.dataset.r === 'sets') || (parts[0] === 'pdf' && a.dataset.r === 'library')));
+    $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === parts[0] || (parts[0] === 'class' && a.dataset.r === 'classes') || (parts[0] === 'student' && a.dataset.r === 'students') || ((['set', 'code', 'pdf', 'sets'].includes(parts[0])) && a.dataset.r === 'library')));
     const main = $('#main'); main.scrollTop = 0; g.scrollTo(0, 0);
     if (needP && !can(needP)) { const p = PERMS.find((x) => x[0] === needP); return mount(main, el('div', { class: 'card empty' }, el('b', {}, `'${p[1]}' 권한이 없어요.`), el('p', { class: 'muted' }, '원장님(또는 실장님)께 직원 관리 화면에서 권한을 켜 달라고 요청해 주세요.'))); }
     try { await fn(main, parts.slice(1).map(decodeURIComponent)); } catch (e) { console.error(e); mount(main, el('div', { class: 'card empty' }, '화면을 불러오지 못했어요. ', /permission/i.test(e && (e.code || e.message)) ? '권한이 없거나 데이터베이스 규칙이 아직 게시되지 않았어요.' : (e.message || ''))); }

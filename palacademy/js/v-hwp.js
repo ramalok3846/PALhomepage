@@ -21,7 +21,7 @@
     const setDirty = (v) => { dirty = v; stat.textContent = dirty ? '저장 안 됨' : '저장됨'; stat.className = 'hwp-stat' + (dirty ? ' dirty' : ''); };
     const host = el('div', { class: 'hwps-host' }, el('p', { class: 'muted hwps-wait' }, '한글 편집기를 불러오는 중… (처음 한 번은 조금 걸려요)'));
     const base = () => f.name.replace(/\.(hwpx?|HWPX?)$/, '');
-    const back = FROM_SETS() ? '#/sets' : f.folder ? '#/folders/' + f.folder : '#/library/docs';
+    const back = FROM_SETS() ? '#/library/sets' : f.folder ? '#/folders/' + f.folder : '#/library/docs';
 
     const bytesOf = async (as) => { const b = as === 'hwp' ? await ed.exportHwp() : await ed.exportHwpx(); if (!b || !b.length) throw new Error('내보낸 파일이 비어 있어요.'); return b; };
     async function save() {

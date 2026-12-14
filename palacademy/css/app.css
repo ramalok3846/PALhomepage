@@ -694,3 +694,4 @@ tr.pk-here td{background:#F1F8F3}
 :where(.dxe-host) input,:where(.dxe-host) select,:where(.dxe-host) textarea{background-color:transparent}
 :where(.dxe-host) p,:where(.dxe-host) h1,:where(.dxe-host) h2,:where(.dxe-host) h3,:where(.dxe-host) ul,:where(.dxe-host) ol{margin:0}
 .doc-ic.hw{background:#3B7A8C}
+.doc-ic.pd{background:#B23B3B}.lib-chips{margin:8px 0 12px}a.fd-item{color:inherit;text-decoration:none}
