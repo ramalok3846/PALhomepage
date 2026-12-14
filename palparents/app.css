@@ -212,3 +212,5 @@ html.ios body{font-family:-apple-system,'SF Pro Text','Apple SD Gothic Neo',sans
 /* ---- PALAttend: 처음 설정 · 전화 ---- */
 .setup .step{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#E1E7E5)}.setup .step:last-of-type{border:0}.setup .sn{width:28px;height:28px;border-radius:50%;background:var(--pri-soft,#E6F3F0);display:grid;place-items:center;font-weight:700;flex:none}.setup .step.ok .sn{background:var(--pri,#14806F);color:#fff}
 .card .pv-phone{max-width:340px}
+
+.login .qr-or{text-align:center;color:var(--muted,#6b7a76);font-size:.85rem;margin:12px 0 8px;display:flex;align-items:center;gap:10px}.login .qr-or::before,.login .qr-or::after{content:'';flex:1;height:1px;background:var(--line,#e3e8e6)}.login .qr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}

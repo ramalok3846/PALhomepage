@@ -686,6 +686,8 @@ setAt('users/M2/consent', null);
   ok(q.body.pack.some((p) => p.t === '반가워요!') && !q.body.pack.some((p) => p.t === '어서 오세요.'), '학원이 바꾼 멘트가 음성 팩에 반영돼요');
   q = await call({ action: 'time' });
   ok(q.status === 200 && Math.abs(q.body.t - Date.now()) < 5000, '서버 시간: 로그인 없이 서버 시각(ms)을 알려줘요 (앱이 컴퓨터 시계 대신 써요)');
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(q.body.pack.some((x) => x.t === '상담 직원을 연결합니다. 잠시만 기다려 주세요.') && !q.body.pack.some((x) => /상담 상담/.test(x.t)), 'ARS: “상담” 부서 연결 안내가 “상담 상담 직원”처럼 겹치지 않아요');
   // 통화 녹음 (기본 켜짐: 시작 안내에 "녹음됩니다" 포함, 원장 · 실장만 듣기)
   setAt(D + '/ui', { calls: true });
   q = await call({ action: 'config', token: ptok2 });
