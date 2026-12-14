@@ -45,14 +45,29 @@
     const syncBase = async () => { try { baseSeq = await seqOf(); } catch (e) { baseSeq = null; } };
     const timer = setInterval(async () => { if (!ed || busy || baseSeq == null) return; try { const s = await seqOf(); if (s !== baseSeq && !dirty) setDirty(true); } catch (e) { /* 다음에 */ } }, 3000);
 
+    // 문제은행 · AI 도우미: 편집기(같은 주소 iframe) 안의 입력칸에 복사 · 붙여넣기 이벤트를 보내서 고른 글을 읽고 글을 넣어요
+    const idoc = () => { try { return ed.element.contentDocument; } catch (e) { return null; } };
+    const caret = () => { const d = idoc(); return d && d.activeElement && d.activeElement !== d.body ? d.activeElement : d && d.querySelector('textarea'); };
+    const hwpAdapter = {
+      title: () => base(), subject: () => '',
+      selection: async () => { const t = caret(); if (!t) return ''; const dt = new DataTransfer(); t.dispatchEvent(new (idoc().defaultView.ClipboardEvent)('copy', { clipboardData: dt, bubbles: true, cancelable: true })); return dt.getData('text/plain') || ''; },
+      text: async () => { try { const n = Number((await ed.getDocumentState()).pageCount) || 1; let out = ''; for (let i = 0; i < Math.min(n, 20); i++) { const svg = await ed.getPageSvg(i); out += [...String(svg).matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).join('') + '\n'; } return out; } catch (e) { return ''; } },
+      put: async (text, mode) => {
+        const t = caret(); if (!t) return false; const w = idoc().defaultView;
+        if (mode === 'after') { const k = (key) => { for (const type of ['keydown', 'keyup']) t.dispatchEvent(new w.KeyboardEvent(type, { key, code: key, bubbles: true, cancelable: true })); }; k('ArrowRight'); }
+        const dt = new DataTransfer(); dt.setData('text/plain', text); t.dispatchEvent(new w.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); return true;
+      },
+    };
+    const tools = AC.edTools.make(hwpAdapter);
     mount(main, AC.head('한글 문서', f.name, el('a', { class: 'btn btn-ghost btn-sm', href: back, onclick: async (e) => { if (dirty && !(await confirmBox('나가기', '저장하지 않은 변경이 있어요. 그래도 나갈까요?', '나가기', true))) e.preventDefault(); } }, '목록')),
       el('div', { class: 'hwps-bar' },
         el('span', { class: 'faint' }, '한글 프로그램처럼 쓰는 편집기예요. 다 고치면 [저장]을 누르세요 (Ctrl+S).'), el('span', { class: 'grow' }), stat,
+        tools.buttons,
         el('button', { type: 'button', class: 'btn btn-ghost btn-sm', title: '내 컴퓨터로 받기', onclick: () => download('hwp') }, 'HWP 받기'),
         el('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => download('hwpx') }, 'HWPX 받기'),
         el('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: save }, '저장'),
         el('button', { type: 'button', class: 'btn btn-ghost btn-sm del', title: '이 문서 파일을 지워요', onclick: remove }, '삭제')),
-      host);
+      el('div', { class: 'edt-row' }, host, tools.panel));
 
     try {
       const sdk = await import(SDK); if (!alive) return;
@@ -75,14 +90,42 @@
     const qs = new URLSearchParams(location.hash.split('?')[1] || '');
     try {
       if (fid === 'new') return editor(main, { name: '새 한글 문서.hwpx', folder: qs.get('f') || '' }, null, true);
-      mount(main, AC.head('한글 문서', '불러오는 중'), el('div', { class: 'card empty' }, el('p', { class: 'muted' }, '불러오는 중…')));
+      // 문제은행 · AI 도우미: 편집기(같은 주소 iframe) 안의 입력칸에 복사 · 붙여넣기 이벤트를 보내서 고른 글을 읽고 글을 넣어요
+    const idoc = () => { try { return ed.element.contentDocument; } catch (e) { return null; } };
+    const caret = () => { const d = idoc(); return d && d.activeElement && d.activeElement !== d.body ? d.activeElement : d && d.querySelector('textarea'); };
+    const hwpAdapter = {
+      title: () => base(), subject: () => '',
+      selection: async () => { const t = caret(); if (!t) return ''; const dt = new DataTransfer(); t.dispatchEvent(new (idoc().defaultView.ClipboardEvent)('copy', { clipboardData: dt, bubbles: true, cancelable: true })); return dt.getData('text/plain') || ''; },
+      text: async () => { try { const n = Number((await ed.getDocumentState()).pageCount) || 1; let out = ''; for (let i = 0; i < Math.min(n, 20); i++) { const svg = await ed.getPageSvg(i); out += [...String(svg).matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).join('') + '\n'; } return out; } catch (e) { return ''; } },
+      put: async (text, mode) => {
+        const t = caret(); if (!t) return false; const w = idoc().defaultView;
+        if (mode === 'after') { const k = (key) => { for (const type of ['keydown', 'keyup']) t.dispatchEvent(new w.KeyboardEvent(type, { key, code: key, bubbles: true, cancelable: true })); }; k('ArrowRight'); }
+        const dt = new DataTransfer(); dt.setData('text/plain', text); t.dispatchEvent(new w.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); return true;
+      },
+    };
+    const tools = AC.edTools.make(hwpAdapter);
+    mount(main, AC.head('한글 문서', '불러오는 중'), el('div', { class: 'card empty' }, el('p', { class: 'muted' }, '불러오는 중…')));
       const raw = await db().get(P('files/' + fid));
       if (!raw || raw.link || !AC.fileStore.isHwp(raw)) return mount(main, el('div', { class: 'card empty' }, '없는 한글 파일이에요. ', el('a', { href: '#/folders' }, '폴더로 가기')));
       const f = Object.assign({ id: fid }, raw);
       const blob = await AC.fileStore.blobOf(f);
       return editor(main, f, new Uint8Array(await blob.arrayBuffer()), false);
     } catch (e) {
-      mount(main, AC.head('한글 문서', '열지 못했어요'), el('div', { class: 'card empty' }, el('b', {}, '한글 파일을 열지 못했어요'), el('p', { class: 'muted' }, String((e && e.message) || e))));
+      // 문제은행 · AI 도우미: 편집기(같은 주소 iframe) 안의 입력칸에 복사 · 붙여넣기 이벤트를 보내서 고른 글을 읽고 글을 넣어요
+    const idoc = () => { try { return ed.element.contentDocument; } catch (e) { return null; } };
+    const caret = () => { const d = idoc(); return d && d.activeElement && d.activeElement !== d.body ? d.activeElement : d && d.querySelector('textarea'); };
+    const hwpAdapter = {
+      title: () => base(), subject: () => '',
+      selection: async () => { const t = caret(); if (!t) return ''; const dt = new DataTransfer(); t.dispatchEvent(new (idoc().defaultView.ClipboardEvent)('copy', { clipboardData: dt, bubbles: true, cancelable: true })); return dt.getData('text/plain') || ''; },
+      text: async () => { try { const n = Number((await ed.getDocumentState()).pageCount) || 1; let out = ''; for (let i = 0; i < Math.min(n, 20); i++) { const svg = await ed.getPageSvg(i); out += [...String(svg).matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).join('') + '\n'; } return out; } catch (e) { return ''; } },
+      put: async (text, mode) => {
+        const t = caret(); if (!t) return false; const w = idoc().defaultView;
+        if (mode === 'after') { const k = (key) => { for (const type of ['keydown', 'keyup']) t.dispatchEvent(new w.KeyboardEvent(type, { key, code: key, bubbles: true, cancelable: true })); }; k('ArrowRight'); }
+        const dt = new DataTransfer(); dt.setData('text/plain', text); t.dispatchEvent(new w.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); return true;
+      },
+    };
+    const tools = AC.edTools.make(hwpAdapter);
+    mount(main, AC.head('한글 문서', '열지 못했어요'), el('div', { class: 'card empty' }, el('b', {}, '한글 파일을 열지 못했어요'), el('p', { class: 'muted' }, String((e && e.message) || e))));
     }
   });
 })(window);

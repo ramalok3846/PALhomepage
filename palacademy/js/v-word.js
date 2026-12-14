@@ -285,7 +285,7 @@
     if (isNew) save();
   }
 
-  AC.route('word', async (main, [fid]) => {
+  const legacy = AC.wordLegacy = async (main, [fid]) => {
     const qs = new URLSearchParams(location.hash.split('?')[1] || '');
     mount(main, AC.head('워드 문서', fid === 'new' ? '새 워드 문서' : '불러오는 중'), el('div', { class: 'card empty' }, el('p', { class: 'muted' }, '불러오는 중…')));
     let alive = true; AC.onLeave(() => { alive = false; });
@@ -301,5 +301,6 @@
     } catch (e) {
       mount(main, AC.head('워드 문서', '열지 못했어요'), el('div', { class: 'card empty' }, el('b', {}, '워드 파일을 열지 못했어요'), el('p', { class: 'muted' }, String((e && e.message) || e))));
     }
-  });
+  };
+  AC.route('word', legacy);
 })(window);
