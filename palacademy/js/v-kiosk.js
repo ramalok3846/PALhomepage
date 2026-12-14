@@ -73,7 +73,9 @@
 
   /* ---------- 소리 ---------- */
   let actx = null;
+  let sfxOn = true;
   function beep(kind) {
+    if (!sfxOn) return;
     try {
       actx = actx || new (g.AudioContext || g.webkitAudioContext)();
       if (actx.state === 'suspended') actx.resume();
@@ -104,6 +106,18 @@
     if (AC.loadTheme) await AC.loadTheme().catch(() => {}); // 학원이 설정에서 고른 화면 색
     let cfg = Object.assign({}, AC.KIOSK_DEF, (await db().get(P('kiosk')).catch(() => null)) || {});
     await AC.loadFaces().catch(() => {});
+    /* 안내 음성: 인터넷이 되면 이름을 넣은 문장을 Google 신경망 음성으로, 안 되면 기기에 저장해 둔 음성 팩(이름 없는 문장)으로 읽어요 */
+    const sayCfg = () => Object.assign({}, AC.KIOSK_SAY, cfg.say || {});
+    let voiceP = null, curSay = null;
+    const voiceInit = () => voiceP || (voiceP = (async () => { try { if (!g.Lab || !Lab.setVoice) return; const api = Lab.staffApi(() => S.aid); const r = await api('arsGet', {}); Lab.setVoice({ api, pack: r.pack }); Lab.prefetchVoice(); } catch (e) { voiceP = null; } })());
+    function speak(kind, name) {
+      const sc = sayCfg(); sfxOn = sc.sfx !== false; if (sc.on === false || !g.Lab || !Lab.say) return;
+      const tpl = String(sc[kind] || '').trim(); if (!tpl) return;
+      const text = navigator.onLine !== false ? tpl.replace(/\{이름\}/g, name || '').replace(/\s+/g, ' ').trim() : AC.noName(tpl);
+      if (!text) return;
+      setTimeout(async () => { try { await voiceInit(); if (curSay && curSay.stop) curSay.stop(); curSay = Lab.say(text, {}); } catch (e) {} }, 450);
+    }
+    sfxOn = sayCfg().sfx !== false; voiceInit();
     let mode = 'phone', buf = '', raw = '', busyNow = false, day = AC.ymd(new Date()), chk = {}, offChk = null, overT = null, cam = null, wake = null;
 
     const ic = (n, z) => el('span', { class: 'kz-ic', 'aria-hidden': 'true', html: g.Lab && g.Lab.icon ? g.Lab.icon(n, z || 20) : '' });
@@ -205,6 +219,7 @@
       try { r = await check(sid, cfg); } catch (e) { console.error(e); beep('err'); showMsg('err', '기록하지 못했어요', '인터넷 연결을 확인하고 다시 찍어 주세요. ' + (e.message || '')); return; }
       beep(r.kind === 'out' ? 'out' : r.kind === 'in' ? 'in' : 'info');
       showResult(r);
+      speak(r.kind === 'in' ? (r.marks.some((m) => m.st === 'late') ? 'late' : 'in') : r.kind === 'out' ? (r.marks.some((m) => m.st === 'early') ? 'early' : 'out') : r.kind === 'again' ? 'again' : 'againOut', (r.s && r.s.name) || '');
     }
 
     /* 결과 화면: 등원(초록) · 하원(파랑) · 이미 찍음(노랑) · 오류(빨강) */
@@ -228,7 +243,7 @@
           r.kind === 'in' || r.kind === 'out' ? el('div', { class: 'kz-rpt' }, ic('check', 16), '포인트 ', el('b', {}, String((S.students[s.id] || s).pt || 0))) : null),
         el('i', { class: 'kz-bar' })), 4500);
     }
-    function showMsg(kind, title, text) { openOver(el('div', { class: 'kz-res k-' + kind, onclick: () => closeOver() }, el('div', { class: 'kz-rhead' }, el('span', { class: 'kz-ricon' }, ic('alert', 38)), el('div', { class: 'kz-rtitle' }, '다시 확인해 주세요')), el('div', { class: 'kz-rbody' }, el('div', { class: 'kz-rname sm' }, title), el('div', { class: 'kz-rsub' }, text)), el('i', { class: 'kz-bar' })), 4000); }
+    function showMsg(kind, title, text) { if (kind === 'err') speak('err', ''); openOver(el('div', { class: 'kz-res k-' + kind, onclick: () => closeOver() }, el('div', { class: 'kz-rhead' }, el('span', { class: 'kz-ricon' }, ic('alert', 38)), el('div', { class: 'kz-rtitle' }, '다시 확인해 주세요')), el('div', { class: 'kz-rbody' }, el('div', { class: 'kz-rname sm' }, title), el('div', { class: 'kz-rsub' }, text)), el('i', { class: 'kz-bar' })), 4000); }
     function flash(text) { mount(hint, ic('alert', 18), text); hint.classList.add('warn'); setTimeout(() => { hint.classList.remove('warn'); setHint(); }, 1800); }
     function openOver(node, ms) { clearTimeout(overT); mount(over, node); over.hidden = false; over.onclick = (e) => { if (e.target === over) closeOver(); }; if (ms) overT = setTimeout(closeOver, ms); }
     function closeOver() { clearTimeout(overT); over.hidden = true; mount(over); }
@@ -289,7 +304,7 @@
 
     /* 나가기 (잠금 번호) */
     function askExit() {
-      const leave = () => { document.removeEventListener('keydown', onKey); camOff(); clearInterval(tClock); clearInterval(tRefresh); if (typeof offChk === 'function') offChk(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} location.href = location.pathname + '#/parents/kiosk'; };
+      const leave = () => { document.removeEventListener('keydown', onKey); camOff(); clearInterval(tClock); clearInterval(tRefresh); clearInterval(tCfg); if (typeof offChk === 'function') offChk(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} location.href = location.pathname + '#/parents/kiosk'; };
       if (!cfg.pin) {
         openOver(el('div', { class: 'kz-pick' }, el('h2', {}, '출석체크를 끝낼까요?'), el('p', { class: 'kz-faint' }, '학원 관리 화면(학부모 · 출석체크)으로 돌아가요.'), el('div', { class: 'kz-acts' }, el('button', { type: 'button', class: 'kz-key fn', onclick: closeOver }, '계속하기'), el('button', { type: 'button', class: 'kz-key ok', onclick: leave }, '끝내기'))), 15000);
         return;
@@ -305,6 +320,7 @@
 
     /* 10분마다 학생 · 반 · 설정 새로 읽기 (새 전화번호 · QR 카드 반영) */
     const tRefresh = setInterval(async () => { try { await AC.loadBase(); AC.faces = null; await AC.loadFaces(); cfg = Object.assign({}, AC.KIOSK_DEF, (await db().get(P('kiosk'))) || {}); drawModes(); } catch (e) {} }, 10 * 60e3);
+    const tCfg = setInterval(async () => { try { cfg = Object.assign({}, AC.KIOSK_DEF, (await db().get(P('kiosk'))) || {}); sfxOn = sayCfg().sfx !== false; } catch (e) {} }, 60e3);
 
     drawModes(); drawDisp(); drawKeys(); setHint();
     /* 시작: 전체 화면은 사용자가 한 번 눌러야 켤 수 있어요 */
