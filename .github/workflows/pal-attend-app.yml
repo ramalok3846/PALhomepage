@@ -40,6 +40,30 @@ jobs:
           npx cap add android
           node scripts/patch-native.mjs
           npx cap sync android
+      - name: 서명 키 준비 (main — 같은 키로 서명해야 앱 안에서 업데이트가 설치돼요. 키는 비공개 저장소에만 두고, 없으면 처음 한 번 만들어요)
+        shell: bash
+        env:
+          CE: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          PK: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+          PID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+        run: |
+          if [ "${GITHUB_REF}" = "refs/heads/main" ] && [ -n "$CE" ] && [ -n "$PK" ] && [ -n "$PID" ] && [ -n "$BUCKET" ]; then
+            node -e 'const fs=require("fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/sa-sign.json",JSON.stringify({type:"service_account",project_id:process.env.PID,client_email:process.env.CE,private_key:process.env.PK.replace(/\\n/g,"\n")}))'
+            gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa-sign.json" --quiet
+            mkdir -p ~/.android
+            KS="gs://$BUCKET/releases/signing/pal-debug.keystore"
+            if ! gcloud storage cp "$KS" ~/.android/debug.keystore --quiet 2>/dev/null; then
+              echo "서명 키가 아직 없어 새로 만들어요 (처음 한 번)"
+              keytool -genkeypair -keystore "$RUNNER_TEMP/new.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=PAL Android,O=PAL,C=KR"
+              gcloud storage cp "$RUNNER_TEMP/new.keystore" "$KS" --no-clobber --quiet || true
+              gcloud storage cp "$KS" ~/.android/debug.keystore --quiet   # 동시에 만든 다른 빌드가 있으면 먼저 올라간 키로 통일해요
+            fi
+            rm -f "$RUNNER_TEMP/sa-sign.json"
+            echo "고정 서명 키를 사용해요"
+          else
+            echo "main 이 아니거나 Secrets 가 없어 임시 서명 키를 써요 (이 빌드는 앱 안 업데이트용이 아니에요)"
+          fi
       - name: APK 빌드 (디버그 서명 — 입구 태블릿에 직접 설치하는 용도)
         working-directory: apps/pal-attend/android
         run: |
@@ -76,6 +100,29 @@ jobs:
         with:
           path: apps/pal-attend/site-out/PAL-attend.apk
           destination: ${{ secrets.FIREBASE_STORAGE_BUCKET }}/releases/apps
+          process_gcloudignore: false
+      - name: 앱 자동 업데이트 파일 만들기 (앱이 새 버전을 알아보고 받아 가요)
+        if: steps.up.outputs.ok == 'true'
+        run: |
+          mkdir -p upd/attend updjson/attend
+          cp out/*.apk "upd/attend/PAL-attend-${{ github.run_number }}.apk"
+          SUM=$(sha256sum "upd/attend/PAL-attend-${{ github.run_number }}.apk" | cut -d' ' -f1)
+          V=$(node -p "require('./package.json').version")
+          node -e 'const [c,v,f,s]=process.argv.slice(1);require("fs").writeFileSync("updjson/attend/latest-android.json",JSON.stringify({versionCode:Number(c),versionName:v,file:f,sha256:s,at:new Date().toISOString()}))' "${{ github.run_number }}" "$V" "PAL-attend-${{ github.run_number }}.apk" "$SUM"
+          cat updjson/attend/latest-android.json
+      - name: 앱 자동 업데이트 올리기 ① APK (먼저)
+        if: steps.up.outputs.ok == 'true'
+        uses: google-github-actions/upload-cloud-storage@v2
+        with:
+          path: apps/pal-attend/upd/attend
+          destination: ${{ secrets.FIREBASE_STORAGE_BUCKET }}/releases/apps/update
+          process_gcloudignore: false
+      - name: 앱 자동 업데이트 올리기 ② latest-android.json (나중에 — APK 가 올라간 뒤에 새 버전을 알려요)
+        if: steps.up.outputs.ok == 'true'
+        uses: google-github-actions/upload-cloud-storage@v2
+        with:
+          path: apps/pal-attend/updjson/attend
+          destination: ${{ secrets.FIREBASE_STORAGE_BUCKET }}/releases/apps/update
           process_gcloudignore: false
       - uses: actions/upload-artifact@v4
         with:
