@@ -59,14 +59,15 @@
     }
     const put = async (mode) => { const t = out.value.trim(); if (!t) return toast('넣을 글이 없어요.', 'err'); let ok = false; try { ok = await a.put(t, mode); } catch (e) { /* 아래 안내 */ } if (ok) toast(mode === 'replace' ? '고른 글을 바꿨어요' : '문서에 넣었어요', 'ok'); else toast('문서에 넣지 못했어요. 글을 복사해서 붙여 넣어 주세요.', 'err'); };
     const panel = el('aside', { class: 'edt-panel' },
-      el('div', { class: 'edt-head' }, el('b', {}, 'AI 도우미'), el('span', { class: 'grow' }), el('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => panel.classList.remove('on') }, '닫기')),
+      el('div', { class: 'edt-head' }, el('b', {}, 'AI 도우미'), el('span', { class: 'grow' }), el('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => setOn(false) }, '닫기')),
       el('div', { class: 'edt-quick' }, QUICK.map(([n, q]) => el('button', { type: 'button', class: 'chip', onclick: () => { ins.value = q; run(q); } }, n))),
       selBox, ins,
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: () => run(ins.value) }, '써 줘'), el('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: readSel }, '고른 글 다시 읽기')), state, out,
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn btn-primary btn-sm', title: '고른 글을 이 글로 바꿔요', onclick: () => put('replace') }, '고른 글 바꾸기'), el('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => put('after') }, '아래에 넣기'),
         el('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(out.value); toast('복사했어요', 'ok'); } catch (e) { toast('복사하지 못했어요', 'err'); } } }, '복사')),
       el('p', { class: 'faint', style: 'font-size:.78rem' }, 'AI 는 틀릴 수 있어요. 넣기 전에 꼭 읽어 보세요. 하루 이용 횟수에 한도가 있어요.'));
-    const aiBtn = el('button', { type: 'button', class: 'btn btn-ghost btn-sm', title: 'AI 로 다듬기 · 요약 · 번역 · 문제 만들기', onclick: async () => { panel.classList.toggle('on'); if (panel.classList.contains('on')) { readSel(); ins.focus(); AC.ai('status').then((s) => { if (s && s.enabled === false) state.textContent = '관리자가 AI 를 꺼 두었어요.'; else if (s && !s.configured) state.textContent = 'AI 키가 아직 등록되지 않았어요. 관리자 콘솔 > PAL 아카데미에서 넣어 주세요.'; }).catch(() => {}); } } }, 'AI 도우미');
+    const setOn = (v) => { panel.classList.toggle('on', v); if (panel.parentElement) panel.parentElement.classList.toggle('ai-on', v); aiBtn.classList.toggle('on', v); };
+    const aiBtn = el('button', { type: 'button', class: 'btn btn-ghost btn-sm', title: 'AI 로 다듬기 · 요약 · 번역 · 문제 만들기', onclick: async () => { setOn(!panel.classList.contains('on')); if (panel.classList.contains('on')) { readSel(); ins.focus(); AC.ai('status').then((s) => { if (s && s.enabled === false) state.textContent = '관리자가 AI 를 꺼 두었어요.'; else if (s && !s.configured) state.textContent = 'AI 키가 아직 등록되지 않았어요. 관리자 콘솔 > PAL 아카데미에서 넣어 주세요.'; }).catch(() => {}); } } }, 'AI 도우미');
 
     async function bank() {
       try { if (!g.ACEditors || !g.ACEditors.bank) throw new Error('문제은행을 아직 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); } catch (e) { return toast(e.message, 'err'); }
