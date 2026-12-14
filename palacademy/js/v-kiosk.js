@@ -134,7 +134,7 @@
     mount(app, el('div', { class: 'kz pal' },
       el('header', { class: 'kz-top' },
         el('div', { class: 'kz-brand' }, el('span', { class: 'kz-mark' }, mark), el('div', {}, el('b', {}, '출석체크'), el('span', {}, S.academy.name || ''))),
-        el('div', { class: 'kz-tools' }, net, fsBtn, tool('shield', '앱 설정', () => { if (g.Lab && Lab.appSetup) Lab.appSetup('attend'); }), tool('logout', '나가기', () => askExit()))),
+        el('div', { class: 'kz-tools' }, net, fsBtn, tool('shield', '앱 설정', () => { if (g.Lab && Lab.appSetup) Lab.appSetup('attend'); }), g.palDesktop && g.palDesktop.kiosk ? tool('lock', '작업 표시줄 보이기', () => askExit(true), 'kz-unlock') : null, tool('logout', '나가기', () => askExit()))),
       el('main', { class: 'kz-main' },
         el('section', { class: 'kz-info' },
           el('div', { class: 'kz-hello' }, el('span', { class: 'kz-hi' }, '안녕하세요!'), el('div', { class: 'kz-time' }, clock, sec), date),
@@ -303,18 +303,20 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wake && wake.released) navigator.wakeLock.request('screen').then((w) => { wake = w; }).catch(() => {}); });
 
     /* 나가기 (잠금 번호) */
-    function askExit() {
-      const leave = () => { document.removeEventListener('keydown', onKey); camOff(); clearInterval(tClock); clearInterval(tRefresh); clearInterval(tCfg); if (typeof offChk === 'function') offChk(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} location.href = location.pathname + '#/parents/kiosk'; };
+    function askExit(release) {
+      const unlock = () => { try { if (g.palDesktop && g.palDesktop.kiosk) g.palDesktop.kiosk(false); } catch (e) {} }; // PC 앱(EXE): 앱 고정(전체 화면 · 작업 표시줄 숨김) 풀기
+      const only = () => { unlock(); closeOver(); const b = document.querySelector('.kz-unlock'); if (b) b.remove(); }; // 잠금만 풀고 출석체크 화면은 그대로
+      const leave = () => { unlock(); document.removeEventListener('keydown', onKey); camOff(); clearInterval(tClock); clearInterval(tRefresh); clearInterval(tCfg); if (typeof offChk === 'function') offChk(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} location.href = location.pathname + '#/parents/kiosk'; };
       if (!cfg.pin) {
-        openOver(el('div', { class: 'kz-pick' }, el('h2', {}, '출석체크를 끝낼까요?'), el('p', { class: 'kz-faint' }, '학원 관리 화면(학부모 · 출석체크)으로 돌아가요.'), el('div', { class: 'kz-acts' }, el('button', { type: 'button', class: 'kz-key fn', onclick: closeOver }, '계속하기'), el('button', { type: 'button', class: 'kz-key ok', onclick: leave }, '끝내기'))), 15000);
+        openOver(el('div', { class: 'kz-pick' }, el('h2', {}, release ? '앱 고정을 풀까요?' : '출석체크를 끝낼까요?'), el('p', { class: 'kz-faint' }, release ? '전체 화면이 풀리고 작업 표시줄이 보여요. 출석체크 화면은 그대로 써요.' : '학원 관리 화면(학부모 · 출석체크)으로 돌아가요.'), el('div', { class: 'kz-acts' }, el('button', { type: 'button', class: 'kz-key fn', onclick: closeOver }, '계속하기'), el('button', { type: 'button', class: 'kz-key ok', onclick: release ? only : leave }, release ? '풀기' : '끝내기'))), 15000);
         return;
       }
       let pin = '';
       const dots = el('div', { class: 'kz-disp' });
       const drawPin = () => mount(dots, Array.from({ length: cfg.pin.length }, (_, i) => el('span', { class: 'kz-box' + (i < pin.length ? ' on' : '') }, i < pin.length ? '●' : '')));
-      const tap = (c) => { pin += c; drawPin(); if (pin.length >= cfg.pin.length) { if (pin === cfg.pin) leave(); else { beep('err'); pin = ''; setTimeout(drawPin, 150); } } };
+      const tap = (c) => { pin += c; drawPin(); if (pin.length >= cfg.pin.length) { if (pin === cfg.pin) (release ? only : leave)(); else { beep('err'); pin = ''; setTimeout(drawPin, 150); } } };
       drawPin();
-      openOver(el('div', { class: 'kz-pick kz-pin' }, el('h2', {}, '잠금 번호'), el('p', { class: 'kz-faint' }, '관리 화면으로 가려면 잠금 번호를 눌러요.'), dots,
+      openOver(el('div', { class: 'kz-pick kz-pin' }, el('h2', {}, '잠금 번호'), el('p', { class: 'kz-faint' }, release ? '앱 고정을 풀려면 잠금 번호를 눌러요.' : '관리 화면으로 가려면 잠금 번호를 눌러요.'), dots,
         el('div', { class: 'kz-grid k3' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((c) => key(c, () => tap(c))), key('취소', closeOver, 'fn'), key('0', () => tap('0')), key('⌫', () => { pin = pin.slice(0, -1); drawPin(); }, 'fn'))), 30000);
     }
 

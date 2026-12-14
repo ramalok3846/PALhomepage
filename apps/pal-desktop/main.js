@@ -2,7 +2,7 @@
 //  PAL_APP=parent  → PAL edu 패런츠 (학부모)    PAL_APP=attend → PALAttend 출결 (입구 컴퓨터, 키오스크 고정 + 로그인 때 자동 실행)
 //  빌드할 때 electron-builder.config.cjs 가 package.json 의 palApp 에 값을 넣어요. 개발 중에는 PAL_APP 환경변수로 골라요.
 'use strict';
-const { app, BrowserWindow, Menu, globalShortcut, powerSaveBlocker, session, shell, dialog, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, globalShortcut, powerSaveBlocker, session, shell, dialog, Notification } = require('electron');
 const path = require('path');
 const pkg = require('./package.json');
 const KIND = (pkg.palApp || process.env.PAL_APP || 'parent') === 'attend' ? 'attend' : 'parent';
@@ -20,7 +20,7 @@ const ICON = path.join(__dirname, 'build', `icon-${KIND}.png`); // 창 · 작업
 
 function create() {
   win = new BrowserWindow({ width: KIND === 'attend' ? 1280 : 460, height: KIND === 'attend' ? 800 : 860, minWidth: 360, minHeight: 600, title: CFG.name, backgroundColor: '#0F1B2D', autoHideMenuBar: true, fullscreen: kiosk, kiosk, icon: ICON,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
   Menu.setApplicationMenu(null);
   win.loadURL(CFG.url);
   win.webContents.setWindowOpenHandler(({ url }) => { if (trusted(url)) return { action: 'allow' }; shell.openExternal(url).catch(() => {}); return { action: 'deny' }; }); // 로그인 팝업 등 PAL 주소만 앱 안에서 열어요
@@ -52,6 +52,10 @@ function setupUpdates() {
   if (KIND === 'attend') setInterval(() => { const h = new Date().getHours(); if (ready && h >= 3 && h < 5) autoUpdater.quitAndInstall(true, true); }, 10 * 60 * 1000); // 출결 앱: 새벽에 설치 후 자동으로 다시 열어요
 }
 
+function setKiosk(on) { if (!win) return; kiosk = !!on; win.setKiosk(kiosk); win.setFullScreen(kiosk); if (!kiosk) { win.setAlwaysOnTop(false); win.focus(); } }
+ipcMain.handle('pal:kiosk', (e, on) => { if (!trusted(e.senderFrame ? e.senderFrame.url : e.sender.getURL())) return kiosk; setKiosk(on); return kiosk; }); // 웹 화면(잠금 번호를 입력한 뒤)에서 앱 고정 풀기
+ipcMain.handle('pal:isKiosk', () => kiosk);
+
 app.whenReady().then(() => {
   // 알림 · 마이크 · 카메라(앱 전화, QR) · 전체 화면 은 PAL 주소에서만 허용해요
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(trusted(wc.getURL()) && ['notifications', 'media', 'fullscreen', 'mediaKeySystem', 'clipboard-sanitized-write'].includes(permission)));
@@ -60,7 +64,7 @@ app.whenReady().then(() => {
   app.setAppUserModelId(KIND === 'attend' ? 'kr.ramalok.palattend' : 'kr.ramalok.palparents'); // 윈도우 알림에 앱 이름이 보이게
   create(); setupUpdates();
   // 출결 앱 앱 고정(키오스크) 켜기/끄기: Ctrl+Alt+Shift+K — 학원 직원이 나올 때 써요
-  globalShortcut.register('CommandOrControl+Alt+Shift+K', () => { if (!win) return; kiosk = !kiosk; win.setKiosk(kiosk); win.setFullScreen(kiosk); });
+  globalShortcut.register('CommandOrControl+Alt+Shift+K', () => setKiosk(!kiosk));
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) create(); });
 });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
