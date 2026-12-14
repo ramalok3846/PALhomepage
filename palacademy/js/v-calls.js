@@ -8,6 +8,7 @@
   const AC = g.AC, Lab = g.Lab; if (!AC || !Lab) return;
   const { h, mount } = Lab; const { db, P, S, toast, confirmBox } = AC;
   const api = Lab.staffApi(() => S.aid);
+  if ('serviceWorker' in navigator && Lab.NATIVE) { try { navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {}); } catch (e) {} } // 앱(안드로이드)에서는 PWA 서비스 워커를 쓰지 않아요 (예전에 등록된 것도 지워요)
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !Lab.NATIVE) g.addEventListener('load', () => { navigator.serviceWorker.register('/palacademy/sw.js', { scope: '/palacademy/' }).catch(() => {}); }); // 출결 앱(PWA) 설치 · 알림
   Lab.toast = (m, k) => toast(m, k === 'err' ? 'err' : 'ok');
   const A = AC.attend = { isAdmin: false, downloads: {}, loaded: false, error: '' };
