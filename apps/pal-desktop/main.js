@@ -112,12 +112,15 @@ function setupTray() {
   } catch (e) {}
 }
 app.on('before-quit', () => { quitting = true; });
+// 윈도우 설정 열기: 카메라 · 마이크 · 알림 권한 (PC 앱은 브라우저처럼 권한 창이 따로 안 떠서, 막혀 있으면 윈도우 설정에서 켜야 해요)
+ipcMain.handle('pal:openSettings', (e, kind) => { if (!okSender(e)) return false; const m = { camera: 'ms-settings:privacy-webcam', microphone: 'ms-settings:privacy-microphone', notifications: 'ms-settings:notifications' }[kind]; if (m) shell.openExternal(m).catch(() => {}); return !!m; });
 // 앱 다시 시작 · 종료 (웹 화면에서 잠금 번호를 입력한 뒤 불러요)
 ipcMain.handle('pal:app:quit', (e) => { if (!okSender(e)) return false; setImmediate(() => { try { app.quit(); } catch (x) { app.exit(0); } }); return true; });
 ipcMain.handle('pal:app:relaunch', (e) => { if (!okSender(e)) return false; if (app.isPackaged) { app.relaunch(); setImmediate(() => app.exit(0)); } else { win && win.reload(); } return true; });
 
 app.whenReady().then(() => {
   // 알림 · 마이크 · 카메라(앱 전화, QR) · 전체 화면 은 PAL 주소에서만 허용해요
+  session.defaultSession.setPermissionCheckHandler((wc, permission, origin) => { try { return trusted(origin || (wc && wc.getURL())) && ['notifications', 'media', 'camera', 'microphone', 'fullscreen', 'clipboard-sanitized-write'].includes(permission); } catch (e) { return false; } }); // 카메라 · 마이크 장치 목록(이름)도 볼 수 있게
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(trusted(wc.getURL()) && ['notifications', 'media', 'fullscreen', 'mediaKeySystem', 'clipboard-sanitized-write'].includes(permission)));
   blocker = powerSaveBlocker.start('prevent-display-sleep'); // 화면 · 앱이 절전으로 멈춰 알림이 늦는 걸 막아요 (안드로이드의 배터리 최적화 제외와 같은 목적)
   if (app.isPackaged && !loadSet().autostartInit) { app.setLoginItemSettings({ openAtLogin: true }); saveSet({ autostartInit: true }); } // 처음 한 번 '로그온 시 자동 실행'으로 등록해요 (출결: 입구 컴퓨터 · 학부모: 꺼져 있으면 알림을 못 받아서). 앱 설정에서 끌 수 있어요 (이후에는 설정에서 켜고 끌 수 있어요)
