@@ -37,7 +37,7 @@
   const u = await PM.boot({ active: 'bank/' });
   if (!u) return;
   const C = PAL.content, B = PAL.bank, meta = await B.meta();
-  const TOPICS = { vocab: [['v-cloze', '빈칸 어휘']], grammar: [['g-basic', '기본 문법'], ['g-be', 'be동사'], ['g-have', 'have/has'], ['g-pron', '대명사'], ['g-art', 'a/an'], ['g-prep', '전치사']], reading: [['r-story', '이야기'], ['r-info', '설명문'], ['r-dialog', '대화문'], ['r-essay', '논설문']] };
+  const TOPICS = { vocab: [['v-cloze', '빈칸 어휘']], grammar: [['g-basic', '기본 문법'], ['g-be', 'be동사'], ['g-have', 'have/has'], ['g-pron', '대명사'], ['g-art', 'a/an'], ['g-prep', '전치사'], ['g-modal', '조동사'], ['g-do', 'do/does/did'], ['g-conj', '접속사'], ['g-wh', '의문사'], ['g-tense', '동사 변화'], ['g-plural', '단수·복수'], ['g-compare', '비교급·최상급'], ['g-pos', '품사']], reading: [['r-story', '이야기'], ['r-info', '설명문'], ['r-dialog', '대화문'], ['r-essay', '논설문']] };
   const f = { lv: 'all', ty: 'all', tp: 'all', d: 'all', reviewed: true };
   const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const todayN = (meta.days || {})[kst] || 0;
