@@ -130,11 +130,12 @@
     const net = el('span', { class: 'kz-net' });
     const tool = (icon, label, on, extra) => el('button', { class: 'kz-tool' + (extra ? ' ' + extra : ''), type: 'button', onclick: on, title: label }, ic(icon, 18), el('span', {}, label));
     const fsBtn = tool('expand', '전체 화면', () => goFull(), 'kz-fs');
+    const unlockBtn = g.palDesktop && g.palDesktop.kiosk ? tool('lock', '작업 표시줄 보이기', () => askExit(true), 'kz-unlock') : null; if (unlockBtn) unlockBtn.hidden = true; // PC 앱: 전체 화면 · 앱 고정 중일 때만 보여요
     const mark = ((S.academy.name || 'P').trim()[0] || 'P').toUpperCase();
     mount(app, el('div', { class: 'kz pal' },
       el('header', { class: 'kz-top' },
         el('div', { class: 'kz-brand' }, el('span', { class: 'kz-mark' }, mark), el('div', {}, el('b', {}, '출석체크'), el('span', {}, S.academy.name || ''))),
-        el('div', { class: 'kz-tools' }, net, fsBtn, tool('shield', '앱 설정', () => { if (g.Lab && Lab.appSetup) Lab.appSetup('attend'); }), g.palDesktop && g.palDesktop.kiosk ? tool('lock', '작업 표시줄 보이기', () => askExit(true), 'kz-unlock') : null, tool('logout', '나가기', () => askExit()))),
+        el('div', { class: 'kz-tools' }, net, fsBtn, tool('shield', '앱 설정', () => { if (g.Lab && Lab.appSetup) Lab.appSetup('attend'); }), unlockBtn, tool('logout', '나가기', () => askExit()))),
       el('main', { class: 'kz-main' },
         el('section', { class: 'kz-info' },
           el('div', { class: 'kz-hello' }, el('span', { class: 'kz-hi' }, '안녕하세요!'), el('div', { class: 'kz-time' }, clock, sec), date),
@@ -299,14 +300,25 @@
       beep('info');
     }
     const fsState = () => { fsBtn.hidden = !!(document.fullscreenElement || document.webkitFullscreenElement) || !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen); };
-    document.addEventListener('fullscreenchange', fsState); document.addEventListener('webkitfullscreenchange', fsState); fsState();
+    const lockState = async () => { // PC 앱의 앱 고정(kiosk) · 전체 화면 중이면 “작업 표시줄 보이기”를 보여요
+      if (!unlockBtn) return; let on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      try { if (!on && g.palDesktop.isKiosk) on = !!(await g.palDesktop.isKiosk()); } catch (e) {}
+      unlockBtn.hidden = !on;
+    };
+    const fsAll = () => { fsState(); lockState(); };
+    document.addEventListener('fullscreenchange', fsAll); document.addEventListener('webkitfullscreenchange', fsAll); fsAll(); const tLock = unlockBtn ? setInterval(lockState, 3000) : null;
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wake && wake.released) navigator.wakeLock.request('screen').then((w) => { wake = w; }).catch(() => {}); });
 
     /* 나가기 (잠금 번호) */
     function askExit(release) {
-      const unlock = () => { try { if (g.palDesktop && g.palDesktop.kiosk) g.palDesktop.kiosk(false); } catch (e) {} }; // PC 앱(EXE): 앱 고정(전체 화면 · 작업 표시줄 숨김) 풀기
-      const only = () => { unlock(); closeOver(); const b = document.querySelector('.kz-unlock'); if (b) b.remove(); }; // 잠금만 풀고 출석체크 화면은 그대로
-      const leave = () => { unlock(); document.removeEventListener('keydown', onKey); camOff(); clearInterval(tClock); clearInterval(tRefresh); clearInterval(tCfg); if (typeof offChk === 'function') offChk(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} location.href = location.pathname + '#/parents/kiosk'; };
+      const unlock = async () => { // 앱 고정 · 전체 화면을 모두 풀어요 (PC 앱 kiosk + 웹 전체 화면 + 화면 고정). 풀린 뒤에는 직접 “전체 화면”을 누를 때만 다시 전체 화면이 돼요
+        try { if (g.palDesktop && g.palDesktop.kiosk) await g.palDesktop.kiosk(false); } catch (e) {}
+        try { if (document.fullscreenElement) await document.exitFullscreen(); else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (e) {}
+        try { if (g.Lab && Lab.pinApp) await Lab.pinApp(false); } catch (e) {}
+        fsAll();
+      };
+      const only = () => { unlock(); closeOver(); }; // 잠금만 풀고 출석체크 화면은 그대로
+      const leave = async () => { await unlock(); document.removeEventListener('keydown', onKey); camOff(); clearInterval(tClock); clearInterval(tRefresh); clearInterval(tCfg); if (tLock) clearInterval(tLock); if (typeof offChk === 'function') offChk(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} location.href = location.pathname + '#/parents/kiosk'; };
       if (!cfg.pin) {
         openOver(el('div', { class: 'kz-pick' }, el('h2', {}, release ? '앱 고정을 풀까요?' : '출석체크를 끝낼까요?'), el('p', { class: 'kz-faint' }, release ? '전체 화면이 풀리고 작업 표시줄이 보여요. 출석체크 화면은 그대로 써요.' : '학원 관리 화면(학부모 · 출석체크)으로 돌아가요.'), el('div', { class: 'kz-acts' }, el('button', { type: 'button', class: 'kz-key fn', onclick: closeOver }, '계속하기'), el('button', { type: 'button', class: 'kz-key ok', onclick: release ? only : leave }, release ? '풀기' : '끝내기'))), 15000);
         return;
