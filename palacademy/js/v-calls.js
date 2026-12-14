@@ -285,10 +285,25 @@
     const sayF = {}; SAYS.forEach(([k]) => { sayF[k] = h('input.pal-input', { type: 'text', maxlength: 120, value: sc[k] || '', placeholder: AC.KIOSK_SAY[k] }); });
     const sayChk = { on: sc.on !== false, sfx: sc.sfx !== false };
     const volSel = h('select.pal-input', { style: 'max-width:200px' }, [['1', '보통'], ['2', '크게'], ['3', '아주 크게']].map(([v, t]) => h('option', { value: v, selected: String(Math.round(Number(sc.vol) || 2)) === v }, t)));
-    const saySw = (k, text) => h('label.pal-switch', h('input', { type: 'checkbox', checked: sayChk[k], onchange: (e) => { sayChk[k] = e.target.checked; } }), text);
-    const readSay = () => { const v = { on: sayChk.on, sfx: sayChk.sfx, vol: Number(volSel.value) || 2 }; SAYS.forEach(([k]) => { v[k] = (sayF[k].value || '').trim().slice(0, 120) || AC.KIOSK_SAY[k]; }); return v; };
+    const touchSel = h('select.pal-input', { style: 'max-width:340px' }, [['close', '팝업을 터치하면 바로 닫혀요'], ['reset', '팝업을 터치하면 아래 막대 시간이 처음부터 다시 줄어들어요']].map(([v, t]) => h('option', { value: v, selected: (sc.touch || 'close') === v }, t)));
+    /* 상황별 알림 방식: 음성 · 효과음 종류 · 팝업(없음 / 자동 사라짐 / 확인 버튼) · 팝업 시간 */
+    const SFX_OPTS = Object.entries(Lab.SFX).concat([['off', '소리 없음']]);
+    const nsav = sc.n || {}; const nf = {};
+    SAYS.forEach(([k]) => { const d = nsav[k] || {}; nf[k] = {
+      voice: h('input', { type: 'checkbox', checked: d.voice != null ? !!d.voice : sc.on !== false }),
+      sfx: h('select.pal-input', SFX_OPTS.map(([v, t]) => h('option', { value: v, selected: (d.sfx || (sc.sfx === false ? 'off' : 'auto')) === v }, t))),
+      popup: h('select.pal-input', [['auto', '팝업 · 자동으로 사라짐'], ['confirm', '팝업 · 확인 버튼 눌러야 사라짐'], ['off', '팝업 없음']].map(([v, t]) => h('option', { value: v, selected: (d.popup || 'auto') === v }, t))),
+      sec: h('input.pal-input', { type: 'number', min: 1, max: 60, step: 0.5, value: d.sec || (k === 'err' || k === 'notFound' ? 4 : 4.5), style: 'max-width:90px' }),
+    }; if (k === 'pinErr') { nf[k].popup.value = 'off'; nf[k].popup.disabled = true; nf[k].sec.disabled = true; } });
+    const PRESETS = [['전체(음성 + 효과음 + 팝업)', { voice: true, sfx: 'auto', popup: 'auto' }], ['음성 + 팝업', { voice: true, sfx: 'off', popup: 'auto' }], ['효과음 + 팝업', { voice: false, sfx: 'auto', popup: 'auto' }], ['음성만', { voice: true, sfx: 'off', popup: 'off' }], ['효과음만', { voice: false, sfx: 'auto', popup: 'off' }], ['팝업만(조용히)', { voice: false, sfx: 'off', popup: 'auto' }], ['음성 + 효과음 (팝업 없음)', { voice: true, sfx: 'auto', popup: 'off' }]];
+    const applyPreset = (v) => SAYS.forEach(([k]) => { nf[k].voice.checked = v.voice; nf[k].sfx.value = v.sfx; if (k !== 'pinErr') nf[k].popup.value = v.popup; });
+    const readSay = () => { const v = { on: true, sfx: true, vol: Number(volSel.value) || 2, touch: touchSel.value, n: {} }; SAYS.forEach(([k]) => { v[k] = (sayF[k].value || '').trim().slice(0, 120) || AC.KIOSK_SAY[k]; v.n[k] = { voice: nf[k].voice.checked, sfx: nf[k].sfx.value, popup: nf[k].popup.value, sec: Math.min(60, Math.max(1, Number(nf[k].sec.value) || 4.5)) }; }); return v; };
     const sayApi = Lab.staffApi(() => S.aid);
     const prevSay = (k) => async (e) => { const btn = e.currentTarget; const t = (sayF[k].value || AC.KIOSK_SAY[k]).replace(/\{이름\}/g, '홍길동').trim(); btn.disabled = true; try { const r = await sayApi('ttsPreview', { text: t }); const a = new Audio('data:audio/mpeg;base64,' + r.a); await a.play(); } catch (x) { try { Lab.say(t, {}); } catch (y) {} } btn.disabled = false; };
+    const prevSfx = (k) => () => { const v = nf[k].sfx.value; if (v === 'off') return; const base = { in: 'in', late: 'in', out: 'out', early: 'out', again: 'again', againOut: 'again', notFound: 'err', err: 'err', pinErr: 'pinerr' }[k]; Lab.sfx(v === 'auto' ? base : v, Number(volSel.value) || 2); };
+    const evRow = ([k, name, hint]) => h('div.pa-ev', h('div.pa-ev-h', h('b', name), h('small.pal-small', hint)),
+      lbl('멘트', h('div.row', sayF[k], h('button.pal-btn.is-ghost', { type: 'button', onclick: prevSay(k) }, '음성 듣기'))),
+      h('div.pa-ev-g', h('label.pal-switch', nf[k].voice, '음성'), lbl('효과음', h('div.row', nf[k].sfx, h('button.pal-btn.is-ghost', { type: 'button', onclick: prevSfx(k) }, '듣기'))), lbl('팝업', nf[k].popup), lbl('팝업 시간(초)', nf[k].sec)));
     const saveSay = h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { if (!AC.need('students')) return; await db().update(P('kiosk'), { say: readSay() }); toast('안내 음성을 저장했어요 (키오스크는 1분 안에 받아요). 인터넷 없이도 읽으려면 ‘전화 · ARS’의 음성 팩 만들기를 눌러 주세요', 'ok'); }) }, '안내 음성 저장');
 
     /* PC 앱(EXE) 업데이트 · 로그온 자동 실행 — 이 컴퓨터(앱)에만 저장돼요. 브라우저에서는 안내만 보여요 */
@@ -335,9 +350,11 @@
         h('div.pa-grid3', lbl('하원 후 다시 등원 (몇 분 뒤부터)', f.reenter, '그 전에 다시 찍으면 “이미 하원”으로만 안내해요'), lbl('조퇴 기준 (수업이 몇 분 넘게 남았을 때)', f.earlyMin), lbl('화면 잠금 번호 (키오스크에서 나갈 때)', f.pin)),
         lbl('등원 인사말', f.hello), swt('early', '수업이 남았는데 하원하면 조퇴로 바꾸기'), swt('latePoint', `지각이면 '지각' 포인트도 주기${lateSkill ? ` (${lateSkill.pts}점)` : ' (포인트 항목에 지각을 먼저 만들어 주세요)'}`), swt('phone4', '전화번호 뒤 4자리로도 찍기'), swt('camera', '카메라로 QR 학생 카드 읽기'),
         h('div.pa-actions', saveK)),
-      h('div.pal-card.pa-card', h('h3.pal-h3', '출석체크 안내 음성 · 효과음'), h('p.pal-small', '학생이 찍으면 효과음(딩동)과 함께 안내 멘트를 읽어줘요. 문구의 {이름}은 학생 이름으로 바뀌어요. 안내 음성은 모두 Google 신경망 음성이에요. 이 사이트·앱에 들어오면 음성 팩이 자동으로 만들어져 이 기기에 저장되고, 인터넷이 없어도 저장된 음성(이름 없는 문장)으로 읽어요. 목소리 · 속도는 ‘전화 · ARS’ 설정과 같아요.'),
-        saySw('on', '안내 멘트 읽어주기'), saySw('sfx', '효과음 (등원·하원 딩동 · 못 찾음/실패 삑삑 · 잠금 번호 틀림 부부부)'), lbl('소리 크기 (효과음 + 안내 음성)', volSel, '키오스크가 시끄러운 곳이면 “아주 크게”'),
-        SAYS.map(([k, name, hint]) => lbl(name + ' 멘트', h('div.row', sayF[k], h('button.pal-btn.is-ghost', { type: 'button', onclick: prevSay(k) }, '미리 듣기')), hint)),
+      h('div.pal-card.pa-card', h('h3.pal-h3', '출석체크 안내 음성 · 효과음'), h('p.pal-small', '학생이 찍으면 상황마다 음성 · 효과음(딩동 등) · 팝업을 정한 대로 내보내요. 위의 “한 번에 정하기”로 전체를 바꾸고, 아래에서 상황별로 다듬을 수 있어요. 문구의 {이름}은 학생 이름으로 바뀌어요. 안내 음성은 모두 Google 신경망 음성이에요. 이 사이트·앱에 들어오면 음성 팩이 자동으로 만들어져 이 기기에 저장되고, 인터넷이 없어도 저장된 음성(이름 없는 문장)으로 읽어요. 목소리 · 속도는 ‘전화 · ARS’ 설정과 같아요.'),
+        lbl('소리 크기 (효과음 + 안내 음성)', volSel, '키오스크가 시끄러운 곳이면 “아주 크게”'),
+        lbl('팝업을 터치했을 때', touchSel, '자동으로 사라지는 팝업에만 적용돼요 (확인 버튼 팝업은 버튼을 눌러야 사라져요)'),
+        h('div.pa-presets', h('b.pal-label', '한 번에 정하기'), PRESETS.map(([t, v]) => h('button.pal-chip', { type: 'button', onclick: () => applyPreset(v) }, t))),
+        SAYS.map(evRow),
         h('div.pa-actions', saveSay)),
       h('div.pal-card.pa-card', h('h3.pal-h3', 'PC · 태블릿 앱 (업데이트 · 자동 실행)'), pcBox),
       h('div.pal-card.pa-card', h('h3.pal-h3', '앱 전화 · ARS'), callSw, h('p.pal-small', '켜면 학부모 앱(PAL edu 패런츠)에 전화 탭이 생기고, 학부모가 거는 전화가 PAL 아카데미 어디서든 울려요. 끄면 전화 탭이 사라져요.'), arsBox)));

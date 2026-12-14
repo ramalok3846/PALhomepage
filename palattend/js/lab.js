@@ -45,6 +45,35 @@
   Lab.audioCtx = ctx;
   const DTMF = { 1: [697, 1209], 2: [697, 1336], 3: [697, 1477], 4: [770, 1209], 5: [770, 1336], 6: [770, 1477], 7: [852, 1209], 8: [852, 1336], 9: [852, 1477], '*': [941, 1209], 0: [941, 1336], '#': [941, 1477] };
   Lab.tone = (freqs, ms, vol) => { const c = ctx(); if (!c) return; const t = c.currentTime, gn = c.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(vol || 0.08, t + 0.01); gn.gain.setValueAtTime(vol || 0.08, t + ms / 1000 - 0.02); gn.gain.linearRampToValueAtTime(0, t + ms / 1000); gn.connect(c.destination); [].concat(freqs).forEach((f) => { const o = c.createOscillator(); o.frequency.value = f; o.connect(gn); o.start(t); o.stop(t + ms / 1000 + 0.02); }); };
+
+  /* ---------- 효과음 (출석체크 · 설정 미리 듣기 공용) ----------
+   * Lab.sfx(style, vol): style = in · out · again · info · err · pinerr (상황별) / dingdong(띵~동~) · chime(차임) · soft(부드러운 한 번) · alert(주의 삑삑삑)
+   * vol 1~3 (소리 크기. 압축기로 찌그러짐을 막아요). 길이(ms)를 돌려줘요 */
+  Lab.SFX = { auto: '상황별 기본', dingdong: '띵~동~ (초인종)', chime: '차임 (반짝)', soft: '부드러운 한 번', alert: '주의 삑삑삑', in: '딩동댕 (올라가요)', out: '댕동딩 (내려가요)', err: '낮은 삑삑 (실패)', pinerr: '부부부 (거부)' };
+  let sctx = null;
+  Lab.sfx = (style, vol) => {
+    try {
+      sctx = sctx || new (g.AudioContext || g.webkitAudioContext)(); if (sctx.state === 'suspended') sctx.resume();
+      const master = sctx.createGain(), comp = sctx.createDynamicsCompressor(); master.gain.value = Math.max(0.5, Math.min(3, Number(vol) || 2)); master.connect(comp); comp.connect(sctx.destination);
+      const tone = (f, d, len, type, v) => { const o = sctx.createOscillator(), gn = sctx.createGain(), t0 = sctx.currentTime + d; o.type = type; o.frequency.setValueAtTime(f, t0); gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(v, t0 + 0.015); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + len); o.connect(gn); gn.connect(master); o.start(t0); o.stop(t0 + len + 0.03); };
+      const bell = (f, d, len, v) => { tone(f, d, len, 'sine', v); tone(f * 2, d, len * 0.6, 'sine', v * 0.35); tone(f * 3, d, len * 0.35, 'sine', v * 0.15); };
+      const N = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, E6: 1318.5, G6: 1568 };
+      let total = 600;
+      switch (style) {
+        case 'dingdong': bell(N.G5, 0, 1.0, 0.6); bell(N.E5, 0.55, 1.5, 0.6); total = 2100; break; // 띵~ 동~
+        case 'chime': [N.C6, N.G5, N.E6, N.G6].forEach((f, i) => bell(f, i * 0.11, 0.7, 0.4)); total = 1100; break;
+        case 'soft': bell(N.A5, 0, 0.7, 0.4); total = 800; break;
+        case 'alert': [0, 0.18, 0.36].forEach((d) => { tone(880, d, 0.13, 'square', 0.3); }); total = 600; break;
+        case 'in': bell(N.C5, 0, 0.32, 0.55); bell(N.E5, 0.13, 0.32, 0.55); bell(N.G5, 0.26, 0.5, 0.6); total = 800; break;
+        case 'out': bell(N.G5, 0, 0.3, 0.55); bell(N.E5, 0.13, 0.3, 0.55); bell(N.C5, 0.26, 0.5, 0.6); total = 800; break;
+        case 'err': tone(220, 0, 0.2, 'square', 0.3); tone(185, 0, 0.2, 'sawtooth', 0.25); tone(220, 0.26, 0.2, 'square', 0.3); tone(185, 0.26, 0.2, 'sawtooth', 0.25); total = 560; break;
+        case 'pinerr': [0, 0.22, 0.44].forEach((d) => { tone(150, d, 0.18, 'square', 0.32); tone(140, d, 0.18, 'sawtooth', 0.25); }); total = 700; break;
+        case 'again': bell(N.A5, 0, 0.22, 0.5); bell(N.A5, 0.2, 0.3, 0.5); total = 550; break;
+        default: bell(N.E6, 0, 0.4, 0.5); total = 450; // info
+      }
+      return total;
+    } catch (e) { return 0; }
+  };
   Lab.dtmf = (k) => { if (DTMF[k]) Lab.tone(DTMF[k], 130, 0.06); };
   Lab.beep = () => Lab.tone([1000], 350, 0.1);
   Lab.ringback = () => { Lab.tone([440, 480], 900, 0.05); };

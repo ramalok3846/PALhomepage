@@ -89,6 +89,9 @@ ipcMain.handle('pal:update:schedule', (e, o) => { if (!okSender(e)) return loadS
 function setKiosk(on) { if (!win) return; kiosk = !!on; win.setKiosk(kiosk); win.setFullScreen(kiosk); if (!kiosk) { win.setAlwaysOnTop(false); win.focus(); } }
 ipcMain.handle('pal:kiosk', (e, on) => { if (!trusted(e.senderFrame ? e.senderFrame.url : e.sender.getURL())) return kiosk; setKiosk(on); return kiosk; }); // 웹 화면(잠금 번호를 입력한 뒤)에서 앱 고정 풀기
 ipcMain.handle('pal:isKiosk', () => kiosk);
+// 앱 다시 시작 · 종료 (웹 화면에서 잠금 번호를 입력한 뒤 불러요)
+ipcMain.handle('pal:app:quit', (e) => { if (!okSender(e)) return false; setImmediate(() => { try { app.quit(); } catch (x) { app.exit(0); } }); return true; });
+ipcMain.handle('pal:app:relaunch', (e) => { if (!okSender(e)) return false; if (app.isPackaged) { app.relaunch(); setImmediate(() => app.exit(0)); } else { win && win.reload(); } return true; });
 
 app.whenReady().then(() => {
   // 알림 · 마이크 · 카메라(앱 전화, QR) · 전체 화면 은 PAL 주소에서만 허용해요
