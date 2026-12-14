@@ -671,6 +671,8 @@ setAt('users/M2/consent', null);
   ok(Object.values(getAt(D + '/msgs/s1') || {}).some((m) => m.from === 'parent' && /\[전화 메시지\] 내일 결석합니다/.test(m.text)) && getAt(D + '/msgMeta/s1').unreadA === 1, 'ARS: 남긴 글은 PAL 아카데미 메시지함에도 (안 읽음 +1)');
   q = await call({ action: 'vm', token: ptok2, audio: 'data:text/html;base64,AAAA' });
   ok(q.status === 400, 'ARS: 음성이 아닌 파일은 거부');
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(q.status === 200 && /출결학원에 전화 주셔서 감사합니다/.test(q.body.defaults.greeting), 'ARS: 저장한 적이 없는 학원도 기본 첫 인사말(학원 이름 포함)이 나가요');
   // 통화 녹음 (기본 켜짐: 시작 안내에 "녹음됩니다" 포함, 원장 · 실장만 듣기)
   setAt(D + '/ui', { calls: true });
   q = await call({ action: 'config', token: ptok2 });
