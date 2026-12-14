@@ -1205,6 +1205,8 @@ function applyPerms() {
   if (ntb) ntb.hidden = !p.notice;
   const acb = $('#navtabs [data-section="academy"]');
   if (acb) acb.hidden = !p.roles;
+  const bkb = $('#navtabs [data-section="books"]');
+  if (bkb) bkb.hidden = !p.roles;
   const ed = $('#editor');
   ed.inert = !p.edit;
   ed.classList.toggle('is-readonly', !p.edit);
@@ -1212,7 +1214,7 @@ function applyPerms() {
   g.hidden = false; g.textContent = '내 등급: ' + me.label + (p.edit ? '' : ' (보기 전용)');
   const canAccount = $('#navtabs [data-section="accounts"]');
   const sec = $('#view-app').dataset.section;
-  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden) || (sec === 'security' && scb && scb.hidden) || (sec === 'ads' && adb && adb.hidden) || (sec === 'legal' && lgb && lgb.hidden) || (sec === 'notice' && ntb && ntb.hidden) || (sec === 'academy' && acb && acb.hidden) || (sec === 'consult' && cst && cst.hidden) || (sec === 'audit' && aut && aut.hidden)) setSection('site');
+  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden) || (sec === 'security' && scb && scb.hidden) || (sec === 'ads' && adb && adb.hidden) || (sec === 'legal' && lgb && lgb.hidden) || (sec === 'notice' && ntb && ntb.hidden) || (sec === 'academy' && acb && acb.hidden) || (sec === 'books' && bkb && bkb.hidden) || (sec === 'consult' && cst && cst.hidden) || (sec === 'audit' && aut && aut.hidden)) setSection('site');
 }
 
 // ---------- 임시저장본 안내 ----------
@@ -1675,6 +1677,7 @@ $('#view-app').appendChild($('#ads-view'));
 $('#view-app').appendChild($('#legal-view'));
 $('#view-app').appendChild($('#notice-view'));
 $('#view-app').appendChild($('#academy-view'));
+$('#view-app').appendChild($('#books-view'));
 ['overview', 'consult', 'audit'].forEach((n) => $('#view-app').appendChild($('#' + n + '-view')));
 let consoleMod = null;
 let securityMod = null;
@@ -1682,6 +1685,7 @@ let adsMod = null;
 let legalMod = null;
 let noticeMod = null;
 let academyMod = null;
+let booksMod = null;
 let billingMod = null;
 $('#view-app').dataset.section = 'site';
 let accountsMod = null;
@@ -1694,6 +1698,7 @@ function setSection(sec) {
   $('#legal-view').hidden = sec !== 'legal';
   $('#notice-view').hidden = sec !== 'notice';
   $('#academy-view').hidden = sec !== 'academy';
+  $('#books-view').hidden = sec !== 'books';
   ['overview', 'consult', 'audit'].forEach((n) => { $('#' + n + '-view').hidden = sec !== n; });
   $$('#navtabs button').forEach((b) => {
     const on = b.dataset.section === sec;
@@ -1719,6 +1724,10 @@ function setSection(sec) {
   if (sec === 'academy') {
     if (!academyMod) academyMod = import('./admin-academy.js?v=20261209a').then((m) => m.init({ h, $, toast, P }));
     academyMod.then((api) => api.show()).catch((err) => { console.error(err); toast('PAL 아카데미 화면을 불러오지 못했어요.', 'err'); });
+  }
+  if (sec === 'books') {
+    if (!booksMod) booksMod = import('./admin-books.js?v=20261214a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
+    booksMod.then((api) => api.show()).catch((err) => { console.error(err); toast('공용 교재 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'legal') {
     if (!legalMod) legalMod = import('./admin-legal.js?v=20261124a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));

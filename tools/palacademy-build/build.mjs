@@ -15,6 +15,7 @@ const opts = {
 };
 // PDF 도구(pdf.js · pdf-lib) · QR 코드(만들기 · 읽기) — 번들하지 않고 palacademy/vendor/ 에 그대로 복사해서 필요할 때만 불러요.
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 function vendor() {
   const nm = path.join(root, 'tools/palacademy-build/node_modules'), out = path.join(root, 'palacademy/vendor');
   const cp = (from, to) => { fs.mkdirSync(path.dirname(path.join(out, to)), { recursive: true }); fs.cpSync(path.join(nm, from), path.join(out, to), { recursive: true }); };
@@ -31,8 +32,17 @@ function vendor() {
   cp('qrcode-generator/dist/qrcode.js', 'qrcode/qrcode.js');
   cp('jsqr/dist/jsQR.js', 'jsqr/jsQR.js'); // 출석체크 키오스크: 카메라로 QR 학생 카드 읽기 (BarcodeDetector 가 없는 아이패드 등)
   cp('jsqr/LICENSE', 'jsqr/LICENSE');
+  // 한글(HWP · HWPX) 읽기·고치기 엔진 rhwp(WASM) — 외부 서버 없이 사이트에 내장. wasm 은 gzip 으로 줄여 올려요(Cloudflare 25MB 한도 안).
+  fs.mkdirSync(path.join(out, 'rhwp'), { recursive: true });
+  cp('@rhwp/core/rhwp.js', 'rhwp/rhwp.js');
+  cp('@rhwp/core/LICENSE', 'rhwp/LICENSE');
+  cp('@rhwp/core/notices/THIRD_PARTY_LICENSES.md', 'rhwp/THIRD_PARTY_LICENSES.md');
+  fs.writeFileSync(path.join(out, 'rhwp/rhwp_bg.wasm.gz.bin'), zlib.gzipSync(fs.readFileSync(path.join(nm, '@rhwp/core/rhwp_bg.wasm')), { level: 9 }));
+  // 워드(DOCX) 읽기 mammoth
+  cp('mammoth/mammoth.browser.min.js', 'mammoth/mammoth.browser.min.js');
+  cp('mammoth/LICENSE', 'mammoth/LICENSE');
   const v = (p) => JSON.parse(fs.readFileSync(path.join(nm, p, 'package.json'), 'utf8')).version;
-  fs.writeFileSync(path.join(out, 'README.md'), `# palacademy/vendor — 자동 복사(고치지 마세요). npm run build:academy\n\n- pdfjs-dist ${v('pdfjs-dist')} (Apache-2.0, Mozilla) — pdfjs/LICENSE\n- pdf-lib ${v('pdf-lib')} (MIT, Andrew Dillon) — pdf-lib/LICENSE.md\n- qrcode-generator ${v('qrcode-generator')} (MIT, Kazuhiko Arase)\n- jsQR ${v('jsqr')} (Apache-2.0, Cosmo Wolfe) — jsqr/LICENSE\n`);
+  fs.writeFileSync(path.join(out, 'README.md'), `# palacademy/vendor — 자동 복사(고치지 마세요). npm run build:academy\n\n- pdfjs-dist ${v('pdfjs-dist')} (Apache-2.0, Mozilla) — pdfjs/LICENSE\n- pdf-lib ${v('pdf-lib')} (MIT, Andrew Dillon) — pdf-lib/LICENSE.md\n- qrcode-generator ${v('qrcode-generator')} (MIT, Kazuhiko Arase)\n- jsQR ${v('jsqr')} (Apache-2.0, Cosmo Wolfe) — jsqr/LICENSE\n- @rhwp/core ${v('@rhwp/core')} (MIT, Edward Kim) — rhwp/LICENSE, rhwp/THIRD_PARTY_LICENSES.md (wasm 은 gzip: rhwp_bg.wasm.gz.bin)\n- mammoth ${v('mammoth')} (BSD-2-Clause, Michael Williamson) — mammoth/LICENSE\n`);
 }
 vendor();
 if (process.argv.includes('--watch')) { const ctx = await esbuild.context(opts); await ctx.watch(); }
