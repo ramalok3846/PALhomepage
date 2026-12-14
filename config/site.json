@@ -124,6 +124,7 @@
     "/palmath/",
     "/edu-palbank/",
     "/palacademy/",
+    "/paledubook/",
     "/palparents/",
     "/palattend/",
     "/purpletalk/",
@@ -152,6 +153,8 @@
     "/edu-palbank/english",
     "/palacademy",
     "/palacademy/admin",
+    "/paledubook",
+    "/paledubook/admin",
     "/palparents",
     "/purpletalk",
     "/korail-lcd",
@@ -191,7 +194,8 @@
     "/purpletalk"
   ],
   "vercelFunctions": {
-    "api/academy-ai.js": { "maxDuration": 60 }
+    "api/academy-ai.js": { "maxDuration": 60 },
+    "api/edubook-ai.js": { "maxDuration": 60 }
   },
   "vercelHeaders": [
     { "source": "/3dpill/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }] },

@@ -1722,7 +1722,7 @@ function setSection(sec) {
     noticeMod.then((api) => api.show()).catch((err) => { console.error(err); toast('통합 공지 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'academy') {
-    if (!academyMod) academyMod = import('./admin-academy.js?v=20261209a').then((m) => m.init({ h, $, toast, P }));
+    if (!academyMod) academyMod = import('./admin-academy.js?v=20261215b').then((m) => m.init({ h, $, toast, P }));
     academyMod.then((api) => api.show()).catch((err) => { console.error(err); toast('PAL 아카데미 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'books') {
