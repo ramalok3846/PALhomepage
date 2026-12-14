@@ -673,6 +673,11 @@ setAt('users/M2/consent', null);
   ok(q.status === 400, 'ARS: 음성이 아닌 파일은 거부');
   q = await call({ action: 'arsGet', aid: AID }, TO);
   ok(q.status === 200 && /출결학원에 전화 주셔서 감사합니다/.test(q.body.defaults.greeting), 'ARS: 저장한 적이 없는 학원도 기본 첫 인사말(학원 이름 포함)이 나가요');
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(['어서 오세요.', '안녕히 가세요.', '이미 등원했어요.', '다시 확인해 주세요.'].every((x) => q.body.pack.some((p) => p.t === x)), '키오스크 안내 문구(이름 뺀 문장)도 음성 팩에 들어가요');
+  setAt(D + '/kiosk/say', { in: '{이름}님 반가워요!' });
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(q.body.pack.some((p) => p.t === '반가워요!') && !q.body.pack.some((p) => p.t === '어서 오세요.'), '학원이 바꾼 멘트가 음성 팩에 반영돼요');
   // 통화 녹음 (기본 켜짐: 시작 안내에 "녹음됩니다" 포함, 원장 · 실장만 듣기)
   setAt(D + '/ui', { calls: true });
   q = await call({ action: 'config', token: ptok2 });

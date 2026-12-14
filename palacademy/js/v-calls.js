@@ -243,7 +243,17 @@
     const lateSkill = AC.list(S.skills).find((k) => k.name === '지각');
     const saveK = h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { if (!AC.need('students')) return;
       const v = { grace: n(f.grace.value, 0, 60, 0), before: n(f.before.value, 10, 240, 120), again: n(f.again.value, 1, 120, 10), reenter: n(f.reenter.value, 1, 60, 3), earlyMin: n(f.earlyMin.value, 1, 120, 10), early: chk.early, latePoint: chk.latePoint, phone4: chk.phone4, camera: chk.camera, pin: f.pin.value.replace(/\D/g, '').slice(0, 6), hello: f.hello.value.trim().slice(0, 40) };
-      await db().set(P('kiosk'), v); toast('출결 시간을 저장했어요 (키오스크는 1분 안에 새 설정을 받아요)', 'ok'); }) }, '출결 시간 저장');
+      await db().update(P('kiosk'), v); toast('출결 시간을 저장했어요 (키오스크는 1분 안에 새 설정을 받아요)', 'ok'); }) }, '출결 시간 저장');
+    /* 안내 음성 · 효과음 */
+    const sc = Object.assign({}, AC.KIOSK_SAY, cfg.say || {});
+    const SAYS = [['in', '등원', '정시에 등원했을 때'], ['late', '지각 등원', '지각 기준을 넘겨 등원했을 때'], ['out', '하원', '하원했을 때'], ['early', '조퇴', '수업이 남았는데 하원했을 때'], ['again', '이미 등원', '하원 가능 시간 전에 다시 찍었을 때'], ['againOut', '이미 하원', '하원 직후 다시 찍었을 때'], ['err', '오류 · 못 찾음', '카드·번호를 못 찾았을 때']];
+    const sayF = {}; SAYS.forEach(([k]) => { sayF[k] = h('input.pal-input', { type: 'text', maxlength: 120, value: sc[k] || '', placeholder: AC.KIOSK_SAY[k] }); });
+    const sayChk = { on: sc.on !== false, sfx: sc.sfx !== false };
+    const saySw = (k, text) => h('label.pal-switch', h('input', { type: 'checkbox', checked: sayChk[k], onchange: (e) => { sayChk[k] = e.target.checked; } }), text);
+    const readSay = () => { const v = { on: sayChk.on, sfx: sayChk.sfx }; SAYS.forEach(([k]) => { v[k] = (sayF[k].value || '').trim().slice(0, 120) || AC.KIOSK_SAY[k]; }); return v; };
+    const sayApi = Lab.staffApi(() => S.aid);
+    const prevSay = (k) => async (e) => { const btn = e.currentTarget; const t = (sayF[k].value || AC.KIOSK_SAY[k]).replace(/\{이름\}/g, '홍길동').trim(); btn.disabled = true; try { const r = await sayApi('ttsPreview', { text: t }); const a = new Audio('data:audio/mpeg;base64,' + r.a); await a.play(); } catch (x) { try { Lab.say(t, {}); } catch (y) {} } btn.disabled = false; };
+    const saveSay = h('button.pal-btn', { type: 'button', onclick: (e) => busy(e.currentTarget, async () => { if (!AC.need('students')) return; await db().update(P('kiosk'), { say: readSay() }); toast('안내 음성을 저장했어요 (키오스크는 1분 안에 받아요). 인터넷 없이도 읽으려면 ‘전화 · ARS’의 음성 팩 만들기를 눌러 주세요', 'ok'); }) }, '안내 음성 저장');
     /* 3) 전화 · ARS 시간 */
     const callSw = h('label.pal-switch', h('input', { type: 'checkbox', checked: usable(), onchange: (e) => busy(e.target, async () => { if (!(await AC.setCalls(e.target.checked))) e.target.checked = !e.target.checked; else toast(e.target.checked ? '앱 전화를 켰어요' : '앱 전화를 껐어요', 'ok'); }) }), '앱 전화 사용');
     const arsBox = h('div.pa-ars-set');
@@ -270,6 +280,10 @@
         h('div.pa-grid3', lbl('하원 후 다시 등원 (몇 분 뒤부터)', f.reenter, '그 전에 다시 찍으면 “이미 하원”으로만 안내해요'), lbl('조퇴 기준 (수업이 몇 분 넘게 남았을 때)', f.earlyMin), lbl('화면 잠금 번호 (키오스크에서 나갈 때)', f.pin)),
         lbl('등원 인사말', f.hello), swt('early', '수업이 남았는데 하원하면 조퇴로 바꾸기'), swt('latePoint', `지각이면 '지각' 포인트도 주기${lateSkill ? ` (${lateSkill.pts}점)` : ' (포인트 항목에 지각을 먼저 만들어 주세요)'}`), swt('phone4', '전화번호 뒤 4자리로도 찍기'), swt('camera', '카메라로 QR 학생 카드 읽기'),
         h('div.pa-actions', saveK)),
+      h('div.pal-card.pa-card', h('h3.pal-h3', '출석체크 안내 음성 · 효과음'), h('p.pal-small', '학생이 찍으면 효과음(딩동)과 함께 안내 멘트를 읽어줘요. 문구의 {이름}은 학생 이름으로 바뀌어요. 인터넷이 되면 Google 신경망 음성으로 이름까지 읽고, 인터넷이 없으면 기기에 저장된 음성 팩(이름 없는 문장)으로 읽어요. 목소리 · 속도는 ‘전화 · ARS’ 설정과 같아요.'),
+        saySw('on', '안내 멘트 읽어주기'), saySw('sfx', '효과음 (딩동 · 삑)'),
+        SAYS.map(([k, name, hint]) => lbl(name + ' 멘트', h('div.row', sayF[k], h('button.pal-btn.is-ghost', { type: 'button', onclick: prevSay(k) }, '미리 듣기')), hint)),
+        h('div.pa-actions', saveSay)),
       h('div.pal-card.pa-card', h('h3.pal-h3', '앱 전화 · ARS'), callSw, h('p.pal-small', '켜면 학부모 앱(PAL edu 패런츠)에 전화 탭이 생기고, 학부모가 거는 전화가 PAL 아카데미 어디서든 울려요. 끄면 전화 탭이 사라져요.'), arsBox)));
     loadArs();
   };
