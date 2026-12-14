@@ -26,7 +26,10 @@
   Lab.ymd = (d) => d.getFullYear() + '-' + Lab.pad(d.getMonth() + 1) + '-' + Lab.pad(d.getDate());
 
   /* ---------- 서버 호출 (/api/pal-attend) ---------- */
-  const NATIVE = !!g.PALPARENTS_NATIVE || /^(capacitor|ionic):$/.test(location.protocol) || location.protocol === 'file:';
+  /* 안드로이드 앱(Capacitor)인지: 학부모 앱은 화면이 앱 안에 들어 있고(capacitor:// · file://), 출결 앱은 라이브 사이트(https://www.ramalok.kr)를 앱 틀로 열어요.
+   * 출결 앱은 주소만으로는 브라우저와 구분이 안 돼서, Capacitor 가 알려 주는 "네이티브 플랫폼" 여부도 같이 봐요 — 안 그러면 앱인데도 PWA(브라우저)처럼 동작해요 */
+  const capNative = () => { try { const C = g.Capacitor; return !!(C && ((C.isNativePlatform && C.isNativePlatform()) || (C.getPlatform && C.getPlatform() !== 'web'))); } catch (e) { return false; } };
+  const NATIVE = !!g.PALPARENTS_NATIVE || /^(capacitor|ionic):$/.test(location.protocol) || location.protocol === 'file:' || capNative();
   Lab.API = g.PALATTEND_API || (NATIVE ? 'https://www.ramalok.kr/api/pal-attend' : '/api/pal-attend');
     Lab.NATIVE = NATIVE;
   async function post(url, body, token) {
@@ -280,7 +283,11 @@
   Lab.isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent);
   Lab.standalone = () => (g.matchMedia && g.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true || Lab.NATIVE;
   /* 앱(APK) 안에서는 네이티브 플러그인 PalNative 를, 브라우저/PWA 에서는 웹 기능과 설정 화면 안내를 써요 */
-  const NP = () => (g.Capacitor && g.Capacitor.Plugins && g.Capacitor.Plugins.PalNative) || null;
+  let npProxy = null;
+  const NP = () => { // 앱의 네이티브 기능(PalNative 플러그인). 라이브 사이트로 열린 출결 앱에서는 Plugins 에 미리 안 들어 있을 수 있어서 직접 등록해서 써요
+    const C = g.Capacitor; if (!C) return null; if (C.Plugins && C.Plugins.PalNative) return C.Plugins.PalNative;
+    try { if (!npProxy && C.registerPlugin && capNative()) npProxy = C.registerPlugin('PalNative'); } catch (e) {} return npProxy;
+  };
   Lab.native = () => NP();
   Lab.notifPerm = () => ('Notification' in g ? Notification.permission : (NP() ? 'default' : 'unsupported'));
   Lab.askNotif = async () => {
