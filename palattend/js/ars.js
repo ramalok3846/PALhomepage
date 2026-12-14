@@ -24,10 +24,12 @@
     stop() { this.ended = true; if (this.cur && this.cur.stop) this.cur.stop(); if (this._res) { clearTimeout(this._t); const r = this._res; this._res = null; r(null); } }
     async run() {
       const A = this.ars, name = this.name || '';
-      if (!A.enabled) return this.finish(await this.doConnect(''));
-      await this.speak(A.greeting, false);
-      // 산업안전보건법 안내(+통화 녹음 안내)는 건너뛸 수 없어요. 녹음하는데 안내 문구에 “녹음”이 없으면 짧은 녹음 안내를 덧붙여요.
-      const L = A.legal || {}; if (L.on) await this.speak(L.notice, true); if (L.record && !(L.on && /녹음/.test(L.notice || ''))) await this.speak(L.recordText || '이 통화는 녹음됩니다.', true);
+      // 산업안전보건법 안내(+통화 녹음 안내)는 건너뛸 수 없어요. 녹음하는데 안내 문구에 “녹음”이 없으면 짧은 녹음 안내를 덧붙여요. (ARS 를 꺼 둬도 이 안내는 나가요)
+      const L = A.legal || {};
+      const legal = async () => { if (L.on) await this.speak(L.notice, true); if (L.record && !(L.on && /녹음/.test(L.notice || ''))) await this.speak(L.recordText || '이 통화는 녹음됩니다.', true); this.buf = null; };
+      if (!A.enabled) { await legal(); return this.finish(await this.doConnect('')); }
+      await this.speak(A.greeting, false); // 학원이 정한 첫 인사말 → 바로 이어서 법정 안내 (인사말은 번호를 눌러 넘길 수 있지만 법정 안내는 못 넘겨요)
+      await legal(); // 인사말 중에 눌러 둔 번호가 안내 뒤 메뉴에서 갑자기 선택되지 않게 비워요
       if (!this.inHours()) { await this.speak(A.outOfHours); return this.finish(await this.voicemail()); }
       let stack = ['root'], idle = 0;
       while (!this.ended) {
