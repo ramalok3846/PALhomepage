@@ -116,7 +116,7 @@
   const idbPut = async (h, b64) => { V.mem.set(h, b64); const d = await idb(); if (!d) return; try { d.transaction('a', 'readwrite').objectStore('a').put(b64, h); } catch (e) {} };
   const online = () => navigator.onLine !== false;
   /** Lab.setVoice({ api, pack:[{h,t,r}] }) — 서버가 알려 준 문구 ↔ 음성 목록을 등록해요 (학부모 앱 · 학원 화면이 설정을 읽은 뒤 불러요) */
-  Lab.setVoice = (o) => { V.api = o.api || V.api; V.map = new Map((o.pack || []).map((x) => [x.t, x.h])); V.pack = o.pack || []; V.on = !!V.api; };
+  Lab.setVoice = (o) => { V.api = o.api || V.api; if (o.voice) V.voice = o.voice; V.map = new Map((o.pack || []).map((x) => [x.t, x.h])); V.pack = o.pack || []; V.on = !!V.api; };
   /** 아직 기기에 없는 음성을 백그라운드로 내려받아 저장해요 → 이후에는 인터넷 없이도 재생. cb(저장됨, 전체) */
   Lab.prefetchVoice = async (cb) => {
     if (!V.on || !online()) return { done: 0, total: (V.pack || []).length };
@@ -129,24 +129,38 @@
     return { done: have, total: (V.pack || []).length };
   };
   /** 직원 화면: 음성 팩이 덜 만들어져 있으면 서버에서 이어서 만들고(원장 · 실장 권한일 때), 이 기기에 저장해 둬요. 방문할 때마다 조용히 돌아가요 */
+  Lab.voiceReady = Promise.resolve(); let vrRes = null;
   Lab.ensureVoicePack = async (api, canBuild) => {
-    if (!online()) return null;
+    if (!online()) return null; Lab.voiceReady = new Promise((r) => { vrRes = r; }); // 첫 설정(setVoice)만 끝나면 바로 음성을 쓸 수 있어요 — 팩을 만들고 내려받는 건 뒤에서 계속해요
     try {
-      let r = await api('arsGet', {}); Lab.setVoice({ api, pack: r.pack });
-      if (canBuild && r.ttsReady < r.ttsTotal) { for (let i = 0; i < 40; i++) { let b; try { b = await api('ttsBuild', { max: 5 }); } catch (e) { break; } if (!b || b.left <= 0 || (b.built === 0)) break; } r = await api('arsGet', {}); Lab.setVoice({ api, pack: r.pack }); }
+      let r = await api('arsGet', {}); Lab.setVoice({ api, pack: r.pack, voice: r.ars && r.ars.voice }); vrRes && vrRes();
+      if (canBuild && r.ttsReady < r.ttsTotal) { for (let i = 0; i < 40; i++) { let b; try { b = await api('ttsBuild', { max: 5 }); } catch (e) { break; } if (!b || b.left <= 0 || (b.built === 0)) break; } r = await api('arsGet', {}); Lab.setVoice({ api, pack: r.pack, voice: r.ars && r.ars.voice }); }
       return await Lab.prefetchVoice();
-    } catch (e) { return null; }
+    } catch (e) { vrRes && vrRes(); return null; }
   };
+
   Lab.voiceStats = async () => { const all = (V.pack || []).filter((x) => x.r); let n = 0; for (const x of all) if (await idbGet(x.h)) n++; return { saved: n, total: all.length, ready: V.on }; };
   const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
+  /** 서버와 똑같은 방식으로 문구의 음성 번호(해시)를 이 기기에서 계산해요 → 인터넷 없이도 저장된 음성을 바로 찾고, 네트워크 왕복 없이 재생해요 */
+  const hashOf = async (text) => { if (!V.voice || !(g.crypto && g.crypto.subtle)) return null; try { const d = await g.crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${V.voice.gender}|${Number(V.voice.rate).toFixed(2)}|${text}`)); return Array.from(new Uint8Array(d).slice(0, 8), (x) => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return null; } };
   async function voiceAudio(text, o) {
     if (!V.on || !text) return null; const ms = (o && o.timeout) || 6500;
-    const h = V.map.get(text);
-    if (h) { const c = await idbGet(h); if (c) return c; if (!online()) return null; try { const r = await withTimeout(V.api('ttsGet', { hashes: [h] }), ms); const a = r && r.audio && r.audio[h]; if (a) { idbPut(h, a); return a; } } catch (e) {} } // 팩에 있는데 아직 안 만들어졌으면 아래에서 즉석에서 만들어요
-    if (text.length > 200 || !online()) return null; // 팩에 없는 문장: 즉석에서 만들어 받아요 (같은 문장은 저장해 두고 다시 써요)
-    try { const r = await withTimeout(V.api('ttsSay', { text }), ms); if (r && r.a) { idbPut(r.h, r.a); return r.a; } } catch (e) {}
-    return null;
+    const h = V.map.get(text) || await hashOf(text);
+    if (h) { const c = await idbGet(h); if (c) return c; if (!online()) return null; }
+    if (h && V.map.get(text)) { try { const r = await withTimeout(V.api('ttsGet', { hashes: [h] }), ms); const a = r && r.audio && r.audio[h]; if (a) { idbPut(h, a); return a; } } catch (e) {} } // 팩에 있는데 아직 안 만들어졌으면 아래에서 즉석에서 만들어요
+    if (text.length > 200 || !online()) return null; // 팩에 없는 문장: 즉석에서 만들어 받아요 (같은 문장은 저장해 두고 다시 써요 — 시간이 걸려도 받던 건 끝까지 받아서 다음번에는 바로 나와요)
+    const p = V.api('ttsSay', { text }).then((r) => { if (r && r.a) { idbPut(r.h, r.a); return r.a; } return null; }).catch(() => null);
+    return await withTimeout(p, ms);
   }
+  /** 미리 불러 두기: 곧 읽을 문구의 음성을 메모리에 올려 둬요 (재생 직전 지연을 없애요) */
+  Lab.warmVoice = (text) => { try { voiceAudio(String(text || '').trim(), { timeout: 8000 }); } catch (e) {} };
+  /** 짧은 문구(학생 이름 등)를 서버에서 미리 만들어 이 기기에 저장해요. 백그라운드로 조용히 이어서 해요. texts 가 많아도 이미 있는 건 건너뛰어요 */
+  Lab.prefetchTexts = async (texts, cb) => {
+    if (!V.on || !V.voice || !online()) return 0; const need = []; let have = 0;
+    for (const t of Array.from(new Set(texts.map((x) => String(x || '').trim()).filter(Boolean)))) { const h = await hashOf(t); if (h && await idbGet(h)) have++; else need.push(t); }
+    for (let i = 0; i < need.length; i += 6) { if (!online()) break; try { const r = await V.api('ttsBatch', { texts: need.slice(i, i + 6) }); for (const it of (r.items || [])) { if (it.a) { await idbPut(it.h, it.a); have++; } } cb && cb(have, have + need.length - i - 6); if (!(r.items || []).length) break; } catch (e) { break; } await new Promise((res) => setTimeout(res, 250)); }
+    return have;
+  };
   /** 소리를 키워서 재생해요 (o.gain > 1 이면 볼륨 증폭 + 찌그러짐 방지). 안 되면 보통 소리로 틀어요 */
   let boostCtx = null;
   function boosted(a, gain) {

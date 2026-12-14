@@ -737,6 +737,13 @@ setAt('users/M2/consent', null);
   ok(ttsCalls.length === n1, '음성 팩: 같은 문장은 저장해 둔 것을 다시 써요');
   q = await call({ action: 'ttsSay', token: ptok2, text: 'x'.repeat(201) });
   ok(q.status === 400, '음성 팩: 너무 긴 문장은 거부');
+  { const av = await call({ action: 'arsGet', aid: AID }, TO); const v = av.body.ars.voice; const { createHash } = await import('node:crypto'); const mine = createHash('sha256').update(`${v.gender}|${Number(v.rate).toFixed(2)}|${hit.t}`).digest('hex').slice(0, 16); ok(mine === hit.h, '음성: 기기가 계산하는 음성 번호(해시)가 서버와 똑같아요 (인터넷 없이도 저장된 음성을 바로 찾아요)'); }
+  q = await call({ action: 'ttsBatch', aid: AID, texts: ['박학생 학생', '이학생 학생', '', 'y'.repeat(50)] }, TO);
+  ok(q.status === 200 && q.body.items.length === 2 && q.body.items.every((x) => /^[0-9a-f]{16}$/.test(x.h) && x.a), '음성 미리 만들기: 학생 이름 같은 짧은 문구를 한꺼번에 만들어 줘요 (빈 · 너무 긴 건 건너뜀)');
+  const nb = ttsCalls.length; q = await call({ action: 'ttsBatch', aid: AID, texts: ['박학생 학생'] }, TO);
+  ok(ttsCalls.length === nb && q.body.items.length === 1, '음성 미리 만들기: 이미 만든 이름은 다시 만들지 않아요');
+  q = await call({ action: 'ttsBatch', token: ptok2, texts: ['박학생 학생'] });
+  ok(q.status !== 200, '음성 미리 만들기: 학부모는 쓸 수 없어요 (직원만)');
   q = await call({ action: 'arsSet', aid: AID, ars: { voice: { gender: 'male', rate: 1.1 } } }, TO);
   ok(q.body.ars.voice.gender === 'male' && q.body.ars.voice.rate === 1.1, '음성 팩: 목소리(남/여) · 속도 설정');
   q = await call({ action: 'arsGet', aid: AID }, TO);

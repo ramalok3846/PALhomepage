@@ -368,7 +368,7 @@
   async function loadAtt() {
     att = null; TABS = BASE_TABS.slice(); if (!Lab || !cur) { drawTabs(); return; }
     const me = cur;
-    try { const c = await attApi()('config', {}); if (me === cur) attDl = c.downloads || {}; if (me === cur && c.enabled) { att = c; if (c.pack) { Lab.setVoice({ api: attApi(), pack: c.pack }); Lab.prefetchVoice(); } /* ARS 음성 팩을 기기에 저장해 두면 인터넷이 약해도 또렷하게 나와요 */ TABS = BASE_TABS.slice(0, 4).concat([['call', '전화', 'phone']], BASE_TABS.slice(4)); } } catch (e) {}
+    try { const c = await attApi()('config', {}); if (me === cur) attDl = c.downloads || {}; if (me === cur && c.enabled) { att = c; if (c.pack) { Lab.setVoice({ api: attApi(), pack: c.pack, voice: c.voice }); Lab.prefetchVoice(); } /* ARS 음성 팩을 기기에 저장해 두면 인터넷이 약해도 또렷하게 나와요 */ TABS = BASE_TABS.slice(0, 4).concat([['call', '전화', 'phone']], BASE_TABS.slice(4)); } } catch (e) {}
     if (me !== cur) return; drawTabs(); startAttPoll();
   }
   /** 앱이 켜져 있는 동안 3초마다: 학원이 거는 전화가 있는지 확인하고 '앱이 연결돼 있다'고 학원에 알려요 */
