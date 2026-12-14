@@ -1,6 +1,6 @@
 // PAL 콘솔 — 진입점: 로그인(PAL SSO 팝업) · 관리자 확인 · 사이드바 · 화면 전환
 // 권한: Realtime Database admins/{uid} === true 인 계정만 (관리자 화면과 같은 기준). 등급은 adminRoles/{uid} (window.PalRoles)
-import { app } from '/js/firebase-init.js?v=20261214a';
+import { app } from '/js/firebase-init.js?v=20261214b';
 import * as rtdb from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import { $, $$, h, toast } from './util.js';
 import { ico } from './icons.js';

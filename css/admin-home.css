@@ -623,3 +623,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .mg-c code { display: block; max-width: 280px; max-height: 84px; overflow: auto; font: 11.5px/1.45 Consolas, monospace; white-space: pre-wrap; word-break: break-all; } .mg-c.none { color: var(--muted); } .mg-pick label { margin-right: 10px; white-space: nowrap; }
 .mg-ack { font-size: .88rem; } .mg-foot { display: flex; justify-content: space-between; gap: 8px; }
 @media (max-width: 700px) { .mg-accs { grid-template-columns: 1fr; } }
+
+/* 보안 > 로그인 중지 이유 입력 */
+.sc-reason { margin: 4px 0 10px 44px; display: grid; gap: 6px; } .sc-reason textarea { width: 100%; resize: vertical; } .sc-reason small { color: var(--muted); }
+.sc-reason-row { display: flex; gap: 6px; flex-wrap: wrap; } .sc-reason-row input, .sc-reason-row select { flex: 1 1 160px; min-width: 0; } .sc-reason[hidden] { display: none; }

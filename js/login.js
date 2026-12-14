@@ -3,7 +3,7 @@
 //   /login?mode=popup&origin=<호출한 주소>    → 팝업: 결과를 호출한 창에 postMessage 로 전달하고 닫음
 //   handoff=1                                → 다른 서브도메인이 로그인을 이어받을 수 있게 커스텀 토큰도 발급(/api/sso-exchange)
 //   prompt=login                             → 이미 로그인돼 있어도 계정을 다시 고르게 함
-import { app } from '/js/firebase-init.js?v=20261214a';
+import { app } from '/js/firebase-init.js?v=20261214b';
 import { getDatabase, ref, set, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 // 로그인·가입은 항상 허브(www)에서만 해요. 다른 서브도메인(m.·admin.)에서 열렸으면 허브로 보내고, 끝나면 이 주소로 돌려받아요(커스텀 토큰으로 이어받기).
@@ -223,11 +223,11 @@ async function afterLogin(user, via) {
 // ---------- 동작 ----------
 let busyNow = false;
 let pendingGoogle = null; // 이메일 가입 계정과 같은 이메일로 Google 로그인을 시도했을 때, 이메일 로그인 뒤에 연결할 Google 자격
-const busy = (on) => { busyNow = on; $('#lg-submit').disabled = on; $('#lg-google').disabled = on; };
+const busy = (on) => { busyNow = on; $('#lg-submit').disabled = on || emailOff; $('#lg-google').disabled = on || googleOff; };
 
 $('#lg-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!loginAllowed) return say('지금은 로그인을 점검 중이에요.');
+  if (!loginAllowed || emailOff) return say(window.palSecurity.block('email').text);
   const email = $('#lg-email').value.trim(), pw = $('#lg-pw').value;
   if (!EMAIL_RE.test(email)) return say('이메일 형식이 올바르지 않아요.');
   if (!pw) return say('비밀번호를 입력해 주세요.');
@@ -247,7 +247,7 @@ $('#lg-form').addEventListener('submit', async (e) => {
   busy(false);
 });
 $('#lg-google').addEventListener('click', async () => {
-  if (busyNow || !loginAllowed) return;
+  if (busyNow || !loginAllowed || googleOff) return;
   busy(true); say('');
   try { const c = await P.signInWithGoogle(); await afterLogin((c && c.user) || P.currentUser(), 'google'); }
   catch (er) {
@@ -273,23 +273,24 @@ $('#lg-other').addEventListener('click', async () => { await P.signOut(); $('#lg
 $('#lg-decline').addEventListener('click', async () => { await P.signOut(); show('#lg-form'); });
 
 // ---------- 보안 설정(관리자 > 보안): 로그인 허용 · 로그인 방식 ----------
-let loginAllowed = true;
+// 꺼져 있는 방식은 숨기지 않고 "비활성화된 버튼 + 이유(관리자가 적은 안내·공지 연결)"로 보여 줘요.
+let loginAllowed = true, emailOff = false, googleOff = false;
 function applySecurity(sec) {
-  const L = sec.login;
-  loginAllowed = L.enabled !== false;
+  const S = window.palSecurity, L = sec.login;
+  const bE = S.block('email'), bG = S.block('google');
+  loginAllowed = L.enabled !== false; emailOff = !!bE; googleOff = !!bG;
   const form = $('#lg-form');
-  const emailParts = ['#lg-email', '#lg-pw', '#lg-submit', '#lg-reset'].map((id) => $(id));
-  emailParts.forEach((el) => { const box = el.closest('label') || el; box.hidden = !loginAllowed || !L.email; });
-  $('#lg-google').hidden = !loginAllowed || !L.google;
-  const or = form.querySelector('.au-or'); if (or) or.hidden = !loginAllowed || !(L.email && L.google);
+  ['#lg-email', '#lg-pw'].forEach((id) => { $(id).disabled = emailOff; });
+  $('#lg-submit').disabled = emailOff || busyNow; $('#lg-reset').disabled = emailOff;
+  $('#lg-google').disabled = googleOff || busyNow;
+  S.paintBlock($('#lg-block-email'), bE);
+  // 둘 다 같은 이유(회원 로그인 전체 중지)면 안내 상자를 한 번만 보여요
+  S.paintBlock($('#lg-block-google'), bG && !(bE && bG.all) ? bG : null);
+  const or = form.querySelector('.au-or'); if (or) or.hidden = false;
   const idn = $('#lg-idle-note'), I = sec.session.idle, m = I.minutes;
   idn.hidden = !loginAllowed || I.enabled === false;
-  idn.textContent = `${m % 60 === 0 ? m / 60 + '시간' : m + '분'} 동안 아무 활동이 없으면 안전을 위해 자동으로 로그아웃돼요.`;
-  const links = form.querySelector('.au-links'); if (links) links.hidden = !loginAllowed;
-  const n = $('#lg-note');
-  if (!loginAllowed) { n.hidden = false; n.textContent = '지금은 로그인을 점검 중이에요. 잠시 후 다시 시도해 주세요.'; }
-  else if (!L.email && !L.google) { n.hidden = false; n.textContent = '지금은 사용할 수 있는 로그인 방식이 없어요. 잠시 후 다시 시도해 주세요.'; }
-  else if (n.textContent.startsWith('지금은')) n.hidden = true;
+  idn.textContent = `${m % 60 === 0 ? m / 60 + '시간' : m + '분'} 동안 아무 활동이 없으면 안전을 위해 자동으로 로그아웃될 수 있어요.`;
+  const n = $('#lg-note'); if (n.textContent.startsWith('지금은')) n.hidden = true;
 }
 window.palSecurity.ready.then(applySecurity);
 window.palSecurity.onChange(applySecurity);

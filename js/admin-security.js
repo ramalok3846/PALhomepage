@@ -4,20 +4,25 @@ export function init(ctx) {
   const { h, $, toast, askConfirm, P, rtdb, audit } = ctx;
   const { db, ref, get, set } = rtdb;
   const root = $('#sc-root');
-  const D = { session: { idle: { enabled: true, minutes: 60, warn: true }, admin: { enabled: true, minutes: 60 } }, login: { enabled: true, email: true, google: true }, persist: 'local' };
+  const D = { session: { idle: { enabled: true, minutes: 60, warn: true }, admin: { enabled: true, minutes: 60 } }, login: { enabled: true, email: true, google: true, reasons: { all: { text: '', url: '', label: '' }, email: { text: '', url: '', label: '' }, google: { text: '', url: '', label: '' } } }, persist: 'local' };
   let cur = JSON.parse(JSON.stringify(D)), meta = {}, dlTtl = 60;
   const PRESETS = [10, 15, 30, 60, 120, 240, 480];
+  let noticeOpts = [['/notice', '공지 목록 (모든 공지)']];
   const label = (m) => (m % 60 === 0 ? `${m / 60}시간` : `${m}분`);
   const guard = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { console.error(e); toast(e.message || String(e), 'err'); } finally { btn.disabled = false; } };
 
   async function load() {
     try {
+      try { const PI = window.PalIntegration, ri = (await get(ref(db, 'settings/integration'))).val(), rn = (await get(ref(db, 'settings/notices'))).val(); noticeOpts = [['/notice', '공지 목록 (모든 공지)']].concat(PI.compose(ri, rn).map((x) => [x.id === 'integration' ? '/integration' : `/notice?id=${x.id}`, x.cfg.name || x.cfg.title])); } catch (e) { noticeOpts = [['/notice', '공지 목록 (모든 공지)']]; }
       const v = (await get(ref(db, 'settings/security'))).val() || {};
       cur = JSON.parse(JSON.stringify(D));
       const i = v.session && v.session.idle, a = v.session && v.session.admin, l = v.login;
       if (i) Object.assign(cur.session.idle, { enabled: i.enabled !== false, minutes: Number(i.minutes) || 60, warn: i.warn !== false });
       if (a) Object.assign(cur.session.admin, { enabled: a.enabled !== false, minutes: Number(a.minutes) || 60 });
-      if (l) Object.assign(cur.login, { enabled: l.enabled !== false, email: l.email !== false, google: l.google !== false });
+      if (l) {
+        Object.assign(cur.login, { enabled: l.enabled !== false, email: l.email !== false, google: l.google !== false });
+        ['all', 'email', 'google'].forEach((k) => { const r = (l.reasons && l.reasons[k]) || {}; cur.login.reasons[k] = { text: String(r.text || ''), url: String(r.url || ''), label: String(r.label || '') }; });
+      }
       if (v.persist === 'session') cur.persist = 'session';
       meta = { updatedAt: v.updatedAt, by: v.by };
       try { const t = Number((await get(ref(db, 'downloadConfig/ttlSec'))).val()); dlTtl = t >= 10 && t <= 600 ? Math.floor(t) : 60; } catch (e) { dlTtl = 60; }
@@ -58,11 +63,29 @@ export function init(ctx) {
       h('p', { class: 'ac-note', text: '이 관리자 화면에만 따로 적용돼요. 편집 중에는 입력이 활동으로 잡혀요. 보안을 위해 회원보다 짧게 두는 것을 권해요.' }),
       sw('관리자 화면 자동 로그아웃 사용', () => c.session.admin.enabled, (v) => (c.session.admin.enabled = v)),
       minutesField(() => c.session.admin.minutes, (v) => (c.session.admin.minutes = v)));
+    // 꺼 둔 로그인 방식은 숨기지 않고 비활성화된 버튼으로 보여 줘요. 이유는 직접 적거나 공지를 연결해요.
+    const reasonBox = (key, offGet, who) => {
+      const R = c.login.reasons[key];
+      const ta = h('textarea', { rows: 2, maxlength: 300, placeholder: `예) ${who}을 점검 중이에요. 12월 20일 오후 3시에 다시 열려요.`, 'aria-label': `${who} 중지 이유` }); ta.value = R.text;
+      ta.addEventListener('input', () => { R.text = ta.value; dirty(); });
+      const sel = h('select', { 'aria-label': '연결할 공지' }, h('option', { value: '', text: '공지 연결 안 함' }), ...noticeOpts.map(([v, t]) => h('option', { value: v, text: t })), h('option', { value: '__custom', text: '직접 주소 입력' }));
+      const url = h('input', { type: 'text', maxlength: 500, placeholder: '/notice?id=공지주소 또는 https://…', 'aria-label': '연결할 주소' }); url.value = R.url;
+      const lab = h('input', { type: 'text', maxlength: 30, placeholder: '버튼 글자 (기본: 자세한 안내 보기)', 'aria-label': '링크 글자' }); lab.value = R.label;
+      const known = noticeOpts.some(([v]) => v === R.url);
+      sel.value = !R.url ? '' : known ? R.url : '__custom'; url.hidden = sel.value !== '__custom';
+      sel.addEventListener('change', () => { if (sel.value === '__custom') { url.hidden = false; url.focus(); } else { url.hidden = true; R.url = sel.value; url.value = sel.value; } dirty(); });
+      url.addEventListener('input', () => { R.url = url.value.trim(); dirty(); });
+      lab.addEventListener('input', () => { R.label = lab.value; dirty(); });
+      const box = h('div', { class: 'sc-reason' }, h('small', { text: `${who}을 껐을 때 로그인·가입 화면에 비활성화된 버튼과 함께 보여요. 비워 두면 기본 문구가 나와요.` }), ta, h('div', { class: 'sc-reason-row' }, sel, url, lab));
+      box.hidden = !offGet();
+      return box;
+    };
+    const rAll = reasonBox('all', () => !c.login.enabled, '회원 로그인'), rEmail = reasonBox('email', () => !c.login.email, '이메일 로그인'), rGoogle = reasonBox('google', () => !c.login.google, 'Google 로그인');
     const loginCard = h('section', { class: 'bl-card' }, h('h3', { text: '로그인 허용' }),
       h('p', { class: 'ac-note', text: '회원 로그인(통합 로그인 화면)에만 적용돼요. 관리자 로그인은 항상 가능해요. 이미 로그인한 회원은 영향을 받지 않아요.' }),
-      sw('회원 로그인 허용', () => c.login.enabled, (v) => (c.login.enabled = v), '끄면 "점검 중" 안내가 보이고 새 로그인이 막혀요.'),
-      sw('이메일·비밀번호 로그인', () => c.login.email, (v) => (c.login.email = v)),
-      sw('Google 로그인', () => c.login.google, (v) => (c.login.google = v)));
+      sw('회원 로그인 허용', () => c.login.enabled, (v) => { c.login.enabled = v; rAll.hidden = v; }, '끄면 로그인·가입 버튼이 숨겨지지 않고 비활성화되며, 아래에 적은 이유가 함께 보여요.'), rAll,
+      sw('이메일·비밀번호 로그인', () => c.login.email, (v) => { c.login.email = v; rEmail.hidden = v; }), rEmail,
+      sw('Google 로그인', () => c.login.google, (v) => { c.login.google = v; rGoogle.hidden = v; }), rGoogle);
     const persist = h('select', { 'aria-label': '로그인 유지 방식' }, h('option', { value: 'local', text: '계속 유지 — 한 번 로그인하면 브라우저를 닫아도 유지 (기본)' }), h('option', { value: 'session', text: '브라우저를 닫으면 로그아웃 — 공용 기기에 알맞아요' }));
     persist.value = c.persist; persist.addEventListener('change', () => { c.persist = persist.value; dirty(); });
     const persistCard = h('section', { class: 'bl-card' }, h('h3', { text: '로그인 유지 방식' }), h('p', { class: 'ac-note', text: '다음 로그인부터 적용돼요. 이미 로그인한 기기는 그대로예요.' }), persist);
@@ -86,7 +109,10 @@ export function init(ctx) {
         if (!(await askConfirm({ title: '회원 로그인을 막을까요?', message: c.login.enabled ? '이메일과 Google 로그인이 모두 꺼져 새 로그인이 불가능해요.' : '회원 로그인이 꺼져 있어 새 로그인이 막혀요. 관리자 로그인은 그대로 가능해요.', okText: '저장', danger: true }))) return;
       }
       if (!c.session.admin.enabled && !(await askConfirm({ title: '관리자 자동 로그아웃을 끌까요?', message: '관리자 화면이 자동으로 로그아웃되지 않아 공용 기기에서는 위험할 수 있어요.', okText: '끄기', danger: true }))) return;
-      const data = { session: c.session, login: c.login, persist: c.persist, updatedAt: Date.now(), by: (P.currentUser() && P.currentUser().email) || '' };
+      const clean = (r) => ({ text: String(r.text || '').trim().slice(0, 300), url: String(r.url || '').trim().slice(0, 500), label: String(r.label || '').trim().slice(0, 30) });
+      const bad = ['all', 'email', 'google'].find((k) => { const u = c.login.reasons[k].url.trim(); return u && !(/^\/(?!\/)/.test(u) || /^https:\/\//i.test(u)); });
+      if (bad) throw new Error('연결 주소는 / 로 시작하는 사이트 안 주소이거나 https:// 로 시작해야 해요.');
+      const data = { session: c.session, login: { ...c.login, reasons: { all: clean(c.login.reasons.all), email: clean(c.login.reasons.email), google: clean(c.login.reasons.google) } }, persist: c.persist, updatedAt: Date.now(), by: (P.currentUser() && P.currentUser().email) || '' };
       await set(ref(db, 'settings/security'), data); if (audit) audit('security.save', 'settings/security', `회원 ${c.session.idle.enabled ? c.session.idle.minutes + '분' : '꺼짐'} · 관리자 ${c.session.admin.enabled ? c.session.admin.minutes + '분' : '꺼짐'} · 로그인 ${c.login.enabled ? '허용' : '막음'}`); meta = { updatedAt: data.updatedAt, by: data.by };
       saveBtn.textContent = '저장됨'; saveBtn.disabled = true; toast('보안 설정을 저장했어요. 열려 있는 화면에는 곧 반영돼요.'); render(); saveBtn.textContent = '저장됨';
     }));
