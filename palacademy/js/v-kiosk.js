@@ -25,7 +25,7 @@
   async function check(sid, cfg, opt) {
     opt = opt || {}; cfg = Object.assign({}, AC.KIOSK_DEF || {}, cfg || {});
     const s = Object.assign({ id: sid }, S.students[sid] || {});
-    const now = new Date(), t = now.getTime(), day = AC.ymd(now), nm = minOf(now), by = opt.by || '출석체크';
+    const now = AC.now(), t = now.getTime(), day = AC.ymd(now), nm = minOf(now), by = opt.by || '출석체크';
     const cur = (await db().get(P(`checkins/${day}/${sid}`))) || null;
     let kind = opt.force || '';
     if (!kind) {
@@ -107,7 +107,7 @@
     /* 안내 음성은 전부 Google 신경망 음성이에요. 이름이 들어간 문장은 “이름 부분”(처음 한 번만 만들어 저장)과 “나머지 문장”(음성 팩)을 이어서 읽어서, 인터넷이 약해도 나머지 문장은 또렷하게 나와요. 기기 기본(시스템) 음성은 구글 음성이 하나도 없을 때만 써요 */
     /* 상황(등원 · 지각 · 하원 · 조퇴 · 이미 등원 · 이미 하원 · 못 찾음 · 실패 · 잠금 번호 틀림)마다: 음성 켜기/끄기 · 효과음 종류 · 팝업(없음/자동 사라짐/확인 버튼) · 팝업 시간 */
     const nCfg = (key) => { const sc = sayCfg(); return Object.assign({ voice: sc.on !== false, sfx: sc.sfx === false ? 'off' : 'auto', popup: 'auto', sec: key === 'err' || key === 'notFound' ? 4 : 4.5 }, (sc.n || {})[key] || {}); };
-    const BASE_SFX = { in: 'in', late: 'in', out: 'out', early: 'out', again: 'again', againOut: 'again', notFound: 'err', err: 'err', pinErr: 'pinerr' };
+    const BASE_SFX = { in: 'in', late: 'in', out: 'out', early: 'out', again: 'again', againOut: 'again', notFound: 'err', err: 'err', pinErr: 'pinerr', notQr: 'err', short: 'err' };
     function sfxFor(key) { const n = nCfg(key); sfxVol = volOf(); if (n.sfx === 'off' || !g.Lab || !Lab.sfx) return; Lab.sfx(!n.sfx || n.sfx === 'auto' ? BASE_SFX[key] || 'info' : n.sfx, sfxVol); }
     /* 팝업: 자동으로 사라짐(아래 막대가 줄어들어요 · 터치하면 닫히거나 시간이 처음부터) / 확인 버튼을 눌러야 사라짐 / 팝업 없음 */
     function popup(key, node) {
@@ -136,7 +136,7 @@
       }, 420);
     }
     sfxOn = sayCfg().sfx !== false; sfxVol = volOf(); voiceInit();
-    let mode = 'phone', buf = '', raw = '', busyNow = false, day = AC.ymd(new Date()), chk = {}, offChk = null, overT = null, cam = null, wake = null;
+    let mode = 'phone', buf = '', raw = '', busyNow = false, day = AC.ymd(AC.now()), chk = {}, offChk = null, overT = null, cam = null, wake = null;
 
     const ic = (n, z) => el('span', { class: 'kz-ic', 'aria-hidden': 'true', html: g.Lab && g.Lab.icon ? g.Lab.icon(n, z || 20) : '' });
     const clock = el('div', { class: 'kz-clock' }), sec = el('span', { class: 'kz-sec' }), date = el('div', { class: 'kz-date' });
@@ -161,13 +161,24 @@
           el('div', { class: 'kz-card kz-recent' }, el('h3', {}, ic('clock', 18), '방금 기록'), feed)),
         el('section', { class: 'kz-panel kz-card' }, el('div', { class: 'kz-ptitle' }, el('h2', {}, '등원 · 하원'), modes), disp, hint, camBox, keys)),
       over));
-    const netState = () => { const on = navigator.onLine !== false; net.className = 'kz-net ' + (on ? 'on' : 'off'); mount(net, ic(on ? 'wifi' : 'wifiOff', 16), on ? '연결됨' : '인터넷 끊김'); };
+    /* 연결 상태: 인터넷 · 서버 응답(핑) · 서버 시계와의 차이. 서버 시간으로 출결을 기록해서 컴퓨터 시계가 틀려도 정확해요 */
+    const netState = () => {
+      const n = g.Lab && Lab.net ? Lab.net() : { online: navigator.onLine !== false, reachable: null }; const on = n.online && n.reachable !== false; const off = Math.abs(n.offset || 0);
+      net.className = 'kz-net ' + (on ? (n.rtt != null && n.rtt > 1500 ? 'warn' : 'on') : 'off');
+      const tz = new Date().getTimezoneOffset() === -540; const parts = [on ? '연결됨' : (n.online ? '서버에 연결 안 됨' : '인터넷 끊김')];
+      if (on && n.rtt != null) parts.push(`핑 ${n.rtt}ms`);
+      if (on && n.synced) parts.push(off >= 1500 ? `이 컴퓨터 시계 ${(off / 1000).toFixed(1)}초 ${n.offset > 0 ? '느림' : '빠름'}` : '서버 시간 맞춤');
+      if (!tz) parts.push('시간대가 한국이 아니에요');
+      net.title = parts.join(' · '); mount(net, ic(on ? 'wifi' : 'wifiOff', 16), parts.join(' · '));
+    };
+    if (g.Lab && Lab.onNet) Lab.onNet(netState);
     g.addEventListener('online', netState); g.addEventListener('offline', netState); netState();
 
     /* 시계 · 날짜 바뀜 */
     const tick = () => {
-      const d = new Date(); clock.textContent = AC.pad(d.getHours()) + ':' + AC.pad(d.getMinutes()); sec.textContent = AC.pad(d.getSeconds());
-      date.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${AC.DAYS[d.getDay()]}요일`;
+      const d = AC.now(), h24 = d.getHours(), h12 = h24 % 12 || 12;
+      clock.textContent = ''; clock.appendChild(el('span', { class: 'kz-ap' }, h24 < 12 ? '오전' : '오후')); clock.appendChild(document.createTextNode(h12 + ':' + AC.pad(d.getMinutes()))); sec.textContent = AC.pad(d.getSeconds());
+      date.textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${AC.DAYS[d.getDay()]}요일`;
       const k = AC.ymd(d); if (k !== day) { day = k; listen(); }
     };
     tick(); const tClock = setInterval(tick, 1000);
@@ -211,7 +222,7 @@
       if (busyNow) return;
       const text = raw.length > 8 ? raw : buf; raw = '';
       const code = text.length > 8 ? parseCode(text) : '';
-      if (!code) { if (buf.length === 4) await byPhone(buf); else if (buf.length) { beep('err'); flash('전화번호 뒤 4자리를 모두 눌러 주세요'); } return; }
+      if (!code) { if (buf.length === 4) await byPhone(buf); else if (text.length > 8) { sfxFor('notQr'); speak('notQr', ''); flash('PAL 학생 카드 QR이 아니에요'); } else if (buf.length) { sfxFor('short'); speak('short', ''); flash('전화번호 뒤 4자리를 모두 눌러 주세요'); } return; }
       await byCode(code);
     }
     const findCode = (code) => Object.keys(S.students).find((id) => S.students[id] && S.students[id].palNo === code && S.students[id].status !== 'left' && S.students[id].status !== 'expelled');
@@ -286,7 +297,7 @@
             let txt = '';
             if (det) { const r = await det.detect(video); if (r && r[0]) txt = r[0].rawValue; }
             else { const w = 640, h = Math.round((w * video.videoHeight) / (video.videoWidth || 1)) || 480; cv.width = w; cv.height = h; cx.drawImage(video, 0, 0, w, h); const r = g.jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' }); if (r) txt = r.data; }
-            if (txt && !(txt === last && Date.now() - lastAt < 5000)) { last = txt; lastAt = Date.now(); const code = parseCode(txt); if (code) await byCode(code); else { beep('err'); flash('PAL 학생 카드 QR이 아니에요'); } }
+            if (txt && !(txt === last && Date.now() - lastAt < 5000)) { last = txt; lastAt = Date.now(); const code = parseCode(txt); if (code) await byCode(code); else { sfxFor('notQr'); speak('notQr', ''); flash('PAL 학생 카드 QR이 아니에요'); } }
           } catch (e) { /* 다음 장면에서 다시 */ } finally { scanning = false; }
         };
         cam = { stream, timer: setInterval(scan, 220) };

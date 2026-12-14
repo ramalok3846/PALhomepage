@@ -46,6 +46,35 @@
   const DTMF = { 1: [697, 1209], 2: [697, 1336], 3: [697, 1477], 4: [770, 1209], 5: [770, 1336], 6: [770, 1477], 7: [852, 1209], 8: [852, 1336], 9: [852, 1477], '*': [941, 1209], 0: [941, 1336], '#': [941, 1477] };
   Lab.tone = (freqs, ms, vol) => { const c = ctx(); if (!c) return; const t = c.currentTime, gn = c.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(vol || 0.08, t + 0.01); gn.gain.setValueAtTime(vol || 0.08, t + ms / 1000 - 0.02); gn.gain.linearRampToValueAtTime(0, t + ms / 1000); gn.connect(c.destination); [].concat(freqs).forEach((f) => { const o = c.createOscillator(); o.frequency.value = f; o.connect(gn); o.start(t); o.stop(t + ms / 1000 + 0.02); }); };
 
+
+  /* ---------- 서버 시간 · 연결 상태 (컴퓨터 시계가 틀려도 정확하게) ----------
+   * Lab.now() = 서버 기준 현재 시각(ms) · Lab.date() = 그 Date · Lab.net() = { online, reachable, rtt(핑 ms), offset(서버-내 시계 ms), synced }
+   * 서버에 가볍게 3번 물어서(가장 빠른 응답 기준) 시계 차이를 재요. 5분마다 · 인터넷이 다시 연결될 때 · 화면이 다시 보일 때 다시 맞춰요. */
+  const T = { offset: 0, rtt: null, synced: 0, reachable: null }; const netCbs = [];
+  Lab.now = () => Date.now() + T.offset; Lab.date = () => new Date(Lab.now());
+  Lab.net = () => ({ online: navigator.onLine !== false, reachable: T.reachable, rtt: T.rtt, offset: T.offset, synced: T.synced });
+  Lab.onNet = (cb) => { netCbs.push(cb); return () => { const i = netCbs.indexOf(cb); if (i >= 0) netCbs.splice(i, 1); }; };
+  const netEmit = () => netCbs.slice().forEach((cb) => { try { cb(Lab.net()); } catch (e) {} });
+  async function ping() {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null; const to = ctl && setTimeout(() => ctl.abort(), 5000); const t0 = performance.now();
+    try { const r = await fetch(Lab.API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'time' }), cache: 'no-store', signal: ctl ? ctl.signal : undefined }); const j = await r.json(); const t1 = performance.now(); const rtt = t1 - t0; if (!(j && j.t > 0)) throw new Error('bad'); return { rtt, offset: j.t + rtt / 2 - Date.now() }; }
+    catch (e) { return null; } finally { if (to) clearTimeout(to); }
+  }
+  Lab.syncTime = async (n) => {
+    if (navigator.onLine === false) { T.reachable = false; T.rtt = null; netEmit(); return Lab.net(); }
+    let best = null; for (let i = 0; i < (n || 3); i++) { const r = await ping(); if (r && (!best || r.rtt < best.rtt)) best = r; }
+    if (best) { T.offset = best.offset; T.rtt = Math.round(best.rtt); T.synced = Date.now(); T.reachable = true; } else { T.reachable = false; T.rtt = null; }
+    netEmit(); return Lab.net();
+  };
+  let clockOn = false;
+  Lab.startClock = () => {
+    if (clockOn) return; clockOn = true; Lab.syncTime(3);
+    setInterval(() => Lab.syncTime(3), 5 * 60e3); setInterval(() => { if (navigator.onLine !== false) Lab.syncTime(1); }, 30e3); // 30초마다 가볍게 한 번 더: 연결 · 핑 확인
+    g.addEventListener('online', () => Lab.syncTime(3)); g.addEventListener('offline', () => { T.reachable = false; T.rtt = null; netEmit(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) Lab.syncTime(2); });
+  };
+  setTimeout(() => { try { Lab.startClock(); } catch (e) {} }, 800);
+
   /* ---------- 효과음 (출석체크 · 설정 미리 듣기 공용) ----------
    * Lab.sfx(style, vol): style = in · out · again · info · err · pinerr (상황별) / dingdong(띵~동~) · chime(차임) · soft(부드러운 한 번) · alert(주의 삑삑삑)
    * vol 1~3 (소리 크기. 압축기로 찌그러짐을 막아요). 길이(ms)를 돌려줘요 */

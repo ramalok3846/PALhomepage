@@ -93,3 +93,5 @@ body.kz-body{margin:0;background:#F4F7FB;overflow:hidden;user-select:none;-webki
 @media (prefers-reduced-motion:reduce){.kz *,.kz-res,.kz-pick,.kz-start{animation:none!important;transition:none!important}}
 
 .kz-okbtn{margin:16px auto 6px;min-width:200px}
+
+.kz-ap{font-size:.34em;font-weight:800;margin-right:.4em;color:var(--muted);vertical-align:.55em;letter-spacing:0}.kz-net.warn{background:color-mix(in srgb,var(--warn) 14%,#fff);color:#8A6A00}.kz-net{max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

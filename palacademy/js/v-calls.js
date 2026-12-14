@@ -281,7 +281,7 @@
       await db().update(P('kiosk'), v); toast('출결 시간을 저장했어요 (키오스크는 1분 안에 새 설정을 받아요)', 'ok'); }) }, '출결 시간 저장');
     /* 안내 음성 · 효과음 */
     const sc = Object.assign({}, AC.KIOSK_SAY, cfg.say || {});
-    const SAYS = [['in', '등원', '정시에 등원했을 때'], ['late', '지각 등원', '지각 기준을 넘겨 등원했을 때'], ['out', '하원', '하원했을 때'], ['early', '조퇴', '수업이 남았는데 하원했을 때'], ['again', '이미 등원', '하원 가능 시간 전에 다시 찍었을 때'], ['againOut', '이미 하원', '하원 직후 다시 찍었을 때'], ['notFound', '못 찾음', '카드·전화번호로 학생을 못 찾았을 때'], ['err', '기록 실패', '인터넷 문제 등으로 기록하지 못했을 때'], ['pinErr', '잠금 번호 틀림', '키오스크 잠금 번호를 잘못 눌렀을 때']];
+    const SAYS = [['in', '등원', '정시에 등원했을 때'], ['late', '지각 등원', '지각 기준을 넘겨 등원했을 때'], ['out', '하원', '하원했을 때'], ['early', '조퇴', '수업이 남았는데 하원했을 때'], ['again', '이미 등원', '하원 가능 시간 전에 다시 찍었을 때'], ['againOut', '이미 하원', '하원 직후 다시 찍었을 때'], ['notFound', '못 찾음', '카드·전화번호로 학생을 못 찾았을 때'], ['err', '기록 실패', '인터넷 문제 등으로 기록하지 못했을 때'], ['pinErr', '잠금 번호 틀림', '키오스크 잠금 번호를 잘못 눌렀을 때'], ['notQr', 'PAL 학생 카드 아님', 'PAL 학생 카드가 아닌 QR을 찍었을 때'], ['short', '번호를 덜 눌렀을 때', '전화번호 뒤 4자리를 다 누르지 않고 확인했을 때']];
     const sayF = {}; SAYS.forEach(([k]) => { sayF[k] = h('input.pal-input', { type: 'text', maxlength: 120, value: sc[k] || '', placeholder: AC.KIOSK_SAY[k] }); });
     const sayChk = { on: sc.on !== false, sfx: sc.sfx !== false };
     const volSel = h('select.pal-input', { style: 'max-width:200px' }, [['1', '보통'], ['2', '크게'], ['3', '아주 크게']].map(([v, t]) => h('option', { value: v, selected: String(Math.round(Number(sc.vol) || 2)) === v }, t)));
@@ -294,13 +294,13 @@
       sfx: h('select.pal-input', SFX_OPTS.map(([v, t]) => h('option', { value: v, selected: (d.sfx || (sc.sfx === false ? 'off' : 'auto')) === v }, t))),
       popup: h('select.pal-input', [['auto', '팝업 · 자동으로 사라짐'], ['confirm', '팝업 · 확인 버튼 눌러야 사라짐'], ['off', '팝업 없음']].map(([v, t]) => h('option', { value: v, selected: (d.popup || 'auto') === v }, t))),
       sec: h('input.pal-input', { type: 'number', min: 1, max: 60, step: 0.5, value: d.sec || (k === 'err' || k === 'notFound' ? 4 : 4.5), style: 'max-width:90px' }),
-    }; if (k === 'pinErr') { nf[k].popup.value = 'off'; nf[k].popup.disabled = true; nf[k].sec.disabled = true; } });
+    }; if (k === 'pinErr' || k === 'notQr' || k === 'short') { nf[k].popup.value = 'off'; nf[k].popup.disabled = true; nf[k].sec.disabled = true; } });
     const PRESETS = [['전체(음성 + 효과음 + 팝업)', { voice: true, sfx: 'auto', popup: 'auto' }], ['음성 + 팝업', { voice: true, sfx: 'off', popup: 'auto' }], ['효과음 + 팝업', { voice: false, sfx: 'auto', popup: 'auto' }], ['음성만', { voice: true, sfx: 'off', popup: 'off' }], ['효과음만', { voice: false, sfx: 'auto', popup: 'off' }], ['팝업만(조용히)', { voice: false, sfx: 'off', popup: 'auto' }], ['음성 + 효과음 (팝업 없음)', { voice: true, sfx: 'auto', popup: 'off' }]];
-    const applyPreset = (v) => SAYS.forEach(([k]) => { nf[k].voice.checked = v.voice; nf[k].sfx.value = v.sfx; if (k !== 'pinErr') nf[k].popup.value = v.popup; });
+    const applyPreset = (v) => SAYS.forEach(([k]) => { nf[k].voice.checked = v.voice; nf[k].sfx.value = v.sfx; if (k !== 'pinErr' && k !== 'notQr' && k !== 'short') nf[k].popup.value = v.popup; });
     const readSay = () => { const v = { on: true, sfx: true, vol: Number(volSel.value) || 2, touch: touchSel.value, n: {} }; SAYS.forEach(([k]) => { v[k] = (sayF[k].value || '').trim().slice(0, 120) || AC.KIOSK_SAY[k]; v.n[k] = { voice: nf[k].voice.checked, sfx: nf[k].sfx.value, popup: nf[k].popup.value, sec: Math.min(60, Math.max(1, Number(nf[k].sec.value) || 4.5)) }; }); return v; };
     const sayApi = Lab.staffApi(() => S.aid);
     const prevSay = (k) => async (e) => { const btn = e.currentTarget; const t = (sayF[k].value || AC.KIOSK_SAY[k]).replace(/\{이름\}/g, '홍길동').trim(); btn.disabled = true; try { const r = await sayApi('ttsPreview', { text: t }); const a = new Audio('data:audio/mpeg;base64,' + r.a); await a.play(); } catch (x) { try { Lab.say(t, {}); } catch (y) {} } btn.disabled = false; };
-    const prevSfx = (k) => () => { const v = nf[k].sfx.value; if (v === 'off') return; const base = { in: 'in', late: 'in', out: 'out', early: 'out', again: 'again', againOut: 'again', notFound: 'err', err: 'err', pinErr: 'pinerr' }[k]; Lab.sfx(v === 'auto' ? base : v, Number(volSel.value) || 2); };
+    const prevSfx = (k) => () => { const v = nf[k].sfx.value; if (v === 'off') return; const base = { in: 'in', late: 'in', out: 'out', early: 'out', again: 'again', againOut: 'again', notFound: 'err', err: 'err', pinErr: 'pinerr', notQr: 'err', short: 'err' }[k]; Lab.sfx(v === 'auto' ? base : v, Number(volSel.value) || 2); };
     const evRow = ([k, name, hint]) => h('div.pa-ev', h('div.pa-ev-h', h('b', name), h('small.pal-small', hint)),
       lbl('멘트', h('div.row', sayF[k], h('button.pal-btn.is-ghost', { type: 'button', onclick: prevSay(k) }, '음성 듣기'))),
       h('div.pa-ev-g', h('label.pal-switch', nf[k].voice, '음성'), lbl('효과음', h('div.row', nf[k].sfx, h('button.pal-btn.is-ghost', { type: 'button', onclick: prevSfx(k) }, '듣기'))), lbl('팝업', nf[k].popup), lbl('팝업 시간(초)', nf[k].sec)));
