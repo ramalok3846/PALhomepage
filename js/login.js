@@ -3,7 +3,7 @@
 //   /login?mode=popup&origin=<호출한 주소>    → 팝업: 결과를 호출한 창에 postMessage 로 전달하고 닫음
 //   handoff=1                                → 다른 서브도메인이 로그인을 이어받을 수 있게 커스텀 토큰도 발급(/api/sso-exchange)
 //   prompt=login                             → 이미 로그인돼 있어도 계정을 다시 고르게 함
-import { app } from '/js/firebase-init.js?v=20261104d';
+import { app } from '/js/firebase-init.js?v=20261214a';
 import { getDatabase, ref, set, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 // 로그인·가입은 항상 허브(www)에서만 해요. 다른 서브도메인(m.·admin.)에서 열렸으면 허브로 보내고, 끝나면 이 주소로 돌려받아요(커스텀 토큰으로 이어받기).
@@ -53,7 +53,8 @@ const err = (c) => ({
   'auth/cancelled-popup-request': '로그인 창이 닫혔어요.',
   'auth/popup-blocked': '팝업이 차단됐어요. 팝업을 허용하고 다시 눌러 주세요.',
   'auth/unauthorized-domain': '이 주소에서는 Google 로그인을 쓸 수 없어요. (Firebase 승인된 도메인에 없어요)',
-  'auth/user-disabled': '사용이 중지된 계정이에요. 문의해 주세요.'
+  'auth/user-disabled': '사용이 중지된 계정이에요. 문의해 주세요.',
+  'auth/account-exists-with-different-credential': '이 이메일은 다른 방법(이메일·비밀번호)으로 가입된 계정이에요.'
 }[c] || '문제가 생겼어요. 잠시 후 다시 시도해 주세요.' + (c ? ` (${c})` : ''));
 
 const msg = $('#lg-msg');
@@ -221,6 +222,7 @@ async function afterLogin(user, via) {
 
 // ---------- 동작 ----------
 let busyNow = false;
+let pendingGoogle = null; // 이메일 가입 계정과 같은 이메일로 Google 로그인을 시도했을 때, 이메일 로그인 뒤에 연결할 Google 자격
 const busy = (on) => { busyNow = on; $('#lg-submit').disabled = on; $('#lg-google').disabled = on; };
 
 $('#lg-form').addEventListener('submit', async (e) => {
@@ -231,15 +233,33 @@ $('#lg-form').addEventListener('submit', async (e) => {
   if (!pw) return say('비밀번호를 입력해 주세요.');
   if (busyNow) return;
   busy(true); say('');
-  try { const c = await P.signIn(email, pw); await afterLogin((c && c.user) || P.currentUser(), 'email'); }
-  catch (er) { console.error(er); say(err(er && er.code)); }
+  try {
+    const c = await P.signIn(email, pw);
+    // Google 로 로그인하려다 "이 이메일은 이메일 가입 계정"이라고 막혔던 경우: 이메일로 로그인한 지금 그 Google 로그인도 같은 계정에 연결해요
+    if (pendingGoogle) { try { await P.linkCredential(pendingGoogle); } catch (le) { console.warn('Google 연결 실패', le && le.code); } pendingGoogle = null; }
+    await afterLogin((c && c.user) || P.currentUser(), 'email');
+  }
+  catch (er) {
+    console.error(er);
+    const bad = er && (er.code === 'auth/invalid-credential' || er.code === 'auth/wrong-password' || er.code === 'auth/user-not-found');
+    say(err(er && er.code) + (bad && !$('#lg-google').hidden ? ' Google 로 가입한 계정이라면 위의 "Google 로 계속하기"로 로그인해 주세요. (같은 이메일이면 같은 계정이에요)' : ''));
+  }
   busy(false);
 });
 $('#lg-google').addEventListener('click', async () => {
   if (busyNow || !loginAllowed) return;
   busy(true); say('');
   try { const c = await P.signInWithGoogle(); await afterLogin((c && c.user) || P.currentUser(), 'google'); }
-  catch (er) { console.error(er); say(err(er && er.code)); }
+  catch (er) {
+    console.error(er);
+    if (er && er.code === 'auth/account-exists-with-different-credential') {
+      // 이메일·비밀번호로 먼저 가입한 계정: 이메일로 로그인하면 Google 로그인도 함께 연결돼요
+      try { pendingGoogle = P.credentialFromError(er); } catch (e) { pendingGoogle = null; }
+      const em = (er.customData && er.customData.email) || ''; if (em) $('#lg-email').value = em;
+      say('이 이메일은 이메일·비밀번호로 가입된 계정이에요. 아래에 이메일과 비밀번호로 로그인하면 Google 로그인도 같은 계정에 연결돼요.');
+      try { $('#lg-pw').focus(); } catch (e) {}
+    } else say(err(er && er.code));
+  }
   busy(false);
 });
 $('#lg-reset').addEventListener('click', async () => {

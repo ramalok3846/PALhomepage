@@ -611,3 +611,15 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 /* 새 버전 알림 막대 */
 .newver { position: sticky; top: 0; z-index: 80; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; background: linear-gradient(90deg, #3A34A8, #2D86F0); color: #fff; font-size: 0.88rem; font-weight: 700; text-align: center; }
 .newver button { padding: 6px 14px; border-radius: 999px; background: #fff; color: #1B2030; font-weight: 800; }
+
+/* 계정 통합 창 */
+.mg-ov { position: fixed; inset: 0; z-index: 3000; background: rgba(6,17,46,.55); display: grid; place-items: center; padding: 16px; }
+.mg-dlg { width: min(980px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: grid; gap: 12px; }
+.mg-h { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; } .mg-h h3 { margin: 0 0 4px; font-size: 1.1rem; } .mg-h .x { border: 0; background: none; font-size: 18px; color: var(--muted); cursor: pointer; }
+.mg-list { display: grid; gap: 6px; } .mg-cand { display: flex; gap: 10px; align-items: center; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; cursor: pointer; } .mg-cand:hover { border-color: var(--primary, #2f6bff); } .mg-cand small { display: block; color: var(--muted); } .mg-cand .pill { margin-left: auto; }
+.mg-accs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .mg-acc { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; display: grid; gap: 3px; font-size: .88rem; } .mg-acc small { color: var(--muted); } .mg-uid { font-family: Consolas, monospace; word-break: break-all; }
+.mg-keep { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; font-size: .9rem; }
+.mg-scroll { overflow: auto; border: 1px solid var(--line); border-radius: 10px; } .mg-tbl { width: 100%; border-collapse: collapse; font-size: .84rem; } .mg-tbl th, .mg-tbl td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); } .mg-tbl th { background: var(--panel-2, rgba(127,127,127,.08)); color: var(--muted); font-weight: 700; }
+.mg-c code { display: block; max-width: 280px; max-height: 84px; overflow: auto; font: 11.5px/1.45 Consolas, monospace; white-space: pre-wrap; word-break: break-all; } .mg-c.none { color: var(--muted); } .mg-pick label { margin-right: 10px; white-space: nowrap; }
+.mg-ack { font-size: .88rem; } .mg-foot { display: flex; justify-content: space-between; gap: 8px; }
+@media (max-width: 700px) { .mg-accs { grid-template-columns: 1fr; } }

@@ -1,5 +1,5 @@
 // 회원가입 페이지: 이메일/비밀번호 또는 Google + 약관 동의(필수 항목을 모두 체크해야 가입 가능)
-import { app } from '/js/firebase-init.js?v=20261104d';
+import { app } from '/js/firebase-init.js?v=20261214a';
 import { getDatabase, ref, set, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 // 로그인·가입은 항상 허브(www)에서만 해요. 다른 서브도메인(m.·admin.)에서 열렸으면 허브로 보내고, 끝나면 이 주소로 돌려받아요(커스텀 토큰으로 이어받기).
@@ -18,10 +18,20 @@ const M = { ref, get, set };
 let gate = null;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// 이미 가입된 이메일: 이전에 Google 로 가입했을 수 있어요. 같은 이메일의 Google 계정으로 이어서 이 비밀번호를 추가할 수 있게 안내해요.
+function offerGoogleLink(email, pw) {
+  document.querySelectorAll('.su-glink').forEach((n) => n.remove());
+  const box = document.createElement('div'); box.className = 'au-msg su-glink'; box.style.marginTop = '6px';
+  box.append('Google 로 가입한 이메일이라면 이어서 설정할 수 있어요: ');
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'au-btn'; b.textContent = 'Google 로 계속하고 이메일 비밀번호 추가';
+  b.addEventListener('click', () => { box.remove(); if (pw.length < 6) return say('비밀번호는 6자 이상으로 해 주세요.'); googleSignup({ email, pw }); });
+  box.appendChild(b); $('#su-msg').after(box);
+}
 function errText(err) {
   const c = (err && err.code) || '';
   const map = {
-    'auth/email-already-in-use': '이미 가입된 이메일이에요. 로그인해 주세요.',
+    'auth/email-already-in-use': '이미 가입된 이메일이에요. 로그인해 주세요. (Google 로 가입한 이메일이라면 아래 버튼으로 이메일 로그인도 추가할 수 있어요)',
+    'auth/account-exists-with-different-credential': '이 이메일은 이메일·비밀번호로 가입된 계정이에요. 로그인 화면에서 이메일로 로그인하면 Google 로그인도 함께 연결돼요.',
     'auth/invalid-email': '이메일 형식이 올바르지 않아요.',
     'auth/weak-password': '비밀번호가 너무 약해요. 6자 이상으로 해 주세요.',
     'auth/network-request-failed': '네트워크 연결을 확인해 주세요.',
@@ -147,16 +157,24 @@ $('#su-form').addEventListener('submit', async (e) => {
     let mailed = true;
     try { await P.sendVerificationEmail(); } catch (err) { mailed = false; }
     finish((mailed ? `${email} 로 인증 메일을 보냈어요. 메일의 링크를 눌러 인증을 마쳐 주세요.` : '가입이 완료됐어요.') + warn);
-  } catch (err) { console.error(err); say(errText(err)); busy(false); }
+  } catch (err) {
+    console.error(err); say(errText(err)); busy(false);
+    if (err && err.code === 'auth/email-already-in-use') offerGoogleLink(email, pw);
+  }
 });
 
-$('#su-google').addEventListener('click', async () => {
+async function googleSignup(linkPw) {
   if (!window.PalConsent.requiredOk(state)) return say('필수 약관에 모두 동의해 주세요.');
   if (!gate.valid()) return say('생년월일(만 14세 미만이면 보호자 정보)을 확인해 주세요.');
   busy(true); say('');
   try {
     const av = gate.value();
-    const cred = await P.signInWithGoogle();
+    const cred = await P.signInWithGoogle(linkPw ? linkPw.email : undefined);
+    // 같은 이메일로 이미 Google 가입이 돼 있던 경우: 방금 적은 비밀번호를 이 계정에 추가해, 이메일로도 로그인되게 해요
+    if (linkPw) {
+      if ((cred.user.email || '').toLowerCase() !== linkPw.email.toLowerCase()) { try { await P.signOut(); } catch (e) {} busy(false); return say('Google 계정의 이메일이 달라요. 가입한 이메일과 같은 Google 계정을 골라 주세요.'); }
+      if (!P.providerIds().includes('password')) { try { await P.linkPassword(linkPw.pw); } catch (le) { console.warn('비밀번호 연결 실패', le && le.code); say('Google 로그인은 됐지만 이메일 비밀번호를 연결하지 못했어요. 내 계정에서 다시 설정할 수 있어요.'); } }
+    }
     // 이미 법정대리인 동의 대기·거절 상태인 아동 계정이면 그 안내로
     try { const mi = await window.PalMinor.get(M, db, cred.user.uid); if (mi && mi.status !== 'approved') { try { await P.signOut(); } catch (e) {} return say(mi.status === 'pending' ? '이 계정은 보호자의 동의를 기다리고 있어요. 보호자 메일의 링크에서 동의가 끝나면 로그인해 주세요.' : '이 계정은 법정대리인의 동의를 받지 못해 이용할 수 없어요.'); } } catch (e) {}
     if (av.minor) {
@@ -171,9 +189,10 @@ $('#su-google').addEventListener('click', async () => {
       const cur = (await get(ref(db, `users/${cred.user.uid}/consent`))).val();
       if (!window.PalConsent.isCurrent(cur)) await saveConsent(cred.user.uid, 'google', av);
     } catch (err) { warn = ' (동의 기록은 다음 로그인 때 다시 확인해요)'; }
-    finish(`${cred.user.email || 'Google 계정'} 으로 가입·로그인했어요.` + warn);
+    finish(`${cred.user.email || 'Google 계정'} 으로 가입·로그인했어요.` + (linkPw ? ' 이제 이메일과 비밀번호로도 로그인할 수 있어요.' : '') + warn);
   } catch (err) { console.error(err); say(errText(err)); busy(false); }
-});
+}
+$('#su-google').addEventListener('click', () => googleSignup(null));
 
 // ---------- 시작: 가입 허용 여부 · 이미 로그인한 경우 ----------
 fetch('https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/home/auth/signup.json', { cache: 'no-store' })

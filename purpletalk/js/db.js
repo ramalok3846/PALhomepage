@@ -1,5 +1,5 @@
 // PAL PurpleTalk — Firebase Realtime Database 얇은 래퍼 (PAL 통합 DB 의 pt/ 아래만 써요)
-import { app } from '/js/firebase-init.js?v=20261104d';
+import { app } from '/js/firebase-init.js?v=20261214a';
 import { getDatabase, ref, get, set, update, push, remove, onValue, onChildAdded, onChildChanged, onChildRemoved, query, orderByChild, limitToLast, limitToFirst, startAt, endAt, equalTo, serverTimestamp, onDisconnect, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 export const db = getDatabase(app);

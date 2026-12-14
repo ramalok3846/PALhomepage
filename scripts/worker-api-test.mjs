@@ -68,7 +68,7 @@ async function fakeFetch(input, init) {
     const body = bodyText ? JSON.parse(bodyText) : {};
     if (u.pathname.endsWith('/accounts:batchGet')) { const all = [...users.values()]; const max = Number(u.searchParams.get('maxResults') || 1000); const start = Number(u.searchParams.get('nextPageToken') || 0); const page = all.slice(start, start + max); return json({ users: page, nextPageToken: start + max < all.length ? String(start + max) : undefined }); }
     if (u.pathname.endsWith('/accounts:lookup')) { const found = body.localId ? body.localId.map((i) => users.get(i)).filter(Boolean) : [...users.values()].filter((x) => (body.email || []).includes(x.email)); return found.length ? json({ users: found }) : json({}); }
-    if (u.pathname.endsWith('/accounts:update')) { const x = users.get(body.localId); if (!x) return json({ error: { message: 'USER_NOT_FOUND' } }, 400); if (body.displayName !== undefined) x.displayName = body.displayName; if (body.email) { if ([...users.values()].some((o) => o.email === body.email && o !== x)) return json({ error: { message: 'EMAIL_EXISTS' } }, 400); x.email = body.email; } if ('disableUser' in body) x.disabled = body.disableUser; if (body.password) x.pw = body.password; if ('emailVerified' in body) x.emailVerified = body.emailVerified; if (body.validSince) x.validSince = body.validSince; (body.deleteAttribute || []).forEach((d) => { if (d === 'PHOTO_URL') delete x.photoUrl; if (d === 'DISPLAY_NAME') delete x.displayName; }); return json({ localId: x.localId }); }
+    if (u.pathname.endsWith('/accounts:update')) { const x = users.get(body.localId); if (!x) return json({ error: { message: 'USER_NOT_FOUND' } }, 400); if (body.displayName !== undefined) x.displayName = body.displayName; if (body.email) { if ([...users.values()].some((o) => o.email === body.email && o !== x)) return json({ error: { message: 'EMAIL_EXISTS' } }, 400); x.email = body.email; } if ('disableUser' in body) x.disabled = body.disableUser; if (body.linkProviderUserInfo) { const l = body.linkProviderUserInfo; if ([...users.values()].some((o) => o !== x && (o.providerUserInfo || []).some((p) => p.providerId === l.providerId && p.rawId === l.rawId))) return json({ error: { message: 'FEDERATED_USER_ID_ALREADY_LINKED' } }, 400); x.providerUserInfo = [...(x.providerUserInfo || []), { providerId: l.providerId, rawId: l.rawId }]; } if (body.photoUrl) x.photoUrl = body.photoUrl; if (body.password) x.pw = body.password; if ('emailVerified' in body) x.emailVerified = body.emailVerified; if (body.validSince) x.validSince = body.validSince; (body.deleteAttribute || []).forEach((d) => { if (d === 'PHOTO_URL') delete x.photoUrl; if (d === 'DISPLAY_NAME') delete x.displayName; }); return json({ localId: x.localId }); }
     if (u.pathname.endsWith('/accounts:delete')) { users.delete(body.localId); return json({}); }
     if (u.pathname.endsWith('/accounts')) { if ([...users.values()].some((o) => o.email === body.email)) return json({ error: { message: 'EMAIL_EXISTS' } }, 400); const uid = 'N' + users.size; addUser(uid, { email: body.email, displayName: body.displayName, emailVerified: !!body.emailVerified, createdAt: String(Date.now()) }); return json({ localId: uid }); }
     return json({ error: { message: 'unknown' } }, 404);
@@ -784,6 +784,49 @@ setAt('users/M2/consent', null);
   ok(q.status === 401 && q.body.error === 'revoked', '학부모 로그인: 등록 번호가 바뀌면 옛 토큰은 못 씀');
   q = await post(PU, { action: 'summary', token: ptok2.split('.')[0] + '.AAAA' });
   ok(q.status === 401, '학부모 로그인: 위조 토큰 401');
+}
+// ---- 12) 계정 통합(관리자): 구글 가입 계정 + 이메일 가입 계정 → 하나 ----
+{
+  addUser('GA', { email: 'same@x.com', displayName: '구글쪽', providerUserInfo: [{ providerId: 'google.com', rawId: 'g-777' }] }); // 구글로 먼저 가입
+  addUser('EA', { email: 'same@x.com', displayName: '이메일쪽', providerUserInfo: [{ providerId: 'password' }] }); // 이메일로도 따로 가입(계정 2개)
+  setAt('profiles/GA', { photo: 'g.png' }); setAt('profiles/EA', { photo: 'e.png', birthday: '2010-01-01' });
+  setAt('billing/GA', { plan: 'free', credits: 10 }); setAt('billing/EA', { plan: 'pro', credits: 500 });
+  setAt('users/GA/consent', { v: '2026-12', via: 'google' }); setAt('users/EA/consent', { v: '2026-11', via: 'email' });
+  setAt('admins/EA', true); setAt('adminRoles/EA', { grade: 'manager' });
+  setAt('pal_canva/shared/s1', { ownerUid: 'EA', title: '공유' });
+  const OWNER = mintIdToken('OWN'); addUser('ED3', {}); setAt('admins/ED3', true); setAt('adminRoles/ED3', { grade: 'editor' }); const EDI = mintIdToken('ED3');
+  let r = await api('/api/admin-accounts', OWNER, { action: 'compare', a: 'GA', b: 'EA' });
+  ok(r.status === 200 && r.body.a.providers[0] === 'google.com' && r.body.b.admin === true && r.body.b.role.grade === 'manager', '통합 비교: 두 계정의 로그인 방법·관리자 여부');
+  const ids = r.body.sections.map((x) => x.id);
+  ok(['node.billing', 'node.profiles', 'roles', 'users.consent'].every((i) => ids.includes(i)), '통합 비교: 구역(요금제·프로필·역할·동의)이 나란히 나옴: ' + ids.join());
+  const bill = r.body.sections.find((x) => x.id === 'node.billing');
+  ok(bill.a.exists && bill.b.exists && !bill.identical && /500/.test(bill.b.text), '통합 비교: 구역별 값을 보여 줌(요금제 크레딧 500)');
+  r = await api('/api/admin-accounts', EDI, { action: 'compare', a: 'GA', b: 'EA' });
+  ok(r.status === 403, '통합: 계정 관리 권한이 없는 등급은 못 함');
+  r = await api('/api/admin-accounts', OWNER, { action: 'merge', keep: 'GA', from: 'EA', choices: {} });
+  ok(r.status === 400 && r.body.error === 'confirm_required', '통합: 확인 문구 없으면 실행 안 됨');
+  r = await api('/api/admin-accounts', EDI, { action: 'merge', keep: 'GA', from: 'EA', choices: {}, confirm: 'MERGE' });
+  ok(r.status === 403, '통합: 관리자 계정이 끼면 최고관리자만 가능(편집자 거절)');
+  // 구글 계정(GA)을 남기고: 요금제·역할은 이메일 계정(EA)에서, 프로필·동의는 GA 그대로
+  r = await api('/api/admin-accounts', OWNER, { action: 'merge', keep: 'GA', from: 'EA', choices: { 'node.billing': 'from', roles: 'from', 'node.profiles': 'keep', 'users.consent': 'keep', canva: 'from' }, confirm: 'MERGE' });
+  ok(r.status === 200 && r.body.keep === 'GA' && r.body.copied.includes('node.billing') && r.body.copied.includes('roles'), '통합 실행: 고른 구역만 이동: ' + JSON.stringify(r.body));
+  ok(tree.billing.GA.credits === 500 && tree.billing.GA.plan === 'pro' && !tree.billing.EA, '통합: 요금제·크레딧을 이메일 계정 것으로 가져오고 원본은 정리');
+  ok(tree.profiles.GA.photo === 'g.png' && !tree.profiles.EA && tree.users.GA.consent.via === 'google' && !tree.users.EA, '통합: 안 고른 구역은 남길 계정 것 그대로');
+  ok(tree.admins.GA === true && tree.adminRoles.GA.grade === 'manager' && !tree.admins.EA, '통합: 역할(관리자 등급)도 구역 선택대로 이동');
+  ok(!users.has('EA') && users.has('GA') && users.get('GA').providerUserInfo.some((p) => p.providerId === 'google.com'), '통합: 합친 계정은 삭제되고 남긴 계정의 로그인 방법은 유지');
+  ok(tree.accountMerges.EA.into === 'GA' && Object.values(tree.accountMergeBackups).some((b) => b.from === 'EA' && b.fromData['billing/EA'].credits === 500 && b.keepData['billing/GA'].credits === 10), '통합: 되돌릴 수 있게 백업과 흔적 기록');
+  ok(r.body.notes.includes('password_not_moved'), '통합: 이메일 비밀번호는 못 옮긴다고 알려 줌(비밀번호 재설정 안내)');
+  ok(tree.pal_canva.shared.s1.ownerUid === 'GA', '통합: 공유 디자인 주인도 남긴 계정으로');
+  // 로그인 방법 이어 붙이기: 이메일 계정을 남기고 구글 계정을 합치면 구글 로그인이 이메일 계정으로 옮겨 감
+  addUser('GB', { email: 'two@x.com', providerUserInfo: [{ providerId: 'google.com', rawId: 'g-888' }] }); addUser('EB', { email: 'two@x.com', providerUserInfo: [{ providerId: 'password' }] });
+  r = await api('/api/admin-accounts', OWNER, { action: 'merge', keep: 'EB', from: 'GB', choices: {}, confirm: 'MERGE' });
+  ok(r.status === 200 && r.body.linked.includes('google.com') && users.get('EB').providerUserInfo.some((p) => p.providerId === 'google.com' && p.rawId === 'g-888') && users.get('EB').providerUserInfo.some((p) => p.providerId === 'password'), '통합: 구글 로그인이 이메일 계정에 이어 붙음 → 한 계정으로 구글·이메일 둘 다 로그인');
+  // 마지막 최고관리자 보호
+  addUser('O2', { email: 'o2@x.com' }); setAt('admins/O2', true);
+  r = await api('/api/admin-accounts', OWNER, { action: 'merge', keep: 'M3', from: 'OWN', choices: {}, confirm: 'MERGE' });
+  ok(r.status === 400, '통합: 본인 계정을 합쳐 없앨 수 없음');
+  r = await api('/api/admin-accounts', OWNER, { action: 'merge', keep: 'M3', from: 'O2', choices: {}, confirm: 'MERGE' });
+  ok(r.status === 200, '통합: 다른 최고관리자는 (나머지 최고관리자가 남으면) 합칠 수 있음');
 }
 console.log(fail ? `\n${fail}건 실패` : '\nWorker API 테스트 모두 통과');
 process.exit(fail ? 1 : 0);

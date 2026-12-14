@@ -57,6 +57,10 @@ export function init(ctx) {
     user_not_found: '이 계정을 찾을 수 없어요. (이미 삭제됐을 수 있어요)',
     invalid_photo_url: '사진 주소는 https:// 로 시작해야 해요.',
     nothing_to_update: '바꿀 내용이 없어요.',
+    confirm_required: '확인 문구가 필요해요.',
+    cannot_merge_self: '지금 로그인한 본인 계정은 합쳐서 없앨 계정으로 고를 수 없어요. 반대로 골라 주세요.',
+    last_owner: '합친 뒤 최고관리자가 한 명도 남지 않아요. 관리자 구역은 최고관리자 쪽을 가져와 주세요.',
+    forbidden: '이 작업을 할 권한이 없어요. (관리자 계정이 들어 있는 통합은 최고관리자만 할 수 있어요)',
     server_error: '서버에서 문제가 생겼어요. 잠시 후 다시 시도해 주세요.'
   };
   function explain(e) {
@@ -159,6 +163,84 @@ export function init(ctx) {
   const drawer = () => $('#ac-drawer');
   function closeDrawer() {
     selUid = null; drawer().hidden = true; $('.ac-body').classList.remove('has-drawer'); renderRows();
+  }
+
+
+  // ---------- 계정 통합 창 ----------
+  function openMergeDialog(base) {
+    const ov = h('div', { class: 'mg-ov', role: 'dialog', 'aria-modal': 'true', 'aria-label': '계정 통합' });
+    const box = h('div', { class: 'mg-dlg' });
+    ov.appendChild(box); document.body.appendChild(ov);
+    const close = () => { document.removeEventListener('keydown', onKey); ov.remove(); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
+    const head = (t, sub) => { box.textContent = ''; const x = h('button', { type: 'button', class: 'x', 'aria-label': '닫기', text: '✕' }); x.addEventListener('click', close); box.append(h('div', { class: 'mg-h' }, h('div', null, h('h3', { text: t }), sub ? h('p', { class: 'ac-note', text: sub }) : null), x)); };
+
+    // 1단계: 합칠 상대 고르기 (같은 이메일의 계정이 있으면 먼저 보여 줘요)
+    function pick() {
+      head('합칠 계정 고르기', `${base.email || base.uid} 와 합칠 다른 계정을 골라 주세요.`);
+      const q = h('input', { type: 'search', placeholder: '이메일·이름·UID 로 찾기', 'aria-label': '합칠 계정 찾기' });
+      const list = h('div', { class: 'mg-list' });
+      const draw = () => {
+        list.textContent = '';
+        const s = q.value.trim().toLowerCase();
+        const same = (u) => base.email && u.email && u.email.toLowerCase() === base.email.toLowerCase();
+        const cands = users.filter((u) => u.uid !== base.uid && (!s || `${u.displayName} ${u.email} ${u.uid}`.toLowerCase().includes(s)))
+          .sort((a, b) => (same(b) ? 1 : 0) - (same(a) ? 1 : 0) || b.createdAt - a.createdAt).slice(0, 12);
+        if (!cands.length) list.appendChild(h('p', { class: 'ac-note', text: '불러온 계정 중에 없어요. 계정 목록에서 "더 불러오기"를 누르거나 다른 말로 찾아 보세요.' }));
+        cands.forEach((u) => {
+          const b = h('button', { type: 'button', class: 'mg-cand' }, avatar(u), h('div', null, h('b', { text: u.displayName || '(이름 없음)' }), h('small', { text: `${u.email || u.uid} · ${provLabel(u)}` })), same(u) ? h('span', { class: 'pill ok', text: '같은 이메일' }) : null);
+          b.addEventListener('click', () => compare(u.uid));
+          list.appendChild(b);
+        });
+      };
+      q.addEventListener('input', draw); box.append(q, list); draw(); q.focus();
+    }
+
+    // 2단계: 나란히 비교 + 구역별 선택
+    async function compare(otherUid) {
+      head('불러오는 중…');
+      let r;
+      try { r = await api('compare', { a: base.uid, b: otherUid }); } catch (e) { console.error(e); head('비교하지 못했어요', explain(e)); const back = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '다시 고르기' }); back.addEventListener('click', pick); box.append(back); return; }
+      const A = r.a, B = r.b;
+      let keep = 'a'; // 남길 이메일(계정)
+      const picks = {}; // 구역 → 'a' | 'b'
+      const info = (u, tag) => h('div', { class: 'mg-acc' }, h('b', { text: `${tag} · ${u.displayName || '(이름 없음)'}` }), h('div', { text: u.email || '(이메일 없음)' }), h('small', { text: `${provLabel(u)} · 가입 ${fmtDate(u.createdAt)} · 마지막 로그인 ${u.lastSignInAt ? fmtDate(u.lastSignInAt) : '기록 없음'}` }), u.admin ? h('div', null, h('span', { class: 'pill', text: '관리자' + (u.role && u.role.grade ? ` · ${u.role.grade}` : '') })) : null, h('small', { class: 'mg-uid', text: u.uid }));
+      const rows = r.sections.slice();
+      rows.unshift({ id: 'authProfile', label: '이름·프로필 사진(로그인 계정 정보)', a: { exists: !!(A.displayName || A.photoURL), text: [A.displayName, A.photoURL].filter(Boolean).join(' · ') }, b: { exists: !!(B.displayName || B.photoURL), text: [B.displayName, B.photoURL].filter(Boolean).join(' · ') }, identical: A.displayName === B.displayName && A.photoURL === B.photoURL });
+      head('두 계정 비교 · 통합', '남길 이메일을 고르고, 구역마다 가져올 계정을 고르세요. 고르지 않은 쪽의 해당 구역은 합친 뒤 사라져요.');
+      const kp = h('div', { class: 'mg-keep' }, h('b', { text: '남길 이메일(계정)' }));
+      [['a', A], ['b', B]].forEach(([k, u]) => { const rd = h('input', { type: 'radio', name: 'mg-keep', value: k }); rd.checked = k === keep; rd.addEventListener('change', () => { keep = k; sync(); }); kp.appendChild(h('label', null, rd, ` ${k.toUpperCase()} · ${u.email || u.uid}`)); });
+      box.append(h('div', { class: 'mg-accs' }, info(A, 'A'), info(B, 'B')), kp);
+      const tb = h('table', { class: 'mg-tbl' }, h('thead', null, h('tr', null, h('th', { text: '구역' }), h('th', { text: 'A 의 내용' }), h('th', { text: 'B 의 내용' }), h('th', { text: '가져올 곳' }))));
+      const body = h('tbody');
+      rows.forEach((s) => {
+        picks[s.id] = s.a.exists && !s.b.exists ? 'a' : s.b.exists && !s.a.exists ? 'b' : 'a';
+        const cell = (c) => h('td', { class: 'mg-c' + (c.exists ? '' : ' none') }, c.exists ? h('code', { text: c.text || '(있음)' }) : '없음');
+        const mkRadio = (k, enabled) => { const rd = h('input', { type: 'radio', name: 'mg-' + s.id, value: k, disabled: !enabled }); rd.checked = picks[s.id] === k; rd.addEventListener('change', () => { picks[s.id] = k; }); return h('label', null, rd, ' ' + k.toUpperCase()); };
+        body.appendChild(h('tr', null, h('td', null, h('b', { text: s.label }), s.identical ? h('small', { text: ' 같음' }) : null), cell(s.a), cell(s.b), h('td', { class: 'mg-pick' }, mkRadio('a', s.a.exists), mkRadio('b', s.b.exists))));
+      });
+      tb.appendChild(body); box.appendChild(h('div', { class: 'mg-scroll' }, tb));
+      const note = h('p', { class: 'ac-note' }); const nm = (u, t) => `${t}(${u.email || u.uid}${u.displayName ? ' · ' + u.displayName : ''})`;
+      const sync = () => { const o = keep === 'a' ? B : A, k = keep === 'a' ? A : B, kt = keep === 'a' ? 'A' : 'B', ot = keep === 'a' ? 'B' : 'A'; const moved = o.providers.filter((p) => !k.providers.includes(p) && p !== 'password').map((p) => PROV[p] || p).join('·'); note.textContent = `${nm(k, kt)} 계정이 남고, ${nm(o, ot)} 계정은 삭제돼요. ` + (moved ? `${moved} 로그인은 남는 계정에 이어 붙어요. ` : '') + (o.providers.includes('password') && !k.providers.includes('password') ? '이메일 비밀번호는 옮길 수 없어서, 필요하면 남는 이메일로 비밀번호 재설정을 안내해 주세요.' : ''); }; sync();
+      const ack = h('input', { type: 'checkbox' }); const go = h('button', { type: 'button', class: 'btn btn-danger btn-sm', text: '계정 합치기', disabled: true });
+      ack.addEventListener('change', () => { go.disabled = !ack.checked; });
+      const back = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '다시 고르기' }); back.addEventListener('click', pick);
+      box.append(note, h('label', { class: 'mg-ack' }, ack, ' 합치면 되돌릴 수 없다는 것을 확인했어요. (바꾸기 전 데이터는 서버에 백업으로 남아요)'), h('div', { class: 'mg-foot' }, back, go));
+      go.addEventListener('click', () => guard(go, async () => {
+        const kuid = keep === 'a' ? A.uid : B.uid, fuid = keep === 'a' ? B.uid : A.uid, kk = keep;
+        const choices = {}; rows.forEach((s) => { choices[s.id] = picks[s.id] === kk ? 'keep' : 'from'; });
+        if (!(await askConfirm({ title: '정말 합칠까요?', message: `${(keep === 'a' ? A : B).email || kuid} 계정만 남기고 ${(keep === 'a' ? B : A).email || fuid} 계정은 삭제해요. 되돌릴 수 없어요.`, okText: '합치기', danger: true }))) return;
+        const res = await api('merge', { keep: kuid, from: fuid, choices, confirm: 'MERGE' });
+        const msgs = [`합쳤어요. 구역 ${res.copied.length}개를 가져왔어요.`];
+        if (res.linked.length) msgs.push(`${res.linked.map((p) => PROV[p] || p).join('·')} 로그인을 남은 계정에 연결했어요.`);
+        if (res.notes.includes('password_not_moved')) msgs.push('이메일 비밀번호는 옮길 수 없어요. 사용자에게 비밀번호 재설정을 안내해 주세요.');
+        if (res.notes.some((n) => n.startsWith('link_failed'))) msgs.push('일부 로그인 방법을 연결하지 못했어요. 백업(' + res.backup + ')을 확인해 주세요.');
+        toast(msgs.join(' '), res.notes.some((n) => n.startsWith('link_failed')) ? 'err' : undefined); close(); closeDrawer(); await load(true);
+      }));
+    }
+    pick();
   }
 
   async function openDrawer(uid) {
@@ -315,6 +397,11 @@ export function init(ctx) {
       closeDrawer();
       toast(r.warnings && r.warnings.length ? '계정은 삭제했지만 일부 기록 정리는 실패했어요. "동기화 점검"에서 확인해 주세요.' : '계정을 삭제했어요. (Auth와 DB 기록 모두)', r.warnings && r.warnings.length ? 'err' : '');
     }));
+    // 계정 통합: 같은 사람이 Google 과 이메일로 따로 가입해 계정이 둘일 때 하나로 합쳐요
+    const mgBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '다른 계정과 합치기…' });
+    mgBtn.addEventListener('click', () => openMergeDialog(u));
+    box.appendChild(h('div', { class: 'ac-sec' }, h('h4', { text: '계정 통합' }), mgBtn,
+      h('p', { class: 'ac-note', text: '같은 사람이 Google 과 이메일로 따로 가입해 계정이 둘이 됐을 때 쓰세요. 남길 이메일을 고르고, 요금제·역할 같은 구역마다 어느 계정 것을 가져올지 비교해서 정해요.' })));
     box.appendChild(h('div', { class: 'ac-sec' }, h('h4', { text: '위험 구역' }), delBtn));
   }
 
