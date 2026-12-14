@@ -12,7 +12,7 @@ const icon = `build/icon-${kind}.ico`;
 module.exports = {
   appId: P.id, productName: P.product, copyright: 'PAL',
   directories: { output: 'dist/' + kind, buildResources: 'build' },
-  files: ['main.js', 'package.json', 'build/icon-*.png'],
+  files: ['main.js', 'preload.js', 'package.json', 'build/icon-*.png'],
   extraMetadata: { palApp: kind, version, name: P.product.toLowerCase() }, // name 은 설치 폴더 · 앱 데이터 폴더 이름에 써요
   publish: [{ provider: 'generic', url: `https://www.ramalok.kr/api/app-update/${kind}` }],
   win: { icon, target: [{ target: 'nsis', arch: ['x64'] }], artifactName: P.exe + '-${version}.${ext}', legalTrademarks: 'PAL' },
