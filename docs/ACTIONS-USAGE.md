@@ -36,8 +36,8 @@
 
 ### B. `cloudflare` · `ci` 는 main 과 PR 에서만 (권장, 제일 효과 큼)
 지금은 모든 브랜치 push 마다 돌아요 (이번 달 173회 × 2개).
-- [ ] 적용: `on.push.branches` 를 `['main']` 으로, PR 은 `pull_request` 로만
-- 메모: 
+- [x] 적용(2026-12-14): `ci` · `cloudflare` 의 `on.push.branches` 를 `['main']` 으로 (ci 는 PR 도 유지, 둘 다 수동 실행 `workflow_dispatch` 가능). 브랜치 미리 점검은 로컬 `npm run check`.
+- 메모: 브랜치 미리보기(Preview) 배포는 Vercel/Cloudflare Git 연결이 따로 해 주는 것이 있으면 그쪽을 쓰고, 이 워크플로의 미리보기는 수동 실행으로만 돼요.
 
 ### C. 학부모 앱 iOS 빌드는 수동으로만
 main push 마다 macOS(×10)에서 돌아서 사용 시간을 크게 써요.

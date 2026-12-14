@@ -1,4 +1,4 @@
-# Cloudflare Workers 배포 — main 은 운영(Production), 그 외 브랜치는 미리보기(Preview).
+# Cloudflare Workers 배포 — main 푸시에서만 운영(Production)으로 배포해요. (다른 브랜치 푸시에서는 안 돌려요: GitHub Actions 무료 사용 시간을 아끼려고. 미리보기가 필요하면 Actions 탭에서 "Run workflow" 로 브랜치를 골라 수동 실행)
 #   필요한 GitHub Secrets(저장소 Settings > Secrets and variables > Actions):
 #     CLOUDFLARE_API_TOKEN   (Workers 편집 권한이 있는 API 토큰)
 #     CLOUDFLARE_ACCOUNT_ID
@@ -7,7 +7,7 @@
 name: cloudflare
 on:
   push:
-    branches: ['**']
+    branches: ['main']
   workflow_dispatch:
 concurrency:
   group: cloudflare-${{ github.ref }}
