@@ -3295,6 +3295,78 @@
           ".write": false
         }
       },
+      "shared": {
+        ".read": "auth != null",
+        "books": {
+          "$bid": {
+            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('paledubook').child('admins').child(auth.uid).exists()) || (!data.exists() && newData.child('owner').val() === auth.uid) || (data.exists() && newData.exists() && data.child('locked').val() !== true))",
+            ".validate": "newData.hasChildren(['title','createdAt']) && newData.child('title').isString() && newData.child('title').val().length <= 120",
+            "owner": {
+              ".validate": "!data.exists() || newData.val() === data.val() || (root.child('admins').child(auth.uid).val() === true || root.child('paledubook').child('admins').child(auth.uid).exists())"
+            },
+            "hidden": {
+              ".validate": "newData.val() === data.val() || (root.child('admins').child(auth.uid).val() === true || root.child('paledubook').child('admins').child(auth.uid).exists())"
+            },
+            "locked": {
+              ".validate": "newData.val() === data.val() || (root.child('admins').child(auth.uid).val() === true || root.child('paledubook').child('admins').child(auth.uid).exists())"
+            },
+            "deleted": {
+              ".validate": "(root.child('admins').child(auth.uid).val() === true || root.child('paledubook').child('admins').child(auth.uid).exists()) || newData.parent().child('owner').val() === auth.uid"
+            }
+          }
+        },
+        "pages": {
+          "$bid": {
+            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('paledubook').child('admins').child(auth.uid).exists()) || (newData.parent().parent().child('books').child($bid).exists() && newData.parent().parent().child('books').child($bid).child('locked').val() !== true && newData.exists()))",
+            "$id": {
+              ".write": "auth != null && newData.parent().parent().parent().child('books').child($bid).exists() && newData.parent().parent().parent().child('books').child($bid).child('locked').val() !== true"
+            }
+          }
+        },
+        "items": {
+          "$bid": {
+            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('paledubook').child('admins').child(auth.uid).exists()) || (newData.parent().parent().child('books').child($bid).exists() && newData.parent().parent().child('books').child($bid).child('locked').val() !== true && newData.exists()))",
+            "$id": {
+              ".write": "auth != null && newData.parent().parent().parent().child('books').child($bid).exists() && newData.parent().parent().parent().child('books').child($bid).child('locked').val() !== true"
+            }
+          }
+        },
+        "blobs": {
+          "$key": {
+            ".write": "auth != null && (newData.exists() || (root.child('admins').child(auth.uid).val() === true || root.child('paledubook').child('admins').child(auth.uid).exists()))",
+            "$i": {
+              ".validate": "newData.isString() && newData.val().length <= 800000"
+            }
+          }
+        },
+        "history": {
+          "$bid": {
+            ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('paledubook').child('admins').child(auth.uid).exists())",
+            "$hid": {
+              ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
+              ".validate": "newData.hasChildren(['at','uid','ch'])"
+            }
+          }
+        }
+      },
+      "reports": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('paledubook').child('admins').child(auth.uid).exists())",
+        "$rid": {
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (root.child('admins').child(auth.uid).val() === true || root.child('paledubook').child('admins').child(auth.uid).exists()))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['bid','uid','reason','at']) && newData.child('reason').isString() && newData.child('reason').val().length <= 100 && (!newData.child('text').exists() || newData.child('text').val().length <= 1000))"
+        }
+      },
+      "admins": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+      },
+      "people": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('paledubook').child('admins').child(auth.uid).exists())",
+        "$uid": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      },
       "$other": {
         ".read": false,
         ".write": false

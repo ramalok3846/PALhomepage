@@ -71,34 +71,96 @@
   const SUBJ_COLOR = { 영어: '#2F5F9E', 수학: '#B5543C', 국어: '#3B7D57', 과학: '#2E7F86', 사회: '#7A4E8C', 기타: '#5B6B7F' };
 
   /* ---------- 데이터 ---------- */
-  const S = PEB.S = { user: null };
-  const db = () => { if (!g.pebDb) throw new Error('데이터베이스에 연결하지 못했어요. 새로고침해 주세요.'); return g.pebDb; };
-  const U = (sub) => `paledubook/users/${S.user.uid}${sub ? '/' + sub : ''}`;
+  const S = PEB.S = { user: null, space: 'mine', admin: false };
+  const raw = () => { if (!g.pebDb) throw new Error('데이터베이스에 연결하지 못했어요. 새로고침해 주세요.'); return g.pebDb; };
+  /* 책장 두 곳: 내 책장 paledubook/users/{uid} · 공용 책장 paledubook/shared (모두 함께 쓰고, 고친 기록이 남아요) */
+  const SH = 'paledubook/shared';
+  // sp: 'shared' | 'mine' — 뒤에서 도는 일(업로드 · AI 정리)은 책이 있는 곳(b.space)을 넘겨서 화면을 옮겨도 엉뚱한 책장에 쓰지 않아요
+  const U = (sub, sp) => ((sp || S.space) === 'shared' ? SH : `paledubook/users/${S.user.uid}`) + (sub ? '/' + sub : '');
+  const db = (sp) => ((sp || S.space) === 'shared' ? shDb : raw());
+  const userName = () => (S.user && (S.user.displayName || String(S.user.email || '').split('@')[0])) || '이름 없음';
+
+  /* ---------- 공용 책장: 쓰기마다 고치기 전 · 후를 기록 (history/{bid}/{hid}) ---------- */
+  // 기록 단위: 책(books/bid) · 쪽(pages/bid/pid) · 내용(items/bid/iid). 그림(blobs)은 기록하지 않고, 지우지도 않아요(되돌릴 수 있게)
+  const IGN = ['updatedAt', 'updatedBy', 'updatedByName', 'pages', 'items', 'pageSeq', 'done'];
+  const clone = (v) => (v === null || v === undefined ? null : JSON.parse(JSON.stringify(v)));
+  function entOf(abs) {
+    const m = /^paledubook\/shared\/(books|pages|items)\/([^/]+)(?:\/([^/]+))?/.exec(abs); if (!m) return null;
+    return m[1] === 'books' ? { p: 'books/' + m[2], bid: m[2] } : m[3] ? { p: `${m[1]}/${m[2]}/${m[3]}`, bid: m[2] } : null;
+  }
+  function putAt(obj, rel, v) {
+    if (!rel) return clone(v);
+    obj = obj && typeof obj === 'object' ? obj : {}; const ks = rel.split('/'); let o = obj;
+    for (let i = 0; i < ks.length - 1; i++) { if (!o[ks[i]] || typeof o[ks[i]] !== 'object') o[ks[i]] = {}; o = o[ks[i]]; }
+    if (v === null || v === undefined) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = clone(v);
+    return Object.keys(obj).length ? obj : null;
+  }
+  const sig = (v) => { if (!v || typeof v !== 'object') return JSON.stringify(v === undefined ? null : v); const o = Object.assign({}, v); IGN.forEach((k) => delete o[k]); return JSON.stringify(o); };
+  const itemLabel = (it) => { const d = (it && it.d) || {}; const t = d.word || d.title || d.label || (d.no ? d.no + '번' : '') || String(d.stem || '').replace(/\$[^$]*\$/g, '…').slice(0, 18); return (AREAS[it && it.area] || '내용') + (t ? ` '${t}'` : ''); };
+  function changeSum(ch) {
+    const grp = {}; ch.forEach((c) => { const k = c.p.split('/')[0], t = c.b === null ? '추가' : c.a === null ? '지움' : '고침'; const g2 = grp[k + t] = grp[k + t] || { k, t, n: 0, first: c }; g2.n++; });
+    return Object.values(grp).map((x) => { const one = x.k === 'books' ? '책 정보' : x.k === 'pages' ? `${(x.first.a || x.first.b || {}).ord || ''}쪽` : itemLabel(x.first.a || x.first.b);
+      return `${one}${x.n > 1 ? ` 외 ${x.n - 1}개` : ''} ${x.t}`; }).join(' · ');
+  }
+  // 기록에 붙일 꼬리표 (AI 정리 · AI 수정 · 되돌림 …): 일을 시작할 때 note('…'), 끝나면 note(null)
+  const note = (t) => { S.note = t ? { t, at: Date.now() } : null; };
+  async function recWrite(writes) {
+    const R = raw();
+    writes = writes.filter(([p, v]) => !(v === null && p.startsWith(SH + '/blobs/'))); if (!writes.length) return;
+    const ents = new Map(); writes.forEach(([p]) => { const e = entOf(p); if (e) ents.set(e.p, e); });
+    const before = {}; await Promise.all([...ents.keys()].map(async (k) => { before[k] = await R.get(SH + '/' + k); }));
+    const patch = {}; writes.forEach(([p, v]) => { patch[p.slice(SH.length + 1)] = v === undefined ? null : v; });
+    await R.update(SH, patch);
+    const ch = [];
+    ents.forEach((e, k) => { let a = clone(before[k]); const full = SH + '/' + k;
+      writes.forEach(([p, v]) => { if (p === full || p.startsWith(full + '/')) a = putAt(a, p.slice(full.length + 1), v); });
+      if (sig(before[k]) !== sig(a)) ch.push({ bid: e.bid, p: k, b: before[k], a }); });
+    if (!ch.length) return;
+    const nt = S.note && Date.now() - S.note.at < 120000 ? S.note.t : '';
+    const byBid = {}; ch.forEach((c) => { (byBid[c.bid] = byBid[c.bid] || []).push({ p: c.p, b: c.b, a: c.a }); });
+    const now = Date.now(), hp = {};
+    Object.keys(byBid).forEach((bid) => { hp[`history/${bid}/${R.key(SH + '/history/' + bid)}`] = { at: now, uid: S.user.uid, name: userName(), sum: changeSum(byBid[bid]).slice(0, 300), note: nt, ch: byBid[bid] };
+      if (!(byBid[bid].some((c) => c.p === 'books/' + bid && c.a === null))) Object.assign(hp, { [`books/${bid}/updatedAt`]: now, [`books/${bid}/updatedBy`]: S.user.uid, [`books/${bid}/updatedByName`]: userName() }); });
+    await R.update(SH, hp).catch((e) => console.warn('history', e));
+  }
+  const inSH = (p) => p === SH || p.startsWith(SH + '/');
+  const shDb = {
+    get: (p) => raw().get(p),
+    key: (p) => raw().key(p), push: (p, v) => raw().push(p, v),
+    set: (p, v) => (inSH(p) && p !== SH ? recWrite([[p, v]]) : raw().set(p, v)),
+    update: (p, v) => (inSH(p) ? recWrite(Object.keys(v).map((k) => [p + '/' + k, v[k]])) : raw().update(p, v)),
+    remove: (p) => (inSH(p) ? recWrite([[p, null]]) : raw().remove(p)),
+  };
+  /** 관리자: 홈페이지 관리자(admins/{uid}) 또는 Edu Book 관리자(paledubook/admins/{uid}) */
+  async function checkAdmin() {
+    const [a, b] = await Promise.all([raw().get('admins/' + S.user.uid).catch(() => null), raw().get('paledubook/admins/' + S.user.uid).catch(() => null)]);
+    S.siteAdmin = a === true; S.admin = a === true || !!b; return S.admin;
+  }
 
   /* ---------- 그림 저장 (JPEG → base64 조각) ---------- */
   const CHUNK = 700000;
   const jpeg64 = (canvas, q) => canvas.toDataURL('image/jpeg', q || 0.86).split(',')[1];
   function thumbOf(canvas, w) { const k = Math.min(1, (w || 200) / canvas.width); const c = document.createElement('canvas'); c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.62); }
-  async function putImage(key, canvas, q) {
+  async function putImage(key, canvas, q, sp) {
     let data = jpeg64(canvas, q); if (data.length > 3600000) data = jpeg64(canvas, 0.7);
     const n = Math.ceil(data.length / CHUNK) || 1; const patch = {};
     for (let i = 0; i < n; i++) patch[i] = data.slice(i * CHUNK, (i + 1) * CHUNK);
-    await db().set(U('blobs/' + key), patch);
+    await db(sp).set(U('blobs/' + key, sp), patch);
     return n;
   }
   const blob64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(new Error('그림을 읽지 못했어요')); fr.readAsDataURL(blob); });
   const blobUrl = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = () => rej(new Error('그림을 읽지 못했어요')); fr.readAsDataURL(blob); });
   /** 이미 JPEG base64 인 그림 올리기 */
-  async function putB64(key, data) {
+  async function putB64(key, data, sp) {
     const n = Math.ceil(data.length / CHUNK) || 1; const patch = {};
     for (let i = 0; i < n; i++) patch[i] = data.slice(i * CHUNK, (i + 1) * CHUNK);
-    await db().set(U('blobs/' + key), patch); return n;
+    await db(sp).set(U('blobs/' + key, sp), patch); return n;
   }
   const imgCache = new Map();
-  async function getImage64(key) { const v = await db().get(U('blobs/' + key)); if (!v) return ''; return arr(v).join(''); }
-  async function imageUrl(key) {
+  async function getImage64(key, sp) { const v = await db(sp).get(U('blobs/' + key, sp)); if (!v) return ''; return arr(v).join(''); }
+  async function imageUrl(key, sp) {
     if (imgCache.has(key)) return imgCache.get(key);
-    const b = await getImage64(key); if (!b) return '';
+    const b = await getImage64(key, sp); if (!b) return '';
     const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     const url = URL.createObjectURL(new Blob([u], { type: 'image/jpeg' })); imgCache.set(key, url); return url;
   }
@@ -166,12 +228,16 @@
   const routes = {}; let leaves = [];
   const route = (name, fn) => { routes[name] = fn; };
   const onLeave = (fn) => { leaves.push(fn); };
-  const go = (hash) => { if (location.hash === hash) render(); else location.hash = hash; };
+  // 공용 책장 주소: #/shared · #/sbook/… · #/spage/… · #/snew (같은 화면을 공용 데이터로)
+  const SROUTE = { shared: 'home', sbook: 'book', spage: 'page', snew: 'new' };
+  const K = (hash) => (S.space !== 'shared' ? hash : String(hash).replace(/^#\/(home|book|page|new)\b/, (m, r) => '#/' + { home: 'shared', book: 'sbook', page: 'spage', new: 'snew' }[r]));
+  const go = (hash) => { hash = K(hash); if (location.hash === hash) render(); else location.hash = hash; };
   async function render(keep) {
     const parts = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'home').split('/');
-    const fn = routes[parts[0]] || routes.home;
+    S.space = SROUTE[parts[0]] ? 'shared' : 'mine';
+    const fn = routes[parts[0]] || routes[SROUTE[parts[0]]] || routes.home;
     const lv = leaves; leaves = []; lv.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
-    $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === parts[0] || ((parts[0] === 'book' || parts[0] === 'page') && a.dataset.r === 'home')));
+    $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === parts[0] || ((parts[0] === 'book' || parts[0] === 'page' || parts[0] === 'new') && a.dataset.r === 'home') || ((parts[0] === 'sbook' || parts[0] === 'spage' || parts[0] === 'snew') && a.dataset.r === 'shared')));
     const main = $('#main'); if (!main) return; const y = keep ? g.scrollY : 0; if (keep) main.style.minHeight = main.offsetHeight + 'px'; else g.scrollTo(0, 0);
     try { await fn(main, parts.slice(1).map(decodeURIComponent)); if (keep) { main.style.minHeight = ''; g.scrollTo(0, y); } } catch (e) { console.error(e); mount(main, el('div', { class: 'card empty' }, '화면을 불러오지 못했어요. ', /permission/i.test(e && (e.code || e.message)) ? '권한이 없거나 데이터베이스 규칙이 아직 게시되지 않았어요.' : (e.message || ''))); }
   }
@@ -183,5 +249,5 @@
     return bar;
   }
 
-  Object.assign(PEB, { $, $$, el, mount, esc, toast, modal, confirmBox, fld, busy, fmtDate, rid, list, arr, AREAS, AREA_VIEW, SUBJECTS, SUBJECT_AREAS, LEVELS, SUBJ_COLOR, db, U, putImage, putB64, blob64, blobUrl, getImage64, imageUrl, dropImage, loadImage, thumbOf, ai, speak, typeset, texErrors, tex, download, csv, printHtml, route, onLeave, go, render, head, tabs });
+  Object.assign(PEB, { $, $$, el, mount, esc, toast, modal, confirmBox, fld, busy, fmtDate, rid, list, arr, AREAS, AREA_VIEW, SUBJECTS, SUBJECT_AREAS, LEVELS, SUBJ_COLOR, db, raw, shDb, U, SH, K, note, recWrite, checkAdmin, userName, itemLabel, putImage, putB64, blob64, blobUrl, getImage64, imageUrl, dropImage, loadImage, thumbOf, ai, speak, typeset, texErrors, tex, download, csv, printHtml, route, onLeave, go, render, head, tabs });
 })(window);

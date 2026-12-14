@@ -157,6 +157,7 @@ const SITE = {
     "/palacademy",
     "/palacademy/admin",
     "/paledubook",
+    "/paledubook/admin",
     "/palparents",
     "/purpletalk",
     "/korail-lcd",

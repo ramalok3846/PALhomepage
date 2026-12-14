@@ -1,7 +1,8 @@
 /* PAL Edu Book — 시작 · 로그인 · 책장 · 책 등록 · 스캔 · 페이지 · AI 정리 · 내보내기 */
 (function (g) {
   'use strict';
-  const PEB = g.PEB, { $, el, mount, toast, modal, confirmBox, fld, busy, fmtDate, rid, list, arr, AREAS, AREA_VIEW, SUBJECTS, SUBJECT_AREAS, LEVELS, SUBJ_COLOR, db, U, S, route, go, head, tabs } = PEB;
+  const PEB = g.PEB, { $, el, mount, toast, modal, confirmBox, fld, busy, fmtDate, rid, list, arr, AREAS, AREA_VIEW, SUBJECTS, SUBJECT_AREAS, LEVELS, SUBJ_COLOR, db, U, S, K, route, go, head, tabs } = PEB;
+  const SHR = () => S.space === 'shared', shelf = () => (SHR() ? '공용 책장' : '내 책장');
   const I = PEB.items;
 
   async function waitAuth() {
@@ -28,7 +29,7 @@
     mount($('#app'), el('div', { class: 'shell' },
       el('aside', { class: 'side' }, brand(),
         el('div', { class: 'ac-name' }, el('b', {}, S.user.displayName || S.user.email || '내 책장'), el('span', { class: 'pill' }, '베타')),
-        el('nav', { class: 'nav', 'aria-label': '메뉴' }, [['home', '내 책장'], ['new', '새 책 등록'], ['guide', '사용 방법']].map(([r, t]) => el('a', { href: '#/' + r, 'data-r': r }, t))),
+        el('nav', { class: 'nav', 'aria-label': '메뉴' }, [['home', '내 책장'], ['shared', '공용 책장'], ['new', '새 책 등록'], ['guide', '사용 방법']].concat(S.admin ? [['admin', '관리자']] : []).map(([r, t]) => el('a', { href: '#/' + r, 'data-r': r }, t))),
         el('div', { class: 'side-foot' }, el('span', { class: 'faint' }, S.user.email), el('div', { class: 'row' }, el('a', { href: '/palacademy/', class: 'faint' }, 'PAL 아카데미'), el('a', { href: '#', class: 'faint', onclick: logout }, '로그아웃')))),
       el('main', { id: 'main', class: 'main', tabindex: '-1' })));
   }
@@ -37,8 +38,8 @@
   const getBooks = async () => list(await db().get(U('books'))).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const getPages = async (bid) => list(await db().get(U('pages/' + bid))).sort((a, b) => (a.ord || 0) - (b.ord || 0));
   const getItems = async (bid) => list(await db().get(U('items/' + bid))).sort((a, b) => (a.ord || 0) - (b.ord || 0));
-  const touch = (bid, patch) => db().update(U('books/' + bid), Object.assign({ updatedAt: Date.now() }, patch || {}));
-  async function recount(bid) { const [p, it] = await Promise.all([db().get(U('pages/' + bid)), db().get(U('items/' + bid))]); await touch(bid, { pages: Object.keys(p || {}).length, items: Object.keys(it || {}).length }); }
+  const touch = (bid, patch, sp) => db(sp).update(U('books/' + bid, sp), Object.assign({ updatedAt: Date.now() }, patch || {}));
+  async function recount(bid, sp) { const [p, it] = await Promise.all([db(sp).get(U('pages/' + bid, sp)), db(sp).get(U('items/' + bid, sp))]); await touch(bid, { pages: Object.keys(p || {}).length, items: Object.keys(it || {}).length }, sp); }
   const metaLine = (b) => [b.subject, b.level, AREAS[b.area]].filter(Boolean);
   function coverNode(b, cls) {
     if (b.coverThumb) return el('img', { class: 'bk-cover ' + (cls || ''), src: b.coverThumb, alt: b.title + ' 표지' });
@@ -48,14 +49,19 @@
   /* ---------- 책장 ---------- */
   route('home', async (main) => {
     mount(main, el('div', { class: 'empty' }, el('div', { class: 'spinner', style: 'margin:0 auto' })));
-    const books = await getBooks(); let cur = '';
+    const sh = SHR(); let books = await getBooks(); let cur = '', q = '';
+    // 공용 책장: 지운 책은 관리자만, 숨긴 책은 관리자 · 올린 사람만 봐요
+    if (sh) books = books.filter((b) => (!b.deleted || S.admin) && (!b.hidden || S.admin || b.owner === S.user.uid));
     const grid = el('div', { class: 'bk-grid' });
-    const draw = () => mount(grid, books.filter((b) => !cur || b.subject === cur).map((b) => el('a', { class: 'bk-card', href: '#/book/' + b.id }, coverNode(b),
-      el('div', { class: 'bk-info' }, el('b', { class: 'bk-title' }, b.title), el('div', { class: 'faint bk-sub' }, b.author || ''), el('div', {}, metaLine(b).map((t) => el('span', { class: 'tag' }, t))), el('div', { class: 'faint bk-sub' }, `${b.pages || 0}쪽 · 정리 ${b.items || 0}개`)))),
-    el('button', { class: 'bk-card bk-add', type: 'button', onclick: () => go('#/new') }, el('span', { class: 'bk-plus' }, '+'), '새 책 등록'));
+    const ago = (t) => { const m = Math.round((Date.now() - (t || 0)) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : fmtDate(t); };
+    const draw = () => mount(grid, books.filter((b) => (!cur || b.subject === cur) && (!q || [b.title, b.author, b.publisher, b.ownerName].join(' ').toLowerCase().includes(q))).map((b) => el('a', { class: 'bk-card' + (b.deleted || b.hidden ? ' bk-off' : ''), href: K('#/book/' + b.id) }, coverNode(b),
+      el('div', { class: 'bk-info' }, el('b', { class: 'bk-title' }, b.title), el('div', { class: 'faint bk-sub' }, b.author || ''), el('div', {}, metaLine(b).map((t) => el('span', { class: 'tag' }, t)), b.deleted ? el('span', { class: 'tag c-neg' }, '지움') : null, b.hidden ? el('span', { class: 'tag' }, '숨김') : null, b.locked ? el('span', { class: 'tag' }, '잠금') : null), el('div', { class: 'faint bk-sub' }, `${b.pages || 0}쪽 · 정리 ${b.items || 0}개`),
+        sh ? el('div', { class: 'faint bk-sub' }, `${b.ownerName || ''} 올림${b.updatedByName ? ` · ${b.updatedByName} ${ago(b.updatedAt)} 고침` : ''}`) : null))),
+    el('button', { class: 'bk-card bk-add', type: 'button', onclick: () => go('#/new') }, el('span', { class: 'bk-plus' }, '+'), sh ? '공용 책장에 새 책' : '새 책 등록'));
     const subs = SUBJECTS.filter((s) => books.some((b) => b.subject === s));
-    mount(main, head('내 책장', 'PAL Edu Book', el('button', { class: 'btn btn-primary', onclick: () => go('#/new') }, '새 책 등록')),
-      books.length ? null : steps(),
+    mount(main, head(shelf(), 'PAL Edu Book', el('button', { class: 'btn btn-primary', onclick: () => go('#/new') }, sh ? '공용 책장에 새 책' : '새 책 등록')),
+      sh ? el('div', { class: 'card sec sh-info' }, el('b', {}, '모두 함께 쓰는 책장이에요. '), el('span', { class: 'muted' }, 'PAL 계정이면 누구나 책을 올리고 고칠 수 있어요. 누가 언제 무엇을 고쳤는지 책의 "기록" 탭에 남고, 언제든 이전 버전으로 되돌릴 수 있어요. 이상한 책은 "신고"해 주세요. 내 책장의 책은 "내보내기" 탭에서 공용 책장에 올릴 수 있어요.')) : books.length ? null : steps(),
+      sh && books.length > 6 ? el('div', { class: 'row toolbar' }, el('input', { type: 'search', placeholder: '책 제목 · 저자 · 올린 사람 찾기', oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); } })) : null,
       subs.length > 1 ? tabs([['', '전체']].concat(subs.map((s) => [s, s])), '', (k) => { cur = k; draw(); }) : null, grid);
     draw();
   });
@@ -77,7 +83,7 @@
   });
 
   /* ---------- 책 등록 · 정보 ---------- */
-  route('new', async (main) => { mount(main, head('새 책 등록', 'PAL Edu Book')); bookForm(main, null); });
+  route('new', async (main) => { mount(main, head(SHR() ? '공용 책장에 새 책' : '새 책 등록', 'PAL Edu Book'), SHR() ? el('p', { class: 'muted' }, '공용 책장의 책은 PAL 계정이 있는 모두가 보고 고칠 수 있어요.') : null); bookForm(main, null); });
   function bookForm(host, b) {
     b = b || {}; let coverCanvas = null; let coverThumb = b.coverThumb || '';
     const title = el('input', { type: 'text', maxlength: 120, value: b.title || '', placeholder: '예: 해커스 토플 보카' });
@@ -110,7 +116,7 @@
       const rec = { title: title.value.trim(), author: author.value.trim(), publisher: publisher.value.trim(), subject: subject.value, level: level.value.trim(), area: area.value, memo: memo.value.trim(), solved: solved.checked, updatedAt: now };
       if (coverCanvas) { await PEB.putImage('c_' + bid, coverCanvas, 0.85); PEB.dropImage('c_' + bid); rec.cover = true; rec.coverThumb = coverThumb; }
       if (b.id) await db().update(U('books/' + bid), rec);
-      else await db().set(U('books/' + bid), Object.assign({ createdAt: now, pages: 0, items: 0, pageSeq: 0, cover: false, coverThumb: '' }, rec));
+      else await db().set(U('books/' + bid), Object.assign({ createdAt: now, pages: 0, items: 0, pageSeq: 0, cover: false, coverThumb: '' }, SHR() ? { owner: S.user.uid, ownerName: PEB.userName() } : {}, rec));
       toast(b.id ? '책 정보를 고쳤어요' : '책을 등록했어요. 이제 페이지를 찍어 보세요', 'ok');
       if (b.id && host.__close) host.__close(); go('#/book/' + bid);
     }) }, b.id ? '저장' : '등록');
@@ -156,15 +162,15 @@
   // pg = {blob, thumb(Blob), w, h} — 쪽 번호(ord)는 찍은 순서대로 미리 정해 두고, 올리기는 여러 쪽을 동시에 해요
   async function addPage(b, pg, info, ord, ctr) {
     const pid = rid(14), [data, thumb] = await Promise.all([PEB.blob64(pg.blob), PEB.blobUrl(pg.thumb)]);
-    await PEB.putB64(pid, data);
+    await PEB.putB64(pid, data, b.space);
     const rec = { ord, thumb, w: pg.w, h: pg.h, mode: (info && info.mode) || '', session: (info && info.session) || '', at: Date.now(), done: 0 };
-    await db().set(U(`pages/${b.id}/${pid}`), rec);
-    ctr.saved++; await db().update(U('books/' + b.id), { pageSeq: ctr.seq, pages: ctr.pages0 + ctr.saved, updatedAt: Date.now() });
+    await db(b.space).set(U(`pages/${b.id}/${pid}`, b.space), rec);
+    ctr.saved++; await db(b.space).update(U('books/' + b.id, b.space), { pageSeq: ctr.seq, pages: ctr.pages0 + ctr.saved, updatedAt: Date.now() });
     if (info && info.ai) aiq.add(b, Object.assign({ id: pid }, rec), data);
     return pid;
   }
   async function scanInto(b, files, after, sess) {
-    const fresh = (await db().get(U('books/' + b.id))) || {};
+    const fresh = (await db(b.space).get(U('books/' + b.id, b.space))) || {};
     const ctr = { seq: Number(fresh.pageSeq) || 0, pages0: Number(fresh.pages) || 0, saved: 0 };
     PEB.scan.open({ title: b.title, files, session: sess || null, onNewSession: () => newSession(b),
       ai: { on: localStorage.getItem('peb:liveai') === '1', onToggle: (v) => localStorage.setItem('peb:liveai', v ? '1' : '0') },
@@ -175,35 +181,35 @@
   /* ---------- AI 정리 (AI 돌리기 · 여러 쪽을 동시에) ---------- */
   async function extractPage(b, p, area, data0) {
     area = p.session === ANS ? 'answer' : (area || b.area || 'word');
-    let data = data0 || await PEB.getImage64(p.id); if (!data) throw new Error('페이지 그림이 없어요');
-    if (data.length > 3800000) { const im = await PEB.loadImage(await PEB.imageUrl(p.id)); data = PEB.scan.fit(im, 1500).toDataURL('image/jpeg', 0.8).split(',')[1]; }
+    let data = data0 || await PEB.getImage64(p.id, b.space); if (!data) throw new Error('페이지 그림이 없어요');
+    if (data.length > 3800000) { const im = await PEB.loadImage(await PEB.imageUrl(p.id, b.space)); data = PEB.scan.fit(im, 1500).toDataURL('image/jpeg', 0.8).split(',')[1]; }
     const r = await PEB.ai('extract', { area, subject: b.subject, level: b.level, title: b.title, file: { mime: 'image/jpeg', data } });
     // 수학(개념 + 문제)은 한 번 읽어서 개념 · 문제로 나눠 담아요
     const rows = area === 'math' ? arr(r.concepts).map((d) => ['concept', d]).concat(arr(r.problems).map((d) => ['problem', d]))
       : (area === 'word' ? arr(r.words) : area === 'grammar' ? arr(r.grammars) : area === 'listening' ? arr(r.listenings) : area === 'reading' ? arr(r.readings) : area === 'answer' ? arr(r.answers) : area === 'concept' ? arr(r.concepts) : arr(r.problems)).map((d) => [area, d]);
     const kinds = area === 'math' ? ['concept', 'problem'] : [area];
     // 이 페이지에서 같은 영역으로 정리했던 것은 새 결과로 바꿔요 (잘라 둔 그림도)
-    const old = list(await db().get(U('items/' + b.id))).filter((it) => it.page === p.id && kinds.includes(it.area));
+    const old = list(await db(b.space).get(U('items/' + b.id, b.space))).filter((it) => it.page === p.id && kinds.includes(it.area));
     const patch = {}, figs = []; old.forEach((it) => { patch[it.id] = null; if (it.d && it.d.fig && it.d.fig.key) figs.push(it.d.fig.key); });
     const add = rows.map(([a, d], i) => [rid(14), { area: a, page: p.id, session: p.session || '', ord: (p.ord || 0) * 1000 + i, at: Date.now(), d }]);
-    await cropFigs(p, add).catch((e) => console.warn('fig', e));
+    await cropFigs(p, add, b.space).catch((e) => console.warn('fig', e));
     add.forEach(([id, rec]) => { patch[id] = rec; });
-    await db().update(U('items/' + b.id), patch);
-    if (figs.length) await db().update(U('blobs'), Object.fromEntries(figs.map((k) => [k, null])));
-    await db().update(U(`pages/${b.id}/${p.id}`), { done: rows.length, area });
+    PEB.note('AI 정리'); try { await db(b.space).update(U('items/' + b.id, b.space), patch); } finally { PEB.note(null); }
+    if (figs.length) await db(b.space).update(U('blobs', b.space), Object.fromEntries(figs.map((k) => [k, null])));
+    await db(b.space).update(U(`pages/${b.id}/${p.id}`, b.space), { done: rows.length, area });
     return rows.length;
   }
   /* ---------- 수학 그림: AI가 알려 준 영역(0~1000)을 페이지에서 잘라 'f_'+iid 로 저장 ---------- */
-  async function cropBox(pid, box) {
-    const im = await PEB.loadImage(await PEB.imageUrl(pid)), W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+  async function cropBox(pid, box, sp) {
+    const im = await PEB.loadImage(await PEB.imageUrl(pid, sp)), W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
     const pad = 12, y0 = Math.max(0, box[0] / 1000 * H - pad), x0 = Math.max(0, box[1] / 1000 * W - pad), y1 = Math.min(H, box[2] / 1000 * H + pad), x1 = Math.min(W, box[3] / 1000 * W + pad);
     const k = Math.min(1, 1100 / Math.max(1, x1 - x0)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round((x1 - x0) * k)); c.height = Math.max(1, Math.round((y1 - y0) * k));
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height); return c;
   }
-  async function cropFigs(p, add) {
+  async function cropFigs(p, add, sp) {
     for (const [id, rec] of add) {
       const f = rec.d && rec.d.fig; if (!f || !Array.isArray(f.box)) { if (rec.d) delete rec.d.fig; continue; }
-      const key = 'f_' + id; await PEB.putImage(key, await cropBox(p.id, f.box), 0.9); PEB.dropImage(key); rec.d.fig = { box: f.box, key };
+      const key = 'f_' + id; await PEB.putImage(key, await cropBox(p.id, f.box, sp), 0.9, sp); PEB.dropImage(key); rec.d.fig = { box: f.box, key };
     }
   }
   /** 그림 직접 자르기: 페이지 위에서 끌어 네모를 그려요 */
@@ -245,10 +251,10 @@
     };
     const finish = () => {
       if (Q.length || st.run || !st.total) return;
-      { const bs = Array.from(st.books); st.total = st.ok = st.fail = st.items = 0; st.books.clear(); setTimeout(() => { if (!st.total) chip.hidden = true; }, 4000); Promise.all(bs.map((b) => recount(b.id))).then(() => { if (!document.querySelector('.m-wrap,.sc-root') && /^#\/(book|page)\//.test(location.hash)) PEB.render(true); }); }
+      { const bs = Array.from(st.books); st.total = st.ok = st.fail = st.items = 0; st.books.clear(); setTimeout(() => { if (!st.total) chip.hidden = true; }, 4000); Promise.all(bs.map((b) => recount(b.id, b.space))).then(() => { if (!document.querySelector('.m-wrap,.sc-root') && /^#\/s?(book|page)\//.test(location.hash)) PEB.render(true); }); }
     };
     let rt = 0; // 쪽이 끝날 때마다 책 화면을 살짝 늦춰 새로 그려요 (창이 열려 있으면 건너뛰어요)
-    const refresh = () => { clearTimeout(rt); rt = setTimeout(() => { if (!document.querySelector('.m-wrap,.sc-root') && /^#\/book\//.test(location.hash)) PEB.render(true); }, 1200); };
+    const refresh = () => { clearTimeout(rt); rt = setTimeout(() => { if (!document.querySelector('.m-wrap,.sc-root') && /^#\/s?book\//.test(location.hash)) PEB.render(true); }, 1200); };
     const pump = () => {
       while (st.run < PAR && Q.length) {
         const j = Q.shift(); st.run++;
@@ -321,7 +327,7 @@
           arr(r.remove).forEach((id) => { if (byId.has(id)) { before[id] = byId.get(id); patch[id] = null; del++; } });
         } catch (e) { fail++; toast(e.message, 'err'); }
       }, () => false);
-      if (Object.keys(patch).length) await db().update(U('items/' + b.id), patch);
+      if (Object.keys(patch).length) { PEB.note('AI 수정: ' + ins.value.trim().slice(0, 60)); try { await db().update(U('items/' + b.id), patch); } finally { PEB.note(null); } }
       if (add || del) await recount(b.id);
       undo = before;
       mount(res, el('div', { class: 'card', style: 'margin-top:8px' }, el('b', {}, `고침 ${ch} · 추가 ${add} · 지움 ${del}${fail ? ` · 실패 ${fail}묶음` : ''}`),
@@ -337,8 +343,8 @@
   route('book', async (main, [bid, tab0]) => {
     // 스캐너를 바로 열 수 있게 모서리 찾기(OpenCV.js)를 미리 받아 둬요 (한 번만, 브라우저가 한가할 때)
     if (!document.querySelector('link[data-cvpf]')) document.head.appendChild(el('link', { rel: 'prefetch', href: '/paledubook/vendor/opencv/opencv.js', as: 'script', 'data-cvpf': '1' }));
-    const b0 = await db().get(U('books/' + bid)); if (!b0) return mount(main, el('div', { class: 'card empty' }, '책을 찾지 못했어요. ', el('a', { href: '#/home' }, '책장으로')));
-    const b = Object.assign({ id: bid }, b0);
+    const b0 = await db().get(U('books/' + bid)); if (!b0 || (b0.deleted && !S.admin)) return mount(main, el('div', { class: 'card empty' }, b0 ? '지운 책이에요. ' : '책을 찾지 못했어요. ', el('a', { href: K('#/home') }, '책장으로')));
+    const b = Object.assign({ id: bid, space: S.space }, b0);
     const [pages, items] = await Promise.all([getPages(bid), getItems(bid)]);
     let tab = tab0 || (items.length ? 'content' : 'pages');
     let ss = sessList(b), cur = localStorage.getItem(SKEY(bid)) || ''; if (cur && cur !== ANS && !ss.some((x) => x.id === cur)) cur = '';
@@ -349,10 +355,14 @@
     const pick = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: (e) => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) scanInto(b, f, () => go('#/book/' + bid + '/pages'), scanSess()); } });
     const body = el('div'), sbar = el('div', { class: 'ss-bar' }), aiBtn = el('button', { class: 'btn btn-primary', onclick: () => runAI(b, pages.filter(inSess), curSess() ? curSess().name : '책 전체') });
     const top = el('div', { class: 'bk-head' }, coverNode(b, 'sm'),
-      el('div', { class: 'grow' }, el('div', { class: 'kicker' }, el('a', { href: '#/home' }, '내 책장'), ' / ', b.subject || ''), el('h1', {}, b.title),
+      el('div', { class: 'grow' }, el('div', { class: 'kicker' }, el('a', { href: K('#/home') }, shelf()), ' / ', b.subject || ''), el('h1', {}, b.title),
         el('div', { class: 'muted' }, [b.author, b.publisher].filter(Boolean).join(' · ')), el('div', { style: 'margin-top:4px' }, metaLine(b).map((t) => el('span', { class: 'tag', style: 'margin-right:4px' }, t)), b.solved ? el('span', { class: 'tag', style: 'margin-right:4px' }, '푼 책') : null, el('span', { class: 'faint' }, ` ${pages.length}쪽 · 정리 ${items.length}개`))),
-      el('div', { class: 'row bk-acts' }, el('button', { class: 'btn btn-ghost', onclick: () => scanInto(b, null, () => go('#/book/' + bid + '/pages'), scanSess()) }, '페이지 스캔'), el('button', { class: 'btn btn-ghost', onclick: () => pick.click() }, '사진 올리기'), pick, el('button', { class: 'btn btn-ghost', title: '정답과 해설 페이지를 찍어 문제에 정답을 채워요', onclick: scanAns }, '답지 등록'), aiBtn, el('button', { class: 'btn btn-ghost', onclick: () => editBookModal(b) }, '책 정보')));
-    const T = [['content', '정리한 내용'], ['pages', '페이지'], ['export', '내보내기 · PAL 아카데미']];
+      el('div', { class: 'row bk-acts' }, el('button', { class: 'btn btn-ghost', onclick: () => scanInto(b, null, () => go('#/book/' + bid + '/pages'), scanSess()) }, '페이지 스캔'), el('button', { class: 'btn btn-ghost', onclick: () => pick.click() }, '사진 올리기'), pick, el('button', { class: 'btn btn-ghost', title: '정답과 해설 페이지를 찍어 문제에 정답을 채워요', onclick: scanAns }, '답지 등록'), aiBtn, el('button', { class: 'btn btn-ghost', onclick: () => editBookModal(b) }, '책 정보'),
+        SHR() ? el('button', { class: 'btn btn-ghost', title: '이 책을 내 책장으로 복사해요', onclick: (e) => busy(e.currentTarget, () => copyBook(b, 'mine')) }, '내 책장으로 복사') : null,
+        SHR() ? el('button', { class: 'btn btn-ghost c-neg', title: '저작권 · 부적절한 내용 등을 관리자에게 알려요', onclick: () => reportBook(b) }, '신고') : null));
+    const T = [['content', '정리한 내용'], ['pages', '페이지']].concat(SHR() ? [['history', '기록']] : [], [['export', '내보내기 · PAL 아카데미']]);
+    const banner = SHR() ? el('div', { class: 'sh-banner faint' }, `${b.ownerName || '누군가'} 님이 올린 공용 책이에요`, b.updatedByName ? ` · 마지막 수정 ${b.updatedByName} (${fmtDate(b.updatedAt)})` : '',
+      b.locked ? el('b', { class: 'c-neg' }, ' · 관리자가 잠근 책이라 관리자만 고칠 수 있어요') : '', b.hidden ? el('b', {}, ' · 숨긴 책') : '', b.deleted ? el('b', { class: 'c-neg' }, ' · 지운 책 (관리자만 보여요)') : '') : null;
     const drawSbar = () => {
       const n = (sid) => items.filter((it) => (it.session || '') === sid).length, pn = (sid) => pages.filter((p) => (p.session || '') === sid).length;
       const chip = (sid, name, sub) => el('button', { class: 'ss-chip' + (cur === sid ? ' on' : ''), type: 'button', onclick: () => { cur = sid; localStorage.setItem(SKEY(bid), sid); drawSbar(); draw(); } }, el('b', {}, name), el('span', {}, sub));
@@ -364,10 +374,10 @@
       const todo = pages.filter(inSess).filter((p) => !p.done).length;
       aiBtn.textContent = todo ? `AI 돌리기 (${todo}쪽)` : 'AI 돌리기';
     };
-    mount(main, top, sbar, tabs(T, tab, (k) => { tab = k; history.replaceState(null, '', '#/book/' + bid + '/' + k); draw(); }), body);
+    mount(main, top, banner, sbar, tabs(T, tab, (k) => { tab = k; history.replaceState(null, '', K('#/book/' + bid + '/' + k)); draw(); }), body);
     function draw() {
       const P = pages.filter(inSess), IT = items.filter(inSess), S1 = curSess();
-      if (tab === 'pages') pagesTab(body, b, P, ss, S1); else if (tab === 'export') exportTab(body, b, items); else contentTab(body, b, IT, P, S1);
+      if (tab === 'pages') pagesTab(body, b, P, ss, S1); else if (tab === 'export') exportTab(body, b, items); else if (tab === 'history' && SHR()) historyTab(body, b); else contentTab(body, b, IT, P, S1);
     }
     drawSbar(); draw();
   });
@@ -411,7 +421,7 @@
     };
     const draw = () => { mount(grid, pages.map((p) => el('div', { class: 'pg-card' + (sel.has(p.id) ? ' sel' : '') },
       el('label', { class: 'pg-check', title: '고르기' }, el('input', { type: 'checkbox', checked: sel.has(p.id), onchange: (e) => { if (e.target.checked) sel.add(p.id); else sel.delete(p.id); draw(); } })),
-      el('a', { href: `#/page/${b.id}/${p.id}` }, el('img', { src: p.thumb, alt: p.ord + '쪽', loading: 'lazy' })),
+      el('a', { href: K(`#/page/${b.id}/${p.id}`) }, el('img', { src: p.thumb, alt: p.ord + '쪽', loading: 'lazy' })),
       el('div', { class: 'row between' }, el('b', {}, p.ord + '쪽'), el('span', { class: 'row', style: 'gap:4px' }, p.cleaned || p.erased ? el('span', { class: 'pill', title: '손글씨를 지웠어요' }, '✎ 지움') : null, p.done ? el('span', { class: 'pill live' }, `${AREAS[p.area] || ''} ${p.done}`) : el('span', { class: 'pill' }, '정리 전'))),
       !S1 && p.session ? el('span', { class: 'faint', style: 'font-size:.75rem' }, sname(p.session)) : null))); drawSel(); };
     const todo = pages.filter((p) => !p.done).length;
@@ -437,6 +447,7 @@
   function itemTools(b, it) {
     return el('span', { class: 'row eb-tools' },
       el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: () => reviseAI(b, [it], it.area) }, 'AI 수정'),
+      SHR() ? el('button', { class: 'btn btn-ghost btn-xs', type: 'button', title: '누가 언제 고쳤는지 보고 이전 버전으로 되돌려요', onclick: () => itemVersions(b, it) }, '기록') : null,
       el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: async () => { const d = await I.editItem(it.area, it.d); if (!d) return; await db().update(U(`items/${b.id}/${it.id}`), { d }); toast('고쳤어요', 'ok'); PEB.render(true); } }, '고치기'),
       (it.area === 'problem' || it.area === 'concept') && it.page ? el('button', { class: 'btn btn-ghost btn-xs', type: 'button', title: '페이지에서 도형 · 그래프를 잘라 넣어요', onclick: () => figCrop(b, it) }, it.d && it.d.fig ? '그림 ✓' : '그림') : null,
       el('button', { class: 'btn btn-danger btn-xs', type: 'button', onclick: async () => { if (!(await confirmBox('지우기', '이 내용을 지울까요?', '지우기', true))) return; await db().remove(U(`items/${b.id}/${it.id}`)); if (it.d && it.d.fig && it.d.fig.key) await db().remove(U('blobs/' + it.d.fig.key)); if (it.page) { const p = await db().get(U(`pages/${b.id}/${it.page}`)); if (p) await db().update(U(`pages/${b.id}/${it.page}`), { done: Math.max(0, (p.done || 1) - 1) }); } await recount(b.id); PEB.render(); } }, '지우기'));
@@ -671,7 +682,7 @@
   /* ---------- 페이지 화면 ---------- */
   route('page', async (main, [bid, pid]) => {
     const b0 = await db().get(U('books/' + bid)); if (!b0) return go('#/home');
-    const b = Object.assign({ id: bid }, b0), pages = await getPages(bid), i = pages.findIndex((p) => p.id === pid), p = pages[i];
+    const b = Object.assign({ id: bid, space: S.space }, b0), pages = await getPages(bid), i = pages.findIndex((p) => p.id === pid), p = pages[i];
     if (!p) return go('#/book/' + bid + '/pages');
     const items = (await getItems(bid)).filter((it) => it.page === pid);
     const img = el('img', { class: 'pg-img', alt: p.ord + '쪽', src: p.thumb });
@@ -682,7 +693,7 @@
     document.addEventListener('keydown', onKey); PEB.onLeave(() => document.removeEventListener('keydown', onKey));
     const rotateImg = async (d) => { const im = await PEB.loadImage(await PEB.imageUrl(pid)); const c = PEB.scan.rotate(PEB.scan.fit(im, 4000), d); await PEB.putImage(pid, c, 0.86); PEB.dropImage(pid); await db().update(U(`pages/${bid}/${pid}`), { thumb: PEB.thumbOf(c, 180), w: c.width, h: c.height }); PEB.render(); };
     mount(main,
-      el('div', { class: 'phead' }, el('div', { class: 'grow' }, el('div', { class: 'kicker' }, el('a', { href: '#/home' }, '내 책장'), ' / ', el('a', { href: `#/book/${bid}/pages` }, b.title)), el('h1', {}, `${p.ord}쪽`)),
+      el('div', { class: 'phead' }, el('div', { class: 'grow' }, el('div', { class: 'kicker' }, el('a', { href: K('#/home') }, shelf()), ' / ', el('a', { href: K(`#/book/${bid}/pages`) }, b.title)), el('h1', {}, `${p.ord}쪽`)),
         el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', disabled: i <= 0, onclick: () => nav(-1) }, '← 이전'), el('span', { class: 'faint' }, `${i + 1} / ${pages.length}`), el('button', { class: 'btn btn-ghost btn-sm', disabled: i >= pages.length - 1, onclick: () => nav(1) }, '다음 →'))),
       el('div', { class: 'pg-wrap' },
         el('div', { class: 'pg-left' }, el('div', { class: 'pg-imgbox' }, img),
@@ -708,6 +719,135 @@
           items.length ? items.map((it) => I.itemNode(it, { tools: itemTools(b, it) })) : el('div', { class: 'card empty faint' }, '아직 정리하지 않았어요.'))));
   });
 
+  /* ---------- 공용 책장: 기록 · 이전 버전 · 신고 · 복사 ---------- */
+  const SH = PEB.SH, ago2 = (t) => new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const getHist = async (bid) => list(await PEB.raw().get(`${SH}/history/${bid}`)).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const kindOf = (c) => (c.b === null || c.b === undefined ? 'add' : c.a === null || c.a === undefined ? 'del' : 'edit');
+  const KIND = { add: ['추가', 'c-pos'], del: ['지움', 'c-neg'], edit: ['고침', ''] };
+  const chLabel = (c) => { const k = c.p.split('/')[0], v = c.a || c.b || {}; return k === 'books' ? '책 정보' : k === 'pages' ? `${v.ord || ''}쪽 (페이지)` : PEB.itemLabel(v); };
+  const short = (v) => { if (!v) return '—'; const d = v.d || v; return Object.entries(d).filter(([k, x]) => !['thumb', 'coverThumb', 'at', 'ord', 'sessions'].includes(k) && x !== '' && x !== null && !(Array.isArray(x) && !x.length)).slice(0, 6).map(([k, x]) => `${k}: ${typeof x === 'object' ? JSON.stringify(x) : x}`.slice(0, 120)).join('\n'); };
+  // 바뀐 칸만 (이전 → 지금)
+  const emp = (x) => (x === undefined || x === null || x === '' || x === false || (Array.isArray(x) && !x.length) ? null : x);
+  function diffNode(c) {
+    const bd = (c.b && (c.b.d || c.b)) || {}, ad = (c.a && (c.a.d || c.a)) || {};
+    if (kindOf(c) !== 'edit') return el('div', { class: 'hs-diff pre faint' }, short(c.a || c.b));
+    const keys = Array.from(new Set(Object.keys(bd).concat(Object.keys(ad)))).filter((k) => !['updatedAt', 'updatedBy', 'updatedByName', 'thumb', 'coverThumb', 'at'].includes(k) && JSON.stringify(emp(bd[k])) !== JSON.stringify(emp(ad[k])));
+    const sv = (x) => (x === undefined || x === null || x === '' ? '(빈칸)' : typeof x === 'object' ? JSON.stringify(x) : String(x)).slice(0, 300);
+    return el('div', { class: 'hs-diff' }, keys.slice(0, 8).map((k) => el('div', {}, el('b', {}, k), ' ', el('del', {}, sv(bd[k])), ' → ', el('ins', {}, sv(ad[k])))));
+  }
+  async function revertEntry(b, h) {
+    const cur = await Promise.all(h.ch.map((c) => PEB.raw().get(`${SH}/${c.p}`)));
+    const moved = h.ch.filter((c, i) => JSON.stringify(cur[i]) !== JSON.stringify(c.a === undefined ? null : c.a)).length;
+    if (!(await confirmBox('이 변경 되돌리기', `${h.name} 님의 "${h.sum}"을(를) 되돌릴까요?${moved ? `\n그 뒤에 ${moved}곳이 또 바뀌었어요. 되돌리면 그 내용도 이 변경 전으로 돌아가요.` : ''}`, '되돌리기'))) return;
+    PEB.note(`되돌림: ${h.name} · ${h.sum}`.slice(0, 120));
+    try { await PEB.recWrite(h.ch.map((c) => [`${SH}/${c.p}`, c.b === undefined ? null : c.b])); } finally { PEB.note(null); } await recount(b.id); toast('되돌렸어요', 'ok'); PEB.render(true);
+  }
+  async function restoreTo(b, hs, idx) {
+    const newer = hs.slice(0, idx); if (!newer.length) return toast('이 기록이 가장 최근이에요', 'warn');
+    if (!(await confirmBox('이 시점으로 되돌리기', `${ago2(hs[idx].at)} (${hs[idx].name}) 바로 뒤의 상태로 책 전체를 되돌릴까요? 그 뒤의 변경 ${newer.length}개가 취소돼요. 되돌린 것도 기록에 남아 다시 되돌릴 수 있어요.`, '되돌리기'))) return;
+    const target = new Map(); newer.forEach((h) => h.ch.forEach((c) => target.set(c.p, c.b === undefined ? null : c.b))); // 최신 → 오래된 순: 마지막에 남는 값이 그 시점의 값
+    PEB.note(`${ago2(hs[idx].at)} 시점으로 되돌림`);
+    try { await PEB.recWrite(Array.from(target, ([p, v]) => [`${SH}/${p}`, v])); } finally { PEB.note(null); } await recount(b.id); toast('되돌렸어요', 'ok'); PEB.render(true);
+  }
+  async function historyTab(host, b) {
+    mount(host, el('div', { class: 'empty' }, el('div', { class: 'spinner', style: 'margin:0 auto' })));
+    const hs = await getHist(b.id); let who = '';
+    const people = Array.from(new Set(hs.map((h) => h.name)));
+    const box = el('div', { class: 'hs-list' });
+    const draw = () => mount(box, hs.length ? hs.map((h, i) => (who && h.name !== who ? null : el('div', { class: 'hs-row' },
+      el('div', { class: 'hs-time' }, el('b', {}, ago2(h.at)), el('div', { class: 'faint' }, new Date(h.at).getFullYear())),
+      el('div', { class: 'hs-main' }, el('div', {}, el('b', {}, h.name), ' ', h.note ? el('span', { class: 'pill' }, h.note) : null), el('div', {}, h.sum),
+        (() => { const det = el('div', { hidden: true }, h.ch.map((c) => el('div', { class: 'hs-ch' }, el('span', { class: 'tag ' + KIND[kindOf(c)][1] }, KIND[kindOf(c)][0]), ' ', chLabel(c), diffNode(c)))); return [el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: (e) => { det.hidden = !det.hidden; e.currentTarget.textContent = det.hidden ? `자세히 (${h.ch.length})` : '접기'; } }, `자세히 (${h.ch.length})`), det]; })()),
+      el('div', { class: 'hs-acts' }, el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: () => revertEntry(b, h) }, '이 변경 되돌리기'), i > 0 ? el('button', { class: 'btn btn-ghost btn-xs', type: 'button', title: '이 기록 바로 뒤의 상태로 책 전체를', onclick: () => restoreTo(b, hs, i) }, '이 시점으로') : el('span', { class: 'pill live' }, '지금'))))) : el('div', { class: 'card empty faint' }, '아직 고친 기록이 없어요.'));
+    mount(host, el('div', { class: 'row toolbar' }, el('span', { class: 'muted' }, `고친 기록 ${hs.length}개 · 최신 순`), people.length > 1 ? el('select', { onchange: (e) => { who = e.target.value; draw(); } }, el('option', { value: '' }, '모든 사람'), people.map((n) => el('option', { value: n }, n))) : null), box);
+    draw();
+  }
+  async function itemVersions(b, it) {
+    const p = `items/${b.id}/${it.id}`, hs = (await getHist(b.id)).filter((h) => h.ch.some((c) => c.p === p));
+    const rows = hs.map((h) => { const c = h.ch.find((x) => x.p === p); return { h, c }; });
+    const prev = (v) => (v ? (v.area === 'word' ? I.wordRow(v) : I.blockCard(v)) : el('div', { class: 'faint' }, '(지워진 상태)'));
+    const body = el('div', {}, rows.length ? rows.map(({ h, c }, i) => el('div', { class: 'hs-ver' }, el('div', { class: 'row between' }, el('div', {}, el('b', {}, ago2(h.at)), ' · ', h.name, ' ', el('span', { class: 'tag ' + KIND[kindOf(c)][1] }, KIND[kindOf(c)][0]), h.note ? el('span', { class: 'pill', style: 'margin-left:4px' }, h.note) : null),
+      i === 0 ? el('span', { class: 'pill live' }, '지금 버전') : el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: async () => { PEB.note(`${ago2(h.at)} 버전으로 되돌림`); try { await PEB.recWrite([[`${SH}/${p}`, c.a === undefined ? null : c.a]]); } finally { PEB.note(null); } toast('그 버전으로 되돌렸어요', 'ok'); m.close(); PEB.render(true); } }, '이 버전으로')),
+      kindOf(c) === 'edit' ? diffNode(c) : null, el('div', { class: 'hs-prev' }, prev(c.a)))) : el('p', { class: 'faint' }, '기록이 없어요 (공용 책장에 올리기 전에 만든 내용이에요).'));
+    const m = modal('버전 기록 · ' + PEB.itemLabel(it), body, [{ label: '닫기' }], { wide: true, nofocus: true });
+  }
+  async function reportBook(b) {
+    const why = el('select', {}, ['저작권 문제 (책을 통째로 올림)', '부적절한 내용', '스팸 · 장난', '틀린 내용이 많음', '기타'].map((t) => el('option', { value: t }, t))), txt = el('textarea', { rows: 3, maxlength: 1000, placeholder: '자세한 내용 (선택)' });
+    const v = await modal('신고하기 · ' + b.title, el('div', {}, fld('이유', why), fld('내용', txt, '관리자가 확인하고 숨기거나 내려요.')), [{ label: '취소' }, { label: '신고', primary: true }]);
+    if (v !== '신고') return;
+    await PEB.raw().set(`paledubook/reports/${rid(14)}`, { bid: b.id, title: b.title, uid: S.user.uid, name: PEB.userName(), reason: why.value, text: txt.value.trim(), at: Date.now(), status: 'open' });
+    toast('신고했어요. 관리자가 확인할게요', 'ok');
+  }
+  /** 책 복사: 내 책장 ↔ 공용 책장 (페이지 · 정리한 내용 · 그림까지) */
+  async function copyBook(b, to) {
+    const R = PEB.raw(), from = S.space === 'shared' ? SH : `paledubook/users/${S.user.uid}`, dst = to === 'shared' ? SH : `paledubook/users/${S.user.uid}`;
+    const [pages, items] = await Promise.all([R.get(`${from}/pages/${b.id}`), R.get(`${from}/items/${b.id}`)]);
+    const nb = rid(14), now = Date.now(), keys = Object.keys(pages || {}).concat(b.cover ? ['c_' + b.id] : []);
+    Object.values(items || {}).forEach((it) => { if (it.d && it.d.fig && it.d.fig.key) keys.push(it.d.fig.key); });
+    const book = Object.assign({}, b); delete book.id; ['space', 'deleted', 'hidden', 'locked', 'updatedBy', 'updatedByName', 'owner', 'ownerName'].forEach((k) => delete book[k]);
+    Object.assign(book, { title: b.title, createdAt: now, updatedAt: now, from: { space: S.space, bid: b.id } }, to === 'shared' ? { owner: S.user.uid, ownerName: PEB.userName() } : {});
+    let n = 0; const t = toast(`그림 복사 중… 0/${keys.length}`);
+    for (const k of keys) { const v = await R.get(`${from}/blobs/${k}`); if (v) await R.set(`${dst}/blobs/${k === 'c_' + b.id ? 'c_' + nb : k}`, v); n++; if (t && t.textContent !== undefined) t.textContent = `그림 복사 중… ${n}/${keys.length}`; }
+    await R.update(dst, { [`books/${nb}`]: book, [`pages/${nb}`]: pages || null, [`items/${nb}`]: items || null });
+    if (to === 'shared') await R.update(SH, { [`history/${nb}/${R.key(SH + '/history/' + nb)}`]: { at: now, uid: S.user.uid, name: PEB.userName(), sum: `책을 공용 책장에 올렸어요 (${Object.keys(pages || {}).length}쪽 · 정리 ${Object.keys(items || {}).length}개)`, note: '올림', ch: [{ p: 'books/' + nb, b: null, a: book }] } });
+    toast(to === 'shared' ? '공용 책장에 올렸어요' : '내 책장으로 복사했어요', 'ok');
+    location.hash = (to === 'shared' ? '#/sbook/' : '#/book/') + nb;
+  }
+
+  /* ---------- 관리자 (#/admin · /paledubook/admin) ---------- */
+  route('admin', async (main) => {
+    await PEB.checkAdmin();
+    if (!S.admin) return mount(main, head('Edu Book 관리자', 'PAL Edu Book'), el('div', { class: 'card sec' }, el('p', {}, '관리자만 들어올 수 있어요.'), el('p', { class: 'faint' }, '관리자 등록을 받으려면 홈페이지 관리자에게 이 번호를 알려 주세요: ', el('code', {}, S.user.uid))));
+    const R = PEB.raw(); let tab = sessionStorage.getItem('peb:admtab') || 'reports';
+    const body = el('div');
+    mount(main, head('Edu Book 관리자', 'PAL Edu Book', el('a', { class: 'btn btn-ghost', href: '#/shared' }, '공용 책장')),
+      tabs([['reports', '신고'], ['books', '공용 책'], ['admins', '관리자']], tab, (k) => { tab = k; sessionStorage.setItem('peb:admtab', k); draw(); }), body);
+    const setBook = async (bid, patch, msg) => { PEB.note('관리자 · ' + msg); try { await db('shared').update(`${SH}/books/${bid}`, patch); } finally { PEB.note(null); } toast(msg, 'ok'); draw(); };
+    const purge = async (b) => {
+      if (!(await confirmBox('영구 삭제', `"${b.title}"의 책 · 페이지 · 내용 · 그림 · 기록을 모두 지워요. 되돌릴 수 없어요.`, '영구 삭제', true))) return;
+      const [pages, items] = await Promise.all([R.get(`${SH}/pages/${b.id}`), R.get(`${SH}/items/${b.id}`)]);
+      const patch = { [`books/${b.id}`]: null, [`pages/${b.id}`]: null, [`items/${b.id}`]: null, [`history/${b.id}`]: null, [`blobs/c_${b.id}`]: null };
+      Object.keys(pages || {}).forEach((pid) => { patch[`blobs/${pid}`] = null; patch[`blobs/o_${pid}`] = null; });
+      Object.values(items || {}).forEach((it) => { if (it.d && it.d.fig && it.d.fig.key) patch[`blobs/${it.d.fig.key}`] = null; });
+      await R.update(SH, patch); toast('영구 삭제했어요', 'ok'); draw();
+    };
+    const bookActs = (b) => el('span', { class: 'row', style: 'gap:4px;flex-wrap:wrap' },
+      el('a', { class: 'btn btn-ghost btn-xs', href: '#/sbook/' + b.id }, '열기'),
+      el('button', { class: 'btn btn-ghost btn-xs', onclick: () => setBook(b.id, { hidden: !b.hidden }, b.hidden ? '숨김 풀기' : '책 숨김') }, b.hidden ? '숨김 풀기' : '숨기기'),
+      el('button', { class: 'btn btn-ghost btn-xs', onclick: () => setBook(b.id, { locked: !b.locked }, b.locked ? '잠금 풀기' : '책 잠금') }, b.locked ? '잠금 풀기' : '잠그기'),
+      b.deleted ? el('button', { class: 'btn btn-ghost btn-xs', onclick: () => setBook(b.id, { deleted: null }, '책 되살림') }, '되살리기') : el('button', { class: 'btn btn-danger btn-xs', onclick: () => setBook(b.id, { deleted: { at: Date.now(), uid: S.user.uid, name: PEB.userName() } }, '관리자가 책을 내림') }, '내리기'),
+      el('button', { class: 'btn btn-danger btn-xs', onclick: () => purge(b) }, '영구 삭제'));
+    async function draw() {
+      mount(body, el('div', { class: 'empty' }, el('div', { class: 'spinner', style: 'margin:0 auto' })));
+      const books = list(await R.get(`${SH}/books`)); const byId = new Map(books.map((b) => [b.id, b]));
+      if (tab === 'reports') {
+        const rs = list(await R.get('paledubook/reports')).sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || (b.at || 0) - (a.at || 0));
+        return mount(body, rs.length ? el('div', { class: 'tbl-wrap' }, el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ['때', '책', '이유', '신고한 사람', '상태', ''].map((t) => el('th', {}, t)))),
+          el('tbody', {}, rs.map((r) => { const b = byId.get(r.bid); return el('tr', { class: r.status === 'open' ? '' : 'faint' }, el('td', {}, ago2(r.at)), el('td', {}, b ? el('a', { href: '#/sbook/' + r.bid }, b.title) : (r.title || '') + ' (없음)', b && (b.hidden || b.deleted || b.locked) ? el('div', { class: 'faint' }, [b.hidden && '숨김', b.locked && '잠금', b.deleted && '내림'].filter(Boolean).join(' · ')) : null),
+            el('td', {}, el('b', {}, r.reason), r.text ? el('div', { class: 'faint pre' }, r.text) : null), el('td', {}, r.name), el('td', {}, r.status === 'open' ? el('span', { class: 'pill c-neg' }, '확인 전') : el('span', { class: 'pill' }, (r.result || '처리') + (r.byName ? ' · ' + r.byName : ''))),
+            el('td', {}, el('div', { class: 'row', style: 'gap:4px;flex-wrap:wrap' }, b ? bookActs(b) : null, r.status === 'open' ? [['처리함', 'done'], ['문제없음', 'ok']].map(([t, v]) => el('button', { class: 'btn btn-ghost btn-xs', onclick: async () => { await R.update('paledubook/reports/' + r.id, { status: v, result: t, by: S.user.uid, byName: PEB.userName(), doneAt: Date.now() }); draw(); } }, t)) : null))); })))) : el('div', { class: 'card empty faint' }, '신고가 없어요.'));
+      }
+      if (tab === 'books') {
+        books.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        return mount(body, el('div', { class: 'tbl-wrap' }, el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ['책', '올린 사람', '마지막 수정', '상태', ''].map((t) => el('th', {}, t)))),
+          el('tbody', {}, books.map((b) => el('tr', {}, el('td', {}, el('b', {}, b.title), el('div', { class: 'faint' }, `${b.subject || ''} · ${b.pages || 0}쪽 · 정리 ${b.items || 0}개`)), el('td', {}, b.ownerName || ''), el('td', {}, b.updatedByName ? `${b.updatedByName} · ${ago2(b.updatedAt)}` : ago2(b.updatedAt || b.createdAt)),
+            el('td', {}, [b.hidden && '숨김', b.locked && '잠금', b.deleted && '내림'].filter(Boolean).join(' · ') || '보임'), el('td', {}, bookActs(b))))))), books.length ? null : el('div', { class: 'card empty faint' }, '공용 책이 없어요.'));
+      }
+      // 관리자: 홈페이지 관리자만 Edu Book 관리자를 정해요
+      const [eduAdmins, people] = await Promise.all([R.get('paledubook/admins'), R.get('paledubook/people')]);
+      const ppl = list(people).sort((a, b) => (b.at || 0) - (a.at || 0)); let q = '';
+      const tb = el('tbody');
+      const drawP = () => mount(tb, ppl.filter((p) => !q || [p.name, p.email].join(' ').toLowerCase().includes(q)).slice(0, 200).map((p) => el('tr', {}, el('td', {}, p.name || ''), el('td', {}, p.email || ''), el('td', { class: 'faint' }, ago2(p.at || 0)),
+        el('td', {}, eduAdmins && eduAdmins[p.id] ? el('span', { class: 'pill live' }, 'Edu Book 관리자') : ''),
+        el('td', {}, S.siteAdmin ? el('button', { class: 'btn btn-ghost btn-xs', onclick: async () => { await R.set('paledubook/admins/' + p.id, eduAdmins && eduAdmins[p.id] ? null : { name: p.name || '', email: p.email || '', by: S.user.uid, at: Date.now() }); toast('바꿨어요', 'ok'); draw(); } }, eduAdmins && eduAdmins[p.id] ? '관리자 빼기' : '관리자로') : null))));
+      mount(body, el('p', { class: 'muted' }, S.siteAdmin ? 'Edu Book 을 한 번이라도 연 사람이 아래에 보여요. 홈페이지 관리자는 언제나 Edu Book 관리자예요.' : 'Edu Book 관리자는 홈페이지 관리자만 정할 수 있어요.'),
+        el('div', { class: 'row toolbar' }, el('input', { type: 'search', placeholder: '이름 · 이메일 찾기', oninput: (e) => { q = e.target.value.trim().toLowerCase(); drawP(); } })),
+        el('div', { class: 'tbl-wrap' }, el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ['이름', '이메일', '마지막 접속', '', ''].map((t) => el('th', {}, t)))), tb)));
+      drawP();
+    }
+    draw();
+  });
+
   /* ---------- 내보내기 · PAL 아카데미 ---------- */
   function bookJson(b, items) {
     return { format: 'paledubook/v1', exportedAt: new Date().toISOString(), book: { id: b.id, title: b.title, author: b.author || '', publisher: b.publisher || '', subject: b.subject || '', level: b.level || '', area: b.area || '' }, items: items.map((it) => ({ id: it.id, area: it.area, page: it.page || '', ord: it.ord || 0, d: it.d || {} })) };
@@ -721,7 +861,9 @@
           el('p', { class: 'muted' }, '정리한 내용은 PAL 계정에 항목별 번호와 함께 저장돼요. PAL 아카데미의 문제지 화면에서 이 책을 골라 단어 · 지문 · 문제를 골라 넣을 수 있게 연결할 예정이에요.'),
           el('dl', { class: 'kv' }, Object.keys(AREAS).filter(cnt).map((a) => [el('dt', {}, AREA_VIEW[a]), el('dd', {}, cnt(a) + '개')])),
           !items.length ? el('p', { class: 'faint' }, '아직 정리한 내용이 없어요.') : null,
-          el('a', { class: 'btn btn-ghost btn-sm', href: '/palacademy/' }, 'PAL 아카데미 열기')),
+          el('a', { class: 'btn btn-ghost btn-sm', href: '/palacademy/' }, 'PAL 아카데미 열기'),
+          SHR() ? null : el('div', { class: 'sh-up' }, el('h3', {}, '공용 책장에 올리기'), el('p', { class: 'faint' }, '이 책(페이지 · 정리한 내용 · 그림)을 복사해 모두가 함께 쓰는 공용 책장에 올려요. 내 책장의 책은 그대로 남아요.'),
+            el('button', { class: 'btn btn-ghost btn-sm', onclick: (e) => busy(e.currentTarget, async () => { if (await confirmBox('공용 책장에 올리기', `"${b.title}"을(를) 공용 책장에 올릴까요? PAL 계정이 있는 누구나 보고 고칠 수 있어요. 저작권이 있는 책을 통째로 올리지 않게 조심해 주세요.`, '올리기')) await copyBook(b, 'shared'); }) }, '공용 책장에 올리기'))),
         el('div', { class: 'card sec' }, el('h2', {}, '파일로 받기'),
           el('div', { class: 'col-btns' },
             el('button', { class: 'btn btn-ghost', disabled: !items.length, onclick: () => PEB.download(`${b.title}.paledubook.json`, JSON.stringify(bookJson(b, items), null, 1), 'application/json') }, '전체 내용 (JSON)'),
@@ -733,6 +875,8 @@
             cnt('concept') ? el('button', { class: 'btn btn-ghost', onclick: () => printConcepts(b, items.filter((it) => it.area === 'concept'), true) }, '공식 모음 인쇄') : null,
             el('button', { class: 'btn btn-ghost', disabled: !(cnt('listening') + cnt('reading') + cnt('problem')), onclick: () => printBlocks(b, items.filter((it) => it.area !== 'word' && it.area !== 'concept' && it.area !== 'answer'), '', false) }, '지문 · 문제지 인쇄'),
             el('button', { class: 'btn btn-ghost', disabled: !(cnt('listening') + cnt('reading') + cnt('problem')), onclick: () => printBlocks(b, items.filter((it) => it.area !== 'word'), '', true) }, '답지 인쇄')))),
+      SHR() ? (b.owner === S.user.uid || S.admin ? el('div', { class: 'card sec danger-zone' }, el('h2', {}, '공용 책장에서 내리기'), el('p', { class: 'muted' }, '올린 사람과 관리자만 내릴 수 있어요. 내린 책은 관리자 화면에서 되살릴 수 있어요.'),
+        el('button', { class: 'btn btn-danger btn-sm', onclick: async () => { if (!(await confirmBox('공용 책장에서 내리기', `"${b.title}"을(를) 공용 책장에서 내릴까요?`, '내리기', true))) return; PEB.note('책 내림'); try { await db().update(U('books/' + b.id), { deleted: { at: Date.now(), uid: S.user.uid, name: PEB.userName() } }); } finally { PEB.note(null); } toast('내렸어요', 'ok'); go('#/home'); } }, '책 내리기')) : null) :
       el('div', { class: 'card sec danger-zone' }, el('h2', {}, '책 지우기'), el('p', { class: 'muted' }, '책 정보 · 찍은 페이지 · 정리한 내용을 모두 지워요. 되돌릴 수 없어요.'),
         el('button', { class: 'btn btn-danger btn-sm', onclick: async () => {
           if (!(await confirmBox('책 지우기', `"${b.title}"을(를) 모두 지울까요?`, '모두 지우기', true))) return;
@@ -764,6 +908,8 @@
     if (!u) return landing();
     S.user = { uid: u.uid, email: u.email || '', displayName: u.displayName || '' };
     g.palAuth.onAuthStateChanged((x) => { if (!x && S.user) location.reload(); });
+    await PEB.checkAdmin().catch(() => {});
+    PEB.raw().set('paledubook/people/' + u.uid, { name: PEB.userName(), email: S.user.email, at: Date.now() }).catch(() => {}); // 기록 · 관리자 화면에 이름이 보이게
     shell();
     if (!location.hash) location.hash = '#/home'; else PEB.render();
   })();
