@@ -2,11 +2,18 @@ package kr.ramalok.palnative;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.WindowManager;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 import androidx.core.app.NotificationManagerCompat;
 
@@ -130,5 +137,64 @@ public class PalNativePlugin extends Plugin {
             } catch (Exception ignored) { }
         }
         bootState(call);
+    }
+
+    /** 이 앱의 버전 (새 버전 확인용) */
+    @PluginMethod
+    public void appVersion(PluginCall call) {
+        JSObject r = new JSObject();
+        try {
+            PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            r.put("name", pi.versionName);
+            r.put("code", Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode);
+        } catch (Exception e) { r.put("code", 0); }
+        r.put("canInstall", Build.VERSION.SDK_INT < 26 || getContext().getPackageManager().canRequestPackageInstalls());
+        call.resolve(r);
+    }
+
+    /**
+     * 새 APK 를 받아 설치 화면을 띄워요. 사용자는 “설치”를 한 번 눌러요 (안드로이드 보안 규칙).
+     * 처음에는 “이 앱이 다른 앱을 설치하도록 허용”이 꺼져 있어서 설정 화면을 열어요 → 허용한 뒤 다시 누르면 돼요.
+     * 진행률은 updateProgress 이벤트({percent})로 알려요. url 은 이 앱의 사이트(https)만 받아요.
+     */
+    @PluginMethod
+    public void downloadAndInstall(final PluginCall call) {
+        final String url = call.getString("url", "");
+        if (url == null || !(url.startsWith("https://www.ramalok.kr/") || url.startsWith("https://ramalok.kr/") || url.startsWith("https://palhomepage.vercel.app/"))) { call.reject("주소가 올바르지 않아요."); return; }
+        if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
+            try {
+                Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getContext().getPackageName()));
+                getActivity().startActivity(i);
+            } catch (Exception ignored) { }
+            JSObject r = new JSObject(); r.put("needPermission", true); call.resolve(r);
+            return;
+        }
+        new Thread(() -> {
+            try {
+                File dir = new File(getContext().getCacheDir(), "updates"); dir.mkdirs();
+                File[] old = dir.listFiles(); if (old != null) for (File f : old) f.delete();
+                File out = new File(dir, "app.apk");
+                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
+                int code = c.getResponseCode();
+                if (code != 200) throw new Exception("서버 응답 " + code);
+                long total = c.getContentLengthLong(), got = 0; int last = -1;
+                try (InputStream in = c.getInputStream(); FileOutputStream os = new FileOutputStream(out)) {
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) {
+                        os.write(buf, 0, n); got += n;
+                        if (total > 0) { int pct = (int) (got * 100 / total); if (pct != last) { last = pct; JSObject p = new JSObject(); p.put("percent", pct); notifyListeners("updateProgress", p); } }
+                    }
+                }
+                Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".palfiles", out);
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(uri, "application/vnd.android.package-archive");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                JSObject r = new JSObject(); r.put("started", true); call.resolve(r);
+            } catch (Exception e) {
+                call.reject("업데이트를 받지 못했어요: " + e.getMessage());
+            }
+        }).start();
     }
 }

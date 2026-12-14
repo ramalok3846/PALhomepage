@@ -92,19 +92,45 @@
   const UPD_TXT = { idle: '아직 확인하지 않았어요', checking: '새 버전을 확인하는 중…', none: '최신 버전이에요', downloading: '새 버전을 받는 중…', ready: '새 버전을 받아 두었어요 · 설치할 수 있어요', error: '확인하지 못했어요 (인터넷을 확인해 주세요)', dev: '이 실행에서는 업데이트를 확인하지 않아요' };
   Lab.updText = (u) => (UPD_TXT[u.status] || '') + (u.status === 'downloading' && u.percent ? ` ${u.percent}%` : '') + (u.version && (u.status === 'ready' || u.status === 'downloading') ? ` (v${u.version})` : '');
 
+  /* ---------- 안드로이드 앱(APK) 새 버전 확인 · 받기 ----------
+   * 앱이 사이트의 latest-android.json 과 자기 버전을 견줘요. 새 버전이면 "업데이트" 안내가 떠요 → 누르면 APK 를 받고 설치 화면이 열려요(설치 한 번 누르기).
+   * 처음 한 번은 “이 앱이 다른 앱을 설치하도록 허용”을 켜야 해요(설정 화면을 열어 드려요). 이 기능은 이 기능이 들어간 APK 부터 있어요. */
+  Lab.apkKind = () => (/^\/palparents/.test(location.pathname) ? 'parent' : /^\/palacademy/.test(location.pathname) ? 'attend' : null);
+  Lab.apkInfo = async (kind) => {
+    const n = Lab.native(); if (!n || !n.appVersion || !kind) return null;
+    try { const me = await n.appVersion(); const r = await fetch(origin() + '/api/app-update/' + kind + '/latest-android.json', { cache: 'no-store' }); if (!r.ok) return { me, latest: null, newer: false }; const latest = await r.json(); return { me, latest, newer: Number(latest.versionCode) > Number(me.code), kind }; } catch (e) { return null; }
+  };
+  Lab.apkInstall = async (info, onPct) => {
+    const n = Lab.native(); if (!n || !n.downloadAndInstall || !info || !info.latest) return 'failed';
+    let sub = null; try { if (n.addListener && onPct) sub = await n.addListener('updateProgress', (e) => onPct(e.percent)); } catch (e) {}
+    try { const r = await n.downloadAndInstall({ url: origin() + '/api/app-update/' + info.kind + '/' + encodeURIComponent(info.latest.file) }); return r && r.needPermission ? 'permission' : 'started'; } catch (e) { return 'failed'; } finally { try { sub && sub.remove(); } catch (e) {} }
+  };
+  Lab.apkUpdateDialog = (info) => {
+    const back = h('div.pa-modal-bg'); const close = () => back.remove(); const pct = h('small', ''); const btn = h('button.pa-inst-btn', { type: 'button' }, '업데이트');
+    btn.onclick = async () => { btn.disabled = true; pct.textContent = '받는 중…'; const r = await Lab.apkInstall(info, (p) => { pct.textContent = `받는 중… ${p}%`; }); btn.disabled = false;
+      pct.textContent = r === 'permission' ? '설정 화면에서 “이 출처 허용”을 켠 뒤, 돌아와서 다시 눌러 주세요.' : r === 'started' ? '설치 화면에서 “설치”를 눌러 주세요.' : '받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; };
+    mount(back, h('div.pa-modal.pa-inst', h('div.pa-inst-head', h('h3', '새 버전이 있어요'), h('button.pa-inst-x', { type: 'button', 'aria-label': '닫기', onclick: close }, 'svg:close:18')),
+      h('p.pa-inst-sub', `현재 v${info.me.name || info.me.code} → 새 버전 v${info.latest.versionName || ''} (빌드 ${info.latest.versionCode})`), h('p.pa-inst-note', '업데이트를 누르면 새 앱을 받아 설치 화면이 열려요. “설치”를 한 번 눌러 주세요.'), pct,
+      h('div.pa-row', btn, h('button', { type: 'button', onclick: close }, '나중에'))));
+    document.body.appendChild(back); back.addEventListener('click', (e) => { if (e.target === back) close(); });
+  };
+  // 앱을 열고 잠시 뒤 한 번 확인 (하루 한 번만 안내해요)
+  setTimeout(async () => { try { const k = Lab.apkKind(); if (!k || !Lab.native()) return; const last = Number(localStorage.getItem('palattend:apkAsk') || 0); if (Date.now() - last < 20 * 3600e3) return; const i = await Lab.apkInfo(k); if (i && i.newer) { localStorage.setItem('palattend:apkAsk', String(Date.now())); Lab.apkUpdateDialog(i); } } catch (e) {} }, 6000);
+
   /** 앱별 권한 설정 창: 알림 · 배터리 최적화 제외 (+ 출결 앱은 앱 고정). 상태를 보여주고 버튼으로 요청해요 */
   Lab.appSetup = (appKey) => {
     const app = APPS[appKey] || APPS.parent; const back = h('div.pa-modal-bg'); const body = h('div'); const close = () => back.remove();
     const badge = (st) => h('span.pa-st.' + (st === 'granted' ? 'ok' : st === 'denied' ? 'bad' : ''), st === 'granted' ? '켜짐' : st === 'denied' ? '막힘' : st === 'unsupported' ? '지원 안 함' : st === 'unknown' ? '확인 불가' : '꺼짐');
     const row = (ic, t, d, st, btn) => h('div.pa-set-row', h('div.pa-inst-ic', 'svg:' + ic + ':22'), h('div.pa-inst-tx', h('b', t, ' ', st ? badge(st) : null), h('small', d)), btn);
     const draw = async () => {
-      const [ns, bs, au] = await Promise.all([Lab.notifState(), Lab.batteryState(), Lab.autostartState()]); const pinned = Lab.isPinned(); const pcu = appKey === 'attend' ? Lab.pcUpdate() : null; const up = pcu ? await pcu.status().catch(() => null) : null;
+      const [ns, bs, au] = await Promise.all([Lab.notifState(), Lab.batteryState(), Lab.autostartState()]); const pinned = Lab.isPinned(); const apk = await Lab.apkInfo(appKey); const pcu = appKey === 'attend' ? Lab.pcUpdate() : null; const up = pcu ? await pcu.status().catch(() => null) : null;
       mount(body,
         row('bell', '알림 허용', '등원 · 하원 · 전화 · 메시지를 알려 드려요', ns, ns === 'granted' || ns === 'unsupported' ? null : h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.askNotif(); Lab.toast(r === 'granted' ? '알림을 켰어요' : '알림이 허용되지 않았어요. 기기 설정에서 허용해 주세요.'); draw(); } }, '허용')),
         row('battery', '배터리 최적화 제외', Lab.native() ? '앱이 닫혀 있어도 알림이 오도록 “제한 없음”으로 바꿔요' : '웹에서는 직접 바꿀 수 없어서 설정 화면을 열어 드려요 (설정 → 앱 → 배터리 → 제한 없음)', bs, bs === 'granted' ? null : h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.askBattery(); if (r === 'manual') Lab.toast('설정 → 앱 → ' + app.name + ' → 배터리 → 제한 없음 으로 바꿔 주세요'); setTimeout(draw, 1500); } }, '설정')),
         appKey === 'attend' ? row('lock', '앱 고정 (화면 고정)', Lab.native() ? '학생이 다른 앱으로 나가지 못하게 이 앱에 화면을 고정해요' : '전체 화면 + 화면 꺼짐 방지로 고정해요. (기기의 “화면 고정”은 설정 › 보안에서 켤 수 있어요)', pinned ? 'granted' : 'default', h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.pinApp(!pinned); Lab.toast(r === 'off' ? '앱 고정을 풀었어요' : r === 'failed' ? '앱 고정을 할 수 없어요. 기기 설정을 확인해 주세요.' : '앱을 고정했어요'); draw(); } }, pinned ? '풀기' : '고정')) : null,
         au.kind !== 'none' ? row('power', au.kind === 'pc' ? '윈도우 로그온 시 자동 실행' : '기기를 켜면 앱 자동 실행', au.kind === 'pc' ? '컴퓨터를 켜고 로그인하면 이 앱이 저절로 열려요' : (au.on && !au.ready ? '“다른 앱 위에 표시”를 허용해야 켜질 때 열려요. 설정 화면에서 허용해 주세요' : '기기를 켜면 이 앱이 저절로 열려요 (안드로이드 10 이상은 “다른 앱 위에 표시” 허용이 필요해요)'), au.on && au.ready ? 'granted' : 'default',
           h('button.pa-inst-btn', { type: 'button', onclick: async () => { const r = await Lab.setAutostart(!au.on); Lab.toast(r.on ? (r.ready ? '로그온 시 자동 실행을 켰어요' : '켰어요. 이제 “다른 앱 위에 표시”를 허용해 주세요') : '자동 실행을 껐어요'); draw(); } }, au.on ? '끄기' : '켜기')) : null,
+        apk ? row('download', '앱 업데이트', apk.newer ? `새 버전이 있어요 (v${apk.latest.versionName}, 빌드 ${apk.latest.versionCode})` : apk.latest ? `최신 버전이에요 (빌드 ${apk.me.code})` : '업데이트 정보를 아직 못 받았어요', apk.newer ? 'default' : 'granted', apk.newer ? h('button.pa-inst-btn', { type: 'button', onclick: () => { close(); Lab.apkUpdateDialog(apk); } }, '업데이트') : null) : null,
         up && up.status !== 'dev' ? row('download', '앱 업데이트', Lab.updText(up) + ' · 설치 시간대 ' + String(up.installFrom).padStart(2, '0') + '~' + String(up.installTo).padStart(2, '0') + '시', up.status === 'ready' ? 'granted' : '', h('button.pa-inst-btn', { type: 'button', onclick: async () => { if (up.status === 'ready') { await pcu.install(); return; } const r = await pcu.check(); Lab.toast(Lab.updText(r)); setTimeout(draw, 800); } }, up.status === 'ready' ? '지금 설치' : '지금 확인')) : null,
       );
     };
