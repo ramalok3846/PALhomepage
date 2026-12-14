@@ -47,6 +47,38 @@
   Lab.tone = (freqs, ms, vol) => { const c = ctx(); if (!c) return; const t = c.currentTime, gn = c.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(vol || 0.08, t + 0.01); gn.gain.setValueAtTime(vol || 0.08, t + ms / 1000 - 0.02); gn.gain.linearRampToValueAtTime(0, t + ms / 1000); gn.connect(c.destination); [].concat(freqs).forEach((f) => { const o = c.createOscillator(); o.frequency.value = f; o.connect(gn); o.start(t); o.stop(t + ms / 1000 + 0.02); }); };
 
 
+
+  /* ---------- QR 카메라 읽기 ----------
+   * Lab.scanQr({ title, hint, onText(text) → true 를 돌려주면 읽기 끝(창 닫힘), onClose })
+   * BarcodeDetector 가 있으면 그걸로, 없으면 jsQR(/palattend/vendor/jsqr/jsQR.js)로 읽어요. 같은 글자는 3초 안에 다시 처리하지 않아요. */
+  let jsqrP = null;
+  const loadJsqr = () => jsqrP || (jsqrP = new Promise((res, rej) => { if (g.jsQR) return res(g.jsQR); const sc = document.createElement('script'); sc.src = (NATIVE ? '' : '') + '/palattend/vendor/jsqr/jsQR.js'; sc.onload = () => (g.jsQR ? res(g.jsQR) : rej(new Error('qr'))); sc.onerror = () => { jsqrP = null; rej(new Error('qr')); }; document.head.appendChild(sc); }));
+  Lab.scanQr = (o) => {
+    o = o || {}; const { h, mount } = Lab; const back = h('div.pa-modal-bg'); const video = h('video', { playsinline: true, muted: true, autoplay: true }); const msg = h('p', o.hint || 'QR 코드를 네모 안에 맞춰 주세요.'); const errEl = h('p.pa-scan-err', '');
+    let stream = null, stopped = false, timer = null, det = null, last = '', lastAt = 0, busy = false;
+    const close = () => { stopped = true; clearInterval(timer); try { stream && stream.getTracks().forEach((t) => t.stop()); } catch (e) {} back.remove(); o.onClose && o.onClose(); };
+    mount(back, h('div.pa-modal.pa-inst.pa-scan', h('div.pa-inst-head', h('h3', o.title || 'QR 코드 읽기'), h('button.pa-inst-x', { type: 'button', 'aria-label': '닫기', onclick: close }, 'svg:close:18')), h('div.pa-scan-box', video, h('div.pa-scan-frame')), msg, errEl, h('div.pa-row', h('button', { type: 'button', onclick: close }, '닫기'))));
+    document.body.appendChild(back); back.addEventListener('click', (e) => { if (e.target === back) close(); });
+    (async () => {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }); if (stopped) { stream.getTracks().forEach((t) => t.stop()); return; }
+        video.srcObject = stream; try { await video.play(); } catch (e) {}
+        try { if ('BarcodeDetector' in g) { const f = await g.BarcodeDetector.getSupportedFormats(); if (f.includes('qr_code')) det = new g.BarcodeDetector({ formats: ['qr_code'] }); } } catch (e) {}
+        if (!det) await loadJsqr();
+        const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+        timer = setInterval(async () => {
+          if (busy || stopped || !video.videoWidth) return; busy = true;
+          try {
+            let txt = ''; if (det) { const r = await det.detect(video); if (r && r[0]) txt = r[0].rawValue; } else { const w = 640, hh = Math.round((w * video.videoHeight) / video.videoWidth) || 480; cv.width = w; cv.height = hh; cx.drawImage(video, 0, 0, w, hh); const r = g.jsQR(cx.getImageData(0, 0, w, hh).data, w, hh, { inversionAttempts: 'dontInvert' }); if (r) txt = r.data; }
+            if (txt && !(txt === last && Date.now() - lastAt < 3000)) { last = txt; lastAt = Date.now(); errEl.textContent = ''; const done = await o.onText(txt, (m) => { errEl.textContent = m || ''; }); if (done) close(); }
+          } catch (e) {} finally { busy = false; }
+        }, 250);
+      } catch (e) { errEl.textContent = e && e.name === 'NotAllowedError' ? '카메라 사용이 막혀 있어요. 설정에서 카메라를 허용해 주세요.' : '카메라를 쓸 수 없어요. 휴대폰 기본 카메라 앱으로 QR을 찍어 주세요.'; }
+    })();
+    return { close };
+  };
+
   /* ---------- 서버 시간 · 연결 상태 (컴퓨터 시계가 틀려도 정확하게) ----------
    * Lab.now() = 서버 기준 현재 시각(ms) · Lab.date() = 그 Date · Lab.net() = { online, reachable, rtt(핑 ms), offset(서버-내 시계 ms), synced }
    * 서버에 가볍게 3번 물어서(가장 빠른 응답 기준) 시계 차이를 재요. 5분마다 · 인터넷이 다시 연결될 때 · 화면이 다시 보일 때 다시 맞춰요. */

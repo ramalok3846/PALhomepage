@@ -118,6 +118,15 @@
     const entered = async (fn) => { cur = await fn(); data = null; view = 'home'; if (location.hash !== '#/home') history.replaceState(null, '', location.pathname + '#/home'); start(); };
     const savedList = () => kids.length ? el('div', { class: 'saved' }, el('div', { class: 'faint' }, '최근 로그인'), kids.map((k) => el('button', { type: 'button', onclick: () => { cur = k; try { localStorage.setItem(LSCUR, k.id); } catch (e) {} data = null; start(); } }, el('span', { class: 'ava' }, initials(k.name)), el('div', { class: 'grow' }, el('b', {}, k.name), el('div', { class: 'faint' }, k.academy || '')), ic('right', 'sm faint')))) : null;
     const head = (sub) => [el('img', { class: 'app-ic', src: 'img/icon-192.png', alt: '' }), el('h1', {}, 'PAL edu 패런츠'), sub ? el('p', { class: 'muted' }, sub) : null];
+    /* 학생 카드 QR 찍기: 학생 카드의 QR(학생 번호)을 읽으면 학원 · 학생 정보를 알아서 찾아 바로 들어와요. 학원 QR(?aid=)을 찍으면 학원만 골라 줘요 */
+    const qrResult = async (txt, fail) => {
+      const s0 = String(txt || ''), m = /[?&#]code=([A-Za-z0-9-]{8,9})/.exec(s0), raw = s0.toUpperCase().replace(/[\s-]+/g, ''); const code = (m ? m[1] : raw).toUpperCase().replace(/-/g, '');
+      if (CODE_RE.test(code)) { mount(box, head('들어가는 중…'), el('div', { class: 'spin', style: 'margin:16px auto' })); try { await entered(() => login(code)); } catch (e) { (ac ? who : pickAcademy)(e.message); } return true; }
+      const a = /[?&]aid=([A-Za-z0-9]+)/.exec(s0);
+      if (a) { try { const j = await call({ action: 'academies', id: a[1] }); const x = j.academies[0]; if (x) { ac = x; try { localStorage.setItem(LSAC, JSON.stringify(x)); } catch (e) {} who(); return true; } } catch (e) {} }
+      fail('PAL 학생 카드 QR이 아니에요. 학원에서 받은 학생 카드의 QR을 찍어 주세요.'); return false;
+    };
+    const qrBtn = (wide) => el('button', { type: 'button', class: 'btn qr-btn' + (wide ? ' wide' : ''), onclick: () => { if (W.Lab && Lab.scanQr) Lab.scanQr({ title: '학생 카드 QR 찍기', hint: '학원에서 받은 학생 카드의 QR 코드를 네모 안에 맞춰 주세요.', onText: qrResult }); else toast('QR 읽기를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); } }, (() => { const sp = ic('qr'); try { sp.innerHTML = W.Lab && Lab.icon ? Lab.icon('qr', 18) : ''; } catch (e) {} return sp; })(), ' 학생 카드 QR 찍기');
     // 1) 학원 고르기
     function pickAcademy(m) {
       const err = el('p', { class: 'err', role: 'alert' }, m || '');
@@ -133,7 +142,7 @@
       };
       q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(find, 250); });
       q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(t); find(); } });
-      mount(box, head('다니는 학원을 찾아 주세요.'), q, list, err, savedList(), el('p', { class: 'login-help' }, '학원에서 받은 QR 코드를 휴대폰 카메라로 찍으면 바로 들어올 수 있어요.'));
+      mount(box, head('다니는 학원을 찾아 주세요.'), q, list, err, el('div', { class: 'qr-or' }, '또는'), qrBtn(true), savedList(), el('p', { class: 'login-help' }, '학생 카드의 QR 코드를 찍으면 학원과 학생을 알아서 찾아 바로 들어와요. (휴대폰 기본 카메라로 찍어도 돼요)'));
       if (!('ontouchstart' in W)) setTimeout(() => q.focus(), 60);
     }
     // 2) 학생 이름 + 전화번호 뒤 4자리
@@ -153,7 +162,7 @@
         el('button', { type: 'button', class: 'ac-chosen', onclick: () => pickAcademy() }, el('div', { class: 'grow' }, el('small', {}, '학원'), el('b', {}, ac.name)), el('span', { class: 'link' }, '바꾸기')),
         el('label', { class: 'f-lb' }, '학생 이름'), nm,
         el('label', { class: 'f-lb' }, '학부모 전화번호 뒤 4자리'), tl,
-        err, go, savedList(),
+        err, go, el('div', { class: 'qr-or' }, '또는'), qrBtn(true), savedList(),
         el('p', { class: 'login-help' }, '학원에 등록된 학부모(또는 학생) 전화번호로 들어와요. 들어가지지 않으면 학원에 번호를 확인해 주세요.'));
       if (!('ontouchstart' in W)) setTimeout(() => nm.focus(), 60);
     }
