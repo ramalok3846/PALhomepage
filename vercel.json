@@ -391,10 +391,7 @@
     }
   ],
   "functions": {
-    "api/academy-ai.js": {
-      "maxDuration": 60
-    },
-    "api/edubook-ai.js": {
+    "api/[ai].js": {
       "maxDuration": 60
     }
   },
