@@ -1,5 +1,6 @@
 /* 공지 전용 페이지 — /integration (통합 안내) · /notice?id=공지주소 (빨드 AI 오픈 등). 설정(settings/integration · settings/notices/{id})을 읽어 그려요.
  * 주소 파라미터:
+ *   (주소: /notice 만 열면 공지 목록, /notice?id=공지주소 는 그 공지)
  *   ?tab=overview|schedule|changes|faq|contact   해당 구역으로 바로 이동 (#faq 같은 해시도 같아요)
  *   ?from=lago|pal                               LAGO AI / PAL 에서 넘어온 사람에게 맞는 안내 문구를 위에 표시
  *   ?q=검색어                                    자주 묻는 질문을 검색어로 걸러서 보여줘요
@@ -10,7 +11,7 @@
   var PI = window.PalIntegration, root = document.getElementById('ig-root'), nav = document.getElementById('ig-nav');
   if (!PI || !root) return;
   var qs = new URLSearchParams(location.search);
-  var NID = document.body.getAttribute('data-nid') || qs.get('id') || 'bbald-open';
+  var NID = document.body.getAttribute('data-nid') || qs.get('id') || ''; // 주소에 id 가 없으면(/notice) 공지 목록
   var TABS = [['overview', '진행 현황'], ['schedule', '일정'], ['changes', '안내 사항'], ['faq', '자주 묻는 질문'], ['contact', '문의']];
   var FROM = {
     lago: 'LAGO AI에서 오셨네요. LAGO AI에서 쓰던 구글 계정이나 이메일로 로그인하시면 PAL과 같은 계정으로 이어집니다. 처음 접속하는 서비스에서 약관 동의를 한 번 받습니다.',
@@ -43,6 +44,7 @@
       if (st.target) { var r = el('div'); r.appendChild(el('div', 'ig-d', '일정 (한국 시간)')); r.appendChild(el('div', 'ig-dv', PI.kst(st.target.at))); if (st.target.label) r.appendChild(el('div', 'ig-d', st.target.label)); when.appendChild(r); }
       hw.appendChild(when);
     }
+    if (NID !== 'integration' && !document.body.getAttribute('data-nid')) { var back = el('a', 'ig-back', '← 공지 목록'); back.href = '/notice'; hw.insertBefore(back, hw.firstChild); }
     hero.appendChild(hw); root.appendChild(hero);
     var from = qs.get('from'); if (NID === 'integration' && FROM[from]) { var fw = el('div', 'ig-wrap'); fw.appendChild(el('p', 'ig-from', FROM[from])); root.appendChild(fw); }
 
@@ -108,10 +110,51 @@
       var yr = document.querySelector('.yr'); if (yr) yr.textContent = new Date().getFullYear();
     }
   }
+
+  // ---------- 공지 목록 (/notice) ----------
+  function renderList(list) {
+    PI.build.css();
+    root.textContent = ''; nav.textContent = '';
+    document.title = '공지 — PAL';
+    var b2 = document.getElementById('ig-brand2'); if (b2) b2.hidden = true; var xs = document.getElementById('ig-brandx'); if (xs) xs.hidden = true;
+    var now = Date.now();
+    var rows = list.filter(function (it) { var f = PI.parseAt(it.cfg.showFrom); return it.cfg.enabled && !(!isNaN(f) && now < f); }).map(function (it) {
+      var live = PI.visible(it.cfg, now), st = PI.state(it.cfg, now);
+      return { id: it.id, cfg: it.cfg, live: live, next: st.target ? st.target.at : NaN, url: it.id === 'integration' ? '/integration' : '/notice?id=' + encodeURIComponent(it.id) };
+    });
+    rows.sort(function (a, b) { return (b.live ? 1 : 0) - (a.live ? 1 : 0); });
+    var hero = el('section', 'ig-hero'), hw = el('div', 'ig-wrap');
+    hw.appendChild(el('p', 'ig-kicker', '공지')); hw.appendChild(el('h1', null, 'PAL 공지')); hw.appendChild(el('p', 'ig-sub', '서비스 일정과 안내 사항을 모아 두었어요. 궁금한 공지를 골라 자세히 확인해 보세요.'));
+    hero.appendChild(hw); root.appendChild(hero);
+    var sec_ = el('section', 'ig-sec'), w = el('div', 'ig-wrap');
+    if (!rows.length) { w.appendChild(el('p', 'ig-lead', '지금 안내할 공지가 없어요.')); }
+    else {
+      var tools = el('div', 'ig-faq-tools'), inp = el('input'); inp.type = 'search'; inp.placeholder = '공지 검색'; inp.setAttribute('aria-label', '공지 검색'); inp.value = qs.get('q') || '';
+      tools.appendChild(inp); w.appendChild(tools);
+      var ul = el('ul', 'ig-list');
+      var items = rows.map(function (r) {
+        var li = el('li'), a = el('a', 'ig-item' + (r.live ? '' : ' ended')); a.href = r.url;
+        var top = el('div', 'ig-item-top'); top.appendChild(el('span', 'ig-tag' + (r.live ? '' : ' done'), r.live ? '진행 중' : '종료')); if (r.cfg.kicker) top.appendChild(el('span', 'ig-item-k', r.cfg.kicker));
+        a.appendChild(top); a.appendChild(el('h3', null, r.cfg.title));
+        if (r.cfg.subtitle) a.appendChild(el('p', null, r.cfg.subtitle));
+        if (!isNaN(r.next)) a.appendChild(el('span', 'ig-item-d', '다음 일정 ' + PI.kst(r.next) + ' (한국 시간)'));
+        a.appendChild(el('span', 'ig-item-go', '자세히 보기 →'));
+        li.appendChild(a); ul.appendChild(li);
+        return { li: li, text: (r.cfg.title + ' ' + r.cfg.subtitle + ' ' + r.cfg.kicker + ' ' + r.cfg.name).toLowerCase() };
+      });
+      w.appendChild(ul);
+      var empty = el('p', 'ig-empty', '검색 결과가 없어요.'); empty.hidden = true; w.appendChild(empty);
+      function filter() { var q = inp.value.trim().toLowerCase(), n = 0; items.forEach(function (it) { var show = !q || it.text.indexOf(q) > -1; it.li.hidden = !show; if (show) n++; }); empty.hidden = n > 0; }
+      inp.addEventListener('input', filter); filter();
+    }
+    sec_.appendChild(w); root.appendChild(sec_);
+    var yr = document.querySelector('.yr'); if (yr) yr.textContent = new Date().getFullYear();
+  }
   function missing() {
     root.textContent = ''; nav.textContent = '';
     var h = el('section', 'ig-hero'), w = el('div', 'ig-wrap'); w.appendChild(el('h1', null, '공지를 찾을 수 없어요')); w.appendChild(el('p', 'ig-sub', '주소가 바뀌었거나 종료된 공지일 수 있어요.'));
-    var a = el('a', 'ig-btn pri', '홈으로'); a.href = '/'; a.style.marginTop = '16px'; a.style.display = 'inline-flex'; w.appendChild(a); h.appendChild(w); root.appendChild(h);
+    var a = el('a', 'ig-btn pri', '공지 목록 보기'); a.href = '/notice'; a.style.marginTop = '16px'; a.style.display = 'inline-flex'; w.appendChild(a); h.appendChild(w); root.appendChild(h);
   }
-  PI.load(function (cfg) { if (cfg) render(cfg); else missing(); }, NID);
+  if (NID) PI.load(function (cfg) { if (cfg) render(cfg); else missing(); }, NID);
+  else PI.loadAll(function (list) { renderList(list); });
 })();
