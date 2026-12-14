@@ -701,3 +701,16 @@ body.kz-body{background:#0F1B2D;overflow:hidden;user-select:none;-webkit-user-se
 @media (max-width:700px){.wd-page{padding:22px 16px}.hwp-scroll{padding:6px}}
 .hwp-find[hidden],.hwp-dock[hidden]{display:none}
 .bk-tabs{display:flex;gap:6px;margin-bottom:8px}.bk-tab{border:1px solid var(--border);background:#fff;border-radius:999px;padding:5px 14px;font:inherit;font-size:.88rem;cursor:pointer}.bk-tab.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:700}
+
+/* 학습지 코드 */
+.code-in{font-size:22px;font-weight:800;letter-spacing:.08em;padding:12px 14px;width:100%}
+.code-find{padding:12px;margin-bottom:12px}
+.code-big{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:24px;letter-spacing:.12em;color:var(--primary,#2b5cff)}
+.code-big.sm{font-size:16px;margin-right:12px}
+.code-card{padding:12px;margin-bottom:10px}
+.code-stage{position:relative}
+.code-frame{width:100%;height:70vh;border:1px solid var(--line,#dde1ea);border-radius:10px;background:#fff}
+.code-frame.off{visibility:hidden}
+.code-veil{display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#8a93a8;background:#f3f5fa;border-radius:10px}
+.code-frame.off+.code-veil{display:flex}
+.code-tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;letter-spacing:.1em}

@@ -206,6 +206,7 @@
     if (kind === 'exam') {
       body += para(run(`${ac && !String(set.title).includes(ac) ? ac + ' ' : ''}${set.title || '시험지'}`, { b: true, sz: 36 }), { jc: 'center', after: 40 });
       if (set.subtitle) body += para(run(set.subtitle, { sz: 26 }), { jc: 'center', after: 100 });
+      if (set.code) body += para(run('코드 ' + set.code, { sz: 18, color: '666666' }), { jc: 'right', after: 20 });
       body += table([{ w: 2200, xml: para(run('이름:', { sz: 20 }), { after: 0 }) }, { w: 2200, xml: para(run('반:', { sz: 20 }), { after: 0 }) }, { w: 2200, xml: para(run(`점수:        / ${tot}`, { sz: 20 }), { after: 0 }) }], { center: true });
       if (set.notice) body += para(rich(set.notice, { sz: 19 }), { after: 60 });
       body += para('', { bottom: 12, after: 120 });
@@ -224,6 +225,7 @@
       if (opts.withAnswers) body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' + answersX(set, groups);
     } else {
       body += para(run([ac, set.subject].filter(Boolean).join(' · '), { sz: 18, color: '333333' }), { after: 0 });
+      if (set.code) body += para(run('코드 ' + set.code, { sz: 18, color: '666666' }), { jc: 'right', after: 20 });
       body += para(run((set.title || '학습지') + (kind === 'answers' ? ' — 정답' : kind === 'sols' && !/풀이|해설/.test(set.title || '') ? ' — 풀이' : ''), { b: true, sz: 34 }) + (kind === 'answers' ? '' : run('\t이름: ____________', { sz: 20 })), { bottom: 24, tabR: W, after: 160 });
       if (set.subtitle) body += para(run(set.subtitle, { color: '555555' }), { after: 120 });
       if (kind === 'answers') { body += answersX(set, groups); }

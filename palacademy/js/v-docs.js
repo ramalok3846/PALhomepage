@@ -27,7 +27,7 @@
     if (!AC.need('materials')) return null;
     const raw = await db().get(P(`${kind}/${id}`)); if (!raw) { toast('이미 지워진 자료예요', 'err'); return null; }
     const nid = AC.rid(10);
-    await db().set(P(`${kind}/${nid}`), Object.assign({}, raw, { title: (raw.title || '제목 없음') + ' (복사본)', updatedAt: Date.now(), by: by() }));
+    await db().set(P(`${kind}/${nid}`), Object.assign({}, raw, { title: (raw.title || '제목 없음') + ' (복사본)', updatedAt: Date.now(), by: by() }, kind === 'sets' ? { code: '', showAns: false } : {}));
     toast('복사본을 만들었어요', 'ok'); return nid;
   };
 

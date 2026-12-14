@@ -12,19 +12,22 @@
   const VIEW = { exam: '시험지', work: '학습지', answers: '답지', sols: '풀이' };
 
   AC.route('sets', async (main) => {
-    const sets = AC.list(await db().get(P('sets'))).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const sets = (await AC.setCodes(AC.list(await db().get(P('sets'))))).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     const status = await AC.ai('status').catch(() => null);
     const create = async (mode) => { const id = AC.rid(10); await db().set(P('sets/' + id), { title: '새 문제지', subject: AC.subjects().length === 1 ? AC.subjects()[0] : '', grade: '', n: 0, json: JSON.stringify({ fmt: 'html', problems: [] }), updatedAt: Date.now(), by: by() }); AC.go('#/set/' + id + (mode ? '?' + mode + '=1' : '')); };
     const viewOf = (s) => { try { return VIEW[JSON.parse(s.json || '{}').view] || ''; } catch (e) { return ''; } };
     mount(main, AC.head('', '문제지',
+      el('a', { class: 'btn btn-ghost', href: '#/code' }, '코드로 정답 찾기'),
       el('button', { class: 'btn btn-ghost', onclick: () => create('bank') }, '문제은행에서 시작'),
       el('button', { class: 'btn btn-ghost', onclick: () => create('ai') }, '자동 작성으로 시작'),
       el('button', { class: 'btn btn-primary', onclick: () => create(false) }, '새 문서')),
       aiState(status),
       sets.length ? el('div', { class: 'card tbl-wrap' }, el('table', { class: 'tbl' },
-        el('thead', {}, el('tr', {}, el('th', {}, '이름'), el('th', {}, '반'), el('th', {}, '과목 · 학년'), el('th', {}, '문항'), el('th', {}, '종류'), el('th', {}, '고친 날짜'), el('th', {}, '고친 사람'), el('th', {}, ''))),
-        el('tbody', {}, sets.map((s) => el('tr', { class: 'click', onclick: (e) => { if (!e.target.closest('.doc-more')) AC.go('#/set/' + s.id); } },
+        el('thead', {}, el('tr', {}, el('th', {}, '코드'), el('th', {}, '이름'), el('th', {}, '학생 공개'), el('th', {}, '반'), el('th', {}, '과목 · 학년'), el('th', {}, '문항'), el('th', {}, '종류'), el('th', {}, '고친 날짜'), el('th', {}, '고친 사람'), el('th', {}, ''))),
+        el('tbody', {}, sets.map((s) => el('tr', { class: 'click', onclick: (e) => { if (!e.target.closest('.doc-more,.code-tag,.chk')) AC.go('#/set/' + s.id); } },
+          el('td', {}, el('a', { class: 'code-tag', href: '#/code/' + s.code, title: '이 코드로 정답 보기' }, s.code || '')),
           el('td', {}, el('span', { class: 'doc-ic wd' }, 'W'), el('b', {}, s.title || '제목 없음')),
+          el('td', {}, el('label', { class: 'chk', title: '켜면 학생 화면에서 정답이 보여요' }, el('input', { type: 'checkbox', checked: !!s.showAns, onchange: async (e) => { try { await AC.toggleShowAns(s, e.target.checked); toast(s.showAns ? '정답을 학생에게 공개해요' : '정답을 학생에게 숨겨요', 'ok'); } catch (er) { e.target.checked = !!s.showAns; toast('바꾸지 못했어요', 'err'); } } }), ' ', s.showAns ? '공개' : '숨김')),
           el('td', {}, s.cid && S.classes[s.cid] ? el('span', { class: 'tag', style: { borderColor: S.classes[s.cid].color } }, S.classes[s.cid].name) : el('span', { class: 'faint' }, '-')),
           el('td', { class: 'muted' }, [s.subject, s.grade].filter(Boolean).join(' · ') || '-'), el('td', { class: 'muted' }, String(s.n || 0)), el('td', { class: 'muted' }, viewOf(s)),
           el('td', { class: 'muted' }, AC.fmtDT(s.updatedAt)), el('td', { class: 'muted' }, s.by || ''), el('td', {}, AC.docMenu('sets', s, () => AC.render())))))))
@@ -38,7 +41,7 @@
     if (!g.ACEditors) await new Promise((res) => { g.addEventListener('ac-editors-ready', res, { once: true }); setTimeout(res, 8000); });
     const raw = await db().get(P('sets/' + pid));
     if (!raw) return mount(main, el('div', { class: 'card empty' }, '없는 문제지입니다. ', el('a', { href: '#/sets' }, '목록으로')));
-    const initial = g.ACEditors.loadSet(raw);
+    const initial = g.ACEditors.loadSet(raw); initial.code = raw.code || await AC.setCodeFor(pid);
     let gone = false;
     await AC.openEditor(main, 'doc', {
       pid, initial, academy: S.academy.name, openAi, openBank,
