@@ -4,11 +4,13 @@
  *   listening d = { title, kind, script, scriptKo, keywords[{word,meaning,etym}], questions[Q] }
  *   reading   d = { title, passage, passageKo, keywords[], questions[Q] }
  *   grammar   d = { title, point, explanation, table[[]], examples[{en, ko, wrong}], tips[], questions[Q] }
- *   problem   d = Q + { unit, difficulty }          Q = { no, stem, choices[], answer, explain } */
+ *   problem   d = Q + { unit, difficulty }          Q = { no, stem, choices[], answer, explain }
+ *   answer    d = { label, list[{no, answer, explain}] }   (답지 — 답 맞추기로 문제에 채워 넣어요) */
 (function (g) {
   'use strict';
   const PEB = g.PEB, { el, mount, toast, modal, fld, arr, speak, typeset } = PEB;
   const CIRC = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+  const circ = (n) => CIRC[Number(n) - 1] || n;
   const lines = (s) => String(s || '').split('\n');
 
   /* ---------- 공통 조각 ---------- */
@@ -52,6 +54,10 @@
       return el('div', { class: 'card sec eb-block' }, el('div', { class: 'row between' }, el('h3', {}, d.title || '리스닝'), el('div', { class: 'row' }, d.kind && d.kind !== 'other' ? el('span', { class: 'pill' }, d.kind === 'lecture' ? '강의' : '대화') : null, o.tools || null)),
         d.script ? [el('div', { class: 'row', style: 'margin-bottom:6px' }, sayBtn(d.script, { script: true }, '대본 듣기'), el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onclick: () => g.speechSynthesis && g.speechSynthesis.cancel() }, '멈춤'), tb), scriptNode(d.script), tr] : el('p', { class: 'faint' }, '대본이 없는 페이지예요.'),
         keywordsNode(d.keywords), questionsNode(d.questions));
+    }
+    if (it.area === 'answer') { // 답지: 구분(label)마다 번호 · 정답 · 해설
+      return el('div', { class: 'card sec eb-block eb-ans' }, el('div', { class: 'row between' }, el('h3', {}, d.label || '답지'), el('div', { class: 'row' }, el('span', { class: 'pill' }, arr(d.list).length + '문항'), o.tools || null)),
+        el('div', { class: 'eb-anslist' }, arr(d.list).map((a) => el('div', { class: 'eb-ansrow' }, el('b', { class: 'eb-ansno' }, a.no || '·'), el('span', { class: 'eb-ansv' }, /^\d+$/.test(a.answer || '') ? circ(a.answer) : (a.answer || '')), a.explain ? el('span', { class: 'eb-ansx faint' }, a.explain) : null))));
     }
     if (it.area === 'grammar') {
       const tbl = arr(d.table).filter((r) => arr(r).length);
@@ -104,6 +110,10 @@
       const f = { word: inp(d.word, 'abate'), pron: inp(d.pron, '/əˈbeɪt/'), pos: inp(d.pos, 'v.'), meaning: ta(d.meaning, 2, '줄어들다; 약해지다'), example: ta(d.example, 2), exampleKo: ta(d.exampleKo, 2), etym: inp(d.etym, 'ab(떨어져) + bate(치다) → 기세를 꺾다'), syn: inp(arr(d.syn).join(', '), 'lessen, subside'), ant: inp(arr(d.ant).join(', ')), unit: inp(d.unit, 'Day 01') };
       body = el('div', {}, el('div', { class: 'grid g3' }, fld('단어', f.word), fld('발음', f.pron), fld('품사', f.pos)), fld('뜻', f.meaning), fld('예문', f.example), fld('예문 해석', f.exampleKo), fld('어원', f.etym), el('div', { class: 'grid g3' }, fld('유의어 (쉼표로)', f.syn), fld('반의어 (쉼표로)', f.ant), fld('Day · Unit', f.unit)));
       get = () => { if (!f.word.value.trim()) throw new Error('단어를 입력해 주세요'); return { word: f.word.value.trim(), pron: f.pron.value.trim(), pos: f.pos.value.trim(), meaning: f.meaning.value.trim(), example: f.example.value.trim(), exampleKo: f.exampleKo.value.trim(), etym: f.etym.value.trim(), syn: csvList(f.syn.value), ant: csvList(f.ant.value), unit: f.unit.value.trim() }; };
+    } else if (area === 'answer') {
+      const label = inp(d.label, 'UNIT 03 p.24 Exercise A'), rows = ta(arr(d.list).map((a) => [a.no, a.answer, a.explain].map((x) => x || '').join(' | ').replace(/( \| )+$/, '')).join('\n'), 12, '1 | 3 | 해설\n2 | have lived');
+      body = el('div', {}, fld('구분 (단원 · 쪽 · 연습문제)', label), fld('번호 | 정답 | 해설 (한 줄에 하나)', rows, '객관식 정답은 보기 번호(1~5)로 써요.'));
+      get = () => ({ label: label.value.trim(), list: rows.value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const [no, answer, ...ex] = l.split('|').map((c) => c.trim()); return { no: no || '', answer: answer || '', explain: ex.join(' | ') }; }) });
     } else if (area === 'grammar') {
       const title = inp(d.title, 'Unit 3 현재완료'), point = inp(d.point, '핵심 한 줄'), ex = ta(d.explanation, 7, '• 설명 (줄마다)');
       const tbl = ta(arr(d.table).map((r) => arr(r).join(' | ')).join('\n'), 4, '머리글1 | 머리글2\n칸 | 칸');

@@ -63,8 +63,8 @@
   const arr = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : []);
 
   /* ---------- 과목 · 영역 ---------- */
-  const AREAS = { word: '단어', grammar: '문법', listening: '리스닝', reading: '리딩', problem: '문제' };
-  const AREA_VIEW = { word: '단어장', grammar: '문법 (설명 · 문제)', listening: '리스닝 (대본 · 문제)', reading: '리딩 (지문 · 문제)', problem: '문제' };
+  const AREAS = { word: '단어', grammar: '문법', listening: '리스닝', reading: '리딩', problem: '문제', answer: '답지' };
+  const AREA_VIEW = { word: '단어장', grammar: '문법 (설명 · 문제)', listening: '리스닝 (대본 · 문제)', reading: '리딩 (지문 · 문제)', problem: '문제', answer: '답지 (정답 · 해설)' };
   const SUBJECTS = ['영어', '수학', '국어', '과학', '사회', '기타'];
   const SUBJECT_AREAS = { 영어: ['word', 'grammar', 'listening', 'reading', 'problem'], 수학: ['problem'], 국어: ['reading', 'grammar', 'problem', 'word'], 과학: ['problem', 'word'], 사회: ['problem', 'word'], 기타: ['word', 'grammar', 'listening', 'reading', 'problem'] };
   const LEVELS = { 영어: ['TOEFL', 'TOEIC', 'IELTS', 'TEPS', '수능', '고3', '고2', '고1', '중3', '중2', '중1', '초등'], 수학: ['수능', '고3', '고2', '고1', '중3', '중2', '중1', '초6', '초5', '초4', '초3'], '': ['수능', '고3', '고2', '고1', '중3', '중2', '중1', '초등'] };

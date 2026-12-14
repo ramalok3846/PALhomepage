@@ -17,16 +17,31 @@
 
 - AI 수정: 보이는 항목(세션 · 영역 · 검색)이나 한 항목을 말로 고치기 (`revise`), 되돌리기 가능
 - 스캔: "바로 저장"(모서리를 찾으면 손보기 없이 저장) · 올리기는 뒤에서 차례로 · 찍는 중에 "+ 새 세션"
-- 보정 "깔끔하게": 종이 색인 곳만으로 조명 지도를 만들어 디자인(색 상자 · 표 · 그림) 색은 살리고 그림자만 지워요
+- 보정 "깔끔하게" (`js/scan-core.js`, 화면 멈춤 없게 `scan-worker.js` 에서): 작은 칸(짧은 변 1/80)마다 종이 색 점의 밝은 쪽 90% 위치로 그림자 지도 →
+  색 상자 · 제목 띠 안쪽은 2차 곡면 × 둘레 비율로 메움 → 종이 색으로 나눠 흰 종이로. 밝기 곡선은 글자(무채색)만 진하게, 색은 원래 색상 · 채도 그대로
+- 로그인: PAL 계정(통합 로그인)만 — 학원 등록 · 선택 없이 내 책장이 계정에 저장돼요
+- 자동 촬영: 찍은 뒤 화면이 움직였다가(쪽 넘김) 다시 멈추면 다음 쪽을 찍어요 (같은 쪽 반복 없음)
+
+### 답지 등록 · 답 맞추기
+- 책 화면 "답지 등록" → 답지 쪽은 특별 세션 `@ans` 에 저장, AI 는 언제나 `answer` 방식으로 읽어요 → `d = {label, list[{no, answer, explain}]}`
+- "답 맞추기": 답지 구분(label)마다 세션을 골라(이름 · 번호로 자동 추천) 같은 번호의 문제(`grammar/reading/listening` 의 questions, `problem`)에 차례대로 정답 · 해설을 넣어요.
+  번호가 단원마다 1부터 다시 시작해도 앞에서부터 순서대로 맞춰요. "이미 있는 정답은 그대로 두기" 선택.
+
+### 좀 푼 책 (연필 풀이 · 답이 적힌 책)
+- AI 정리 프롬프트는 언제나 손글씨(풀이 · 적어 넣은 답 · 체크 · 동그라미 · 밑줄)를 무시하고 인쇄된 내용만 옮겨요 → 가져오는 문제에는 손글씨가 없어요.
+- 페이지 그림: "손글씨 지우기"(AI 그림 모델, `action: clean`, 환경변수 `EDUBOOK_IMAGE_MODEL` · 기본 `gemini-2.5-flash-image`) — 전/후 비교 뒤 저장,
+  "지우개"(칠해서 지우기 · 종이 색 고르기 · 되돌리기), "원래대로"(처음 고치기 전 원본을 `blobs/o_{pid}` 에 남겨 둬요).
+- 책 정보 "좀 푼 책이에요" 를 켜면 페이지 탭에 "손글씨 지우기 (N쪽)" 이 보여요.
+- 그림만으로 연필을 자동으로 지우는 방법(진하기 · 덩어리 크기)은 시험해 봤지만 작은 인쇄 글자까지 지워져서 쓰지 않아요.
 
 ## 데이터 (Realtime Database, `paledubook/users/{uid}/` — 본인만 읽기·쓰기)
 | 경로 | 내용 |
 |---|---|
-| `books/{bid}` | `{title, author, publisher, subject, level, area, memo, cover, coverThumb, pages, items, pageSeq, createdAt, updatedAt}` |
+| `books/{bid}` | `{title, author, publisher, subject, level, area, memo, solved(좀 푼 책), cover, coverThumb, pages, items, pageSeq, createdAt, updatedAt}` |
 | `books/{bid}/sessions/{sid}` | `{name, ord}` — Day · Chapter · Passage 처럼 책을 나눠요 |
-| `pages/{bid}/{pid}` | `{ord, thumb, w, h, mode, session, at, done, area}` |
+| `pages/{bid}/{pid}` | `{ord, thumb, w, h, mode, session('@ans' = 답지), at, done, area, orig?, cleaned?, erased?}` |
 | `items/{bid}/{iid}` | `{area, page, session, ord, at, d}` — 아래 |
-| `blobs/{pid \| 'c_'+bid}/{i}` | JPEG base64 조각 (≤ 800,000자) |
+| `blobs/{pid \| 'o_'+pid \| 'c_'+bid}/{i}` | JPEG base64 조각 (≤ 800,000자) — `o_` 는 손글씨 지우기 전 원본 |
 | `paledubook/aiUsage/{uid}/{YYYYMMDD}` | AI 사용 횟수 (서버만 씀) |
 
 `d` 모양 (영역별)
@@ -35,6 +50,7 @@
 - `listening` — `{title, kind: lecture|conversation|other, script(대본 원문, "Professor: …" 줄), scriptKo, keywords[{word, meaning, etym}], questions[Q]}`
 - `reading` — `{title, passage(문단은 빈 줄), passageKo, keywords[], questions[Q]}`
 - `problem` — `Q + {unit, difficulty}` (수식 `$…$`)
+- `answer` — `{label(단원 · 쪽 구분), list[{no, answer, explain}]}` (답지)
 - `Q = {no, stem, choices[], answer(객관식은 1부터 번호), explain}`
 
 ## PAL 아카데미 연동 (다음 단계)

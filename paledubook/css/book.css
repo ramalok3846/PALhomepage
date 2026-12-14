@@ -107,3 +107,16 @@
 .row>input[type=checkbox]{flex:none;min-width:0;width:auto}
 .eb-ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 12px}
 .aiq-chip{position:fixed;right:16px;bottom:16px;z-index:350;background:#2B2F33;color:#fff;padding:9px 14px;font-size:.86rem;border-left:4px solid #4C8DFF;box-shadow:0 4px 14px rgba(0,0,0,.25);border-radius:2px}.aiq-chip.done{border-left-color:#6FBF8A}.aiq-chip[hidden]{display:none}
+/* 답지 · 손글씨 지우기 · 지우개 */
+.ss-chip.ans{border-style:solid;border-color:#C9A227}.ss-chip.ans b{color:#8A6A00}
+.bk-solved{gap:8px;align-items:flex-start;margin-top:10px;font-size:.9rem}.bk-solved input{flex:none;margin-top:3px}
+.eb-anslist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 16px}
+.eb-ansrow{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dashed var(--line,#e3e3e3);min-width:0}
+.eb-ansno{min-width:28px;color:#555}.eb-ansv{font-weight:700;color:#1E4E9A}.eb-ansx{font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eb-anshelp{background:#FFF9E6;border-color:#F0DC9A}
+.cmp2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cmp2 figure{margin:0;text-align:center}.cmp2 img,.cmp2 canvas{width:100%;height:auto;max-height:72vh;object-fit:contain;border:1px solid #ddd;background:#fff}
+.cmp2 figcaption{font-size:.85rem;color:#666;margin-top:4px}
+@media (max-width:700px){.cmp2{grid-template-columns:1fr}}
+.er-wrap{display:flex;justify-content:center;background:#555;padding:8px;border-radius:4px;max-height:74vh;overflow:auto}
+.er-canvas{max-width:100%;max-height:72vh;height:auto;touch-action:none;cursor:crosshair;background:#fff}
+.btn.on{background:#2F5F9E;color:#fff;border-color:#2F5F9E}
