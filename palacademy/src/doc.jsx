@@ -206,12 +206,12 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
     if (d.view === 'exam') return <div className="hd-exam">
       <div className="ttl"><Editable single tag="span" value={esc(title)} placeholder="제목" onChange={(v) => setTitle(html2plain(v))} /></div>
       <div className="sub"><Editable single tag="span" value={esc(d.subtitle)} placeholder="부제 (선택)" onChange={(v) => set((x) => Object.assign(x, { subtitle: html2plain(v) }), 'sub')} /></div>
-      <table className="info"><tbody><tr><td>이름:</td><td>반:</td><td>점수: &nbsp;&nbsp;&nbsp; / {total}</td></tr></tbody></table>
+      <table className="info"><tbody><tr><td>이름:</td><td>반:</td><td>점수: &nbsp;&nbsp;&nbsp; / {total}</td>{d.code && <td>코드: {d.code}</td>}</tr></tbody></table>
       <Editable className="notice" value={d.notice} placeholder="안내문 (선택)" onChange={(v) => set((x) => Object.assign(x, { notice: v }), 'notice')} />
       <hr />
     </div>;
     return <div className="hd-work">
-      <div className="top">{[academy, d.subject].filter(Boolean).join(' · ')}</div>
+      <div className="top">{[academy, d.subject, d.code ? '코드 ' + d.code : ''].filter(Boolean).join(' · ')}</div>
       <div className="ttl"><span><Editable single tag="span" value={esc(title)} placeholder="제목" onChange={(v) => setTitle(html2plain(v))} />{d.view === 'answers' ? ' — 정답' : d.view === 'sols' && !/풀이|해설/.test(title) ? ' — 풀이' : ''}</span>{d.view !== 'answers' && <span className="nm">이름: ____________</span>}</div>
       <div className="sub"><Editable single tag="span" value={esc(d.subtitle)} placeholder="부제 (선택)" onChange={(v) => set((x) => Object.assign(x, { subtitle: html2plain(v) }), 'sub')} /></div>
     </div>;

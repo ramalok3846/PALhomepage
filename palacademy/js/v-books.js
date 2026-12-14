@@ -35,14 +35,15 @@
       mount(listBox, rows.length ? el('div', { class: 'fd-list list' }, rows.map((f) => el('div', { class: 'fd-item', title: f.name, onclick: () => openRoute(extOf(f.name), f.id) },
         badge(extOf(f.name)), el('div', { class: 'fd-nm' }, el('b', {}, f.name), el('span', { class: 'faint' }, where(f.folder), ' · ', AC.fileStore.size(f.size), ' · ', AC.fmtDate(f.at))),
         el('div', { class: 'fd-menu lib-menu' }, el('button', { type: 'button', onclick: (e) => { e.stopPropagation(); openRoute(extOf(f.name), f.id); } }, '보기 · 고치기'),
-          el('button', { type: 'button', onclick: async (e) => { e.stopPropagation(); try { AC.download(f.name, await AC.fileStore.blobOf(f)); } catch (err) { toast('받지 못했어요: ' + (err.message || err), 'err'); } } }, '받기')))))
+          el('button', { type: 'button', onclick: async (e) => { e.stopPropagation(); try { AC.download(f.name, await AC.fileStore.blobOf(f)); } catch (err) { toast('받지 못했어요: ' + (err.message || err), 'err'); } } }, '받기'),
+          el('button', { type: 'button', class: 'del', onclick: async (e) => { e.stopPropagation(); if (await AC.fileStore.remove(f)) AC.render(); } }, '삭제')))))
         : el('div', { class: 'card empty' }, docs.length ? '찾는 문서가 없어요.' : '아직 한글 · 워드 문서가 없어요. [올리기]로 hwp · hwpx · docx 파일을 올리거나 [새 한글 · 새 워드]로 만들어 보세요.'));
     };
     mount(body,
       el('div', { class: 'fd-tools' }, el('input', { type: 'search', class: 'fd-search', placeholder: '문서 이름으로 찾기', oninput: (e) => { q = e.target.value.trim(); draw(); } }), el('span', { class: 'grow' }),
         el('a', { class: 'btn btn-ghost', href: '#/hwp/new' }, '새 한글'), el('a', { class: 'btn btn-ghost', href: '#/word/new' }, '새 워드'),
         el('button', { class: 'btn btn-primary', onclick: () => fileIn.click() }, '한글 · 워드 올리기'), fileIn),
-      el('div', { class: 'lib-help' }, [['한글 (hwp · hwpx)', '글 고치기 · 굵게 · 크기 · 정렬 · 표 안 글 · 찾아 바꾸기 · 인쇄 · HWP/HWPX 받기'], ['워드 (docx)', '글 · 제목 · 목록 · 표 · 그림 · 글자색 고치기 · DOCX 받기'], ['내장 엔진', '외부 서버로 보내지 않고 이 브라우저 안에서만 열고 고쳐요']].map(([t, d]) => el('div', {}, el('b', {}, t), el('span', { class: 'faint' }, d)))),
+      el('div', { class: 'lib-help' }, [['한글 (hwp · hwpx)', '쪽에서 바로 쓰고 고치기 · 글꼴 · 크기 · 색 · 표 · 그림 · 찾아 바꾸기 · 인쇄 · HWP/HWPX 받기'], ['워드 (docx)', '글꼴 · 크기 · 줄 간격 · 들여쓰기 · 목록 · 표(칸 합치기) · 그림 · 쪽 나누기 · 쪽 번호 · DOCX 받기'], ['내장 엔진', '외부 서버로 보내지 않고 이 브라우저 안에서만 열고 고쳐요']].map(([t, d]) => el('div', {}, el('b', {}, t), el('span', { class: 'faint' }, d)))),
       listBox, el('p', { class: 'faint fd-foot' }, `파일 하나에 ${mb(AC.fileStore.MAX)}MB까지 올릴 수 있어요. 올린 문서는 [폴더 › 한글 · 워드 문서]에도 보여요.`));
     draw();
   };

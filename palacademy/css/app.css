@@ -701,3 +701,45 @@ body.kz-body{background:#0F1B2D;overflow:hidden;user-select:none;-webkit-user-se
 @media (max-width:700px){.wd-page{padding:22px 16px}.hwp-scroll{padding:6px}}
 .hwp-find[hidden],.hwp-dock[hidden]{display:none}
 .bk-tabs{display:flex;gap:6px;margin-bottom:8px}.bk-tab{border:1px solid var(--border);background:#fff;border-radius:999px;padding:5px 14px;font:inherit;font-size:.88rem;cursor:pointer}.bk-tab.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:700}
+
+/* 학습지 코드 */
+.code-in{font-size:22px;font-weight:800;letter-spacing:.08em;padding:12px 14px;width:100%}
+.code-find{padding:12px;margin-bottom:12px}
+.code-big{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:24px;letter-spacing:.12em;color:var(--primary,#2b5cff)}
+.code-big.sm{font-size:16px;margin-right:12px}
+.code-card{padding:12px;margin-bottom:10px}
+.code-stage{position:relative}
+.code-frame{width:100%;height:70vh;border:1px solid var(--line,#dde1ea);border-radius:10px;background:#fff}
+.code-frame.off{visibility:hidden}
+.code-veil{display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#8a93a8;background:#f3f5fa;border-radius:10px}
+.code-frame.off+.code-veil{display:flex}
+.code-tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;letter-spacing:.1em}
+/* 한글 편집기 (커서 · 선택 · 도구 막대) */
+.hwp-ribbon{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:6px 8px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.hwp-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.hwp-row .grow{flex:1}
+.hwp-sep{width:1px;height:20px;background:var(--border);margin:0 4px}
+.hwp-sel{height:28px;border:1px solid var(--border);border-radius:6px;padding:0 4px;background:#fff;font:inherit;font-size:.82rem;max-width:140px}.hwp-sel.sm{max-width:68px}
+.hwp-tb.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary)}
+.hwp-tb.b{font-weight:800}.hwp-tb.i{font-style:italic}.hwp-tb.u{text-decoration:underline}.hwp-tb.s{text-decoration:line-through}
+.hwp-cl{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;border:1px solid var(--border);border-radius:6px;font-weight:800;cursor:pointer;overflow:hidden;background:#fff}
+.hwp-cl.hl{color:#e8c000}
+.hwp-cl input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.hwp-grp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding-left:6px;border-left:1px solid var(--border)}
+.hwp-gl{font-size:.75rem;color:var(--muted,#666)}
+.hwp-grp[hidden]{display:none}
+.hwp-page .hwp-svg svg{display:block;width:100%;height:auto}
+.hwp-ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hwp-page{cursor:text;user-select:none}
+.hwp-caret{position:absolute;background:#111;min-width:1.5px;animation:hwpblink 1s steps(1) infinite;pointer-events:none}
+.hwp-caret.sel{animation:none;opacity:0}
+@keyframes hwpblink{50%{opacity:0}}
+.hwp-selbox{position:absolute;background:rgba(47,95,158,.28);pointer-events:none}
+.hwp-in{position:fixed;left:0;top:0;width:2px;height:20px;opacity:0;border:0;padding:0;resize:none;overflow:hidden;z-index:1;background:transparent;color:transparent}
+.hwp-wrap{position:relative}
+.btn.del:hover{background:var(--neg-soft);color:var(--neg)}
+/* 워드 편집기 더하기 */
+.wd-page hr[data-pb]{border:0;border-top:2px dashed #9aa6b8;margin:22px 0;overflow:visible;height:0;position:relative}
+.wd-page hr[data-pb]::after{content:'쪽 나누기';position:absolute;right:0;top:-10px;font-size:.7rem;color:#8a93a8;background:#fff;padding:0 6px}
+.wd-page img.sel{outline:2px solid #2F5F9E}
+.wd-bar select{height:28px;border:1px solid var(--border);border-radius:6px;padding:0 4px;background:#fff;font:inherit;font-size:.82rem}
