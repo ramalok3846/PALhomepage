@@ -788,19 +788,21 @@
     return id;
   }
 
-  AC.route('admin', async (main) => {
-    if (!(await isSiteAdmin())) return mount(main, el('div', { class: 'card empty' }, el('b', {}, '사이트 관리자만 열 수 있어요.'), el('p', { class: 'muted' }, '평가원 · 교육청 공용 자료는 관리자 계정으로 로그인했을 때만 올릴 수 있어요.')));
+  AC.route('admin', async (main, [tab]) => {
+    if (!(await isSiteAdmin())) return mount(main, el('div', { class: 'card empty' }, el('b', {}, '사이트 관리자만 열 수 있어요.'), el('p', { class: 'muted' }, '평가원 · 교육청 공용 자료와 공용 교재는 관리자 계정으로 로그인했을 때만 올릴 수 있어요.')));
+    tab = tab === 'exams' ? 'exams' : 'books';
     const body = el('div');
-    mount(main, AC.head('PAL 관리자', '공용 기출 자료실'), el('div', { class: 'card ex-info' }, el('b', {}, '여기에 올린 PDF는 모든 학원이 받아 갈 수 있어요'),
-      el('p', { class: 'muted' }, '평가원 · 교육청 시험지와 정답 PDF를 시험 칸에 올려 주세요. 학원 선생님은 [교재 · 기출 › 모의고사 · 수능]에서 "PAL 자료"를 내 학원에 담거나 받을 수 있어요. 올리기 전에 이용 조건(저작권)을 꼭 확인해 주세요.')), body);
-    await examsTab(body, true);
+    mount(main, AC.head('PAL 관리자', tab === 'books' ? '공용 교재' : '공용 기출 자료실'), AC.tabs([['books', '공용 교재 (PDF · 한글 · 워드)'], ['exams', '공용 기출 (모의고사 · 수능)']], tab, (k) => AC.go('#/admin' + (k === 'books' ? '' : '/' + k))),
+      tab === 'exams' ? el('div', { class: 'card ex-info' }, el('b', {}, '여기에 올린 PDF는 모든 학원이 받아 갈 수 있어요'),
+        el('p', { class: 'muted' }, '평가원 · 교육청 시험지와 정답 PDF를 시험 칸에 올려 주세요. 학원 선생님은 [교재 · 기출 › 모의고사 · 수능]에서 "PAL 자료"를 내 학원에 담거나 받을 수 있어요. 올리기 전에 이용 조건(저작권)을 꼭 확인해 주세요.')) : null, body);
+    if (tab === 'exams') await examsTab(body, true); else await AC.adminBooks(body);
   });
 
   AC.route('library', async (main, [tab]) => {
-    tab = tab === 'exams' ? 'exams' : 'pdf';
+    tab = ['exams', 'docs', 'pal'].includes(tab) ? tab : 'pdf';
     const body = el('div');
-    mount(main, AC.head('교재 · 기출', tab === 'exams' ? '모의고사 · 수능 기출' : '교재 PDF'), AC.tabs([['pdf', '교재 PDF'], ['exams', '모의고사 · 수능']], tab, (k) => AC.go('#/library' + (k === 'pdf' ? '' : '/' + k))), body);
-    if (tab === 'exams') await examsTab(body); else await pdfTab(body);
+    mount(main, AC.head('교재 · 기출', { exams: '모의고사 · 수능 기출', docs: '한글 · 워드 문서', pal: 'PAL 교재', pdf: '교재 PDF' }[tab]), AC.tabs([['pdf', '교재 PDF'], ['docs', '한글 · 워드'], ['pal', 'PAL 교재'], ['exams', '모의고사 · 수능']], tab, (k) => AC.go('#/library' + (k === 'pdf' ? '' : '/' + k))), body);
+    if (tab === 'exams') await examsTab(body); else if (tab === 'docs') await AC.docsTab(body); else if (tab === 'pal') await AC.palBooksTab(body); else await pdfTab(body);
   });
 
   async function pdfTab(body) {

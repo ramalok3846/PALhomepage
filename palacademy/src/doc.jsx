@@ -4,6 +4,7 @@ import { AC, CIRC, clone, esc, fileForAi, fmt, html2plain, insertEq, insertText,
 import { Big, Btn, Dialog, Drop, EqDialog, Editable, Field, Frame, Group, Icon, MenuItem, Rich, Row, Small, Stack, SYMBOLS, Zoom, toast } from './ui.jsx';
 import { deckFromOutline } from './slides.jsx';
 import { AiPanel, AiToggle, aiPanelDefault, rememberAiPanel } from './assist.jsx';
+import { EnBankDialog } from './enbank.jsx';
 import { BankDialog, Fig, figToPngs, gradeLabel, pickFromBank, shrinkFig } from './bank.jsx';
 
 export const TYPES = ['객관식', '단답형', '서술형', '증명', 'OX'];
@@ -113,7 +114,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
   const [eq, setEq] = useState(null); // {span}
   const refs = useRef({});
   const [aiOn, setAiOn] = useState(aiPanelDefault); const latest = useRef(null);
-  const [bankOn, setBankOn] = useState(!!openBank); const figIn = useRef(null);
+  const [bankOn, setBankOn] = useState(!!openBank); const [bankKind, setBankKind] = useState(''); const figIn = useRef(null);
   const [saveState, flush] = useAutosave((v) => onSave(v.title, v.d), useMemo(() => ({ title, d }), [title, d]));
   const set = useCallback((fn, key) => U.set((x) => fn(clone(x)), key), [U.set]);
   latest.current = { d, title, selId };
@@ -148,7 +149,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
   const moveP = (dir) => sel && set((x) => { const i = x.problems.findIndex((q) => q.id === sel.id), j = i + dir; if (j < 0 || j >= x.problems.length) return x; [x.problems[i], x.problems[j]] = [x.problems[j], x.problems[i]]; return x; });
   const dupP = () => sel && set((x) => { const i = x.problems.findIndex((q) => q.id === sel.id); const c = Object.assign(clone(x.problems[i]), { id: uid() }); x.problems.splice(i + 1, 0, c); return x; });
   const delP = () => sel && set((x) => { x.problems = x.problems.filter((q) => q.id !== sel.id); return x; });
-  const insertBank = (list, info) => { if (!list.length) return; set((x) => { const at = sel ? x.problems.findIndex((q) => q.id === sel.id) + 1 : x.problems.length; const ps = list.map((p) => Object.assign({}, p, { id: uid(), section: sel ? sel.section : (x.problems[at - 1] || {}).section || '' })); x.problems.splice(at, 0, ...ps); if (!x.grade && info) x.grade = gradeLabel(info.level, info.grade); if (!x.subject) x.subject = '수학'; return x; }); setBankOn(false); };
+  const insertBank = (list, info) => { if (!list.length) return; set((x) => { const at = sel ? x.problems.findIndex((q) => q.id === sel.id) + 1 : x.problems.length; const ps = list.map((p) => Object.assign({}, p, { id: uid(), section: sel ? sel.section : (x.problems[at - 1] || {}).section || '' })); x.problems.splice(at, 0, ...ps); if (!x.grade && info) x.grade = gradeLabel(info.level, info.grade); if (!x.subject) x.subject = (info && info.subject) || '수학'; return x; }); setBankOn(false); };
   const setFig = (file) => { if (!file || !sel) return; shrinkFig(file).then((url) => updP(sel.id, { fig: url })).catch((e) => toast(e.message || String(e), 'err')); };
   const addProblems = (list, replace) => set((x) => { const ps = list.map((p) => fromPlain(p, false)); if (replace && replace.length) { const i = x.problems.findIndex((q) => q.id === replace[0]); const old = x.problems.filter((q) => replace.includes(q.id)); if (old.length === ps.length) ps.forEach((p, k) => { if (old[k].fig) p.fig = old[k].fig; if (old[k].bank) p.bank = old[k].bank; }); x.problems = x.problems.filter((q) => !replace.includes(q.id)); x.problems.splice(Math.max(0, i), 0, ...ps); } else x.problems = x.problems.concat(ps); return x; });
   const applyMeta = (r) => set((x) => { if (r.subtitle && !x.subtitle) x.subtitle = r.subtitle; if (r.concept && r.concept.body && !html2plain(x.concept.body).trim()) x.concept = { title: r.concept.title || '', body: plain2html(r.concept.body) }; return x; });
@@ -309,7 +310,9 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
       </div>
     </div>
     {eq && <EqDialog initial={eq.tex || ''} onClose={() => setEq(null)} onOk={(tex) => { if (eq.span) { eq.span.setAttribute('data-tex', tex); renderEq(eq.span, tex); const ed = eq.span.closest('[contenteditable="true"]'); if (ed) ed.dispatchEvent(new Event('input', { bubbles: true })); } else if (!insertEq(tex)) toast('수식을 넣을 위치를 먼저 클릭하세요.', 'err'); }} />}
-    {bankOn && <BankDialog grade={d.grade || ''} have={d.problems.map((p) => p.bank).filter(Boolean)} onClose={() => setBankOn(false)} onInsert={insertBank} />}
+    {bankOn && (bankKind || (d.subject === '영어' ? 'en' : 'math')) === 'en'
+      ? <EnBankDialog have={d.problems.map((p) => p.bank).filter(Boolean)} kind="en" onKind={setBankKind} onClose={() => setBankOn(false)} onInsert={insertBank} />
+      : bankOn && <BankDialog grade={d.grade || ''} have={d.problems.map((p) => p.bank).filter(Boolean)} kind="math" onKind={setBankKind} onClose={() => setBankOn(false)} onInsert={insertBank} />}
     {dlg && <AiDoc kind={dlg} d={d} sel={sel} onClose={() => setDlg(null)} onResult={(r, mode) => { if (mode === 'edit') { addProblems(r.problems, sel ? [sel.id] : d.problems.map((p) => p.id)); } else { applyMeta(r); addProblems(r.problems); } if (r.title && /^새 문서|^새 문제지|^제목 없음/.test(title)) setTitle(r.title); }} />}
   </Frame>;
 }
