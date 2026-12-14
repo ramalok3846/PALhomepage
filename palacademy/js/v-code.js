@@ -53,7 +53,7 @@
     };
     input.addEventListener('input', () => { if (input.value.trim().length !== 5) find(); else find(); });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') find(); });
-    mount(main, AC.head('', '학습지 코드', el('a', { class: 'btn btn-ghost', href: '#/sets' }, '문제지 목록')), el('div', { class: 'card code-find' }, input), out);
+    mount(main, AC.head('', '학습지 코드', el('a', { class: 'btn btn-ghost', href: '#/library/sets' }, '문제지 목록')), el('div', { class: 'card code-find' }, input), out);
     find(); if (!arg) setTimeout(() => input.focus(), 50);
   });
 })(window);

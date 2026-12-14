@@ -18,7 +18,7 @@
     mount(main,
       AC.head(now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }), S.academy.name),
       el('div', { class: 'grid g4 sec' }, AC.stat(classes.length, '반'), AC.stat(students.filter((s) => s.status !== 'trial').length, '재원·휴원 학생'), AC.stat(students.filter((s) => s.status === 'trial').length, '체험 학생'), AC.stat(today.length, '오늘 수업')),
-      el('div', { class: 'grid g4 sec' }, quick('#/folders', '폴더', '반마다 파일 · 검색'), quick('#/sets', '문제지', '시험지 · 학습지 · 답지 · 풀이'), quick('#/ppt', '발표 자료', '수업용 슬라이드'), quick('#/design', '포스터 · 디자인', '모집 · 특강 · 공지 포스터')),
+      el('div', { class: 'grid g4 sec' }, quick('#/folders', '폴더', '반마다 파일 · 검색'), quick('#/library/sets', '문제지', '시험지 · 학습지 · 답지 · 풀이'), quick('#/ppt', '발표 자료', '수업용 슬라이드'), quick('#/design', '포스터 · 디자인', '모집 · 특강 · 공지 포스터')),
       el('div', { class: 'grid g2' },
         el('div', { class: 'card sec' }, el('h2', {}, '오늘 수업'),
           today.length ? today.map((t) => { const on = AC.toMin(t.s) <= nowMin && nowMin < AC.toMin(t.e), past = AC.toMin(t.e) <= nowMin;

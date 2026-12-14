@@ -27,7 +27,7 @@
     const setDirty = (v) => { dirty = v; stat.textContent = dirty ? '저장 안 됨' : '저장됨'; stat.className = 'hwp-stat' + (dirty ? ' dirty' : ''); };
     const host = el('div', { class: 'dxe-host' });
     const base = () => f.name.replace(/\.docx$/i, '');
-    const back = FROM_SETS() ? '#/sets' : f.folder ? '#/folders/' + f.folder : '#/library/docs';
+    const back = FROM_SETS() ? '#/library/sets' : f.folder ? '#/folders/' + f.folder : '#/library/docs';
     const bytesOf = async () => { const b = ed && await ed.save(); if (!b || !b.byteLength) throw new Error('내보낸 파일이 비어 있어요.'); return new Uint8Array(b); };
     async function save() {
       if (!ed || busy) return; busy = true;

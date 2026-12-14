@@ -794,16 +794,52 @@
     const body = el('div');
     mount(main, AC.head('PAL 관리자', tab === 'books' ? '공용 교재' : '공용 기출 자료실'), AC.tabs([['books', '공용 교재 (PDF · 한글 · 워드)'], ['exams', '공용 기출 (모의고사 · 수능)']], tab, (k) => AC.go('#/admin' + (k === 'books' ? '' : '/' + k))),
       tab === 'exams' ? el('div', { class: 'card ex-info' }, el('b', {}, '여기에 올린 PDF는 모든 학원이 받아 갈 수 있어요'),
-        el('p', { class: 'muted' }, '평가원 · 교육청 시험지와 정답 PDF를 시험 칸에 올려 주세요. 학원 선생님은 [교재 · 기출 › 모의고사 · 수능]에서 "PAL 자료"를 내 학원에 담거나 받을 수 있어요. 올리기 전에 이용 조건(저작권)을 꼭 확인해 주세요.')) : null, body);
+        el('p', { class: 'muted' }, '평가원 · 교육청 시험지와 정답 PDF를 시험 칸에 올려 주세요. 학원 선생님은 [교재 · 문제지 › 모의고사 · 수능]에서 "PAL 자료"를 내 학원에 담거나 받을 수 있어요. 올리기 전에 이용 조건(저작권)을 꼭 확인해 주세요.')) : null, body);
     if (tab === 'exams') await examsTab(body, true); else await AC.adminBooks(body);
   });
 
   AC.route('library', async (main, [tab]) => {
-    tab = ['exams', 'docs', 'pal'].includes(tab) ? tab : 'pdf';
+    tab = ['sets', 'pdf', 'exams', 'docs', 'pal'].includes(tab) ? tab : 'all';
     const body = el('div');
-    mount(main, AC.head('교재 · 기출', { exams: '모의고사 · 수능 기출', docs: '한글 · 워드 문서', pal: 'PAL 교재', pdf: '교재 PDF' }[tab]), AC.tabs([['pdf', '교재 PDF'], ['docs', '한글 · 워드'], ['pal', 'PAL 교재'], ['exams', '모의고사 · 수능']], tab, (k) => AC.go('#/library' + (k === 'pdf' ? '' : '/' + k))), body);
-    if (tab === 'exams') await examsTab(body); else if (tab === 'docs') await AC.docsTab(body); else if (tab === 'pal') await AC.palBooksTab(body); else await pdfTab(body);
+    mount(main, AC.head('교재 · 문제지', { all: '전체 · 한 번에 찾기', sets: '문제지', exams: '모의고사 · 수능 기출', docs: '한글 · 워드 문서', pal: 'PAL 교재', pdf: '교재 PDF' }[tab]), AC.tabs([['all', '전체'], ['sets', '문제지'], ['pdf', '교재 PDF'], ['docs', '한글 · 워드'], ['pal', 'PAL 교재'], ['exams', '모의고사 · 수능']], tab, (k) => AC.go('#/library' + (k === 'all' ? '' : '/' + k))), body);
+    if (tab === 'exams') await examsTab(body); else if (tab === 'docs') await AC.docsTab(body); else if (tab === 'pal') await AC.palBooksTab(body); else if (tab === 'sets') await AC.setsTab(body); else if (tab === 'pdf') await pdfTab(body); else await allTab(body);
   });
+
+  // 전체: 문제지 · PDF · 한글 · 워드를 한 목록에서 이름 · 코드로 찾고 바로 열어요
+  async function allTab(body) {
+    const [D, sraw] = await Promise.all([AC.fileStore.loadAll(), db().get(P('sets'))]);
+    const sets = await AC.setCodes(AC.list(sraw));
+    const items = [];
+    sets.forEach((x) => items.push({ t: 'set', name: x.title || '제목 없음', sub: [x.subject, x.grade, (x.n || 0) + '문항'].filter(Boolean).join(' · '), code: x.code || '', at: x.updatedAt || 0, href: '#/set/' + x.id }));
+    D.files.filter((f) => !f.link).forEach((f) => {
+      const fs = AC.fileStore;
+      if (fs.isPdf(f)) items.push({ t: 'pdf', name: f.name.replace(/\.pdf$/i, ''), sub: 'PDF · ' + fs.size(f.size), at: f.at || 0, href: '#/pdf/' + f.id });
+      else if (fs.isHwp(f)) items.push({ t: 'hwp', name: f.name.replace(/\.hwpx?$/i, ''), sub: fs.size(f.size), at: f.at || 0, href: '#/hwp/' + f.id });
+      else if (fs.isWord(f)) items.push({ t: 'word', name: f.name.replace(/\.docx$/i, ''), sub: fs.size(f.size), at: f.at || 0, href: '#/word/' + f.id });
+    });
+    items.sort((a, b) => b.at - a.at);
+    const KIND = { set: ['문제지', 'wd', '문'], pdf: ['PDF', 'pd', 'P'], hwp: ['한글', 'hw', '한'], word: ['워드', 'wd', 'W'] };
+    let q = '', only = localStorage.getItem('palacademy:libonly') || '';
+    const listBox = el('div'), chips = el('div', { class: 'chips lib-chips' });
+    const draw = () => {
+      const k = q.toLowerCase();
+      const rows = items.filter((i) => (!only || i.t === only) && (!k || (i.name + ' ' + i.code + ' ' + i.sub).toLowerCase().includes(k)));
+      mount(chips, [['', '전체 ' + items.length], ['set', '문제지'], ['pdf', 'PDF'], ['hwp', '한글'], ['word', '워드']].map(([v, t]) => el('button', { type: 'button', class: 'chip' + (only === v ? ' on' : ''), onclick: () => { only = v; localStorage.setItem('palacademy:libonly', v); draw(); } }, v ? `${t} ${items.filter((i) => i.t === v).length}` : t)));
+      mount(listBox, rows.length ? el('div', { class: 'fd-list list' }, rows.slice(0, 200).map((i) => el('a', { class: 'fd-item', href: i.href, title: i.name },
+        el('span', { class: 'doc-ic ' + KIND[i.t][1] }, KIND[i.t][2]),
+        el('div', { class: 'fd-nm' }, el('b', {}, i.name, i.code ? el('span', { class: 'code-tag', style: 'margin-left:8px' }, i.code) : null), el('span', { class: 'faint' }, KIND[i.t][0], ' · ', i.sub, ' · ', AC.fmtDate(i.at)))))) : el('div', { class: 'card empty' }, items.length ? '찾는 자료가 없어요.' : '아직 자료가 없어요. [새 문제지]를 만들거나 [PDF 올리기]로 교재를 올려 보세요.'));
+    };
+    const fileIn = el('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true, onchange: async (e) => {
+      const fl = Array.from(e.target.files || []).filter((x) => /\.pdf$/i.test(x.name)); e.target.value = ''; if (!fl.length) return toast('PDF 파일만 올릴 수 있어요', 'err');
+      if (!AC.need('folders')) return; const ids = await AC.fileStore.upload(fl, await ensureFolder('교재 PDF')); if (ids.length) AC.render();
+    } });
+    mount(body,
+      el('div', { class: 'fd-tools' }, el('input', { type: 'search', class: 'fd-search', placeholder: '문제지 · 교재 · 문서 이름이나 코드로 찾기', oninput: (e) => { q = e.target.value.trim(); draw(); } }), el('span', { class: 'grow' }),
+        el('a', { class: 'btn btn-ghost', href: '#/code' }, '코드로 정답 찾기'), el('button', { class: 'btn btn-ghost', onclick: () => fileIn.click() }, 'PDF 올리기'), fileIn,
+        el('a', { class: 'btn btn-primary', href: '#/library/sets?new=1' }, '새 문제지')),
+      chips, listBox);
+    draw();
+  }
 
   async function pdfTab(body) {
     const D = await AC.fileStore.loadAll();

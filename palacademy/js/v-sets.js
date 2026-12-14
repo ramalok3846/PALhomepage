@@ -11,7 +11,9 @@
   const by = () => S.user.displayName || S.user.email || '';
   const VIEW = { exam: '시험지', work: '학습지', answers: '답지', sols: '풀이' };
 
-  AC.route('sets', async (main) => {
+  // 문제지 탭 (교재 · 문제지 화면 안) — 예전 #/sets 주소는 그리로 보내요
+  AC.route('sets', async (main) => { history.replaceState(null, '', location.pathname + location.search + '#/library/sets'); return AC.render(); });
+  AC.setsTab = async (main) => {
     const sets = (await AC.setCodes(AC.list(await db().get(P('sets'))))).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     const status = await AC.ai('status').catch(() => null);
     // 문제지에서 만든 한글 · 워드 문서는 폴더 '문제지' 에 저장돼요 — 이 목록에도 같이 보여요
@@ -33,8 +35,9 @@
       if (r === '한글 문서') return AC.go('#/hwp/new?from=sets');
       if (r === '워드 문서') return AC.go('#/word/new?tpl=exam&from=sets');
     };
+    if (/[?&]new=1/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search + '#/library/sets'); setTimeout(pick, 50); }
     const viewOf = (s) => { try { return VIEW[JSON.parse(s.json || '{}').view] || ''; } catch (e) { return ''; } };
-    mount(main, AC.head('', '문제지',
+    mount(main, el('div', { class: 'fd-tools' }, el('span', { class: 'grow' }),
       el('a', { class: 'btn btn-ghost', href: '#/code' }, '코드로 정답 찾기'),
       el('button', { class: 'btn btn-ghost', onclick: () => create('bank') }, '문제은행에서 시작'),
       el('button', { class: 'btn btn-ghost', onclick: () => create('ai') }, '자동 작성으로 시작'),
@@ -50,7 +53,7 @@
           el('td', { class: 'muted' }, [s.subject, s.grade].filter(Boolean).join(' · ') || '-'), el('td', { class: 'muted' }, String(s.n || 0)), el('td', { class: 'muted' }, viewOf(s)),
           el('td', { class: 'muted' }, AC.fmtDT(s.updatedAt)), el('td', { class: 'muted' }, s.by || ''), el('td', {}, AC.docMenu('sets', s, () => AC.render())))).concat(docs.map((f) => { const hwp = AC.fileStore.isHwp(f); return el('tr', { class: 'click', onclick: (e) => { if (!e.target.closest('button')) AC.go((hwp ? '#/hwp/' : '#/word/') + f.id + '?from=sets'); } }, el('td', {}, ''), el('td', {}, el('span', { class: 'doc-ic ' + (hwp ? 'hw' : 'wd') }, hwp ? '한' : 'W'), el('b', {}, f.name.replace(/\.(docx|hwpx?)$/i, ''))), el('td', {}, ''), el('td', {}, ''), el('td', { class: 'muted' }, '-'), el('td', { class: 'muted' }, ''), el('td', { class: 'muted' }, hwp ? '한글 문서' : '워드 문서'), el('td', { class: 'muted' }, AC.fmtDT(f.at)), el('td', { class: 'muted' }, f.by || ''), el('td', {}, el('button', { class: 'btn btn-ghost btn-sm del', onclick: async () => { if (await AC.fileStore.remove(f)) AC.render(); } }, '삭제'))); })))))
         : el('div', { class: 'card empty' }, '문제지가 없습니다.'));
-  });
+  };
   const aiState = (st) => el('p', { class: 'faint ai-state' }, st ? (st.configured && st.enabled ? `자동 작성 사용 가능 · 오늘 ${st.used}/${st.limit || '제한 없음'}회` : st.configured ? '자동 작성이 꺼져 있습니다 (관리자 설정).' : '자동 작성 키가 등록되지 않았습니다. 관리자 콘솔 > PAL 아카데미에서 Gemini API 키를 넣어 주세요.') : '자동 작성 상태를 확인하지 못했습니다.');
 
   AC.route('set', async (main, [pid]) => {
@@ -58,12 +61,12 @@
     if (openAi || openBank) history.replaceState(null, '', location.pathname + location.search + '#/set/' + pid);
     if (!g.ACEditors) await new Promise((res) => { g.addEventListener('ac-editors-ready', res, { once: true }); setTimeout(res, 8000); });
     const raw = await db().get(P('sets/' + pid));
-    if (!raw) return mount(main, el('div', { class: 'card empty' }, '없는 문제지입니다. ', el('a', { href: '#/sets' }, '목록으로')));
+    if (!raw) return mount(main, el('div', { class: 'card empty' }, '없는 문제지입니다. ', el('a', { href: '#/library/sets' }, '목록으로')));
     const initial = g.ACEditors.loadSet(raw); initial.code = raw.code || await AC.setCodeFor(pid);
     let gone = false;
     await AC.openEditor(main, 'doc', {
       pid, initial, academy: S.academy.name, openAi, openBank,
-      onBack: () => AC.go('#/sets'),
+      onBack: () => AC.go('#/library/sets'),
       onSave: (title, d) => {
         if (gone) return Promise.resolve();
         const j = { fmt: 'html', subtitle: d.subtitle || '', notice: d.notice || '', concept: d.concept || { title: '', body: '' }, secNotes: d.secNotes || {}, total: d.total || 0, view: d.view, cols: d.cols, fs: d.fs, withAnswers: !!d.withAnswers, problems: d.problems };
