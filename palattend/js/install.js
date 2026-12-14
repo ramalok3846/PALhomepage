@@ -48,7 +48,7 @@
     const title = (k) => ({ apk: '안드로이드 앱(APK)', exe: '윈도우 앱(EXE)', pwa: '설치형 웹앱(PWA)' }[k]);
     const draw = () => {
       mount(cards,
-        opt('desktop', 'EXE — 윈도우 컴퓨터', '입구 컴퓨터 · 학원 PC 에 설치해요 (설치 파일을 받아 실행)', getBtn(dl[app.exe], 'exe')),
+        opt('desktop', 'EXE — 윈도우 컴퓨터', '입구 컴퓨터 · 학원 PC 에 한 번에 설치돼요. 새 버전은 알아서 업데이트돼요', getBtn(dl[app.exe], 'exe')),
         opt('android', 'APK — 안드로이드', '폰 · 태블릿에 설치해요. 설치할 때 “출처를 알 수 없는 앱” 허용이 필요해요', getBtn(dl[app.apk], 'apk')),
         opt('tablet', 'PWA — 설치 없이 앱처럼', '브라우저에서 바로 홈 화면에 추가해요 (안드로이드 · 윈도우 · 아이폰 모두)', h('button.pa-inst-btn', { type: 'button', disabled: !all(), onclick: async () => { saveConsent(o.app, 'pwa'); note.textContent = await pwa(o.app); if (!Lab.canPromptInstall() && !Lab.isIOS() && location.pathname.indexOf(app.start.split('?')[0]) !== 0) setTimeout(() => { location.href = app.start; }, 1200); } }, 'svg:plus:16', ' 설치')));
     };
