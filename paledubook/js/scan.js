@@ -93,7 +93,7 @@
     if (worker !== null) return worker;
     try {
       if (!g.Worker || !g.OffscreenCanvas || !g.createImageBitmap || !OffscreenCanvas.prototype.convertToBlob) throw new Error('no');
-      worker = new Worker('/paledubook/js/scan-worker.js?v=20261214d');
+      worker = new Worker('/paledubook/js/scan-worker.js?v=20261214f');
       worker.onmessage = (e) => { const w = waits.get(e.data.id); if (!w) return; waits.delete(e.data.id); if (e.data.error) w.rej(new Error(e.data.error)); else w.res(e.data.pages); };
       worker.onerror = (e) => { console.warn('스캔 워커 오류 — 화면에서 계산해요', e); worker = false; waits.forEach((w) => w.rej(new Error('worker'))); waits.clear(); };
     } catch (e) { worker = false; }
@@ -126,7 +126,7 @@
     opts = opts || {};
     const { el, toast } = PEB;
     let stream = null, cv = null, live = null, liveTimer = 0, closed = false, saved = 0, busy = false;
-    let auto = !opts.single && localStorage.getItem('peb:auto') === '1', stable = 0, lastQ = null;
+    let auto = !opts.single && localStorage.getItem('peb:auto') === '1', stable = 0, lastQ = null, armed = true, sawMove = false, refSig = null, prevSig = null;
     // 바로 저장: 모서리를 찾았으면 손보기 화면 없이 곧장 저장 (기본 켜짐) — 저장(올리기)은 뒤에서 차례로
     let quick = !opts.single && localStorage.getItem('peb:quick') !== '0';
     let grabbing = 0, pending = 0, running = 0; const jobs = []; let idle = null; // 올리기: 3쪽씩 동시에
@@ -141,9 +141,11 @@
     const camIn = el('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: (e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; queueFiles(fs); } });
     const aiBtn = el('button', { class: 'sc-chip' + (aiOn ? ' on' : ''), type: 'button', hidden: !opts.ai, title: '저장되는 대로 AI가 뒤에서 정리해요 (AI 사용 횟수가 쪽마다 1회 들어요)', onclick: () => { aiOn = !aiOn; aiBtn.classList.toggle('on', aiOn); opts.ai && opts.ai.onToggle && opts.ai.onToggle(aiOn); } }, '찍으면서 AI 정리');
     const quickBtn = el('button', { class: 'sc-chip' + (quick ? ' on' : ''), type: 'button', hidden: !!opts.single, title: '모서리를 찾으면 손보지 않고 바로 저장', onclick: () => { quick = !quick; localStorage.setItem('peb:quick', quick ? '1' : '0'); quickBtn.classList.toggle('on', quick); } }, '바로 저장');
-    const autoBtn = el('button', { class: 'sc-chip' + (auto ? ' on' : ''), type: 'button', hidden: !!opts.single, onclick: () => { auto = !auto; localStorage.setItem('peb:auto', auto ? '1' : '0'); autoBtn.classList.toggle('on', auto); stable = 0; } }, '자동 촬영');
+    const autoBtn = el('button', { class: 'sc-chip' + (auto ? ' on' : ''), type: 'button', hidden: !!opts.single, onclick: () => { auto = !auto; localStorage.setItem('peb:auto', auto ? '1' : '0'); autoBtn.classList.toggle('on', auto); stable = 0; armed = true; setTip(''); } }, '자동 촬영');
     const shutter = el('button', { class: 'sc-shutter', type: 'button', 'aria-label': '찍기', onclick: () => capture() });
-    const camView = el('div', { class: 'sc-cam' }, video, over, status);
+    const tip = el('div', { class: 'sc-tip', hidden: true });
+    const camView = el('div', { class: 'sc-cam' }, video, over, status, tip);
+    const setTip = (t) => { tip.hidden = !t; if (t) tip.textContent = t; };
     const camBar = el('div', { class: 'sc-bar' },
       el('button', { class: 'sc-chip', type: 'button', onclick: () => fileIn.click() }, '사진 고르기'), shutter,
       el('div', { class: 'sc-right' }, aiBtn, quickBtn, autoBtn, count));
@@ -185,17 +187,33 @@
         cv = await loadCv();
       }
     }
+    // 화면 요약(32×24 밝기) — 쪽이 바뀌었는지 비교해요
+    function sig(c) {
+      const t = sig.c || (sig.c = mk(32, 24)), x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, 32, 24);
+      const d = x.getImageData(0, 0, 32, 24).data, o = new Uint8Array(768); for (let i = 0; i < 768; i++) o[i] = (d[i * 4] + d[i * 4 + 1] * 2 + d[i * 4 + 2]) >> 2; return o;
+    }
+    const sdiff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
     function liveDetect() {
       if (!video.videoWidth || busy || !cv) return;
       const small = fit(video, 400); const q = detect(cv, small);
       over.width = small.width; over.height = small.height; const x = over.getContext('2d'); x.clearRect(0, 0, over.width, over.height);
       live = q ? q.map((p) => ({ x: p.x / small.width, y: p.y / small.height })) : null;
       if (q) { x.fillStyle = 'rgba(47,95,158,.18)'; x.strokeStyle = '#4C8DFF'; x.lineWidth = 3; x.beginPath(); q.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y))); x.closePath(); x.fill(); x.stroke(); }
-      if (auto && live) {
-        const moved = lastQ ? Math.max(...live.map((p, i) => Math.hypot(p.x - lastQ[i].x, p.y - lastQ[i].y))) : 1;
-        stable = moved < 0.015 ? stable + 1 : 0;
-        if (stable >= 2) { stable = 0; capture(); }
-      } else stable = 0;
+      // 자동 촬영: 찍은 뒤에는 쪽이 바뀔 때(손·책장이 움직였다가 다시 멈출 때)까지 기다려요 — 같은 쪽을 또 찍지 않아요
+      const sg = sig(small), still = prevSig ? sdiff(sg, prevSig) < 5 : false; prevSig = sg;
+      if (auto) {
+        if (!armed && refSig) {
+          const d = sdiff(sg, refSig);
+          if (d > 14 || !live) sawMove = true;
+          if (sawMove && live && still && d > 3) armed = true;
+          setTip(armed ? '' : (sawMove ? '멈추면 바로 찍어요' : `${saved + pending}쪽 찍었어요 · 다음 쪽을 펼쳐 주세요`));
+        }
+        if (armed && live) {
+          const moved = lastQ ? Math.max(...live.map((p, i) => Math.hypot(p.x - lastQ[i].x, p.y - lastQ[i].y))) : 1;
+          stable = moved < 0.015 && still ? stable + 1 : 0;
+          if (stable >= 2) { stable = 0; armed = false; sawMove = false; refSig = sg; capture(); }
+        } else stable = 0;
+      } else { stable = 0; setTip(''); }
       lastQ = live;
     }
     // 찍기: 가능하면 사진 모드 프레임(ImageCapture), 아니면 영상 프레임 — 긴 변 2600px 비트맵으로
@@ -211,6 +229,7 @@
     async function capture() {
       if (busy || !video.videoWidth) return;
       root.classList.add('flash'); setTimeout(() => root.classList.remove('flash'), 150);
+      if (auto) { armed = false; sawMove = false; refSig = prevSig; }
       const q1 = live; // 누른 순간의 모서리
       if ((auto || quick) && q1) { // 바로 저장: 화면을 막지 않아요 — 연달아 눌러도 다 찍혀요
         grabbing++; pending++; drawCount();
@@ -220,7 +239,11 @@
       }
       busy = true; clearInterval(liveTimer); liveTimer = 0;
       const src = asCanvas(await grabBitmap()); const q = detect(cv, src);
-      if ((auto || quick) && q) { finish(src, q); busy = false; startLive(); return; }
+      if (auto || quick) { // 바로 저장 중에는 흐름을 끊지 않아요 — 모서리를 못 찾으면 화면 전체로 저장 (나중에 쪽 화면에서 고칠 수 있어요)
+        finish(src, q || [{ x: 0, y: 0 }, { x: src.width, y: 0 }, { x: src.width, y: src.height }, { x: 0, y: src.height }]);
+        if (!q) toast('모서리를 못 찾아 화면 전체로 저장했어요.');
+        busy = false; startLive(); return;
+      }
       edit(src, q, () => { busy = false; startLive(); });
     }
     function startLive() { if (closed) return; PEB.mount(stage, camView, camBar); if (!stream) return startCam(); if (!liveTimer) liveTimer = setInterval(liveDetect, LIVE_MS); }

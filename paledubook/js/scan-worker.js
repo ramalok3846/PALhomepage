@@ -1,7 +1,7 @@
 /* PAL Edu Book — 스캔 뒤 작업(Web Worker): 찍은 그림을 받아 펴기 · 보정 · JPEG 만들기를 화면과 따로 해요.
  * 받는 것: { id, bmp: ImageBitmap, q: 네 모서리, mode, split, max, quality }
  * 보내는 것: { id, pages: [{ blob, w, h, thumb(Blob) }] } | { id, error } */
-importScripts('scan-core.js?v=20261214d');
+importScripts('scan-core.js?v=20261214f');
 self.onmessage = async (e) => {
   const { id, bmp, q, mode, split, max, quality } = e.data;
   try {
