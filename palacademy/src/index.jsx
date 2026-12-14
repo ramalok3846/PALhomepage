@@ -6,6 +6,23 @@ import { DocEditor, loadSet } from './doc.jsx';
 import { SlidesEditor, loadDeck, deckFromOutline, SlideView, sizeOf } from './slides.jsx';
 import { posterDeck, PSIZES, TEMPLATES, sizeName } from './poster.jsx';
 import { pptx, xlsx, readXlsx } from './ooxml.js';
+import { useState } from 'react';
+import { BankDialog, figToPngs } from './bank.jsx';
+import { EnBankDialog } from './enbank.jsx';
+
+/** 한글 · 워드 편집기에서 쓰는 문제은행 창 (수학 · 영어 탭). 고른 문항을 onInsert(문항들) 로 돌려줘요. */
+function BankPick({ kind: k0, grade, onInsert, onClose }) {
+  const [kind, setKind] = useState(k0 || 'math');
+  return kind === 'en' ? <EnBankDialog have={[]} kind="en" onKind={setKind} onClose={onClose} onInsert={onInsert} /> : <BankDialog grade={grade || ''} have={[]} kind="math" onKind={setKind} onClose={onClose} onInsert={onInsert} />;
+}
+const bankRoots = new Map();
+function bank(el, p) {
+  let r = bankRoots.get(el); if (!r) { r = createRoot(el); bankRoots.set(el, r); }
+  const close = () => { bankRoots.delete(el); r.unmount(); };
+  r.render(<BankPick {...p} onClose={() => { close(); p.onClose && p.onClose(); }} onInsert={(l, i) => { close(); p.onInsert(l, i); }} />);
+  return close;
+}
+
 
 const roots = new Map();
 function unmount(el) { const r = roots.get(el); if (r) { roots.delete(el); r.unmount(); } if (!roots.size) document.body.classList.remove('ofc-open'); }
@@ -18,6 +35,7 @@ function show(el, node) {
 function thumb(el, slide, scale, size) { let r = roots.get(el); if (!r) { r = createRoot(el); roots.set(el, r); } r.render(<SlideView slide={slide} scale={scale || 0.25} size={size} />); }
 
 window.ACEditors = {
+  bank, figToPngs,
   sheet: (el, p) => show(el, <SheetEditor {...p} />),
   doc: (el, p) => show(el, <DocEditor {...p} />),
   slides: (el, p) => show(el, <SlidesEditor {...p} />),

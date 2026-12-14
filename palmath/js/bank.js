@@ -109,5 +109,5 @@
   }
   const pct = (s) => (s && s.n >= 5 ? Math.round((s.c / s.n) * 100) : null);
 
-  PAL.bank = { LVL, fp, decode, regen, twins, load, loadSet, loadLive, loadQuarantine, reportProblem, stats, statsAll, report, recommend, seenSet, pct, cache };
+  PAL.bank = { LVL, fp, loadShard, decode, regen, twins, load, loadSet, loadLive, loadQuarantine, reportProblem, stats, statsAll, report, recommend, seenSet, pct, cache };
 })(typeof window !== 'undefined' ? window : globalThis);

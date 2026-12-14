@@ -1,0 +1,14 @@
+{
+ "version": "1.1.0",
+ "built": "2026-12-13",
+ "files": {
+  "exe": {
+   "size": 2630460,
+   "sha256": "641c95622d4ec9f3afc31ba00d1e09a98051f41be38c6dc81840d50918bb25d1"
+  },
+  "apk": {
+   "size": 439788,
+   "sha256": "c69113a0d8ba538f19fcc748148fefe8b15ff5ac679c61057a9f25c371a6713c"
+  }
+ }
+}

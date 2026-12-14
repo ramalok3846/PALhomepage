@@ -1,0 +1,21 @@
+{
+  "id": "/palacademy/?mode=attend",
+  "name": "PALAttend 출결",
+  "short_name": "PALAttend",
+  "description": "입구 태블릿에서 학생 등원 · 하원을 찍는 출결 앱 (PAL 아카데미)",
+  "lang": "ko",
+  "start_url": "/palacademy/?mode=attend&source=pwa",
+  "scope": "/palacademy/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0F1B2D",
+  "theme_color": "#2F5F9E",
+  "categories": ["education", "business"],
+  "icons": [
+    { "src": "img/attend-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/attend-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/attend-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "prefer_related_applications": false
+}

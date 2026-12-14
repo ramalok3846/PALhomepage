@@ -21,8 +21,8 @@ body.mb {
 /* 위쪽 바 */
 .mb-top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .mb-top-in { max-width: 1120px; margin: 0 auto; padding: 0 20px; height: 60px; display: flex; align-items: center; gap: 24px; }
-.mb-brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: .06em; font-size: 17px; }
-.mb-mark { width: 26px; height: 26px; fill: none; stroke: var(--ac); stroke-width: 1.8; }
+.mb-brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: .01em; font-size: 18px; }
+.mb-mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(120deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%); color: #fff; font-weight: 800; font-size: 16px; letter-spacing: 0; }
 .mb-nav { display: flex; gap: 4px; flex: 1; overflow-x: auto; scrollbar-width: none; }
 .mb-nav::-webkit-scrollbar { display: none; }
 .mb-nav a { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
@@ -36,13 +36,13 @@ body.mb {
 .mb-av.lg { width: 84px; height: 84px; font-size: 30px; }
 
 /* 제목 띠 */
-.mb-hero { background-color: var(--ink); color: #fff; background-image: radial-gradient(rgba(255,255,255,.09) 1px, transparent 1.2px); background-size: 24px 24px; position: relative; overflow: hidden; }
+.mb-hero { background: linear-gradient(120deg, #2E2994 0%, #3F5BDF 60%, #2D86F0 100%); color: #fff; position: relative; overflow: hidden; }
 .mb-hero-in { max-width: 1120px; margin: 0 auto; padding: 38px 20px 34px; position: relative; z-index: 1; }
-.mb-hero .kick { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .1em; color: #9DB8FF; }
+.mb-hero .kick { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: rgba(255,255,255,.85); }
 .mb-hero .kick::before { content: ''; width: 18px; height: 1px; background: currentColor; }
 .mb-hero h1 { margin: 10px 0 6px; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.25; font-weight: 700; letter-spacing: -.02em; }
-.mb-hero p { margin: 0; max-width: 560px; color: rgba(255,255,255,.72); font-size: 15px; }
-.mb-hero .art { position: absolute; right: -60px; top: -90px; width: 420px; color: rgba(255,255,255,.16); z-index: 0; pointer-events: none; }
+.mb-hero p { margin: 0; max-width: 560px; color: rgba(255,255,255,.88); font-size: 15px; }
+.mb-hero .art { display: none; }
 .mb-hero .art .fc { fill: #7EA2FF; stroke: none; }
 
 /* 본문 */
@@ -178,3 +178,7 @@ body.mb {
 .ic-upload{--i:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%2016V4M7%209l5-5%205%205M4%2020h16%22/%3E%3C/svg%3E")}
 .ic-home{--i:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M3%2011%2012%204l9%207%22/%3E%3Cpath%20d=%22M5%2010v10h14V10%22/%3E%3Cpath%20d=%22M10%2020v-6h4v6%22/%3E%3C/svg%3E")}
 .ic-log{--i:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M6%203h9l4%204v14H6z%22/%3E%3Cpath%20d=%22M14%203v5h5M9%2013h7M9%2017h7%22/%3E%3C/svg%3E")}
+
+/* PAL 그라데이션 (홈페이지와 같은 색) */
+.mb-btn.pri, .mb-login { background: linear-gradient(120deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%); border-color: transparent; color: #fff; }
+.mb-btn.pri:hover:not(:disabled), .mb-login:hover { background: linear-gradient(120deg, #322C98 0%, #3552CF 55%, #2878DE 100%); border-color: transparent; }

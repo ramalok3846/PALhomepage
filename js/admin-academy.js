@@ -26,8 +26,8 @@ export function init(ctx) {
     try { st = await api('getConfig'); } catch (e) { root.replaceChildren(h('section', { class: 'bl-card' }, h('p', { text: e.message }))); return; }
     const c = st.config || {};
     const key = h('input', { type: 'password', autocomplete: 'off', placeholder: c.keySet ? `저장됨 (${c.keyHint || '…'}) — 바꿀 때만 입력` : 'AIza… 로 시작하는 Gemini API 키', 'aria-label': 'Gemini API 키' });
-    const model = h('input', { type: 'text', list: 'aca-models', 'aria-label': '모델' }); model.value = c.model || 'gemini-2.5-flash';
-    const dl = h('datalist', { id: 'aca-models' }, ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.5-flash-lite'].map((m) => h('option', { value: m })));
+    const model = h('input', { type: 'text', list: 'aca-models', 'aria-label': '모델' }); model.value = c.model || 'gemini-4-hydrogen';
+    const dl = h('datalist', { id: 'aca-models' }, ['gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-4-neon', 'gemini-3.5-flash-lite'].map((m) => h('option', { value: m })));
     const limit = h('input', { type: 'number', min: 0, max: 100000, 'aria-label': '학원별 하루 한도' }); limit.value = String(c.dailyLimit ?? 200);
     const enabled = h('input', { type: 'checkbox' }); enabled.checked = c.enabled !== false;
     const out = h('p', { class: 'ac-note' });
@@ -52,7 +52,7 @@ export function init(ctx) {
         c.updatedAt ? h('small', { class: 'ac-note', text: '마지막 변경: ' + new Date(c.updatedAt).toLocaleString('ko-KR') }) : null),
       h('section', { class: 'bl-card' }, h('h3', { text: 'Gemini 설정' }),
         h('p', { class: 'ac-note', text: 'PAL 아카데미의 AI 문제 만들기·고치기, 진도표, 시간표, PPT, 학부모 리포트가 이 키로 Google Gemini 를 불러요. 키는 Google AI Studio(aistudio.google.com)의 "Get API key"에서 만들어요. 저장한 키는 서버만 읽을 수 있고 이 화면에도 끝 4자리만 보여요.' }),
-        h('div', { class: 'bl-form' }, field('API 키', key), field('모델', model, '보통 gemini-2.5-flash (빠르고 저렴) · 어려운 문제는 gemini-2.5-pro'), field('학원별 하루 한도 (회)', limit, '0 = AI 사용 막기'),
+        h('div', { class: 'bl-form' }, field('API 키', key), field('모델', model, '보통 gemini-4-hydrogen (빠르고 저렴) · 어려운 문제는 gemini-4-carbon'), field('학원별 하루 한도 (회)', limit, '0 = AI 사용 막기'),
           h('label', { class: 'chk' }, enabled, h('span', { text: 'AI 기능 켜기' })), dl,
           h('div', { class: 'bl-btns' }, clear, test, save)), out));
   }

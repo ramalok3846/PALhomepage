@@ -4,6 +4,7 @@ import { AC, CIRC, clone, esc, fileForAi, fmt, html2plain, insertEq, insertText,
 import { Big, Btn, Dialog, Drop, EqDialog, Editable, Field, Frame, Group, Icon, MenuItem, Rich, Row, Small, Stack, SYMBOLS, Zoom, toast } from './ui.jsx';
 import { deckFromOutline } from './slides.jsx';
 import { AiPanel, AiToggle, aiPanelDefault, rememberAiPanel } from './assist.jsx';
+import { EnBankDialog } from './enbank.jsx';
 import { BankDialog, Fig, figToPngs, gradeLabel, pickFromBank, shrinkFig } from './bank.jsx';
 
 export const TYPES = ['객관식', '단답형', '서술형', '증명', 'OX'];
@@ -107,12 +108,13 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
   const [selId, setSelId] = useState(null);
   const [zoom, setZoom] = useState(100);
   const [heights, setHeights] = useState({});
+  const [, remeasure] = useState(0);
   const [frozen, setFrozen] = useState(false);
   const [dlg, setDlg] = useState(openAi ? 'new' : null);
   const [eq, setEq] = useState(null); // {span}
   const refs = useRef({});
   const [aiOn, setAiOn] = useState(aiPanelDefault); const latest = useRef(null);
-  const [bankOn, setBankOn] = useState(!!openBank); const figIn = useRef(null);
+  const [bankOn, setBankOn] = useState(!!openBank); const [bankKind, setBankKind] = useState(''); const figIn = useRef(null);
   const [saveState, flush] = useAutosave((v) => onSave(v.title, v.d), useMemo(() => ({ title, d }), [title, d]));
   const set = useCallback((fn, key) => U.set((x) => fn(clone(x)), key), [U.set]);
   latest.current = { d, title, selId };
@@ -147,7 +149,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
   const moveP = (dir) => sel && set((x) => { const i = x.problems.findIndex((q) => q.id === sel.id), j = i + dir; if (j < 0 || j >= x.problems.length) return x; [x.problems[i], x.problems[j]] = [x.problems[j], x.problems[i]]; return x; });
   const dupP = () => sel && set((x) => { const i = x.problems.findIndex((q) => q.id === sel.id); const c = Object.assign(clone(x.problems[i]), { id: uid() }); x.problems.splice(i + 1, 0, c); return x; });
   const delP = () => sel && set((x) => { x.problems = x.problems.filter((q) => q.id !== sel.id); return x; });
-  const insertBank = (list, info) => { if (!list.length) return; set((x) => { const at = sel ? x.problems.findIndex((q) => q.id === sel.id) + 1 : x.problems.length; const ps = list.map((p) => Object.assign({}, p, { id: uid(), section: sel ? sel.section : (x.problems[at - 1] || {}).section || '' })); x.problems.splice(at, 0, ...ps); if (!x.grade && info) x.grade = gradeLabel(info.level, info.grade); if (!x.subject) x.subject = '수학'; return x; }); setBankOn(false); };
+  const insertBank = (list, info) => { if (!list.length) return; set((x) => { const at = sel ? x.problems.findIndex((q) => q.id === sel.id) + 1 : x.problems.length; const ps = list.map((p) => Object.assign({}, p, { id: uid(), section: sel ? sel.section : (x.problems[at - 1] || {}).section || '' })); x.problems.splice(at, 0, ...ps); if (!x.grade && info) x.grade = gradeLabel(info.level, info.grade); if (!x.subject) x.subject = (info && info.subject) || '수학'; return x; }); setBankOn(false); };
   const setFig = (file) => { if (!file || !sel) return; shrinkFig(file).then((url) => updP(sel.id, { fig: url })).catch((e) => toast(e.message || String(e), 'err')); };
   const addProblems = (list, replace) => set((x) => { const ps = list.map((p) => fromPlain(p, false)); if (replace && replace.length) { const i = x.problems.findIndex((q) => q.id === replace[0]); const old = x.problems.filter((q) => replace.includes(q.id)); if (old.length === ps.length) ps.forEach((p, k) => { if (old[k].fig) p.fig = old[k].fig; if (old[k].bank) p.bank = old[k].bank; }); x.problems = x.problems.filter((q) => !replace.includes(q.id)); x.problems.splice(Math.max(0, i), 0, ...ps); } else x.problems = x.problems.concat(ps); return x; });
   const applyMeta = (r) => set((x) => { if (r.subtitle && !x.subtitle) x.subtitle = r.subtitle; if (r.concept && r.concept.body && !html2plain(x.concept.body).trim()) x.concept = { title: r.concept.title || '', body: plain2html(r.concept.body) }; return x; });
@@ -155,13 +157,28 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
   /* ----- 내보내기 ----- */
   const meta = () => Object.assign({}, d, { title, fmt: 'html' });
   const docx = async () => { const figs = {}; for (const p of d.problems) if (p.fig) { try { figs[p.id] = await figToPngs(p.fig); } catch (e) { /* 그림만 빠져요 */ } } AC().download(`${title || '문제지'}_${VIEWS.find((v) => v[0] === d.view)[1]}.docx`, AC().office.docx(meta(), d.view, { academy, withAnswers: d.withAnswers, figs })); };
-  const print = () => {
+  const print = async () => {
     const pagesEl = document.querySelector('.wd-pages'); if (!pagesEl) return;
-    const html = pagesEl.innerHTML.replace(/contenteditable="(true|false)"/g, '').replace(/data-ph="[^"]*"/g, '');
+    let html = pagesEl.innerHTML.replace(/contenteditable="(true|false)"/g, '').replace(/data-ph="[^"]*"/g, '');
+    const saved = AC().docDesigns ? await AC().docDesigns().catch(() => []) : [];
+    const design = saved.length ? await AC().pickDocDesign(saved) : null;
+    if (design === undefined) return; // 취소
+    const extraCss = design ? AC().docDesignCss(design) : '';
+    if (design) html = AC().applyDocFooter(html, design);
     const w = window.open('', '_blank'); if (!w) return toast('팝업 차단을 해제해 주세요.', 'err');
     const css = Array.from(document.querySelectorAll('link[rel=stylesheet]')).map((l) => `<link rel="stylesheet" href="${l.href}">`).join('');
-    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title>${css}<style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}.wd-pages{display:block;padding:0;gap:0}.pg{box-shadow:none!important;margin:0!important;break-after:page}.pg:last-child{break-after:auto}.blk.sel{outline:none!important}.ed:empty:before{content:none!important}</style></head><body class="wd-print" style="--fs:${d.fs}pt"><div class="wd-pages">${html}</div><script>onload=function(){setTimeout(function(){print()},300)}<\/script></body></html>`);
+    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title>${css}<style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}.wd-pages{display:block;padding:0;gap:0}.pg{box-shadow:none!important;margin:0!important;break-after:page}.pg:last-child{break-after:auto}.blk.sel{outline:none!important}.ed:empty:before{content:none!important}${extraCss}</style></head><body class="wd-print" style="--fs:${d.fs}pt"><div class="wd-pages">${html}</div><script>function ready(sel){return Array.from(document.querySelectorAll(sel)).map(function(e){return e.sheet||e.complete?Promise.resolve():new Promise(function(res){e.addEventListener('load',res);e.addEventListener('error',res)})})}function go(){Promise.race([Promise.all(ready('link[rel=stylesheet]').concat(ready('img'))),new Promise(function(res){setTimeout(res,4000)})]).then(function(){print()})}if(document.readyState==='complete')go();else window.addEventListener('load',go)<\/script></body></html>`);
     w.document.close();
+  };
+  // 문제지를 워드 문서로 저장하고 워드 편집기에서 바로 열어요 (문제은행 · AI 도우미 · 서식 편집)
+  const toWord = async () => {
+    try {
+      const figs = {}; for (const p of d.problems) if (p.fig) { try { figs[p.id] = await figToPngs(p.fig); } catch (e) { /* 그림만 빠져요 */ } }
+      const blob = AC().office.docx(meta(), d.view, { academy, withAnswers: d.withAnswers, figs, noSep: true });
+      const file = new File([blob], `${title || '문제지'}_${VIEWS.find((v) => v[0] === d.view)[1]}.docx`, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+      const ids = await AC().fileStore.upload([file], await AC().fileStore.ensureFolder('문제지'));
+      if (ids && ids[0]) { toast('문제지 목록에 저장하고 워드 편집기로 열어요', 'ok'); AC().go('#/word/' + ids[0] + '?from=sets'); }
+    } catch (e) { toast('워드로 열지 못했어요: ' + (e.message || e), 'err'); }
   };
   const toPpt = async () => {
     await flush();
@@ -199,12 +216,12 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
     if (d.view === 'exam') return <div className="hd-exam">
       <div className="ttl"><Editable single tag="span" value={esc(title)} placeholder="제목" onChange={(v) => setTitle(html2plain(v))} /></div>
       <div className="sub"><Editable single tag="span" value={esc(d.subtitle)} placeholder="부제 (선택)" onChange={(v) => set((x) => Object.assign(x, { subtitle: html2plain(v) }), 'sub')} /></div>
-      <table className="info"><tbody><tr><td>이름:</td><td>반:</td><td>점수: &nbsp;&nbsp;&nbsp; / {total}</td></tr></tbody></table>
+      <table className="info"><tbody><tr><td>이름:</td><td>반:</td><td>점수: &nbsp;&nbsp;&nbsp; / {total}</td>{d.code && <td>코드: {d.code}</td>}</tr></tbody></table>
       <Editable className="notice" value={d.notice} placeholder="안내문 (선택)" onChange={(v) => set((x) => Object.assign(x, { notice: v }), 'notice')} />
       <hr />
     </div>;
     return <div className="hd-work">
-      <div className="top">{[academy, d.subject].filter(Boolean).join(' · ')}</div>
+      <div className="top">{[academy, d.subject, d.code ? '코드 ' + d.code : ''].filter(Boolean).join(' · ')}</div>
       <div className="ttl"><span><Editable single tag="span" value={esc(title)} placeholder="제목" onChange={(v) => setTitle(html2plain(v))} />{d.view === 'answers' ? ' — 정답' : d.view === 'sols' && !/풀이|해설/.test(title) ? ' — 풀이' : ''}</span>{d.view !== 'answers' && <span className="nm">이름: ____________</span>}</div>
       <div className="sub"><Editable single tag="span" value={esc(d.subtitle)} placeholder="부제 (선택)" onChange={(v) => set((x) => Object.assign(x, { subtitle: html2plain(v) }), 'sub')} /></div>
     </div>;
@@ -222,7 +239,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
     if (b.k === 'ans') return wrap(<div className="ansrow"><b>{b.n}.</b>{ansEl(p)}</div>);
     if (b.k === 'prob') {
       const stem = <Editable className="stem" value={p.stem} placeholder="문제를 입력하세요" onChange={(v) => updP(p.id, { stem: v }, 'stem' + p.id)} />;
-      if (d.view === 'exam') return wrap(<><div className="q"><span className="no">{b.n}.</span><div className="bd"><div className="stemrow">{stem}{pts(p)}</div>{p.fig && <Fig src={p.fig} />}{choicesEl(p)}{p.source && <div className="src">{p.source}</div>}</div></div><div className={'space ' + (p.type === '서술형' || p.type === '증명' ? 'big' : '')} /></>);
+      if (d.view === 'exam') return wrap(<><div className="q"><span className="no">{b.n}.</span><div className="bd"><div className="stemrow">{stem}{pts(p)}</div>{p.fig && <Fig src={p.fig} />}{choicesEl(p)}</div></div><div className={'space ' + (p.type === '서술형' || p.type === '증명' ? 'big' : '')} /></>);
       if (d.view === 'work') return wrap(<><div className="box"><span className="no">{b.n}.</span><div className="stemrow">{stem}{pts(p)}</div>{p.fig && <Fig src={p.fig} />}{tags(p)}{choicesEl(p)}</div><div className="write" /></>);
       return wrap(<>
         <div className="box"><span className="no">{b.n}.</span><div className="stemrow">{stem}{pts(p)}</div>{p.fig && <Fig src={p.fig} />}{tags(p)}{choicesEl(p)}</div>
@@ -241,7 +258,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
   const secs = [...new Set(d.problems.map((p) => p.section).filter(Boolean))];
   const ribbon = {
     file: <>
-      <Group label="내려받기"><Big icon="word" label="워드 (.docx)" onClick={docx} /><Big icon="print" label="인쇄 · PDF" onClick={print} /><Stack><Small icon="ppt" label="발표 자료로 만들기" onClick={toPpt} /><Small icon="download" label="JSON" onClick={() => AC().download(`${title || '문제지'}.json`, JSON.stringify({ title, subject: d.subject, grade: d.grade, problems: d.problems.map(forAi) }, null, 2), 'application/json')} /></Stack></Group>
+      <Group label="내려받기"><Big icon="word" label="워드 (.docx)" onClick={docx} /><Big icon="print" label="인쇄 · PDF" onClick={print} /><Stack><Small icon="word" label="워드 편집기로 열기" onClick={toWord} /><Small icon="ppt" label="발표 자료로 만들기" onClick={toPpt} /><Small icon="download" label="JSON" onClick={() => AC().download(`${title || '문제지'}.json`, JSON.stringify({ title, subject: d.subject, grade: d.grade, problems: d.problems.map(forAi) }, null, 2), 'application/json')} /></Stack></Group>
       <Group label="문서 정보"><div className="rb-col"><Row><label className="rb-lab">과목</label><select className="rb-sel" value={d.subject} onChange={(e) => set((x) => Object.assign(x, { subject: e.target.value }))}><option value="">-</option>{subjOpts(d.subject).map((s) => <option key={s}>{s}</option>)}</select><label className="rb-lab">학년</label><input className="rb-in sm" value={d.grade} onChange={(e) => set((x) => Object.assign(x, { grade: e.target.value }), 'grade')} /></Row><Row><label className="rb-lab">반</label><select className="rb-sel wide" value={d.cid} onChange={(e) => set((x) => Object.assign(x, { cid: e.target.value }))}><option value="">지정 안 함</option>{AC().classList().map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Row></div></Group>
       <Group label="문서"><Big icon="trash" label="삭제" onClick={onDelete} /></Group>
     </>,
@@ -292,7 +309,7 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
     status={<><span>{pages.length}쪽</span><span>문항 {d.problems.length}개</span><span>배점 합계 {totalPts}점</span><span>{VIEWS.find((v) => v[0] === d.view)[1]}</span><span className="grow" /><Zoom value={zoom} onChange={setZoom} /></>}>
     <div className="wd-scroll" onMouseDown={(e) => { if (e.target === e.currentTarget || e.target.classList.contains('wd-pages')) setSelId(null); }}>
       <div className="wd-zoom" style={{ zoom: z }}>
-        <div className="wd-pages" style={{ '--fs': d.fs + 'pt' }} onFocusCapture={() => setFrozen(true)} onBlurCapture={() => setTimeout(() => setFrozen(false), 0)}>
+        <div className="wd-pages" style={{ '--fs': d.fs + 'pt' }} onFocusCapture={() => setFrozen(true)} onBlurCapture={() => setTimeout(() => setFrozen(false), 0)} onLoadCapture={() => remeasure((t) => t + 1)}>
           {pages.map((pg, i) => <div key={i} className={'pg v-' + d.view} style={{ width: PW, height: PH, padding: `${PT}px ${PX}px ${PB}px` }}>
             <div className="pg-hd">{i > 0 && <><span>{[academy, title].filter(Boolean).join(' ')}</span><span>{d.subtitle}</span></>}</div>
             {pg.full.map(block)}
@@ -303,7 +320,9 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
       </div>
     </div>
     {eq && <EqDialog initial={eq.tex || ''} onClose={() => setEq(null)} onOk={(tex) => { if (eq.span) { eq.span.setAttribute('data-tex', tex); renderEq(eq.span, tex); const ed = eq.span.closest('[contenteditable="true"]'); if (ed) ed.dispatchEvent(new Event('input', { bubbles: true })); } else if (!insertEq(tex)) toast('수식을 넣을 위치를 먼저 클릭하세요.', 'err'); }} />}
-    {bankOn && <BankDialog grade={d.grade || ''} have={d.problems.map((p) => p.bank).filter(Boolean)} onClose={() => setBankOn(false)} onInsert={insertBank} />}
+    {bankOn && (bankKind || (d.subject === '영어' ? 'en' : 'math')) === 'en'
+      ? <EnBankDialog have={d.problems.map((p) => p.bank).filter(Boolean)} kind="en" onKind={setBankKind} onClose={() => setBankOn(false)} onInsert={insertBank} />
+      : bankOn && <BankDialog grade={d.grade || ''} have={d.problems.map((p) => p.bank).filter(Boolean)} kind="math" onKind={setBankKind} onClose={() => setBankOn(false)} onInsert={insertBank} />}
     {dlg && <AiDoc kind={dlg} d={d} sel={sel} onClose={() => setDlg(null)} onResult={(r, mode) => { if (mode === 'edit') { addProblems(r.problems, sel ? [sel.id] : d.problems.map((p) => p.id)); } else { applyMeta(r); addProblems(r.problems); } if (r.title && /^새 문서|^새 문제지|^제목 없음/.test(title)) setTitle(r.title); }} />}
   </Frame>;
 }

@@ -108,7 +108,16 @@ function applySlideOps(d, ops) {
     } else if (o.op === 'move') {
       const k = at(idOf(o.no)); if (k < 0) continue; const [x] = d.slides.splice(k, 1); const to = Math.min(d.slides.length, Math.max(0, Math.floor(Number(o.to)) - 1)); d.slides.splice(to, 0, x); n++; go = to;
     } else if (o.op === 'theme' && THEMES[o.theme]) { themeDeck(d, o.theme); n++; }
-    else if (o.op === 'go') { const k = at(idOf(o.no)); if (k >= 0) go = k; }
+    else if (o.op === 'shape' && ['rect', 'ellipse', 'line'].includes(o.kind)) {
+      const k = at(idOf(o.no)); if (k < 0) continue; const sl = d.slides[k]; const th = THEMES[d.theme] || THEMES.white;
+      const pct = (v, max, dflt) => { const num = Number(v); return Number.isFinite(num) ? R(Math.max(0, Math.min(100, num)) / 100 * max) : dflt; };
+      const x = pct(o.x, SW, SW / 2 - 100), y = pct(o.y, SH, SH / 2 - 60);
+      const w = pct(o.w, SW, o.kind === 'line' ? 300 : 200), h = o.kind === 'line' ? 0 : pct(o.h, SH, o.kind === 'ellipse' ? 160 : 120);
+      const color = /^[0-9a-fA-F]{6}$/.test(String(o.color || '')) ? o.color : th.accent;
+      const shape = o.kind === 'line' ? { id: uid(), t: 'line', x, y, w, h: 0, st: { line: color, lw: 2 } }
+        : { id: uid(), t: o.kind, x, y, w, h, html: o.text ? H(String(o.text)) : '', st: { sz: 18, align: 'center', va: 'middle', color: 'FFFFFF', fill: color, lh: 1.2 } };
+      sl.els.push(shape); n++; if (go === null) go = k;
+    } else if (o.op === 'go') { const k = at(idOf(o.no)); if (k >= 0) go = k; }
   }
   return { d, n, go };
 }
@@ -147,7 +156,31 @@ function TextBody({ el, editing, onText }) {
       onDoubleClick={(e) => { const q = e.target.closest && e.target.closest('.eq'); if (q) window.dispatchEvent(new CustomEvent('ac-eq-edit', { detail: q })); }} />
   </div>;
 }
-function ElView({ el, editing, onText, live }) {
+/** 동영상 주소 → {kind:'yt', id, start} | {kind:'file', url}  (유튜브 주소 · 공유 주소 · 쇼츠 · 11자 아이디 · mp4/webm 주소) */
+export function parseVideo(s) {
+  s = String(s || '').trim(); if (!s) return null;
+  const m = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})/.exec(s) || (/^[\w-]{11}$/.test(s) ? [s, s] : null);
+  if (m) {
+    let start = 0; const q = /[?&#](?:t|start)=([\dhms]+)/.exec(s);
+    if (q) { const v = q[1]; if (/^\d+$/.test(v)) start = Number(v); else { const g = (u) => { const r = new RegExp('(\\d+)' + u).exec(v); return r ? Number(r[1]) : 0; }; start = g('h') * 3600 + g('m') * 60 + g('s'); } }
+    return { kind: 'yt', id: m[1], start };
+  }
+  if (/^https?:\/\/\S+\.(mp4|webm|ogv|ogg|mov|m4v)(\?\S*)?$/i.test(s)) return { kind: 'file', url: s };
+  return null;
+}
+const ytThumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+const ytEmbed = (v, auto) => `https://www.youtube-nocookie.com/embed/${v.id}?rel=0&playsinline=1&modestbranding=1${v.start ? '&start=' + v.start : ''}${auto ? '&autoplay=1' : ''}`;
+function VideoView({ o, box, play }) {
+  const v = o.v || {};
+  if (play) return <div data-el={o.id} className="sl-el vid live" style={box} onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
+    {v.kind === 'yt' ? <iframe src={ytEmbed(v, (o.st || {}).auto)} title="동영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> : <video src={v.url} controls playsInline autoPlay={!!(o.st || {}).auto} />}
+  </div>;
+  return <div data-el={o.id} className="sl-el vid" style={box}>
+    {v.kind === 'yt' ? <img src={ytThumb(v.id)} alt="" draggable={false} /> : <video src={v.url ? v.url + '#t=0.5' : undefined} preload="metadata" muted playsInline />}
+    <span className="vid-play" aria-hidden="true" /><span className="vid-tag">{v.kind === 'yt' ? 'YouTube' : '동영상'}</span>
+  </div>;
+}
+function ElView({ el, editing, onText, live, play }) {
   const o = live ? Object.assign({}, el, live) : el; const st = o.st || {};
   const box = { left: o.x, top: o.y, width: o.w, height: o.h };
   if (o.t === 'line') {
@@ -157,6 +190,7 @@ function ElView({ el, editing, onText, live }) {
   if (st.op != null && st.op < 1) box.opacity = st.op;
   if (o.t === 'image') return <div data-el={o.id} className="sl-el img" style={Object.assign(box, st.rad ? { borderRadius: st.rad, overflow: 'hidden' } : {})}><img src={o.src} alt="" draggable={false} /></div>;
   if (o.t === 'table') return <div data-el={o.id} className="sl-el tbl" style={box}><TableView el={o} /></div>;
+  if (o.t === 'video') return <VideoView o={o} box={box} play={play} />;
   const shape = o.t !== 'text';
   const sty = Object.assign(box, { background: st.fill ? '#' + st.fill : 'transparent', border: st.line ? `${st.lw || 1}px solid #${st.line}` : 'none', borderRadius: o.t === 'ellipse' ? '50%' : st.rad || 0 });
   return <div data-el={o.id} className={'sl-el ' + o.t + (editing ? ' editing' : '') + (shape ? ' shape' : '')} style={sty}><TextBody el={o} editing={editing} onText={onText} /></div>;
@@ -174,10 +208,10 @@ function TableView({ el }) {
   }));
   return <div className="tbv" style={{ fontSize: st.sz || 14, fontFamily: `'${st.font || '맑은 고딕'}', 'Malgun Gothic', sans-serif` }}>{out}</div>;
 }
-export function SlideView({ slide, scale, size }) {
+export function SlideView({ slide, scale, size, play }) {
   const z = size || { w: SW, h: SH };
   return <div className="sl-view" style={{ width: z.w * scale, height: z.h * scale }}>
-    <div className="sl-slide" style={{ width: z.w, height: z.h, background: '#' + (slide.bg || 'FFFFFF'), transform: `scale(${scale})` }}>{slide.els.map((el) => <ElView key={el.id} el={el} />)}</div>
+    <div className="sl-slide" style={{ width: z.w, height: z.h, background: '#' + (slide.bg || 'FFFFFF'), transform: `scale(${scale})` }}>{slide.els.map((el) => <ElView key={el.id} el={el} play={play} />)}</div>
   </div>;
 }
 
@@ -290,6 +324,8 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
     addEl({ id: uid(), t: 'table', x: R((SW - b.w) / 2), y: R((SH - b.h) / 2), w: b.w, h: b.h, tb, st: { sz: Math.max(10, Math.min(40, Math.round((b.k ? 14 * b.k : 16 * K)))), line: '555555', lw: 1, color: '222222', cell: 'FFFFFF', head: o.head ? 'DCE6F2' : '', headB: !!o.head } });
   };
   const fitPage = (fn) => setSlide((sl) => fn(sl) || sl);
+  const [vidDlg, setVidDlg] = useState(false);
+  const addVideo = (v, auto) => { const w = R(SW * 0.62), h = R(w * 9 / 16); addEl({ id: uid(), t: 'video', x: R((SW - w) / 2), y: R(Math.max(KR(20), (SH - h) / 2 + KR(30))), w, h, v, st: auto ? { auto: true } : {} }); };
   const addImage = async (file) => {
     if (!file || !/^image\//.test(file.type)) return;
     try { const im = await shrinkImage(file); let w = im.w, h = im.h; const k = Math.min(1, SW * 0.66 / w, SH * 0.74 / h); w = R(w * k); h = R(h * k); addEl({ id: uid(), t: 'image', x: R((SW - w) / 2), y: R((SH - h) / 2), w, h, src: im.src, st: {} }); }
@@ -341,7 +377,7 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
         if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
         const sn = e.altKey ? { dx, dy, guides: null } : snapMove(d.orig, dx, dy, S.current.slide.els.filter((x) => !d.ids.includes(x.id)), 6 / sc, S.current.W, S.current.H);
         const lv = {}; d.orig.forEach((o) => { lv[o.id] = { x: R(o.x + sn.dx), y: R(o.y + sn.dy) }; }); liveRef.current = lv; setLive(lv); setGuides(sn.guides);
-      } else if (d.mode === 'resize') { const lv = { [d.id]: resizeBox(d.orig, d.dir, dx, dy, e.shiftKey || d.orig.t === 'image') }; liveRef.current = lv; setLive(lv); }
+      } else if (d.mode === 'resize') { const lv = { [d.id]: resizeBox(d.orig, d.dir, dx, dy, e.shiftKey || d.orig.t === 'image' || d.orig.t === 'video') }; liveRef.current = lv; setLive(lv); }
       else setMarq({ x: Math.min(d.p0.x, p.x), y: Math.min(d.p0.y, p.y), w: Math.abs(dx), h: Math.abs(dy) });
     };
     const up = () => {
@@ -361,7 +397,7 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
       if (show || document.querySelector('.dlg-wrap')) return;
       const k = e.key, ctrl = e.ctrlKey || e.metaKey;
       if (ctrl && k.toLowerCase() === 's') { e.preventDefault(); flush(); return; }
-      if (k === 'F5' && !poster) { e.preventDefault(); setShow({ start: e.shiftKey ? ci : 0 }); return; }
+      if (k === 'F5' && !poster) { e.preventDefault(); setShow({ start: e.shiftKey || e.altKey ? ci : 0, presenter: e.altKey }); return; }
       if (editing) { if (k === 'Escape') { e.preventDefault(); endEdit(); } return; }
       if (isField(e.target)) return;
       if (ctrl && (k.toLowerCase() === 'z' || k.toLowerCase() === 'y')) { e.preventDefault(); if (k.toLowerCase() === 'y' || e.shiftKey) U.redo(); else U.undo(); return; }
@@ -474,6 +510,7 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
       <Group label="그림으로 저장"><Big icon="image" label="PNG (이 페이지)" onClick={() => savePng(false)} /><Stack><Small icon="download" label="모든 페이지 PNG" disabled={slides.length < 2} onClick={() => savePng(true)} /><Small icon="copy" label="그림으로 복사" onClick={copyPng} /></Stack></Group>
       <Group label="인쇄 · 파일"><Big icon="print" label="인쇄 · PDF" onClick={async () => { await flush(); setPrinting(true); }} /><Big icon="ppt" label="파워포인트 (.pptx)" onClick={download} /></Group>
       <Group label="안내"><div className="rb-note">PNG 그림은 캔바 · PAL 디자인 · 블로그 · 카카오톡에 그대로 올릴 수 있습니다.<br />[그림으로 복사] 후 캔바에서 Ctrl+V 하면 바로 들어갑니다.</div></Group>
+      {onDelete ? <Group label="문서"><Big icon="trash" label="삭제" onClick={onDelete} /></Group> : null}
     </> : <>
       <Group label="내려받기"><Big icon="ppt" label="파워포인트 (.pptx)" onClick={download} /><Big icon="print" label="인쇄 · PDF" onClick={async () => { await flush(); setPrinting(true); }} /></Group>
       <Group label="그림"><Big icon="image" label="PNG (이 슬라이드)" onClick={() => savePng(false)} /><Stack><Small icon="download" label="모든 슬라이드 PNG" onClick={() => savePng(true)} /><Small icon="copy" label="그림으로 복사" onClick={copyPng} /></Stack></Group>
@@ -508,6 +545,7 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
       <Group label="텍스트"><Big icon="text" label="텍스트 상자" onClick={addText} /></Group>
       <Group label="일러스트레이션"><Big icon="image" label="그림" onClick={() => imgIn.current && imgIn.current.click()} /><Stack><Small icon="rect" label="사각형" onClick={() => addShape('rect')} /><Small icon="ellipse" label="타원" onClick={() => addShape('ellipse')} /><Small icon="line" label="선" onClick={() => addShape('line')} /></Stack></Group>
       <Group label="표"><Big icon="excel" label="엑셀 표" onClick={() => setPick(true)} /><Small icon="table" label="빈 표" onClick={() => addTable(blankTable(3, 4), { head: true })} /></Group>
+      {!poster && <Group label="미디어"><Big icon="video" label="동영상" title="유튜브 · 동영상 주소 넣기" onClick={() => setVidDlg(true)} /></Group>}
       <Group label="기호">{symDrop}<Big icon="eq" label="수식" onClick={() => { if (!editing) return toast('글상자 안을 먼저 클릭하세요.', 'err'); setEq({ insert: true }); }} /></Group>
     </>,
     design: <>
@@ -515,7 +553,7 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
       <Group label="배경"><ColorBtn icon="fill" label="배경 색 (현재 슬라이드)" value={slide && slide.bg} onPick={(c) => setSlide((sl) => Object.assign(sl, { bg: c || 'FFFFFF' }))} /><Small label="모든 슬라이드에 적용" onClick={() => setDeck((d) => { d.slides.forEach((x) => { x.bg = slide.bg; }); return d; })} /></Group>
     </>,
     show: <>
-      <Group label="슬라이드 쇼 시작"><Big icon="play" label="처음부터" onClick={() => setShow({ start: 0 })} /><Big icon="slide" label="현재 슬라이드부터" onClick={() => setShow({ start: ci })} /></Group>
+      <Group label="슬라이드 쇼 시작"><Big icon="play" label="처음부터" onClick={() => setShow({ start: 0 })} /><Big icon="slide" label="현재 슬라이드부터" onClick={() => setShow({ start: ci })} /><Big icon="presenter" label="발표자 보기" title="발표자 보기 (Alt+F5): 현재 · 다음 슬라이드, 노트, 타이머. 청중 화면은 새 창으로 열어 프로젝터에 띄워요." onClick={() => setShow({ start: ci, presenter: true })} /></Group>
       <Group label="안내"><div className="rb-note">F5 처음부터 · Shift+F5 현재 슬라이드부터<br />→ · Space 다음, ← 이전, Esc 끝내기</div></Group>
     </>,
     view: <>
@@ -577,7 +615,9 @@ export function SlidesEditor({ initial, title0, academy, onBack, onSave, onDelet
     </div>
     <input ref={imgIn} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(e) => { addImage(e.target.files[0]); e.target.value = ''; }} />
     {printing && createPortal(<div ref={printRef} className="sl-print-src">{slides.map((sl) => <SlideView key={sl.id} slide={sl} scale={1} size={Z} />)}</div>, document.body)}
-    {show && <Show slides={slides} size={Z} start={show.start} onClose={(i) => { setShow(null); if (i != null) setCur(Math.min(i, slides.length - 1)); }} />}
+    {show && !show.presenter && <Show slides={slides} size={Z} start={show.start} onClose={(i) => { setShow(null); if (i != null) setCur(Math.min(i, slides.length - 1)); }} />}
+    {show && show.presenter && <Presenter slides={slides} size={Z} start={show.start} title={title} onClose={(i) => { setShow(null); if (i != null) setCur(Math.min(i, slides.length - 1)); }} />}
+    {vidDlg && <VideoDialog onClose={() => setVidDlg(false)} onOk={(v, auto) => { addVideo(v, auto); setVidDlg(false); }} />}
     {eq && <EqDialog initial={eq.tex || ''} onClose={() => setEq(null)} onOk={(tex) => { if (eq.span) { eq.span.setAttribute('data-tex', tex); renderEq(eq.span, tex); const ed = eq.span.closest('[contenteditable="true"]'); if (ed) ed.dispatchEvent(new Event('input', { bubbles: true })); } else if (!insertEq(tex)) toast('글상자 안을 먼저 클릭하세요.', 'err'); }} />}
     {pick && <SheetPick onClose={() => setPick(false)} onPick={(tb, o) => addTable(tb, o)} />}
     {tedit && slide && slide.els.find((x) => x.id === tedit) && <TableEdit el={slide.els.find((x) => x.id === tedit)} onClose={() => setTedit(null)} onOk={(tb, st) => updEls([tedit], (x) => { x.tb = tb; x.st = st; })} />}
@@ -608,8 +648,109 @@ function Show({ slides, size, start, onClose }) {
   };
   const sc = Math.min(vp.w / size.w, vp.h / size.h);
   return createPortal(<div className="sl-show" ref={ref} tabIndex={-1} onKeyDown={key} onClick={() => go(1)} onContextMenu={(e) => { e.preventDefault(); go(-1); }}>
-    {i < slides.length ? <SlideView slide={slides[i]} scale={sc} size={size} /> : <div className="sl-end">슬라이드 쇼를 마쳤습니다. 클릭하면 끝냅니다.</div>}
+    {i < slides.length ? <SlideView key={i} slide={slides[i]} scale={sc} size={size} play /> : <div className="sl-end">슬라이드 쇼를 마쳤습니다. 클릭하면 끝냅니다.</div>}
     <div className="sl-show-n">{Math.min(i + 1, slides.length)} / {slides.length}</div>
+  </div>, document.body);
+}
+
+/* ---------- 동영상 넣기 ---------- */
+function VideoDialog({ onOk, onClose }) {
+  const [url, setUrl] = useState(''); const [auto, setAuto] = useState(false);
+  const v = parseVideo(url);
+  const ok = () => { if (v) onOk(v, auto); };
+  return <Dialog title="동영상 넣기" onClose={onClose} width={520} buttons={<><Btn onClick={onClose}>취소</Btn><Btn primary disabled={!v} onClick={ok}>넣기</Btn></>}>
+    <Field label="유튜브 주소 또는 동영상 파일 주소" hint="예: https://youtu.be/… · youtube.com/watch?v=… · 쇼츠 · …&t=90 (90초부터) · https://…/video.mp4">
+      <input className="inp" autoFocus value={url} placeholder="https://www.youtube.com/watch?v=" onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') ok(); }} />
+    </Field>
+    {url.trim() && !v && <p className="vd-err">유튜브 주소나 mp4 · webm 주소가 아니에요.</p>}
+    {v && <div className="vd-prev">{v.kind === 'yt' ? <img src={ytThumb(v.id)} alt="" /> : <video src={v.url} controls preload="metadata" />}<div><b>{v.kind === 'yt' ? 'YouTube' : '동영상 파일'}</b>{v.start ? <span> · {Math.floor(v.start / 60)}분 {v.start % 60}초부터</span> : null}</div></div>}
+    <label className="rb-chk" style={{ marginTop: 10 }}><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> 슬라이드 쇼에서 이 슬라이드가 나오면 바로 재생</label>
+    <p className="vd-note">편집 화면에서는 미리보기 그림으로 보이고, 슬라이드 쇼 · 발표자 보기에서 재생돼요. 인터넷이 연결돼 있어야 해요.</p>
+  </Dialog>;
+}
+
+/* ---------- 발표자 보기 ---------- */
+// 이 창: 현재 · 다음 슬라이드, 노트, 경과 시간, 슬라이드 목록. 청중 화면은 새 창으로 열어 프로젝터(두 번째 화면)로 옮긴 뒤 클릭하면 전체 화면이 돼요.
+const two = (n) => String(n).padStart(2, '0');
+const hms = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return (t >= 3600 ? Math.floor(t / 3600) + ':' : '') + two(Math.floor(t / 60) % 60) + ':' + two(t % 60); };
+function Presenter({ slides, size, start, title, onClose }) {
+  const n = slides.length;
+  const [i, setI] = useState(Math.min(start || 0, n - 1)); const iRef = useRef(i); iRef.current = i;
+  const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
+  const [aud, setAud] = useState(null); const audRef = useRef(null); audRef.current = aud;
+  const [avp, setAvp] = useState({ w: 1280, h: 720 });
+  const [black, setBlack] = useState(false);
+  const [t0, setT0] = useState(Date.now()); const [paused, setPaused] = useState(null); const [now, setNow] = useState(Date.now());
+  const [fz, setFz] = useState(() => Number(localStorage.getItem('pal:presenterFont')) || 20);
+  const ref = useRef(null); const thumbs = useRef(null);
+  const go = (d) => setI((x) => Math.max(0, Math.min(n - 1, x + d)));
+  const keyRef = useRef(null);
+  keyRef.current = (e) => {
+    const k = e.key; if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'n'].includes(k)) { e.preventDefault(); go(1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p'].includes(k)) { e.preventDefault(); go(-1); }
+    else if (k === 'Home') setI(0); else if (k === 'End') setI(n - 1);
+    else if (k === 'b' || k === 'B' || k === '.') setBlack((b) => !b);
+    else if (k === 'Escape') onClose(iRef.current);
+  };
+  useEffect(() => {
+    if (ref.current) ref.current.focus();
+    const tick = setInterval(() => setNow(Date.now()), 500);
+    const rs = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    const kd = (e) => keyRef.current(e);
+    window.addEventListener('resize', rs); window.addEventListener('keydown', kd);
+    return () => { clearInterval(tick); window.removeEventListener('resize', rs); window.removeEventListener('keydown', kd); const a = audRef.current; if (a && !a.w.closed) a.w.close(); };
+  }, []);
+  useEffect(() => { const b = thumbs.current && thumbs.current.children[i]; if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [i]);
+  const openAud = () => {
+    if (aud && !aud.w.closed) { aud.w.focus(); return; }
+    const w = window.open('', 'pal-audience', 'popup=yes,width=1280,height=720');
+    if (!w) { toast('팝업이 막혔어요. 주소창 오른쪽에서 이 사이트의 팝업을 허용해 주세요.', 'err'); return; }
+    const d = w.document; d.open(); d.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>' + esc(title || '슬라이드 쇼') + ' - 청중 화면</title><base href="' + esc(location.href) + '"></head><body></body></html>'); d.close();
+    document.querySelectorAll('link[rel="stylesheet"], style').forEach((x) => d.head.appendChild(d.importNode(x, true)));
+    d.body.style.cssText = 'margin:0;background:#000;overflow:hidden;height:100vh';
+    const root = d.createElement('div'); root.className = 'sl-aud'; d.body.appendChild(root);
+    const rs = () => setAvp({ w: w.innerWidth, h: w.innerHeight }); rs();
+    w.addEventListener('resize', rs);
+    w.addEventListener('keydown', (e) => keyRef.current(e));
+    w.addEventListener('click', () => { if (!d.fullscreenElement && d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {}); });
+    w.addEventListener('pagehide', () => setAud(null));
+    setAud({ w, root });
+  };
+  const closeAud = () => { if (aud && !aud.w.closed) aud.w.close(); setAud(null); };
+  const elapsed = (paused || now) - t0;
+  const pauseBtn = () => { if (paused) { setT0(t0 + (Date.now() - paused)); setPaused(null); } else setPaused(Date.now()); };
+  const setFont = (v) => { const x = Math.max(12, Math.min(44, v)); setFz(x); try { localStorage.setItem('pal:presenterFont', String(x)); } catch (e) { /* 무시 */ } };
+  const live = !!(aud && !aud.w.closed);
+  // 크기: 위 막대 52, 아래 목록 96
+  const bodyH = vp.h - 52 - 104, curW = Math.max(240, vp.w * 0.6 - 36), sideW = Math.max(200, vp.w * 0.4 - 36);
+  const sc = Math.min(curW / size.w, (bodyH - 40) / size.h), nsc = Math.min(sideW / size.w, (bodyH * 0.42) / size.h);
+  const asc = Math.min(avp.w / size.w, avp.h / size.h);
+  const cur = slides[i], next = slides[i + 1];
+  return createPortal(<div className="sl-pres" ref={ref} tabIndex={-1}>
+    <div className="pr-top">
+      <div className="pr-timer"><b>{hms(elapsed)}</b><button type="button" onClick={pauseBtn}>{paused ? '계속' : '일시 정지'}</button><button type="button" onClick={() => { setT0(Date.now()); setPaused(paused ? Date.now() : null); }}>처음부터</button></div>
+      <div className="pr-clock">{two(new Date(now).getHours())}:{two(new Date(now).getMinutes())}</div>
+      <div className="grow" />
+      <button type="button" className={'pr-btn' + (black ? ' on' : '')} title="청중 화면 검게 (B)" onClick={() => setBlack(!black)}>화면 가리기</button>
+      {live ? <button type="button" className="pr-btn on" onClick={closeAud}>청중 화면 닫기</button> : <button type="button" className="pr-btn pri" onClick={openAud}>청중 화면 열기</button>}
+      <button type="button" className="pr-btn" onClick={() => onClose(i)}>끝내기</button>
+    </div>
+    <div className="pr-body" style={{ height: bodyH }}>
+      <div className="pr-cur">
+        <div className="pr-cap">현재 슬라이드 {i + 1} / {n}{live ? '' : ' · 청중 화면을 열면 프로젝터로 보낼 수 있어요'}</div>
+        <div className={'pr-frame' + (black ? ' dim' : '')}><SlideView slide={cur} scale={sc} size={size} play={!live} /></div>
+        <div className="pr-nav"><button type="button" disabled={i === 0} onClick={() => go(-1)}>◀ 이전</button><span>{i + 1} / {n}</span><button type="button" disabled={i >= n - 1} onClick={() => go(1)}>다음 ▶</button></div>
+      </div>
+      <div className="pr-side">
+        <div className="pr-cap">다음 슬라이드</div>
+        {next ? <div className="pr-next" onClick={() => go(1)}><SlideView slide={next} scale={nsc} size={size} /></div> : <div className="pr-end" style={{ height: size.h * nsc, width: size.w * nsc }}>마지막 슬라이드예요</div>}
+        <div className="pr-cap row">노트<span className="grow" /><button type="button" title="글자 작게" onClick={() => setFont(fz - 2)}>가-</button><button type="button" title="글자 크게" onClick={() => setFont(fz + 2)}>가+</button></div>
+        <div className="pr-notes" style={{ fontSize: fz }}>{(cur.notes || '').trim() ? cur.notes : <span className="faint">이 슬라이드에는 노트가 없어요.</span>}</div>
+      </div>
+    </div>
+    <div className="pr-thumbs" ref={thumbs}>{slides.map((sl, k) => <button type="button" key={sl.id} className={k === i ? 'on' : ''} onClick={() => setI(k)} title={'슬라이드 ' + (k + 1)}><SlideView slide={sl} scale={128 / size.w} size={size} /><span>{k + 1}</span></button>)}</div>
+    {live && createPortal(black ? <div className="sl-aud-black" /> : <div className="sl-aud-in"><SlideView slide={cur} scale={asc} size={size} play /></div>, aud.root)}
   </div>, document.body);
 }
 

@@ -186,6 +186,7 @@ const SITE = {
       "/verify-email": "/site/verify-email.html",
       "/terms": "/site/terms.html",
       "/privacy": "/site/privacy.html",
+      "/app-terms": "/site/app-terms.html",
       "/refund": "/site/refund.html",
       "/support": "/site/support.html",
       "/palcss1": "/site/palcss1.html",
@@ -253,10 +254,14 @@ const SITE = {
     "/jjedu-ms-canva/",
     "/pal-console/",
     "/palmath/",
+    "/edu-palbank/",
     "/palacademy/",
+    "/palparents/",
+    "/palattend/",
     "/purpletalk/",
     "/korail-lcd/",
-    "/dronegame/"
+    "/dronegame/",
+    "/3dpill/"
   ],
   "rootFiles": [
     "/favicon.png",
@@ -275,10 +280,15 @@ const SITE = {
     "/birye-sikdang",
     "/jjedu-ms-canva",
     "/palmath",
+    "/edu-palbank",
+    "/edu-palbank/english",
     "/palacademy",
+    "/palacademy/admin",
+    "/palparents",
     "/purpletalk",
     "/korail-lcd",
-    "/dronegame"
+    "/dronegame",
+    "/3dpill"
   ],
   "proxies": {
     "/putreceipt": {

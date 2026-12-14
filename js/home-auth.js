@@ -79,6 +79,7 @@
   function openModal() {
     var prev = document.activeElement;
     var card = h('div', { class: 'au-card', role: 'dialog', 'aria-modal': 'true' });
+    var bd = h('div', { class: 'au-brand', 'aria-hidden': 'true' }); bd.innerHTML = '<span class="au-mark">P</span><span>PAL</span>'; card.appendChild(bd);
     var ov = h('div', { class: 'au-ov' }, card);
     openCount++;
     function close() { document.removeEventListener('keydown', onKey, true); ov.remove(); openCount--; if (prev && prev.focus) try { prev.focus(); } catch (e) {} }

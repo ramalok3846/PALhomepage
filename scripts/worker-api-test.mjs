@@ -1,5 +1,5 @@
 // Cloudflare Worker 의 서버 기능 API 테스트: 가짜 Google/Firebase 서버(OAuth · 공개키 · Identity Toolkit · Realtime Database)를 만들어
-// worker/index.js 를 통해 /api/admin-accounts · /api/billing · /api/sso-exchange 가 Vercel 과 같은 결과를 내는지 확인해요.
+// worker/index.js 를 통해 /api/admin-accounts · /api/billing · /api/sso-exchange · /api/pal-parents 등이 Vercel 과 같은 결과를 내는지 확인해요.
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -37,6 +37,7 @@ const setAt = (p, v) => { const ks = p.split('/').filter(Boolean); if (!ks.lengt
 const etagOf = (v) => 'etag-' + crypto.createHash('md5').update(JSON.stringify(v === undefined ? null : v)).digest('hex').slice(0, 8);
 const json = (o, status = 200, headers) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', ...(headers || {}) } });
 
+const ttsCalls = [];
 async function fakeFetch(input, init) {
   const req = input instanceof Request ? input : new Request(input, init);
   const u = new URL(req.url); const method = req.method; const bodyText = ['GET', 'HEAD'].includes(method) ? '' : await req.text();
@@ -45,6 +46,7 @@ async function fakeFetch(input, init) {
     const obj = decodeURIComponent(u.pathname.split('/').slice(2).join('/'));
     if (!u.searchParams.get('X-Goog-Signature')) return new Response('', { status: 403 });
     if (!storageObjs.has(obj)) return new Response('', { status: 404 });
+    if (typeof storageObjs.get(obj) === 'string') return new Response(storageObjs.get(obj), { status: 200 }); // 작은 텍스트 파일(latest.yml)
     return new Response('x', { status: 206, headers: { 'content-range': 'bytes 0-0/' + storageObjs.get(obj) } });
   }
   if (u.host === 'oauth2.googleapis.com') {
@@ -53,6 +55,12 @@ async function fakeFetch(input, init) {
     const claims = JSON.parse(Buffer.from(p, 'base64url').toString());
     if (!verified || claims.iss !== EMAIL) return json({ error: 'invalid_grant' }, 400);
     return json({ access_token: 'AT-OK', expires_in: 3600 });
+  }
+  if (u.host === 'texttospeech.googleapis.com') { // 가짜 Cloud Text-to-Speech: 서비스 계정 토큰이 있어야 하고, 문장을 그대로 담은 가짜 MP3 를 돌려줘요
+    if (req.headers.get('authorization') !== 'Bearer AT-OK') return json({ error: { message: 'unauth' } }, 401);
+    const body = JSON.parse(bodyText); ttsCalls.push(body);
+    if (/\[실패\]/.test(body.input.text)) return json({ error: { message: 'quota' } }, 429);
+    return json({ audioContent: Buffer.from('MP3:' + body.voice.name + ':' + body.audioConfig.speakingRate + ':' + body.input.text).toString('base64') });
   }
   if (u.host === 'www.googleapis.com' && u.pathname.includes('/jwk/')) return json({ keys: [gJwk] });
   if (req.headers.get('authorization') !== 'Bearer AT-OK' && u.searchParams.get('access_token') !== 'AT-OK') return json({ error: { message: 'unauth' } }, 401);
@@ -418,6 +426,349 @@ setAt('users/M2/consent', null);
   ok(d.status === 200 && d.body.files['PALbrowserSetup.exe'].ready === true && d.body.files['PALbrowserSetup.apk'].ready === false, '다운로드: 상태 조회(로그인 없이) — 있는 파일만 ready');
   d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'), ENV);
   ok(d.status === 500 && d.body.error === 'server_misconfigured', '다운로드: 저장소 이름 환경변수가 없으면 500 안내');
+  // PAL 윈도우 앱 자동 업데이트 (electron-updater generic): /api/app-update/<종류>/latest.yml · 설치 파일 이동
+  storageObjs.set('releases/apps/update/attend/latest.yml', 'version: 1.0.9\nfiles:\n  - url: PAL-attend-setup-1.0.9.exe\n    sha512: abc\n    size: 123\npath: PAL-attend-setup-1.0.9.exe\nsha512: abc\nreleaseDate: \'2026-12-14T00:00:00.000Z\'\n');
+  storageObjs.set('releases/apps/update/attend/PAL-attend-setup-1.0.9.exe', 90000000);
+  const up = async (path) => { const r = await worker.fetch(new Request('https://www.ramalok.kr/api/app-update/' + path, { redirect: 'manual' }), ENVD); return { status: r.status, text: await r.text(), loc: r.headers.get('location'), type: r.headers.get('content-type'), cache: r.headers.get('cache-control') }; };
+  d = await up('attend/latest.yml');
+  ok(d.status === 200 && /^version: 1\.0\.9/.test(d.text) && /yaml/.test(d.type) && /no-store/.test(d.cache), '자동 업데이트: latest.yml 을 그대로 돌려줘요 (캐시 안 함)');
+  d = await up('attend/PAL-attend-setup-1.0.9.exe');
+  ok(d.status === 302 && /^https:\/\/storage\.googleapis\.com\/.*releases%2Fapps%2Fupdate%2Fattend%2FPAL-attend-setup-1\.0\.9\.exe/.test(decodeURIComponent(d.loc || '') .replace(/\//g, '%2F').replace('storage.googleapis.com%2F', 'storage.googleapis.com/')) || (d.status === 302 && /storage\.googleapis\.com/.test(d.loc || '') && /PAL-attend-setup-1\.0\.9\.exe/.test(d.loc || '')), '자동 업데이트: 설치 파일은 잠깐 유효한 저장소 링크로 이동(302)');
+  storageObjs.set('releases/apps/update/attend/latest-android.json', '{"versionCode":14,"versionName":"1.0.0","file":"PAL-attend-14.apk","sha256":"x"}');
+  storageObjs.set('releases/apps/update/attend/PAL-attend-14.apk', 30000000);
+  d = await up('attend/latest-android.json');
+  ok(d.status === 200 && /json/.test(d.type) && JSON.parse(d.text).versionCode === 14, '안드로이드 자동 업데이트: latest-android.json 을 돌려줘요');
+  d = await up('attend/PAL-attend-14.apk');
+  ok(d.status === 302 && /PAL-attend-14\.apk/.test(decodeURIComponent(d.loc || '')), '안드로이드 자동 업데이트: APK 는 저장소 링크로 이동');
+  d = await up('parent/latest.yml');
+  ok(d.status === 404, '자동 업데이트: 아직 올라오지 않은 종류는 404');
+  d = await up('other/latest.yml');
+  ok(d.status === 404 || d.status === 400, '자동 업데이트: 모르는 앱 이름은 거부');
+  d = await up('attend/..%2Fsecret.exe');
+  ok(d.status !== 302 && d.status !== 200, '자동 업데이트: 경로를 벗어나는 이름은 거부');
+  d = await up('attend/evil.sh');
+  ok(d.status === 400, '자동 업데이트: 정해진 확장자(exe · blockmap · latest.yml)만 허용');
+  // PAL 앱(학부모 · 출결) 설치 파일: GitHub Actions 가 올린 것을 로그인 없이 (앱 이용 약관 버전과 함께) 받아요
+  storageObjs.set('releases/apps/PAL-parents.apk', 18000000);
+  d = await get('?status=pal_apps');
+  ok(d.status === 200 && d.body.files['PAL-parents.apk'].ready === true && d.body.files['PAL-attend.apk'].ready === false && d.body.files['PAL-parents-setup.exe'].ready === false, 'PAL 앱 다운로드: 사이트에 올라온 파일만 ready (로그인 없이 확인)');
+  d = await get('?file=PAL-parents.apk');
+  ok(d.status === 403 && d.body.error === 'consent_required', 'PAL 앱 다운로드: 약관 동의 버전 없이는 403');
+  d = await get('?file=PAL-parents.apk&consent=2020-01-01');
+  ok(d.status === 403, 'PAL 앱 다운로드: 옛 약관 버전이면 403');
+  d = await get('?file=PAL-parents.apk&consent=2026-12-15');
+  ok(d.status === 200 && /^https:\/\/storage\.googleapis\.com\//.test(d.body.url) && d.body.size === 18000000, 'PAL 앱 다운로드: 로그인 없이 약관 동의 버전만 맞으면 임시 서명 링크');
+  d = await get('?file=PAL-attend.apk&consent=2026-12-15');
+  ok(d.status === 404 && d.body.error === 'file_not_found', 'PAL 앱 다운로드: 아직 안 올라온 파일은 404(준비 중)');
+  d = await get('?file=PALbrowserSetup.exe&consent=2026-12-15');
+  ok(d.status === 401, 'PAL 앱 다운로드: 다른 상품 파일은 여전히 로그인 필요');
+}
+// 9) PAL edu 패런츠 (학부모 앱 API): 학생번호 발급 → 학생번호 로그인 → 요약 · 메시지 → 번호 바꾸기 · 지우기
+{
+  const { createRequire } = await import('node:module');
+  const pp = createRequire(import.meta.url)(path.join(root, 'lib/pal-parents-core.js'));
+  const AID = 'ACAD0001', D = 'palacademy/data/' + AID;
+  const kst = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
+  const today = kst(Date.now());
+  ['PT1', 'PS1', 'PX1'].forEach((u) => addUser(u, {}));
+  setAt('palacademy/academies/' + AID, { name: '테스트학원', phone: '02-000-0000', owner: 'PT1' });
+  setAt('palacademy/members/' + AID, { PT1: { role: 'teacher' }, PS1: { role: 'staff', perm: { students: false } } });
+  setAt(D + '/students', { st1: { name: '김학생', grade: '고2', school: '한빛고', phone: '010-1111-2222', pphone: '010-3333-4444', fee: 300000, memo: '내부 메모', classes: { c1: true }, pt: 5 }, st2: { name: '이학생', grade: '고1' } });
+  setAt(D + '/classes/c1', { name: '수학A', room: '1관', sched: [{ d: 1, s: '16:00', e: '18:00' }] });
+  setAt(D + '/progress/c1/p1', { ord: 1, date: today, unit: '수열', content: '등차수열', hw: '쎈 p.10~12' });
+  setAt(D + '/points/st1/k1', { k: 'good', name: '칭찬', pts: 2, cid: 'c1', at: Date.now() });
+  setAt(D + '/attend/st1/' + today, { c1: { st: 'late', min: 5 } });
+  setAt(D + '/tests/t1', { name: '단원평가', date: today, cid: 'c1', max: 100 });
+  setAt(D + '/scores/t1/st1', { score: 88 });
+  const PU = '/api/pal-parents';
+  const call = async (body, token, headers) => { const r = await worker.fetch(new Request('https://www.ramalok.kr' + PU, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(headers || {}) }, body: JSON.stringify(body || {}) }), ENV); return { status: r.status, body: await r.json(), cors: r.headers.get('access-control-allow-origin') }; };
+  let q = await worker.fetch(new Request('https://www.ramalok.kr' + PU, { method: 'OPTIONS' }), ENV);
+  ok(q.status === 200 && q.headers.get('access-control-allow-origin') === '*', '패런츠: 앱용 CORS(OPTIONS) 허용');
+  q = await call({ action: 'summary' });
+  ok(q.status === 401 && q.body.error === 'bad_token' && q.cors === '*', '패런츠: 토큰 없이 요약 → 401');
+  q = await call({ action: 'issue', aid: AID, sids: ['st1'] });
+  ok(q.status === 401 && q.body.error === 'missing_token', '패런츠: 학원 로그인 없이 학생번호 발급 → 401');
+  q = await call({ action: 'issue', aid: AID, sids: ['st1'] }, mintIdToken('PX1'));
+  ok(q.status === 403 && q.body.error === 'not_member', '패런츠: 학원 구성원이 아니면 발급 403');
+  q = await call({ action: 'issue', aid: AID, sids: ['st1'] }, mintIdToken('PS1'));
+  ok(q.status === 403 && q.body.error === 'no_permission', "패런츠: '학생 관리' 권한이 꺼진 직원은 발급 403");
+  q = await call({ action: 'issue', aid: AID, sids: ['st1', 'st2', 'nobody', '../x'] }, mintIdToken('PT1'));
+  const code1 = q.body.codes && q.body.codes.st1;
+  ok(q.status === 200 && pp.CODE_RE.test(code1 || '') && pp.CODE_RE.test(q.body.codes.st2 || '') && Object.keys(q.body.codes).length === 2, '패런츠: 선생님이 학생번호 발급(영숫자 8자, 없는 학생은 건너뜀)');
+  ok(getAt(D + '/students/st1/palNo') === code1 && getAt('palacademy/palno/' + code1).sid === 'st1' && getAt('palacademy/palno/' + code1).aid === AID, '패런츠: 학생 정보와 번호표(palno)에 함께 저장');
+  q = await call({ action: 'login', code: 'abc' });
+  ok(q.status === 400 && q.body.error === 'bad_code', '패런츠: 8자리가 아니면 400');
+  q = await call({ action: 'login', code: 'ZZZZ2222' });
+  ok(q.status === 404 && q.body.error === 'not_found', '패런츠: 없는 학생번호 → 404');
+  q = await call({ action: 'login', code: code1.toLowerCase().slice(0, 4) + '-' + code1.toLowerCase().slice(4) });
+  const tok1 = q.body.token;
+  ok(q.status === 200 && tok1 && q.body.child.name === '김학생' && q.body.academy.name === '테스트학원' && q.body.exp > Date.now() + 50 * 864e5, '패런츠: 소문자 · 하이픈을 섞어도 학생번호로 로그인');
+  q = await call({ action: 'summary', token: tok1 });
+  const sj = JSON.stringify(q.body);
+  ok(q.status === 200 && q.body.child.school === '한빛고' && q.body.classes[0].name === '수학A' && q.body.points.total === 5 && q.body.points.recent[0].cls === '수학A', '패런츠: 요약 — 학생 · 반 · 포인트');
+  ok(q.body.homework.length === 1 && q.body.homework[0].hw === '쎈 p.10~12' && q.body.attend[0].items[0].st === 'late' && q.body.tests[0].score === 88, '패런츠: 요약 — 숙제 · 출결 · 시험 점수');
+  ok(!/010-1111|010-3333|300000|내부 메모/.test(sj), '패런츠: 연락처 · 수강료 · 내부 메모는 학부모에게 보내지 않음');
+  q = await call({ action: 'send', token: tok1, text: '  오늘 조금 늦어요  ' });
+  ok(q.status === 200 && q.body.sent.text === '오늘 조금 늦어요' && getAt(D + '/msgMeta/st1').unreadA === 1 && getAt(D + '/msgMeta/st1').lastFrom === 'parent', '패런츠: 학부모 메시지 보내기 → 학원 안 읽음 1');
+  q = await call({ action: 'send', token: tok1, text: '또' });
+  ok(q.status === 429 && q.body.error === 'too_fast', '패런츠: 너무 빨리 이어 보내면 429');
+  q = await call({ action: 'send', token: tok1, text: '   ' });
+  ok(q.status === 400, '패런츠: 빈 메시지는 400');
+  setAt(D + '/msgs/st1/-Zreply', { from: 'academy', text: '네, 알겠습니다', at: Date.now() + 1, by: '김선생' });
+  setAt(D + '/msgMeta/st1/unreadP', 1);
+  q = await call({ action: 'messages', token: tok1 });
+  ok(q.status === 200 && q.body.messages.length === 2 && q.body.messages[1].from === 'academy' && q.body.messages[1].by === '김선생' && getAt(D + '/msgMeta/st1/unreadP') === 0, '패런츠: 메시지 목록 + 읽음 처리');
+  const parts = tok1.split('.'); const forged = Buffer.from(JSON.stringify({ a: AID, s: 'st2', c: code1, i: 1, e: Date.now() + 1e9 })).toString('base64url') + '.' + parts[1];
+  q = await call({ action: 'summary', token: forged });
+  ok(q.status === 401 && q.body.error === 'bad_token', '패런츠: 다른 학생으로 바꾼(위조한) 토큰 → 401');
+  const expired = await pp.signToken(ENV, globalThis.crypto.subtle, { a: AID, s: 'st1', c: code1, i: 1, e: Date.now() - 1000 });
+  q = await call({ action: 'summary', token: expired });
+  ok(q.status === 401 && q.body.error === 'token_expired', '패런츠: 기간이 끝난 토큰 → 401');
+  q = await call({ action: 'issue', aid: AID, sids: ['st1'] }, mintIdToken('PT1'));
+  const code2 = q.body.codes && q.body.codes.st1;
+  ok(q.status === 200 && code2 && code2 !== code1 && !getAt('palacademy/palno/' + code1) && getAt('palacademy/palno/' + code2).sid === 'st1', '패런츠: 다시 발급하면 옛 번호는 지워짐');
+  q = await call({ action: 'summary', token: tok1 });
+  ok(q.status === 401 && q.body.error === 'revoked', '패런츠: 옛 번호로 받은 토큰은 바로 못 씀');
+  q = await call({ action: 'login', code: code2 });
+  const tok2 = q.body.token;
+  q = await call({ action: 'revoke', aid: AID, sid: 'st1' }, mintIdToken('PT1'));
+  ok(q.status === 200 && getAt(D + '/students/st1/palNo') === undefined && !getAt('palacademy/palno/' + code2), '패런츠: 학생번호 지우기');
+  q = await call({ action: 'summary', token: tok2 });
+  ok(q.status === 401 && q.body.error === 'revoked', '패런츠: 지운 번호의 토큰 → 401');
+  // 학원 찾기 + 학생 이름 + 학부모 전화번호 뒤 4자리 로그인
+  setAt(D + '/students/st3', { name: '박 하 나', grade: '중3', parentPhone: '010-5555-7788', status: 'active', classes: { c1: true } });
+  setAt(D + '/students/st4', { name: '최퇴원', parentPhone: '010-1212-9999', status: 'left' });
+  const ip2 = { 'cf-connecting-ip': '192.0.2.44' };
+  q = await call({ action: 'academies', q: '테스트' }, null, ip2);
+  ok(q.status === 200 && q.body.academies.length === 1 && q.body.academies[0].id === AID && q.body.academies[0].name === '테스트학원' && !('owner' in q.body.academies[0]), '패런츠: 학원 이름으로 찾기 (이름만 보냄)');
+  q = await call({ action: 'academies', id: AID }, null, ip2);
+  ok(q.status === 200 && q.body.academies.length === 1 && q.body.academies[0].name === '테스트학원', '패런츠: 학원 QR(aid)로 학원 찾기');
+  q = await call({ action: 'academies', id: 'nope/../x' }, null, ip2);
+  ok(q.status === 200 && q.body.academies.length === 0, '패런츠: 이상한 학원 id 는 빈 목록');
+  q = await call({ action: 'academies', q: '테' }, null, ip2);
+  ok(q.status === 400, '패런츠: 학원 찾기는 2글자 이상');
+  q = await call({ action: 'login2', aid: AID, name: '박하나', tail: '7788' }, null, ip2);
+  const tokP = q.body.token;
+  ok(q.status === 200 && tokP && q.body.child.name === '박 하 나', '패런츠: 이름(띄어쓰기 무시) + 학부모 전화 뒤 4자리로 로그인');
+  q = await call({ action: 'summary', token: tokP });
+  ok(q.status === 200 && q.body.child.name === '박 하 나', '패런츠: 전화번호 토큰으로 요약 보기');
+  q = await call({ action: 'login2', aid: AID, name: '박하나', tail: '0000' }, null, ip2);
+  ok(q.status === 404 && q.body.error === 'not_found', '패런츠: 뒤 4자리가 틀리면 404');
+  q = await call({ action: 'login2', aid: AID, name: '최퇴원', tail: '9999' }, null, ip2);
+  ok(q.status === 404, '패런츠: 퇴원한 학생은 로그인 안 됨');
+  q = await call({ action: 'login2', aid: AID, name: '김학생', tail: '2222' }, null, ip2);
+  ok(q.status === 200, '패런츠: 학생 본인 번호 뒤 4자리도 됨');
+  setAt(D + '/students/st3/parentPhone', '010-5555-1111');
+  q = await call({ action: 'summary', token: tokP });
+  ok(q.status === 401 && q.body.error === 'revoked', '패런츠: 학원이 학부모 번호를 바꾸면 예전 로그인은 끝남');
+  const ip = { 'cf-connecting-ip': '203.0.113.9' };
+  for (const x of 'ABC') await call({ action: 'login', code: 'ZZZZ333' + x }, null, ip);
+  const pf = getAt('palacademy/pfail') || {}; const pk = Object.keys(pf).find((k) => pf[k].n === 3);
+  ok(pk && pf[pk].n === 3 && pf[pk].d === today && !pk.includes('203'), '패런츠: 틀린 번호 횟수를 IP 해시로 셈');
+  setAt('palacademy/pfail/' + pk, { d: today, n: 40 });
+  q = await call({ action: 'login', code: getAt(D + '/students/st2/palNo') }, null, ip);
+  ok(q.status === 429 && q.body.error === 'too_many_tries', '패런츠: 하루 40번 넘게 틀리면 그날은 429');
+  q = await call({ action: 'login', code: getAt(D + '/students/st2/palNo') }, null, { 'cf-connecting-ip': '198.51.100.7' });
+  ok(q.status === 200 && q.body.child.name === '이학생', '패런츠: 다른 곳에서는 정상 로그인');
+  q = await worker.fetch(new Request('https://www.ramalok.kr' + PU, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"action":"login","code":"AAAA2222"}' }), { ASSETS: ENV.ASSETS });
+  ok(q.status === 500 && (await q.json()).error === 'server_misconfigured', '패런츠: 환경변수가 없으면 500 안내');
+}
+// 10) PALAttend (/api/pal-attend): 앱 전화(학원이 설정에서 켬) · ARS · 폭언 대응 · 시스템 관리자 (유료/결제 없음) — 출결/알림은 PAL 아카데미 기존 데이터(attend · checkins · pfeed · msgs)를 써요
+{
+  const AID = 'ACAD0002', D = 'palacademy/data/' + AID, L = 'palacademy/att/' + AID, AU = '/api/pal-attend', PU = '/api/pal-parents';
+  const kst = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
+  const day = kst(Date.now());
+  ['AO', 'AT', 'AX', 'AADM'].forEach((u) => addUser(u, {}));
+  tree.admins.AADM = true;
+  setAt('palacademy/academies/' + AID, { name: '출결학원', phone: '02-111-1111', owner: 'AO' });
+  setAt('palacademy/members/' + AID, { AO: { role: 'owner', name: '원장' }, AT: { role: 'teacher', name: '박선생' } });
+  setAt(D + '/students', { s1: { name: '김학생', grade: '고1', phone: '010-1234-5678', parentPhone: '010-4444-9021', classes: { c1: true } }, s2: { name: '이학생', phone: '010-9999-5678' } });
+  setAt(D + '/classes/c1', { name: '수학A' });
+  const post = async (url, body, token) => { const r = await worker.fetch(new Request('https://www.ramalok.kr' + url, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body || {}) }), ENV); return { status: r.status, body: await r.json() }; };
+  const call = (body, token) => post(AU, body, token);
+  const TO = mintIdToken('AO'), TT = mintIdToken('AT'), TX = mintIdToken('AX'), TA = mintIdToken('AADM');
+  let q = await call({ action: 'roster', aid: AID });
+  ok(q.status === 401, '출결: 로그인 없이 → 401');
+  q = await call({ action: 'roster', aid: AID }, TX);
+  ok(q.status === 403 && q.body.error === 'not_member', '출결: 다른 학원 직원 → 403');
+  q = await call({ action: 'callStart', aid: AID, sid: 's1', kind: 'voice' }, TT);
+  ok(q.status === 409 && q.body.error === 'calls_off', 'PALAttend: 학원이 앱 전화를 켜기 전에는 전화가 안 걸려요 (409)');
+  q = await call({ action: 'status', aid: AID }, TT);
+  ok(q.status === 200 && q.body.calls === false && q.body.isAdmin === false && !('price' in q.body) && !('sub' in q.body), 'PALAttend: 상태에는 가격 · 이용권이 없어요 (유료 기능 없음)');
+  q = await call({ action: 'pay', aid: AID, token: 'x', test: true }, TO);
+  ok(q.status === 400 && q.body.error === 'unknown_action', 'PALAttend: 결제 기능은 없어요');
+  setAt(D + '/ui', { calls: true }); // 설정 › 출결 · 전화 › 앱 전화 사용 (학원 화면이 data/{aid}/ui 에 저장)
+  // 학부모 로그인 (전화번호 뒤 4자리) — /api/pal-parents login2 (main 의 방식), 이 토큰으로 앱 전화 API 도 써요
+  q = await post(PU, { action: 'login2', aid: AID, name: '박없음', tail: '9021' });
+  ok(q.status === 404, '학부모 로그인: 없는 이름 404');
+  q = await post(PU, { action: 'login2', aid: AID, name: ' 김 학생 ', tail: '9021' });
+  const ptok = q.body.token;
+  ok(q.status === 200 && ptok && q.body.child.name === '김학생' && q.body.academy.name === '출결학원', '학부모 로그인: 이름(띄어쓰기 무시) + 학부모 번호 뒤 4자리');
+  q = await post(PU, { action: 'summary', token: ptok });
+  ok(q.status === 200 && q.body.child.name === '김학생', '학부모 로그인: 이 토큰으로 기존 학부모 앱 요약도 열려요');
+  q = await post(PU, { action: 'login2', aid: AID, name: '이학생', tail: '5678' });
+  ok(q.status === 200, '학부모 로그인: 학생 연락처 뒤 4자리로도');
+  const ptok2 = ptok;
+  q = await call({ action: 'poll', token: ptok2, since: 0 });
+  ok(q.status === 200 && getAt(L + '/hb/s1').at, '학부모: 앱 연결 표시(poll)');
+  q = await call({ action: 'config', token: ptok2 });
+  ok(q.status === 200 && q.body.academy.name === '출결학원' && q.body.ars.legal.on === true && /폭언/.test(q.body.ars.legal.notice) && q.body.ice[0].urls[0].startsWith('stun:') && q.body.child.name === '김학생' && q.body.enabled === true, '학부모: 설정 — ARS 기본 문구에 산업안전보건법 안내 포함');
+  // 출결은 PAL 아카데미 데이터 — 오늘 등하원 · 출결을 부모가 확인 (ARS 1번)
+  setAt(D + '/checkins/' + day + '/s1', { in: Date.now() - 3600e3, n: 1, by: '키오스크' });
+  setAt(D + '/attend/s1/' + day + '/c1', { st: 'late', min: 7, at: Date.now() });
+  q = await call({ action: 'today', token: ptok2 });
+  ok(q.body.today.in > 0 && q.body.today.out === 0 && q.body.today.items[0].cls === '수학A' && q.body.today.items[0].st === 'late' && q.body.today.items[0].min === 7, '학부모: 오늘 출결(기존 출석 데이터)을 확인');
+  // 관리자 출결 수정 → 기존 출결 · 학부모 소식
+  q = await call({ action: 'mark', aid: AID, sid: 's2', cid: 'c1', st: 'absent', note: '감기' }, TT);
+  ok(q.status === 200 && getAt(D + '/attend/s2/' + day + '/c1').st === 'absent' && Object.values(getAt(D + '/pfeed/s2') || {}).some((f) => /결석/.test(f.text)), '출결: 결석 처리는 PAL 아카데미 출결과 학부모 앱 소식에 바로 기록');
+  q = await call({ action: 'roster', aid: AID }, TT);
+  ok(q.status === 200 && q.body.students.length === 2 && q.body.today.s1.in > 0 && !JSON.stringify(q.body).includes('010-'), '출결: 명단 · 오늘 등원 (전화번호는 안 보냄)');
+  // ARS
+  q = await call({ action: 'arsSet', aid: AID, ars: { greeting: '안녕하세요', nodes: { root: { say: '1번 상담', keys: { '1': { label: '연결', a: { t: 'connect', dept: '상담' } }, '5': { label: 'x', a: { t: 'evil' } }, 'a': { label: 'y', a: { t: 'hangup' } } } } }, legal: { notice: '폭언 삼가 주세요' } } }, TT);
+  ok(q.status === 200 && Object.keys(q.body.ars.nodes.root.keys).join() === '1' && q.body.ars.legal.notice === '폭언 삼가 주세요' && q.body.ars.legal.warn1, 'ARS: 저장 — 허용 안 된 키 · 동작은 걸러냄, 빈 문구는 기본값');
+  // 통화: 학부모 → 상담원
+  q = await call({ action: 'callStart', token: ptok2, kind: 'voice', dept: '상담' });
+  ok(q.status === 200 && q.body.queued === false && q.body.reason === 'no_staff', '통화: 상담원이 없으면 대기열에 안 넣음 → ARS 가 메시지 남기기 안내');
+  q = await call({ action: 'staffPoll', aid: AID }, TT);
+  q = await call({ action: 'callStart', token: ptok2, kind: 'video', dept: '상담' });
+  const cid = q.body.id; ok(q.body.queued === true && cid, '통화: 상담원이 있으면 대기열에 들어감');
+  q = await call({ action: 'staffPoll', aid: AID }, TT);
+  ok(q.body.queue.length === 1 && q.body.queue[0].kind === 'video' && q.body.queue[0].name === '김학생 학부모', '통화: 직원 화면에 수신 전화');
+  q = await call({ action: 'signal', token: ptok2, id: cid, type: 'offer', data: { seq: 0, sdp: 'v=0 offer' } });
+  q = await call({ action: 'signal', token: ptok2, id: cid, type: 'cand', data: { candidate: 'cand1' } });
+  q = await call({ action: 'callAccept', aid: AID, id: cid }, TT);
+  ok(q.status === 200 && q.body.accepted, '통화: 직원이 받음');
+  q = await call({ action: 'signal', aid: AID, id: cid, type: 'answer', data: { seq: 0, sdp: 'v=0 answer' } }, TT);
+  q = await call({ action: 'callPoll', aid: AID, id: cid }, TT);
+  ok(q.body.state === 'active' && q.body.offer.sdp === 'v=0 offer' && q.body.cands.length === 1 && q.body.mine === 'b', '통화: 직원은 offer · 후보를 받음');
+  q = await call({ action: 'callPoll', token: ptok2, id: cid });
+  ok(q.body.answer.sdp === 'v=0 answer' && q.body.mine === 'a' && q.body.staff === '박선생', '통화: 학부모는 answer 를 받음');
+  q = await post(PU, { action: 'login2', aid: AID, name: '이학생', tail: '5678' }); const ptokB = q.body.token;
+  q = await call({ action: 'callPoll', token: ptokB, id: cid });
+  ok(q.status === 403, '통화: 남의 통화는 못 봄');
+  // 폭언 대응 (산업안전보건법 제41조)
+  q = await call({ action: 'warn', aid: AID, id: cid }, TT);
+  ok(q.body.step === 1 && !q.body.ended, '폭언 대응: 1차 경고');
+  q = await call({ action: 'callPoll', token: ptok2, id: cid });
+  ok(q.body.warn === 1 && q.body.state === 'active', '폭언 대응: 학부모 쪽에 경고 안내가 가도록 표시');
+  q = await call({ action: 'warn', aid: AID, id: cid, note: '욕설' }, TT);
+  ok(q.body.step === 2 && q.body.ended === true, '폭언 대응: 2차 경고 → 통화 종료');
+  q = await call({ action: 'callPoll', token: ptok2, id: cid });
+  ok(q.body.state === 'ended' && q.body.reason === 'abuse', '폭언 대응: 종료 사유 전달');
+  q = await call({ action: 'incidents', aid: AID }, TT);
+  ok(q.body.items.length === 2 && q.body.items[0].note === '욕설' && q.body.items[0].by === '박선생', '폭언 대응: 기록이 남음');
+  // 직원 → 학부모
+  q = await call({ action: 'callStart', aid: AID, sid: 's1', kind: 'voice' }, TT);
+  const cid2 = q.body.id; ok(q.status === 200 && cid2 && q.body.parentOnline === true, '통화: 직원이 학부모에게 걸기');
+  q = await call({ action: 'poll', token: ptok2, since: 0 });
+  ok(q.body.incoming && q.body.incoming.id === cid2 && q.body.incoming.name === '박선생', '통화: 학부모 앱에 수신 전화');
+  q = await call({ action: 'callEnd', token: ptok2, id: cid2, reason: 'rejected' });
+  q = await call({ action: 'poll', token: ptok2, since: 0 });
+  ok(!q.body.incoming, '통화: 거절하면 수신 전화 사라짐');
+  // 휴식(업무 일시 중단)
+  q = await call({ action: 'staffPoll', aid: AID, rest: 10 }, TT);
+  ok(q.body.rest > Date.now() && q.body.queue.length === 0, '폭언 대응: 휴식 중에는 수신 전화가 안 옴');
+  q = await call({ action: 'callStart', token: ptok2, kind: 'voice' });
+  ok(q.body.queued === false, '폭언 대응: 휴식 중이면 상담원 연결 안 됨 (ARS 안내)');
+  // 메시지 남기기 → 전화 탭 + 기존 메시지함
+  q = await call({ action: 'vm', token: ptok2, text: '내일 결석합니다', secs: 0 });
+  q = await call({ action: 'vmList', aid: AID }, TT);
+  ok(q.body.items.length === 1 && q.body.items[0].text === '내일 결석합니다' && q.body.items[0].name === '김학생 학부모', 'ARS: 남긴 메시지가 직원에게 보임');
+  ok(Object.values(getAt(D + '/msgs/s1') || {}).some((m) => m.from === 'parent' && /\[전화 메시지\] 내일 결석합니다/.test(m.text)) && getAt(D + '/msgMeta/s1').unreadA === 1, 'ARS: 남긴 글은 PAL 아카데미 메시지함에도 (안 읽음 +1)');
+  q = await call({ action: 'vm', token: ptok2, audio: 'data:text/html;base64,AAAA' });
+  ok(q.status === 400, 'ARS: 음성이 아닌 파일은 거부');
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(q.status === 200 && /출결학원에 전화 주셔서 감사합니다/.test(q.body.defaults.greeting), 'ARS: 저장한 적이 없는 학원도 기본 첫 인사말(학원 이름 포함)이 나가요');
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(['어서 오세요.', '안녕히 가세요.', '이미 등원했어요.', '다시 확인해 주세요.', '학생을 찾지 못했어요. 선생님께 말씀해 주세요.', '잠금 번호가 맞지 않아요.'].every((x) => q.body.pack.some((p) => p.t === x)), '키오스크 안내 문구(이름 뺀 문장)도 음성 팩에 들어가요');
+  setAt(D + '/kiosk/say', { in: '{이름}님 반가워요!' });
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(q.body.pack.some((p) => p.t === '반가워요!') && !q.body.pack.some((p) => p.t === '어서 오세요.'), '학원이 바꾼 멘트가 음성 팩에 반영돼요');
+  // 통화 녹음 (기본 켜짐: 시작 안내에 "녹음됩니다" 포함, 원장 · 실장만 듣기)
+  setAt(D + '/ui', { calls: true });
+  q = await call({ action: 'config', token: ptok2 });
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(/산업안전보건법에 따라 상담 직원은 폭언 등으로부터 보호됩니다/.test(q.body.defaults.legal.notice) && /통화는 녹음됩니다/.test(q.body.defaults.legal.notice) && q.body.ars.legal.record === true && q.body.ars.legal.recDays === 30, '녹음: 기본 시작 안내에 “산업안전보건법에 따라 … 보호되며 … 통화가 녹음됩니다” 포함 · 자동 녹음 켜짐 · 30일 보관');
+  q = await call({ action: 'staffPoll', aid: AID, rest: 0 }, TT);
+  q = await call({ action: 'callStart', token: ptok2, kind: 'voice' });
+  const rid = q.body.id; ok(q.body.queued === true && q.body.rec === true, '녹음: 통화가 녹음 대상으로 표시돼요');
+  q = await call({ action: 'callAccept', aid: AID, id: rid }, TT);
+  q = await call({ action: 'callPoll', token: ptok2, id: rid });
+  ok(q.body.rec === true, '녹음: 학부모 쪽에도 “녹음 중”이 전달돼요');
+  const whole = Buffer.from('webm-part-0-' + 'x'.repeat(50) + 'webm-part-1').toString('base64'); const cutAt = 48; const part0 = whole.slice(0, cutAt), part1 = whole.slice(cutAt); // 실제 화면도 4글자 배수로 잘라 올려요
+  q = await call({ action: 'recUpload', aid: AID, id: rid, part: 0, total: 2, data: part0 }, TT);
+  ok(q.status === 200 && q.body.saved === false, '녹음: 조각 올리기(1/2)');
+  q = await call({ action: 'recUpload', aid: AID, id: rid, part: 1, total: 2, data: part1, secs: 75 }, TT);
+  ok(q.status === 200 && q.body.saved === true && getAt(L + '/rec/' + rid).secs === 75 && getAt(L + '/rec/' + rid).parts === 2, '녹음: 마지막 조각 → 녹음 기록 저장');
+  q = await call({ action: 'recUpload', aid: AID, id: rid, part: 0, total: 1, data: '<script>' }, TT);
+  ok(q.status === 400, '녹음: 올바르지 않은 파일은 거부');
+  q = await call({ action: 'recUpload', aid: AID, id: rid, part: 0, total: 1, data: part0 }, mintIdToken('AO'));
+  ok(q.status === 403 && q.body.error === 'not_your_call', '녹음: 그 통화를 받은 직원만 올릴 수 있어요');
+  q = await call({ action: 'recList', aid: AID }, TT);
+  ok(q.status === 403 && q.body.error === 'no_permission', '녹음: 선생님은 목록을 못 봄 (원장 · 실장만)');
+  q = await call({ action: 'recList', aid: AID }, TO);
+  ok(q.status === 200 && q.body.items.length === 1 && q.body.items[0].name === '김학생 학부모' && q.body.days === 30, '녹음: 원장은 목록을 봄');
+  q = await call({ action: 'recGet', aid: AID, id: rid }, TO);
+  ok(q.status === 200 && q.body.audio.startsWith('data:audio/webm;base64,') && Buffer.from(q.body.audio.split(',')[1], 'base64').toString() === 'webm-part-0-' + 'x'.repeat(50) + 'webm-part-1', '녹음: 조각을 이어 붙여 돌려줘요');
+  setAt(L + '/rec/' + rid + '/at', Date.now() - 40 * 864e5);
+  q = await call({ action: 'recList', aid: AID }, TO);
+  ok(q.body.items.length === 0 && Object.keys(getAt(L + '/recData/' + rid) || {}).length === 0, '녹음: 보관 기간(30일)이 지나면 자동으로 지워짐');
+  q = await call({ action: 'callEnd', aid: AID, id: rid }, TT);
+  // 음성 팩 (신경망 음성 미리 만들기 → 기기에 저장)
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(q.body.pack.length > 10 && q.body.ttsReady === 0 && q.body.pack.every((x) => /^[0-9a-f]{16}$/.test(x.h)) && q.body.ars.voice.gender === 'female', '음성 팩: ARS 문구 목록(인사 · 안내 · 경고 · 표준 멘트)과 준비 상태');
+  q = await call({ action: 'ttsBuild', aid: AID }, TT);
+  ok(q.status === 403, '음성 팩: 선생님은 만들 수 없음 (원장 · 실장)');
+  let tb = await call({ action: 'ttsBuild', aid: AID, max: 4 }, TO);
+  ok(tb.status === 200 && tb.body.built === 4 && tb.body.left > 0 && ttsCalls.length === 4 && ttsCalls[0].voice.name === 'ko-KR-Neural2-A' && ttsCalls[0].audioConfig.audioEncoding === 'MP3', '음성 팩: 한 번에 4개씩 신경망 음성(ko-KR Neural2)으로 만듦');
+  for (let i = 0; i < 12 && tb.body.left > 0; i++) tb = await call({ action: 'ttsBuild', aid: AID, max: 8 }, TO);
+  ok(tb.body.left === 0 && tb.body.ready === tb.body.total && tb.body.failed === 0, '음성 팩: 이어서 부르면 모두 준비됨');
+  const before = ttsCalls.length; tb = await call({ action: 'ttsBuild', aid: AID }, TO);
+  ok(tb.body.built === 0 && ttsCalls.length === before, '음성 팩: 이미 만든 것은 다시 만들지 않음');
+  q = await call({ action: 'config', token: ptok2 });
+  const hit = q.body.pack.find((x) => /녹음됩니다/.test(x.t)); ok(q.body.pack.every((x) => x.r === 1) && hit, '음성 팩: 학부모 앱 설정에 문구별 음성 목록이 전달됨');
+  q = await call({ action: 'ttsGet', token: ptok2, hashes: [hit.h, 'zzzz', '0000000000000000'] });
+  ok(q.status === 200 && Object.keys(q.body.audio).length === 1 && Buffer.from(q.body.audio[hit.h], 'base64').toString().includes('녹음됩니다'), '음성 팩: 학부모 기기가 음성 파일을 내려받음 (없는/엉뚱한 해시는 무시)');
+  q = await call({ action: 'ttsSay', token: ptok2, text: '김학생 학생은 오늘 14시 5분에 등원했습니다.' });
+  ok(q.status === 200 && /^[0-9a-f]{16}$/.test(q.body.h) && Buffer.from(q.body.a, 'base64').toString().includes('등원했습니다'), '음성 팩: 미리 만들 수 없는 문장은 즉석에서 만들어 줘요');
+  const n1 = ttsCalls.length; q = await call({ action: 'ttsSay', token: ptok2, text: '김학생 학생은 오늘 14시 5분에 등원했습니다.' });
+  ok(ttsCalls.length === n1, '음성 팩: 같은 문장은 저장해 둔 것을 다시 써요');
+  q = await call({ action: 'ttsSay', token: ptok2, text: 'x'.repeat(201) });
+  ok(q.status === 400, '음성 팩: 너무 긴 문장은 거부');
+  q = await call({ action: 'arsSet', aid: AID, ars: { voice: { gender: 'male', rate: 1.1 } } }, TO);
+  ok(q.body.ars.voice.gender === 'male' && q.body.ars.voice.rate === 1.1, '음성 팩: 목소리(남/여) · 속도 설정');
+  q = await call({ action: 'arsGet', aid: AID }, TO);
+  ok(q.body.ttsReady < q.body.ttsTotal, '음성 팩: 목소리를 바꾸면 새로 만들어야 해요 (문구가 바뀐 것으로 봄)');
+  q = await call({ action: 'ttsPreview', aid: AID, text: '미리 듣기 문장', gender: 'male', rate: 0.9 }, TT);
+  ok(q.status === 200 && Buffer.from(q.body.a, 'base64').toString().startsWith('MP3:ko-KR-Neural2-C:0.9:'), '음성 팩: 저장 전 미리 듣기는 저장하지 않고 바로 만들어 줘요');
+  setAt(L + '/ars/nodes/root/say', '[실패] 문구');
+  let fails = 0, errMsg = ''; for (let i = 0; i < 6; i++) { q = await call({ action: 'ttsBuild', aid: AID, max: 8 }, TO); fails += q.body.failed; if (q.body.error) errMsg = q.body.error; if (q.body.built === 0 && !q.body.failed) break; }
+  ok(fails >= 1 && /quota/.test(errMsg) && q.body.ready >= q.body.total - 1, '음성 팩: 음성 서버 오류는 실패로 알려 주고 다른 문구는 계속 만듦')
+  // 시스템 관리자
+  q = await call({ action: 'adminList' }, TT);
+  ok(q.status === 403, '관리자: 일반 직원은 관리자 기능 못 씀');
+  q = await call({ action: 'adminList' }, TA);
+  ok(q.status === 200 && q.body.academies.some((a) => a.id === AID) && Array.isArray(q.body.cfg.ice) && !('price' in q.body.cfg), '관리자: 학원 목록 · 연결 설정 (가격 없음)');
+  q = await call({ action: 'adminSetConfig', ice: [{ urls: 'turn:turn.example.com:3478', username: 'u', credential: 'c' }, { urls: 'http://bad' }], downloads: { parentApk: 'https://example.com/a.apk', attendExe: 'javascript:alert(1)', ios: '' } }, TA);
+  ok(q.status === 200 && q.body.cfg.ice.length === 1 && q.body.cfg.downloads.parentApk === 'https://example.com/a.apk' && q.body.cfg.downloads.attendExe === '', '관리자: TURN 서버 · 설치 파일 주소 (https 만)');
+  q = await call({ action: 'adminGrant', aid: AID, days: 30 }, TA);
+  ok(q.status === 400 && q.body.error === 'unknown_action', '관리자: 이용권 지급 기능은 없어요');
+  q = await call({ action: 'roster', aid: AID }, TA);
+  ok(q.status === 200 && q.body.isAdmin === true, '관리자: 어느 학원이든 열어서 관리');
+  setAt(D + '/ui', { calls: false });
+  q = await call({ action: 'callStart', token: ptok2, kind: 'voice' });
+  ok(q.status === 409 && q.body.error === 'calls_off', '학부모: 학원이 앱 전화를 끄면 전화가 안 걸려요');
+  q = await call({ action: 'config', token: ptok2 });
+  ok(q.body.enabled === false, '학부모: 설정에 앱 전화 꺼짐이 전달돼요 (전화 탭 숨김)');
+  q = await post(PU, { action: 'summary', token: ptok2 });
+  ok(q.status === 200, '학부모: 앱 전화가 꺼져 있어도 기존 학부모 앱(출결 · 소식)은 그대로');
+  q = await call({ action: 'mark', aid: AID, sid: 's2', st: 'in', cid: 'c1' }, TA);
+  ok(q.status === 200, '관리자: 출결 직접 수정');
+  setAt(D + '/students/s1/parentPhone', '010-4444-7777');
+  q = await post(PU, { action: 'summary', token: ptok2 });
+  ok(q.status === 401 && q.body.error === 'revoked', '학부모 로그인: 등록 번호가 바뀌면 옛 토큰은 못 씀');
+  q = await post(PU, { action: 'summary', token: ptok2.split('.')[0] + '.AAAA' });
+  ok(q.status === 401, '학부모 로그인: 위조 토큰 401');
 }
 console.log(fail ? `\n${fail}건 실패` : '\nWorker API 테스트 모두 통과');
 process.exit(fail ? 1 : 0);

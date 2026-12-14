@@ -7,7 +7,8 @@
 (function (g) {
   'use strict';
   const AC = g.AC, { el, mount, toast, modal, confirmBox, prompt1, fld, busy, db, P, S } = AC;
-  const MAX = 10 * 1024 * 1024, CH = 700000;
+  const MAX = 10 * 1024 * 1024, MAXPDF = 40 * 1024 * 1024, CH = 700000;
+  const maxOf = (f) => (ext(f.name) === 'pdf' ? MAXPDF : MAX);
   const LINKS = { sets: ['문제지', '#/set/'], decks: ['발표 자료', '#/ppt/'], designs: ['포스터 · 디자인', '#/design/'], books: ['표 문서', '#/timetable/'] };
   const by = () => S.user.displayName || S.user.email || '';
   const size = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : n >= 1024 ? Math.round(n / 1024) + 'KB' : (n || 0) + 'B');
@@ -53,24 +54,27 @@
     try {
       if (/^(txt|csv|md)$/.test(e)) return (await file.text()).slice(0, 20000);
       if (/^(docx|hwpx)$/.test(e) && AC.office) return String(await AC.office.readText(file)).slice(0, 20000);
+      if (e === 'pdf' && AC.pdfText) return String(await AC.pdfText(await file.arrayBuffer(), 6)).slice(0, 20000);
       if (e === 'xlsx' && AC.office) { const sh = await AC.office.readXlsx(file); return sh.map((s) => s.name + ' ' + Object.values(s.cells || {}).map((c) => c.v).join(' ')).join('\n').slice(0, 20000); }
     } catch (err) { /* 글을 못 읽어도 이름으로는 찾을 수 있어요 */ }
     return '';
   }
   async function upload(files, folder, onDone) {
-    const list = Array.from(files || []); if (!list.length) return;
-    const big = list.filter((f) => f.size > MAX); if (big.length) toast(`10MB 넘는 파일은 올릴 수 없어요: ${big.map((f) => f.name).join(', ')}`, 'err');
-    const ok = list.filter((f) => f.size <= MAX); let done = 0;
+    if (!AC.need('folders')) return [];
+    const list = Array.from(files || []); if (!list.length) return [];
+    const big = list.filter((f) => f.size > maxOf(f)); if (big.length) toast(`너무 큰 파일은 올릴 수 없어요 (PDF 40MB · 다른 파일 10MB): ${big.map((f) => f.name).join(', ')}`, 'err');
+    const ok = list.filter((f) => f.size <= maxOf(f)); let done = 0; const ids = [];
     for (const f of ok) {
       toast(`올리는 중… ${f.name} (${done + 1}/${ok.length})`);
       const id = AC.rid(12); const data = b64(await f.arrayBuffer()); const n = Math.ceil(data.length / CH) || 1;
-      for (let i = 0; i < n; i++) await db().set(P(`blobs/${id}/${i}`), data.slice(i * CH, (i + 1) * CH));
+      for (let i = 0; i < n; i++) { await db().set(P(`blobs/${id}/${i}`), data.slice(i * CH, (i + 1) * CH)); if (n > 3) toast(`올리는 중… ${f.name} ${Math.round(((i + 1) / n) * 100)}%`); }
       const text = await textOf(f); if (text) await db().set(P('filetext/' + id), text);
       await db().set(P('files/' + id), { name: f.name.slice(0, 160), folder: folder || '', size: f.size, type: f.type || '', n, at: Date.now(), by: by() });
-      done++;
+      done++; ids.push(id);
     }
     if (done) toast(`${done}개 파일을 올렸어요`, 'ok');
     if (onDone) onDone();
+    return ids;
   }
   async function blobOf(f) {
     const parts = []; for (let i = 0; i < (f.n || 1); i++) parts.push((await db().get(P(`blobs/${f.id}/${i}`))) || '');
@@ -87,6 +91,34 @@
     } catch (e) { if (w) w.close(); toast('파일을 열지 못했어요: ' + (e.message || e), 'err'); }
   }
   const viewable = (f) => !f.link && /^(png|jpe?g|gif|webp|svg|pdf|txt|mp3|mp4|m4a|webm)$/.test(ext(f.name));
+  const isPdf = (f) => !f.link && ext(f.name) === 'pdf';
+  const isHwp = (f) => !f.link && /^(hwp|hwpx)$/.test(ext(f.name));
+  const isWord = (f) => !f.link && ext(f.name) === 'docx';
+  const isDoc = (f) => isHwp(f) || isWord(f);
+  /** 이미 올린 파일 내용 바꿔 저장 (한글 · 워드 고치기) */
+  async function replace(f, bytes, type) {
+    if (!AC.need('folders')) throw new Error('파일 권한이 없어요.');
+    if (bytes.length > MAX) throw new Error(`${Math.round(MAX / 1048576)}MB보다 커서 저장할 수 없어요.`);
+    const data = b64(bytes), n = Math.ceil(data.length / CH) || 1;
+    for (let i = 0; i < n; i++) await db().set(P(`blobs/${f.id}/${i}`), data.slice(i * CH, (i + 1) * CH));
+    for (let i = n; i < (f.n || 1); i++) await db().remove(P(`blobs/${f.id}/${i}`));
+    const at = Date.now(); await db().update(P('files/' + f.id), Object.assign({ size: bytes.length, n, at, by: by() }, type ? { type } : {}));
+    Object.assign(f, { size: bytes.length, n, at });
+    const text = await textOf(new File([bytes], f.name, { type: type || '' })); if (text) await db().set(P('filetext/' + f.id), text);
+  }
+  async function ensureFolder(name) {
+    const all = AC.list(await db().get(P('folders')));
+    const hit = all.find((x) => !x.parent && x.name === name); if (hit) return hit.id;
+    const id = AC.rid(10); await db().set(P('folders/' + id), { name, parent: '', at: Date.now(), by: by() }); return id;
+  }
+  /** 파일 지우기 (확인 창 포함) → 지웠으면 true */
+  async function removeFile(f) {
+    if (!AC.need('folders')) return false;
+    if (!(await confirmBox('삭제', `"${f.name}" 파일을 삭제할까요? 되돌릴 수 없어요.`, '삭제', true))) return false;
+    try { await db().remove(P('files/' + f.id)); await db().remove(P('blobs/' + f.id)); await db().remove(P('filetext/' + f.id)); toast('지웠어요', 'ok'); return true; }
+    catch (e) { toast('지우지 못했어요: ' + (e.message || e), 'err'); return false; }
+  }
+  AC.fileStore = { remove: removeFile, upload, blobOf, loadAll, ext, size, isPdf, isHwp, isWord, isDoc, replace, ensureFolder, MAX, MAXPDF };
 
   /* ---------- 고르기 창 ---------- */
   function pickFolder(D, title, exclude) {
@@ -125,6 +157,8 @@
     const search = el('input', { type: 'search', class: 'fd-search', placeholder: opt.embed ? '이 반 폴더에서 찾기' : '모든 폴더에서 찾기 (파일 이름 · 내용 · 자료 제목)', oninput: async (e) => { q = e.target.value.trim(); if (q && !texts) { texts = (await db().get(P('filetext'))) || {}; } draw(); } });
     const menu = (f, isFolder) => el('div', { class: 'fd-menu' },
       isFolder ? null : (viewable(f) ? el('button', { type: 'button', title: '새 창에서 보기', onclick: (e) => { e.stopPropagation(); openFile(f, 'view'); } }, '보기') : null),
+      !isFolder && isPdf(f) ? el('button', { type: 'button', title: 'PDF 도구 (쪽 뽑기 · 고치기 · 문제 가져오기)', onclick: (e) => { e.stopPropagation(); AC.go('#/pdf/' + f.id); } }, 'PDF 도구') : null,
+      !isFolder && isDoc(f) ? el('button', { type: 'button', title: isHwp(f) ? '한글 파일 보기 · 고치기' : '워드 파일 보기 · 고치기', onclick: (e) => { e.stopPropagation(); AC.go((isHwp(f) ? '#/hwp/' : '#/word/') + f.id); } }, '고치기') : null,
       isFolder || f.link ? null : el('button', { type: 'button', title: '내려받기', onclick: (e) => { e.stopPropagation(); openFile(f); } }, '받기'),
       f.virtual || f.auto ? null : el('button', { type: 'button', title: '이름 바꾸기', onclick: async (e) => { e.stopPropagation(); const n = await prompt1('이름 바꾸기', '이름', f.name); if (n) { await db().update(P((isFolder ? 'folders/' : 'files/') + f.id), { name: n.slice(0, 160) }); reload(); } } }, '이름'),
       f.virtual || f.auto ? null : el('button', { type: 'button', title: '옮기기', onclick: async (e) => { e.stopPropagation(); const to = await pickFolder(D, '어디로 옮길까요?', isFolder ? f.id : null); if (to === null) return; if (isFolder && pathOf(D, to).some((x) => x.id === f.id)) return toast('자기 안으로는 옮길 수 없어요', 'err'); await db().update(P((isFolder ? 'folders/' : 'files/') + f.id), isFolder ? { parent: to } : { folder: to }); reload(); } }, '옮기기'),
@@ -134,7 +168,7 @@
         if (!(await confirmBox('삭제', f.link ? `"${f.name}" 바로가기를 폴더에서 뺄까요? (원래 자료는 그대로 있어요)` : `"${f.name}" 파일을 삭제할까요? 되돌릴 수 없어요.`, '삭제', true))) return;
         await db().remove(P('files/' + f.id)); if (!f.link) { await db().remove(P('blobs/' + f.id)); await db().remove(P('filetext/' + f.id)); } reload();
       } }, '삭제'));
-    const fileRow = (f, showPath) => el('div', { class: 'fd-item', title: f.name, onclick: () => (f.link || !viewable(f) ? openFile(f) : openFile(f, 'view')) },
+    const fileRow = (f, showPath) => el('div', { class: 'fd-item', title: f.name, onclick: () => (isPdf(f) ? AC.go('#/pdf/' + f.id) : isHwp(f) ? AC.go('#/hwp/' + f.id) : isWord(f) ? AC.go('#/word/' + f.id) : f.link || !viewable(f) ? openFile(f) : openFile(f, 'view')) },
       badge(f), el('div', { class: 'fd-nm' }, el('b', {}, f.name), el('span', { class: 'faint' }, showPath ? pathOf(D, f.folder).map((x) => x.name).join(' › ') || '맨 위' : f.link ? LINKS[f.link.t][0] + (f.auto ? ' · 반 지정' : '') : size(f.size), ' · ', AC.fmtDate(f.at))), menu(f, false));
     const folderRow = (f, showPath) => el('div', { class: 'fd-item folder', onclick: () => go(f.id) },
       el('span', { class: 'fd-ic fold', style: f.color ? { color: f.color } : null, html: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 6h6l2 2h10v11H3z" fill="currentColor"/></svg>' }),
@@ -164,10 +198,12 @@
     const tools = el('div', { class: 'fd-tools' }, search, el('span', { class: 'grow' }), toggleView,
       el('button', { class: 'btn btn-ghost', onclick: async () => { const n = await prompt1('새 폴더', '폴더 이름', '', '예: 1단원 · 기출 · 숙제'); if (n) { await db().set(P('folders/' + AC.rid(10)), { name: n.slice(0, 60), parent: fid || '', at: Date.now(), by: by() }); reload(); } } }, '새 폴더'),
       el('button', { class: 'btn btn-ghost', onclick: () => linkDocs(D, fid, reload) }, '자료 연결'),
+      el('button', { class: 'btn btn-ghost', title: '빈 한글 문서를 만들어 바로 고쳐요', onclick: () => AC.go('#/hwp/new' + (fid && !fid.startsWith('c_') ? '?f=' + fid : '')) }, '새 한글'),
+      el('button', { class: 'btn btn-ghost', title: '빈 워드 문서를 만들어 바로 고쳐요', onclick: () => AC.go('#/word/new' + (fid && !fid.startsWith('c_') ? '?f=' + fid : '')) }, '새 워드'),
       el('button', { class: 'btn btn-primary', onclick: () => fileIn.click() }, '파일 올리기'), fileIn);
     const wrap = el('div', { class: 'fd-wrap', ondragover: (e) => { if (Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); wrap.classList.add('drag'); } }, ondragleave: (e) => { if (!wrap.contains(e.relatedTarget)) wrap.classList.remove('drag'); }, ondrop: (e) => { e.preventDefault(); wrap.classList.remove('drag'); upload(e.dataTransfer.files, fid, reload); } }, crumbs, body);
     mount(host, opt.embed ? null : AC.head('', '폴더'), tools, wrap,
-      el('p', { class: 'faint fd-foot' }, '파일 하나에 10MB까지 올릴 수 있어요. 한글(hwpx) · 워드 · 엑셀 · 글 파일은 내용으로도 찾을 수 있어요.'));
+      el('p', { class: 'faint fd-foot' }, '파일 하나에 10MB(PDF는 40MB)까지 올릴 수 있어요. PDF를 누르면 PDF 도구(쪽 뽑기 · 고치기 · 문제 가져오기)가, 한글(hwp · hwpx)·워드(docx)를 누르면 바로 고칠 수 있는 편집 화면이 열려요. 한글(hwpx) · 워드 · 엑셀 · PDF는 내용으로도 찾을 수 있어요.'));
     draw();
   }
 

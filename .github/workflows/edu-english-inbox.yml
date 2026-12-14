@@ -1,0 +1,42 @@
+# PALEnglishBank 공장에서 가져오기 — 매일 한국 시간 00:07 에 문제 공장 저장소의 "검수 통과분"을 가져와 main 에 커밋해요.
+#   · 공장 저장소: lagem1535-create/pal-english-inbox (공개). 거기서 Gemini 가 문제를 만들고 검수해요. 이 저장소의 권한·비밀값은 공장에 주지 않아요(여기서 읽어 오기만 해요).
+#   · 가져오는 규칙은 edu-palbank/english/tools/release-pull.mjs: 검수 통과(v≥2)·격리 아님·규칙 검사 통과한 문제만.
+#   · 다른 공장을 쓰려면 Settings > Secrets and variables > Actions > Variables 에 INBOX_REPO = 사용자이름/저장소 (없으면 위 기본값).
+#   · 커밋 작성자를 계정 주인으로 둬요(Vercel Hobby 배포 규칙, CLAUDE.md 참고). 수동 실행: Actions 탭 → edu-english-inbox → Run workflow
+name: edu-english-inbox
+on:
+  schedule:
+    - cron: '7 15 * * *'   # UTC 15:07 = 한국 00:07 (정각은 몰려서 늦어져요)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: edu-english-bank-data
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 공장 내려받기
+        run: git clone --depth 1 "https://github.com/${{ vars.INBOX_REPO || 'lagem1535-create/pal-english-inbox' }}.git" "$RUNNER_TEMP/factory"
+      - name: 검수 통과분 가져오기
+        run: node edu-palbank/english/tools/release-pull.mjs "$RUNNER_TEMP/factory"
+      - name: 무결성 검사
+        run: node edu-palbank/english/tools/bank-check.mjs
+      - name: 변경이 있으면 main 에 커밋
+        run: |
+          if git diff --quiet -- edu-palbank/english/data && [ -z "$(git ls-files --others --exclude-standard edu-palbank/english/data)" ]; then echo "가져올 새 문제가 없어요"; exit 0; fi
+          N=$(node -e "console.log(JSON.parse(require('fs').readFileSync('edu-palbank/english/data/bank-meta.json','utf8')).total)")
+          git config user.name ramalok3846
+          git config user.email happynuri486@naver.com
+          git add edu-palbank/english/data
+          git commit -m "[Update] PALEnglishBank 공장에서 가져오기 (총 ${N}문항)" -m "Co-authored-by: Claude <noreply@anthropic.com>"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -38,13 +38,18 @@
       const deck = load(d); const z = deck ? E.sizeOf(deck) : { w: d.w || 794, h: d.h || 1123 };
       const box = el('div', { class: 'dz-th' });
       if (deck) setTimeout(() => { const k = Math.min(box.clientWidth / z.w, box.clientHeight / z.h) || 0.2; E.thumb(box, deck.slides[0], k, z); }, 0);
-      return el('a', { class: 'card dz-card', href: '#/design/' + d.id }, box,
+      return el('a', { class: 'card dz-card', href: '#/design/' + d.id }, AC.docMenu('designs', d, () => AC.render()), box,
         el('div', { class: 'deck-meta' }, el('b', {}, d.title || '제목 없음'), el('span', { class: 'faint' }, `${E.sizeName(z)} · ${(deck ? deck.slides.length : 0)}쪽 · ${AC.fmtDT(d.updatedAt)}`)));
     });
     const quick = el('div', { class: 'dz-quick' }, E.templates.filter((t) => t.k !== 'blank').map((t) => el('button', { type: 'button', class: 'dz-q', onclick: (e) => AC.busy(e.currentTarget, () => create(t.k, E.PSIZES[0])) }, el('i', { style: `background:#${t.bg}` }), t.name)));
-    mount(main, AC.head('', '포스터 · 디자인', el('button', { class: 'btn btn-primary', onclick: picker }, '새 디자인')),
-      el('div', { class: 'card sec' }, el('div', { class: 'row between' }, el('b', {}, '서식으로 바로 만들기 (A4 세로)'), el('span', { class: 'faint', style: 'font-size:.85rem' }, 'PNG 로 저장하면 캔바 · 블로그 · 카카오톡에 그대로 올릴 수 있어요')), quick),
-      items.length ? el('div', { class: 'dz-grid' }, cards) : el('div', { class: 'card empty' }, '만든 디자인이 없습니다. 위 서식을 누르거나 [새 디자인]으로 시작하세요.'));
+    mount(main, AC.head('', '디자인', el('button', { class: 'btn btn-primary', onclick: picker }, '새 포스터 디자인')),
+      el('div', { class: 'card sec dz-tools' },
+        el('div', { class: 'row between' }, el('b', {}, '학생 카드 · 학습지 꾸미기'), el('span', { class: 'faint', style: 'font-size:.85rem' }, '색 · 로고 · 워터마크 · 안내문구를 바꾼 디자인을 저장해 두면 인쇄할 때 골라 쓸 수 있어요')),
+        el('div', { class: 'row', style: 'margin-top:8px' },
+          el('button', { class: 'btn btn-ghost btn-sm', onclick: () => AC.manageCardDesigns && AC.manageCardDesigns() }, '학생 카드 디자인 관리'),
+          el('button', { class: 'btn btn-ghost btn-sm', onclick: () => AC.manageDocDesigns && AC.manageDocDesigns() }, '문제지 · 학습지 디자인 관리'))),
+      el('div', { class: 'card sec' }, el('div', { class: 'row between' }, el('b', {}, '포스터 서식으로 바로 만들기 (A4 세로)'), el('span', { class: 'faint', style: 'font-size:.85rem' }, 'PNG 로 저장하면 캔바 · 블로그 · 카카오톡에 그대로 올릴 수 있어요')), quick),
+      items.length ? el('div', { class: 'dz-grid' }, cards) : el('div', { class: 'card empty' }, '만든 포스터 디자인이 없습니다. 위 서식을 누르거나 [새 포스터 디자인]으로 시작하세요.'));
   });
 
   async function editor(main, id) {
@@ -60,9 +65,9 @@
         if (gone) return Promise.resolve();
         const json = JSON.stringify(d);
         if (json.length > 4500000) { AC.toast('디자인이 너무 큽니다. 큰 사진을 줄이거나 빼 주세요.', 'err'); return Promise.resolve(); }
-        return db().update(P('designs/' + id), { title: String(title || '').slice(0, 120) || '제목 없음', json, w: d.size.w, h: d.size.h, n: d.slides.length, updatedAt: Date.now(), by: by() });
+        return AC.saveIfAlive('designs', id, () => { gone = true; }, { title: String(title || '').slice(0, 120) || '제목 없음', json, w: d.size.w, h: d.size.h, n: d.slides.length, updatedAt: Date.now(), by: by() });
       },
-      onDelete: async () => { if (await confirmBox('디자인 삭제', `"${raw.title}"을(를) 삭제할까요? 되돌릴 수 없습니다.`, '삭제', true)) { gone = true; await db().remove(P('designs/' + id)); AC.go('#/design'); } },
+      onDelete: () => AC.editorDelete('designs', id, raw.title, () => { gone = true; }),
     });
   }
 })(window);

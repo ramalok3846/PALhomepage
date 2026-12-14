@@ -12,7 +12,7 @@ curriculum.all('2022').concat(curriculum.all('2015')).forEach((info) => {
   for (const [tier, kind, style] of [[1, 'choice', 'single'], [2, 'short', 'single'], [3, 'choice', 'many'], [3, 'choice', 'multi'], [4, 'choice', 'single'], [5, 'short', 'single'], [2, 'essay', 'single']]) {
     let ok = 0;
     for (let i = 0; i < 6; i++) {
-      let q; try { q = engine.make1(info, { seed: `${i % 2 ? 'X' : 't'}${i}`, tier, kind, style, strict: true }); } catch (e) { bad++; console.log('THROW', t.key, tier, kind, style, e.message.slice(0, 100)); continue; }
+      let q; try { q = engine.make1(info, { seed: `${['t', 'X', 'Y'][i % 3]}${i}`, tier, kind, style, strict: true }); } catch (e) { bad++; console.log('THROW', t.key, tier, kind, style, e.message.slice(0, 100)); continue; }
       if (!q) { continue; } ok++; made++;
       const w = `${t.key} t${tier}/${kind}/${style}`;
       tex(q.stem, w); (q.solution || []).forEach((x) => tex(x, w + ' sol')); (q.choices || []).forEach((x) => tex(x, w + ' ch')); tex(engine.solutionHtml(q).replace(/<[^>]+>/g, ' '), w + ' sh');

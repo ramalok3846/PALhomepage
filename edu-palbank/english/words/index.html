@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단어장 — PALEnglish</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<script src="../js/icons.js"></script><script src="../js/content.js"></script><script src="../js/store.js"></script><script src="../js/engine.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261129d" defer></script>
+<script src="../js/app.js"></script>
+</head>
+<body>
+<main class="wrap narrow page">
+  <h1>단어장</h1><p class="lead">모든 단어를 모아 보고, 눌러서 발음을 들어요. 점이 많을수록 잘 아는 단어예요.</p>
+  <div class="row sec"><input class="search" id="q" type="search" placeholder="영어 또는 뜻으로 찾기" aria-label="단어 찾기"><div class="seg" id="segLevel"></div></div>
+  <div class="card sec" id="list"></div>
+</main>
+<script>
+(async () => {
+  const { $, el } = PM;
+  const u = await PM.boot({ active: 'words/' });
+  if (!u) return;
+  const C = PAL.content, st = PAL.store; let level = 'all', q = '';
+  function draw() {
+    const vocab = C.units.filter((x) => x.type === 'vocab' && (level === 'all' || x.level === level));
+    const kw = q.trim().toLowerCase(); const rows = [];
+    vocab.forEach((x) => x.items.forEach(([w, ko, ex]) => { if (!kw || w.toLowerCase().includes(kw) || ko.includes(kw)) rows.push({ w, ko, ex, unit: x }); }));
+    $('#list').replaceChildren(...(rows.length ? rows.map((r) => { const s = st.wordLevel(r.w); return el('div', { class: 'wordrow' }, PM.speakBtn(r.w), el('div', { class: 'en' }, r.w), el('div', { class: 'ko' }, r.ko, el('span', { class: 'ex2' }, r.ex)), el('div', { class: 'wlv', title: '숙련 ' + s + '/5' }, [1, 2, 3, 4, 5].map((n) => el('i', { class: n <= s ? 'on' : '' })))); }) : [el('div', { class: 'empty' }, '찾는 단어가 없어요.')]));
+  }
+  $('#segLevel').replaceChildren(...[['all', '전체']].concat(Object.keys(C.LEVELS).map((k) => [k, C.LEVELS[k].name])).map(([k, t]) => el('button', { class: level === k ? 'on' : '', 'data-k': k, onclick: (e) => { level = k; $('#segLevel').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === k)); draw(); } }, t)));
+  $('#q').oninput = (e) => { q = e.target.value; draw(); };
+  draw();
+})();
+</script>
+</body>
+</html>

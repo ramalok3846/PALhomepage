@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모든 방향에서 보는 스마트 약통 · 3D</title>
+<meta name="description" content="상하·좌우 자유 회전, 바닥 패드 4개, 블루 점심 칸과 음성 유지. 3D 스마트 약통 시제품을 돌려 보고 알림을 체험해요.">
+<style>
+@font-face{font-family:'PalPill';src:url(fonts/LGSmartUI-SemiBold.subset.woff2) format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+:root{--ink:#141414;--mut:#6b6b6b;--line:#e6e6e6;--bg:#fafafa;--c1:#e8820c;--c2:#2354d8;--c3:#8a3fe0}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:PalPill,"LG Smart UI",Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:28px 20px 56px}
+h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+.eyebrow{font-size:12px;font-weight:700;color:var(--mut);margin:0 0 10px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 18px}
+#stage{position:relative;width:100%;aspect-ratio:16/9;min-height:280px;background:linear-gradient(180deg,#dff0fb,#cfe7f8);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+#cv:active{cursor:grabbing}
+#cv:focus-visible{box-shadow:inset 0 0 0 2px #2354d8}
+.hint{position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--mut);pointer-events:none}
+.nogl{display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--mut);font-size:14px;text-align:center;padding:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+button{font:inherit;font-size:13px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer}
+button:hover{border-color:#bdbdbd}
+button:focus-visible{outline:2px solid #2354d8;outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.lab{font-size:12px;color:var(--mut);margin:18px 0 0}
+.desc{font-size:12px;color:var(--mut);margin:10px 0 0}
+hr{border:0;border-top:1px solid var(--line);margin:28px 0 20px}
+h2{font-size:14px;margin:0 0 10px}
+.quote{font-size:19px;font-weight:700;margin:0 0 14px;letter-spacing:-.01em}
+.vol{display:flex;align-items:center;gap:10px;font-size:13px}
+.vol input{width:200px;accent-color:#2354d8}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
+.cards h3{font-size:14px;margin:0 0 6px}
+.cards p{font-size:12px;color:var(--mut);margin:0}
+.foot{font-size:11px;color:var(--mut);margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;gap:6px;margin:0 0 14px}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.set{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 18px 18px;margin-top:2px}
+.set h2{margin:18px 0 8px}
+.set label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px;padding:7px 0;border-bottom:1px solid #f0f0f0}
+.set label.chk{justify-content:flex-start}
+.set label span{display:flex;align-items:center;gap:8px}
+.set output{min-width:42px;text-align:right;color:var(--mut)}
+.set select,.set textarea{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px;max-width:100%}
+.set textarea{width:100%}
+.set input[type=range]{accent-color:#2354d8;width:170px}
+[hidden]{display:none!important}
+.steps{display:flex;gap:6px;margin:6px 0 10px}.steps i{font-style:normal;font-size:12px;padding:3px 10px;border-radius:999px;background:#eef1f5;color:var(--mut)}.steps i.on{background:var(--ink);color:#fff}
+#wizTerms{width:100%;height:240px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.chk2{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:7px 0}
+.dl{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+.dlg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.dlg>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.dlg b{font-size:14px}.dlg p{font-size:12px;color:var(--mut);margin:0;flex:1}
+.btn{display:inline-block;text-align:center;font-size:13px;background:var(--ink);color:#fff;border-radius:8px;padding:9px 14px;text-decoration:none}
+.btn:hover{background:#333}
+.off .r{display:flex;align-items:baseline;gap:8px;padding:7px 0;border-bottom:1px solid #f0f0f0;font-size:13px;flex-wrap:wrap}
+.off .r b{min-width:130px}.off .r .t{color:var(--mut);flex:1;min-width:180px}
+.b{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;color:#fff}
+.b.ok{background:#1a9b5a}.b.warn{background:#d98a00}.b.bad{background:#d23b3b}.b.off{background:#9aa1ad}
+.bar{height:5px;background:#eef1f5;border-radius:3px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#2354d8;transition:width .2s}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13px;padding:10px 16px;border-radius:10px;max-width:90vw;z-index:20}
+dialog{border:0;border-radius:14px;padding:20px 22px;max-width:560px;width:calc(100% - 32px);box-shadow:0 12px 40px rgba(0,0,0,.25);font-family:inherit}
+dialog::backdrop{background:rgba(10,20,40,.45)}
+dialog h2{margin:0 0 6px;font-size:16px}#chkSum{font-size:14px;font-weight:700;margin:0 0 8px}#chkSum.ok{color:#1a9b5a}#chkSum.warn{color:#b87400}#chkSum.bad{color:#d23b3b}
+</style>
+<link rel="preload" href="fonts/LGSmartUI-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+</head>
+<body>
+<main>
+  <p class="eyebrow">전체 회전 · 미끄럼 방지 스마트 약통</p>
+  <h1>모든 방향에서 보는 스마트 약통</h1>
+  <p class="sub">상하·좌우 자유 회전 · 바닥 패드 4개 · 블루 점심 칸과 음성 유지</p>
+
+  <div class="tabs" role="tablist"><button role="tab" data-tab="play" aria-selected="true">체험</button><button role="tab" data-tab="set" aria-selected="false">설정</button></div>
+
+  <div data-panel="play">
+  <div id="stage">
+    <canvas id="cv" tabindex="0" aria-label="3D 스마트 약통. 드래그하거나 방향키로 회전, 스크롤로 확대"></canvas>
+    <div class="nogl" id="nogl">이 브라우저에서는 3D(WebGL)를 쓸 수 없어요.</div>
+    <div class="hint">드래그로 전체 회전 · 스크롤로 확대</div>
+  </div>
+
+  <div class="row" id="lidRow">
+    <button data-lid="0">1 아침 열기</button>
+    <button data-lid="1">2 점심 열기</button>
+    <button data-lid="2">3 저녁 열기</button>
+    <button id="reset">시점 초기화</button>
+  </div>
+  <div class="row">
+    <button data-view="bottom">바닥 보기</button>
+    <button data-view="top">윗면 보기</button>
+    <button data-step="y">좌우 회전</button>
+    <button data-step="x">상하 회전</button>
+  </div>
+
+  <p class="lab">알림 대상 선택 · 색은 보조 정보</p>
+  <div class="row" id="targetRow" style="margin-top:6px">
+    <button data-t="0" aria-pressed="true"><span class="dot" style="background:var(--c1)"></span>1 아침</button>
+    <button data-t="1" aria-pressed="false"><span class="dot" style="background:var(--c2)"></span>2 점심</button>
+    <button data-t="2" aria-pressed="false"><span class="dot" style="background:var(--c3)"></span>3 저녁</button>
+  </div>
+
+  <p class="lab">실험 조건</p>
+  <div class="row" id="condRow" style="margin-top:6px">
+    <button data-c="A" aria-pressed="false">A 청각</button>
+    <button data-c="B" aria-pressed="false">B 시청각</button>
+    <button data-c="C" aria-pressed="true">C 다중감각</button>
+  </div>
+  <p class="desc" id="condDesc"></p>
+
+  <hr>
+  <h2>실제 청각 알림 체험</h2>
+  <p class="quote" id="quote"></p>
+  <div class="row" style="margin-top:0;align-items:center">
+    <button id="play">알림음 + 음성 듣기</button>
+    <button id="stop">소리 멈추기</button>
+    <label class="vol">음량 <input id="vol" type="range" min="0" max="100" value="35" aria-label="음량"> <span id="volv">35%</span></label>
+  </div>
+  <p class="desc">버튼을 눌러야 소리가 나옵니다. 자동 재생하지 않습니다.</p>
+  <p class="desc" id="status" aria-live="polite"></p>
+  <p class="desc" id="voiceInfo"></p>
+
+  </div>
+
+  <div data-panel="set" hidden>
+    <div class="set">
+      <h2>오프라인 · 설치 현황</h2>
+      <div id="offList" class="off"></div>
+      <div class="bar"><i id="offBar"></i></div>
+      <div class="row" style="margin-top:10px"><button id="btnInstall" data-install>앱 설치</button><button id="btnDl">음성 팩·글꼴 다시 내려받기</button><button id="btnCheck">오프라인 점검</button></div>
+      <p class="desc">사이트를 열면 앱 화면·글꼴·여성 음성 팩을 이 기기에 자동으로 저장해요. 저장 뒤에는 인터넷이 없어도 열리고 음성이 나와요.</p>
+
+      <h2>음성</h2>
+      <label>목소리 <select id="voicePick"></select></label>
+      <p class="desc">PC와 모바일 모두 고를 수 있어요. 기기에 따라 보이는 음성이 달라요. 알림 문구를 직접 바꾸면 브라우저 음성으로 읽어요.</p>
+      <label>속도 <span><input type="range" data-cfg="rate" min="0.6" max="1.4" step="0.05"> <output></output></span></label>
+      <label>음높이 (브라우저 음성만) <span><input type="range" data-cfg="pitch" min="0.6" max="1.6" step="0.05"> <output></output></span></label>
+      <p class="desc" id="packState"></p>
+
+      <h2>알림 문구 (바꾸면 브라우저 음성으로 읽어요)</h2>
+      <label>1 아침 <textarea data-text="0" rows="2"></textarea></label>
+      <label>2 점심 <textarea data-text="1" rows="2"></textarea></label>
+      <label>3 저녁 <textarea data-text="2" rows="2"></textarea></label>
+
+      <h2>알림음</h2>
+      <label class="chk"><input type="checkbox" data-cfg="beep"> 음성 앞에 알림음 넣기</label>
+      <label>음높이 (Hz) <span><input type="range" data-cfg="beepFreq" min="400" max="1400" step="10"> <output></output></span></label>
+      <label>알림음 간격 (ms) <span><input type="range" data-cfg="beepGap" min="200" max="700" step="20"> <output></output></span></label>
+
+      <h2>LED · 화면</h2>
+      <label class="chk"><input type="checkbox" data-cfg="blink"> 시청각(B·C)에서 뚜껑이 열리면 LED 깜빡이기</label>
+      <label>깜빡임 간격 (ms) <span><input type="range" data-cfg="blinkMs" min="150" max="1000" step="50"> <output></output></span></label>
+      <label>LED 색 <input type="color" data-cfg="ledColor"></label>
+      <label>뚜껑 열림 각도 (°) <span><input type="range" data-cfg="openDeg" min="40" max="130" step="1"> <output></output></span></label>
+      <label>회전 버튼 단위 (°) <span><input type="range" data-cfg="stepDeg" min="5" max="90" step="5"> <output></output></span></label>
+
+      <div class="row"><button id="cfgTest">알림 시험</button><button id="cfgReset">기본값으로 되돌리기</button></div>
+      <p class="desc">설정은 이 브라우저에만 저장돼요.</p>
+    </div>
+  </div>
+
+  <section class="dl" id="dl">
+    <h2>앱으로 설치 · 다운로드</h2>
+    <div class="dlg">
+      <div><b>웹앱 (PWA)</b><p>브라우저에 설치하는 앱이에요. 설치 마법사에서 약관 확인·설치 옵션을 고르고 설치해요. 한 번 설치하면 인터넷 없이도 열려요.</p><button data-install>설치 시작</button></div>
+      <div><b>윈도우 설치 프로그램 (.exe)</b><p id="exeInfo">Windows 10·11 (64비트) · 설치 폴더 선택, Edge WebView2 자동 설치 포함</p><a class="btn" href="download/SmartPill3D-Setup.exe" download>.exe 다운로드</a></div>
+      <div><b>안드로이드 앱 (.apk)</b><p id="apkInfo">Android 7.0 이상 · 첫 실행에서 약관 동의</p><a class="btn" href="download/SmartPill3D.apk" download>.apk 다운로드</a></div>
+    </div>
+    <p class="desc">다운로드 버튼을 누르면 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>(Microsoft Edge WebView2·Android System WebView 약관 적용 안내 포함)에 동의한 것으로 봅니다. <span id="dlBuilt"></span></p>
+  </section>
+
+  <div class="cards">
+    <div><h3>제한 없는 전체 회전</h3><p>드래그로 약통을 뒤집어 바닥까지 확인. 회전 버튼은 한 번에 30도씩 회전.</p></div>
+    <div><h3>미끄러짐 방지 패드 4개</h3><p>네 모서리에 넓은 고무·실리콘 패드 제안. 접촉면의 홈과 둥근 모서리를 표현.</p></div>
+    <div><h3>고대비 인터페이스</h3><p>블루 점심 칸과 흰 글자, 아침·저녁의 남색 글자, 돌출 표식과 수정된 음성 유지.</p></div>
+  </div>
+  <p class="foot"><a href="terms.html">이용약관 · 설치 안내</a><br>패드 제안 크기: 약 34 × 27 × 5 mm. 실제 미끄럼 방지 성능은 재료·표면·하중에 따라 달라지므로 제작 후 시험 필요.<br>외형은 약 240 × 170 × 65 mm의 개념 모델. 패드·색상·글자·구조는 A/B/C 공통으로 유지하고 LED와 돌출 표식만 단계적으로 추가.</p>
+</main>
+<div id="toast" hidden role="status"></div>
+<dialog id="wizDlg" aria-labelledby="wizTitle">
+  <h2 id="wizTitle">스마트 약통 3D 설치</h2>
+  <div class="steps" id="wizSteps"><i>1 약관</i><i>2 설치 옵션</i><i>3 설치</i></div>
+  <div data-wiz="1">
+    <p class="desc" style="margin-top:0">아래 약관을 읽고 동의하면 다음으로 넘어가요.</p>
+    <iframe id="wizTerms" title="이용약관" src="about:blank"></iframe>
+    <label class="chk2"><input type="checkbox" id="wizAgree"> 이용약관(제3자 구성요소 약관 적용 안내 포함)을 읽었으며 동의합니다.</label>
+  </div>
+  <div data-wiz="2" hidden>
+    <div class="off">
+      <div class="r"><b>설치 위치</b><span class="t">브라우저 앱 저장소 (기기 안). 웹앱은 브라우저가 위치를 관리해서 폴더를 고를 수 없어요.</span></div>
+    </div>
+    <label class="chk2"><input type="checkbox" checked disabled> 앱 화면 · LG Smart UI 글꼴 저장 (필수, 약 1 MB)</label>
+    <label class="chk2"><input type="checkbox" id="wizVoice" checked> 여성 음성 팩(SunHi) 저장 (오프라인 음성, 약 0.1 MB)</label>
+    <label class="chk2"><input type="checkbox" id="wizStartup" checked> 설치 후 브라우저의 "앱 설치" 창 열기 (홈 화면·바탕 화면에 추가)</label>
+    <p class="desc">설치하면 인터넷 없이도 열려요. 지우려면 브라우저의 앱 제거 또는 사이트 데이터 삭제를 사용하세요.</p>
+  </div>
+  <div data-wiz="3" hidden><div class="bar"><i id="wizBar"></i></div><p id="wizMsg" class="desc">준비 중…</p></div>
+  <div class="row"><button id="wizBack" hidden>이전</button><button id="wizNext" disabled>다음</button><button id="wizCancel">취소</button></div>
+</dialog>
+<dialog id="chkDlg" aria-labelledby="chkTitle"><h2 id="chkTitle">오프라인 점검 결과</h2><p id="chkSum"></p><div id="chkBody" class="off"></div><div class="row"><button id="chkFix" hidden>부족한 파일 다시 내려받기</button><button id="chkClose">닫기</button></div></dialog>
+<script src="three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

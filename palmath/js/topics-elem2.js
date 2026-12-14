@@ -468,4 +468,30 @@
     (c) => { const r = c.rng.int(2, 15); return make(c, { stem: `밑면의 반지름이 $${r}\\text{cm}$ 인 원기둥의 밑면의 둘레는 몇 cm 인가요? (원주율은 $3.14$)`, answer: D(Math.round(628 * r) / 100, 2, 'cm'), solution: [`$2 \\times 3.14 \\times ${r} = ${Math.round(628 * r) / 100}$`] }); },
     (c) => { const r = c.rng.int(2, 15); return make(c, { stem: `반지름이 $${r}\\text{cm}$ 인 구의 지름은 몇 cm 인가요?`, answer: N(2 * r, 'cm'), solution: [`$${r} \\times 2 = ${2 * r}$`] }); }
   ]);
+  /* ===== 국어 독해형 함정 문제 (확장 시드 'X…'): 잘못 계산·비교 방향·이상/미만·양끝 포함·연속 증감·평균 변화 ===== */
+  const NAMES = ['철수', '영희', '민수', '지혜', '준호', '서아', '하나', '다미'];
+  const names3 = (c) => { const a = c.rng.int(0, NAMES.length - 1); let b = a, d = a; while (b === a) b = c.rng.int(0, NAMES.length - 1); while (d === a || d === b) d = c.rng.int(0, NAMES.length - 1); return [NAMES[a], NAMES[b], NAMES[d]]; };
+  engine.addExt('e_mixed_calc', [
+    (c) => { const a = c.rng.int(3, 15), b = c.rng.int(2, 9); return make(c, { stem: `어떤 수에 $${b}$ 를 더해야 할 것을 잘못하여 곱했더니 $${a * b}$ 가 되었습니다. 바르게 계산한 값은 얼마인가요?`, answer: N(a + b), solution: [`어떤 수를 $□$ 라 하면 $□ \\times ${b} = ${a * b}$ 이므로 $□ = ${a * b} \\div ${b} = ${a}$`, `바르게 계산하면 $${a} + ${b} = ${a + b}$`] }); },
+    (c) => { const b = c.rng.int(3, 20), a = c.rng.int(b + 1, 60); return make(c, { stem: `어떤 수에서 $${b}$ 를 빼야 할 것을 잘못하여 더했더니 $${a + b}$ 가 되었습니다. 바르게 계산한 값은 얼마인가요?`, answer: N(a - b), solution: [`어떤 수를 $□$ 라 하면 $□ + ${b} = ${a + b}$ 이므로 $□ = ${a}$`, `바르게 계산하면 $${a} - ${b} = ${a - b}$`] }); },
+    (c) => { const b = c.rng.int(2, 9), k = c.rng.int(2, 12); return make(c, { stem: `어떤 수를 $${b}$ 로 나누어야 할 것을 잘못하여 곱했더니 $${b * b * k}$ 가 되었습니다. 바르게 계산한 값은 얼마인가요?`, answer: N(k), solution: [`어떤 수를 $□$ 라 하면 $□ \\times ${b} = ${b * b * k}$ 이므로 $□ = ${b * k}$`, `바르게 계산하면 $${b * k} \\div ${b} = ${k}$`] }); }
+  ], 3, 2);
+  engine.addExt('e_addsub', [
+    (c) => { const [p] = names3(c), a = c.rng.int(3, 12), b = c.rng.int(3, 12), d = c.rng.int(2, 9), e = c.rng.int(1, d - 1); return make(c, { stem: `${p}는 사과 $${a}$ 개, 배 $${b}$ 개, 귤 $${d}$ 개를 샀습니다. 그중 귤 $${e}$ 개를 먹었다면 ${p}에게 남은 과일은 모두 몇 개인가요?`, answer: N(a + b + d - e, '개'), solution: [`산 과일은 모두 $${a} + ${b} + ${d} = ${a + b + d}$ 개`, `먹은 $${e}$ 개를 빼면 $${a + b + d} - ${e} = ${a + b + d - e}$ 개`] }); },
+    (c) => { const [p, q, r] = names3(c), x = c.rng.int(2, 9), y = c.rng.int(2, 9), m = c.rng.int(y + 1, 30); return make(c, { stem: `${p}는 ${q}보다 구슬이 $${x}$ 개 더 많고, ${q}는 ${r}보다 구슬이 $${y}$ 개 더 적습니다. ${r}의 구슬이 $${m}$ 개일 때 ${p}의 구슬은 몇 개인가요?`, answer: N(m - y + x, '개'), solution: [`${q}는 ${r}보다 $${y}$ 개 적으므로 $${m} - ${y} = ${m - y}$ 개`, `${p}는 ${q}보다 $${x}$ 개 많으므로 $${m - y} + ${x} = ${m - y + x}$ 개`] }); }
+  ], 3, 2);
+  engine.addExt('e_pattern', [
+    (c) => { const d = c.rng.int(2, 8), k = c.rng.int(3, 15); return make(c, { stem: `길이가 $${d * k}\\text{m}$ 인 길의 처음과 끝에도 나무를 심어 $${d}\\text{m}$ 간격으로 한쪽에만 심으려고 합니다. 필요한 나무는 모두 몇 그루인가요?`, answer: N(k + 1, '그루'), solution: [`간격의 수는 $${d * k} \\div ${d} = ${k}$ 개`, `양 끝에도 심으므로 나무는 간격 수보다 $1$ 그루 많은 $${k + 1}$ 그루`] }); },
+    (c) => { const d = c.rng.int(2, 8), k = c.rng.int(3, 15); return make(c, { stem: `둘레가 $${d * k}\\text{m}$ 인 원 모양의 연못 둘레에 $${d}\\text{m}$ 간격으로 나무를 한 그루씩 심으려고 합니다. 필요한 나무는 모두 몇 그루인가요?`, answer: N(k, '그루'), solution: [`원 모양에서는 처음과 끝이 만나므로 나무 수와 간격 수가 같아요`, `$${d * k} \\div ${d} = ${k}$ 그루`] }); }
+  ], 3, 2);
+  engine.addExt('e_range', [
+    (c) => { const a = c.rng.int(3, 40), b = c.rng.int(a + 3, a + 25), lc = c.rng.int(0, 1), uc = c.rng.int(0, 1); const n = b - a - 1 + lc + uc; return make(c, { stem: `$${a}$ ${lc ? '이상' : '초과'} $${b}$ ${uc ? '이하' : '미만'}인 자연수는 모두 몇 개인가요?`, answer: N(n, '개'), solution: [`$${a}$ ${lc ? '이상이므로 ' + a + ' 을 포함' : '초과이므로 ' + a + ' 은 제외'}하고, $${b}$ ${uc ? '이하이므로 ' + b + ' 을 포함' : '미만이므로 ' + b + ' 은 제외'}해요`, `$${b} - ${a} - 1${lc ? ' + 1' : ''}${uc ? ' + 1' : ''} = ${n}$ 개`] }); }
+  ], 3, 2);
+  engine.addExt('e_ratio', [
+    (c) => { const p = c.rng.pick([10, 20, 30, 40, 50]), P = 100 * c.rng.int(5, 90); const v = (P * (10000 - p * p)) / 10000; return make(c, { stem: `원래 가격이 $${P}$ 원인 물건의 가격을 $${p}\\%$ 올렸다가 다시 $${p}\\%$ 내렸습니다. 지금 가격은 몇 원인가요?`, answer: N(v, '원'), solution: [`$${p}\\%$ 올린 가격: $${P} \\times ${(100 + p) / 100} = ${(P * (100 + p)) / 100}$ 원`, `올린 가격에서 $${p}\\%$ 내리면 $${(P * (100 + p)) / 100} \\times ${(100 - p) / 100} = ${v}$ 원 (원래 가격보다 낮아요)`] }); },
+    (c) => { const P = 100 * c.rng.int(10, 90), q = c.rng.pick([10, 20, 30, 40, 50]), r = c.rng.pick([10, 20, 30]); const v = (P * (100 - q) * (100 - r)) / 10000; return make(c, { stem: `정가가 $${P}$ 원인 물건을 $${q}\\%$ 할인한 뒤, 그 가격에서 다시 $${r}\\%$ 추가 할인했습니다. 최종 가격은 몇 원인가요?`, answer: N(v, '원'), solution: [`$${q}\\%$ 할인: $${P} \\times ${(100 - q) / 100} = ${(P * (100 - q)) / 100}$ 원`, `이 가격에서 $${r}\\%$ 더 할인: $${(P * (100 - q)) / 100} \\times ${(100 - r) / 100} = ${v}$ 원 ($${q + r}\\%$ 한 번에 할인한 것과 달라요)`] }); }
+  ], 3, 2);
+  engine.addExt('e_average', [
+    (c) => { const n = c.rng.int(3, 8), a = c.rng.int(60, 90), x = c.rng.int(50, 100), tot = a * n + x; if (tot % (n + 1)) return null; const b = tot / (n + 1); return make(c, { stem: `학생 $${n}$ 명의 수학 평균이 $${a}$ 점이었습니다. 한 명이 더 시험을 보아 $${n + 1}$ 명의 평균이 $${b}$ 점이 되었다면, 나중에 시험을 본 학생의 점수는 몇 점인가요?`, answer: N(x, '점'), solution: [`처음 $${n}$ 명의 총점: $${a} \\times ${n} = ${a * n}$ 점`, `$${n + 1}$ 명의 총점: $${b} \\times ${n + 1} = ${b * (n + 1)}$ 점`, `나중에 본 학생: $${b * (n + 1)} - ${a * n} = ${x}$ 점`] }); }
+  ], 3, 2);
 })(typeof window !== 'undefined' ? window : globalThis);

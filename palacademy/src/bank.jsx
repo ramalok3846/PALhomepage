@@ -137,7 +137,12 @@ export function shrinkFig(file) {
 }
 
 /* ---------- 문제은행 창 ---------- */
-export function BankDialog({ grade, have, onClose, onInsert }) {
+/** 수학 · 영어 전환 탭 (두 문제은행 창 맨 위) */
+export function BankTabs({ kind, onKind }) {
+  if (!onKind) return null;
+  return <div className="bk-tabs">{[['math', '수학 (PAL Math)'], ['en', '영어 (PAL English)']].map(([k, t]) => <button key={k} type="button" className={'bk-tab' + (kind === k ? ' on' : '')} onClick={() => onKind(k)}>{t}</button>)}</div>;
+}
+export function BankDialog({ grade, have, kind, onKind, onClose, onInsert }) {
   const d0 = guessLevel(grade);
   const [f, setF] = useState({ level: d0.level, grade: d0.grade, sem: '', ch: '', concept: '', tier: '', kind: '' });
   const [pool, setPool] = useState(null);
@@ -168,9 +173,10 @@ export function BankDialog({ grade, have, onClose, onInsert }) {
   const sel = (k, label, opts) => <label className="bk-f"><span>{label}</span><select value={f[k]} onChange={(e) => up(k, k === 'grade' ? Number(e.target.value) : e.target.value)}>{opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>;
   const maxG = LEVELS.find((l) => l[0] === f.level)[2];
 
-  return <Dialog title="문제은행 (PAL 수학)" onClose={onClose} width={1000}
+  return <Dialog title="문제은행" onClose={onClose} width={1000}
     buttons={<><span className="bk-cnt">{nPicked ? `${nPicked}문항 선택` : '선택한 문항 없음'}</span>{nPicked > 0 && <Btn onClick={() => setPicked({})}>선택 해제</Btn>}<span className="grow" /><Btn onClick={onClose}>취소</Btn><Btn primary disabled={!nPicked} onClick={() => onInsert(Object.values(picked), { level: f.level, grade: f.grade })}>문제지에 넣기</Btn></>}>
     <div className="bk">
+      <BankTabs kind={kind} onKind={onKind} />
       <div className="bk-filters">
         {sel('level', '학교급', LEVELS.map((l) => [l[0], l[1]]))}
         {sel('grade', '학년', Array.from({ length: maxG }, (_, i) => [i + 1, i + 1 + '학년']))}

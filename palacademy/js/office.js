@@ -168,7 +168,8 @@
   const rich = (t, o) => (HTML ? richH(t, o) : richP(t, o));
   const richP = (t, o) => String(tex2txt(t || '')).split(/(\*\*[^*]+\*\*)/).map((x) => (/^\*\*.+\*\*$/.test(x) ? run(x.slice(2, -2), Object.assign({}, o, { b: true })) : x ? run(x, o) : '')).join('');
   const para = (runs, o) => { o = o || {}; return `<w:p><w:pPr>${o.keep ? '<w:keepNext/>' : ''}${o.bottom ? `<w:pBdr><w:bottom w:val="single" w:sz="${o.bottom}" w:space="4" w:color="111111"/></w:pBdr>` : ''}${o.tabR ? `<w:tabs><w:tab w:val="right" w:pos="${o.tabR}"/></w:tabs>` : ''}<w:spacing w:before="${o.before || 0}" w:after="${o.after === undefined ? 60 : o.after}"/>${o.ind ? `<w:ind w:left="${o.ind}"${o.hang ? ` w:hanging="${o.hang}"` : ''}/>` : ''}${o.jc ? `<w:jc w:val="${o.jc}"/>` : ''}</w:pPr>${runs || ''}</w:p>`; };
-  const sect = (cols, last) => `<w:sectPr><w:type w:val="continuous"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1021" w:right="1021" w:bottom="1021" w:left="1021" w:header="567" w:footer="567" w:gutter="0"/><w:cols w:num="${cols}" w:space="567"${cols > 1 ? ' w:sep="1"' : ''}/></w:sectPr>`;
+  let NOSEP = false; // 워드 편집기(세로 구분선을 쪽 전체에 그려서 어색함)로 열 때는 구분선을 빼요
+  const sect = (cols, last) => `<w:sectPr><w:type w:val="continuous"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1021" w:right="1021" w:bottom="1021" w:left="1021" w:header="567" w:footer="567" w:gutter="0"/><w:cols w:num="${cols}" w:space="567"${cols > 1 && !NOSEP ? ' w:sep="1"' : ''}/></w:sectPr>`;
   const endSect = (cols) => `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/>${sect(cols)}</w:pPr></w:p>`;
   const B = (sz, color) => `w:val="single" w:sz="${sz || 8}" w:space="0" w:color="${color || '333333'}"`;
   // cells: [{xml, w, fill, left}]  — 테두리 있는 표 (상자·나란히 풀이·정보 칸)
@@ -198,7 +199,7 @@
   };
   const figX = (p, ind, maxW) => { const fs = FIGS[p.id]; if (!fs || !fs.length) return ''; return para(fs.map((f) => pic(f, maxW)).join(run('   ')), { ind, after: 60 }); };
   function docx(set, kind, opts) {
-    opts = opts || {}; kind = kind || 'exam'; HTML = set.fmt === 'html'; MEDIA = []; FIGS = opts.figs || {};
+    opts = opts || {}; kind = kind || 'exam'; NOSEP = !!opts.noSep; HTML = set.fmt === 'html'; MEDIA = []; FIGS = opts.figs || {};
     const S = AC.sheets; const ps = (set.problems || []).map(S.norm); set = Object.assign({}, set, { problems: ps });
     const groups = S.groups(ps), ac = opts.academy || '';
     const tot = set.total || ps.reduce((a, p) => a + (Number(p.points) || 0), 0) || '';
@@ -206,9 +207,11 @@
     if (kind === 'exam') {
       body += para(run(`${ac && !String(set.title).includes(ac) ? ac + ' ' : ''}${set.title || '시험지'}`, { b: true, sz: 36 }), { jc: 'center', after: 40 });
       if (set.subtitle) body += para(run(set.subtitle, { sz: 26 }), { jc: 'center', after: 100 });
+      if (set.code) body += para(run('코드 ' + set.code, { sz: 18, color: '666666' }), { jc: 'right', after: 20 });
       body += table([{ w: 2200, xml: para(run('이름:', { sz: 20 }), { after: 0 }) }, { w: 2200, xml: para(run('반:', { sz: 20 }), { after: 0 }) }, { w: 2200, xml: para(run(`점수:        / ${tot}`, { sz: 20 }), { after: 0 }) }], { center: true });
       if (set.notice) body += para(rich(set.notice, { sz: 19 }), { after: 60 });
       body += para('', { bottom: 12, after: 120 });
+      if (!groups.length) { body += endSect(1) + para(run('1.  ', { b: true }) + run('문제를 입력하세요.', { color: '999999' }), { ind: 400, hang: 400, before: 60, after: 40 }) + para('', { after: 0 }); }
       groups.forEach((gr) => {
         if (gr.sec) { body += para(run(gr.sec, { b: true, sz: 28 }), { jc: 'center', before: 120, after: 0, keep: true }); if (set.secNotes && set.secNotes[gr.sec]) body += para(run(set.secNotes[gr.sec], { sz: 18, color: '444444' }), { jc: 'center', after: 120 }); }
         body += endSect(1);
@@ -224,6 +227,7 @@
       if (opts.withAnswers) body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' + answersX(set, groups);
     } else {
       body += para(run([ac, set.subject].filter(Boolean).join(' · '), { sz: 18, color: '333333' }), { after: 0 });
+      if (set.code) body += para(run('코드 ' + set.code, { sz: 18, color: '666666' }), { jc: 'right', after: 20 });
       body += para(run((set.title || '학습지') + (kind === 'answers' ? ' — 정답' : kind === 'sols' && !/풀이|해설/.test(set.title || '') ? ' — 풀이' : ''), { b: true, sz: 34 }) + (kind === 'answers' ? '' : run('\t이름: ____________', { sz: 20 })), { bottom: 24, tabR: W, after: 160 });
       if (set.subtitle) body += para(run(set.subtitle, { color: '555555' }), { after: 120 });
       if (kind === 'answers') { body += answersX(set, groups); }

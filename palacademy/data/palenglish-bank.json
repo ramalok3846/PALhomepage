@@ -1,0 +1,225 @@
+{
+ "name": "PAL English",
+ "version": 1,
+ "note": "예시 문제입니다. 실제 PAL English 문제은행 파일로 바꿔 넣으세요. 형식: docs/PALENGLISH-BANK.md",
+ "parts": [],
+ "questions": [
+  {
+   "id": "s001",
+   "level": "middle",
+   "grade": 1,
+   "area": "문법",
+   "unit": "be동사",
+   "tier": 1,
+   "kind": "choice",
+   "stem": "다음 빈칸에 알맞은 말을 고르시오.\nShe ____ a teacher.",
+   "choices": [
+    "am",
+    "is",
+    "are",
+    "be"
+   ],
+   "answer": "2",
+   "solution": "주어 She(3인칭 단수)에는 be동사 is를 씁니다.",
+   "sample": true
+  },
+  {
+   "id": "s002",
+   "level": "middle",
+   "grade": 1,
+   "area": "문법",
+   "unit": "일반동사",
+   "tier": 1,
+   "kind": "choice",
+   "stem": "다음 빈칸에 알맞은 말을 고르시오.\nHe ____ English every day.",
+   "choices": [
+    "study",
+    "studies",
+    "studying",
+    "studied"
+   ],
+   "answer": "2",
+   "solution": "3인칭 단수 현재형: study → studies (자음+y는 y를 i로 바꾸고 -es).",
+   "sample": true
+  },
+  {
+   "id": "s003",
+   "level": "middle",
+   "grade": 2,
+   "area": "문법",
+   "unit": "현재완료",
+   "tier": 2,
+   "kind": "choice",
+   "stem": "다음 빈칸에 알맞은 말을 고르시오.\nI have ____ this movie three times.",
+   "choices": [
+    "see",
+    "saw",
+    "seen",
+    "seeing"
+   ],
+   "answer": "3",
+   "solution": "현재완료는 have + 과거분사. see-saw-seen.",
+   "sample": true
+  },
+  {
+   "id": "s004",
+   "level": "middle",
+   "grade": 2,
+   "area": "어휘",
+   "unit": "반의어",
+   "tier": 2,
+   "kind": "choice",
+   "stem": "다음 단어와 뜻이 반대인 것을 고르시오.\nancient",
+   "choices": [
+    "modern",
+    "old",
+    "huge",
+    "quiet"
+   ],
+   "answer": "1",
+   "solution": "ancient(고대의)의 반의어는 modern(현대의)입니다.",
+   "sample": true
+  },
+  {
+   "id": "s005",
+   "level": "middle",
+   "grade": 3,
+   "area": "문법",
+   "unit": "관계대명사",
+   "tier": 3,
+   "kind": "choice",
+   "stem": "다음 빈칸에 알맞은 말을 고르시오.\nThe girl ____ is standing there is my sister.",
+   "choices": [
+    "which",
+    "who",
+    "what",
+    "whose"
+   ],
+   "answer": "2",
+   "solution": "선행사가 사람(The girl)이고 주어 역할이므로 주격 관계대명사 who.",
+   "sample": true
+  },
+  {
+   "id": "s006",
+   "level": "high",
+   "grade": 1,
+   "area": "문법",
+   "unit": "가정법",
+   "tier": 3,
+   "kind": "choice",
+   "stem": "다음 빈칸에 알맞은 말을 고르시오.\nIf I ____ you, I would study harder.",
+   "choices": [
+    "am",
+    "was",
+    "were",
+    "be"
+   ],
+   "answer": "3",
+   "solution": "현재 사실의 반대를 나타내는 가정법 과거에서는 if절에 were를 씁니다.",
+   "sample": true
+  },
+  {
+   "id": "s007",
+   "level": "elementary",
+   "grade": 5,
+   "area": "어휘",
+   "unit": "장소",
+   "tier": 1,
+   "kind": "choice",
+   "stem": "다음 설명에 알맞은 단어를 고르시오.\nA ____ is a place where you can borrow books.",
+   "choices": [
+    "library",
+    "bakery",
+    "hospital",
+    "station"
+   ],
+   "answer": "1",
+   "solution": "책을 빌릴 수 있는 곳은 library(도서관)입니다.",
+   "sample": true
+  },
+  {
+   "id": "s008",
+   "level": "elementary",
+   "grade": 6,
+   "area": "문법",
+   "unit": "There is/are",
+   "tier": 1,
+   "kind": "choice",
+   "stem": "다음 빈칸에 알맞은 말을 고르시오.\nThere ____ two apples on the table.",
+   "choices": [
+    "is",
+    "are",
+    "am",
+    "be"
+   ],
+   "answer": "2",
+   "solution": "there is/are 뒤의 명사가 복수(two apples)이므로 are.",
+   "sample": true
+  },
+  {
+   "id": "s009",
+   "level": "middle",
+   "grade": 2,
+   "area": "독해",
+   "unit": "세부 내용",
+   "tier": 2,
+   "kind": "choice",
+   "passage": "Tom gets up at 6:30 every morning. He eats breakfast and goes to school by bus. After school, he plays soccer with his friends.",
+   "stem": "What does Tom do after school?",
+   "choices": [
+    "He eats breakfast.",
+    "He plays soccer.",
+    "He goes to bed.",
+    "He takes a bus to work."
+   ],
+   "answer": "2",
+   "solution": "마지막 문장: After school, he plays soccer with his friends.",
+   "sample": true
+  },
+  {
+   "id": "s010",
+   "level": "middle",
+   "grade": 1,
+   "area": "어휘",
+   "unit": "동물",
+   "tier": 1,
+   "kind": "short",
+   "stem": "빈칸에 알맞은 한 단어를 쓰시오.\nA baby cat is called a ____.",
+   "answer": "kitten",
+   "solution": "새끼 고양이는 kitten입니다.",
+   "sample": true
+  },
+  {
+   "id": "s011",
+   "level": "high",
+   "grade": 2,
+   "area": "문법",
+   "unit": "수동태",
+   "tier": 3,
+   "kind": "essay",
+   "stem": "다음 문장을 수동태로 바꾸어 쓰시오.\nThe teacher gave us homework.",
+   "answer": "We were given homework by the teacher. (또는 Homework was given to us by the teacher.)",
+   "solution": "수여동사 give는 간접목적어 또는 직접목적어를 주어로 하는 두 가지 수동태가 가능합니다.",
+   "sample": true
+  },
+  {
+   "id": "s012",
+   "level": "middle",
+   "grade": 3,
+   "area": "문법",
+   "unit": "가정법",
+   "tier": 3,
+   "kind": "choice",
+   "stem": "다음 빈칸에 알맞은 말을 고르시오.\nI wish I ____ a bird.",
+   "choices": [
+    "am",
+    "were",
+    "will be",
+    "have been"
+   ],
+   "answer": "2",
+   "solution": "현재 사실과 반대되는 소망은 I wish + 가정법 과거(were).",
+   "sample": true
+  }
+ ]
+}

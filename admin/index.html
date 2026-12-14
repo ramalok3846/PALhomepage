@@ -146,6 +146,7 @@
     <button type="button" data-section="notice" aria-pressed="false" hidden>통합 공지</button>
     <button type="button" data-section="audit" aria-pressed="false" hidden>활동 기록</button>
     <button type="button" data-section="academy" aria-pressed="false" hidden>PAL 아카데미 · AI</button>
+    <button type="button" data-section="books" aria-pressed="false" hidden>공용 교재</button>
   </nav>
 
   <div class="pagebar" id="pagebar" aria-label="편집 중인 홈페이지">
@@ -221,6 +222,11 @@
 <!-- PAL 아카데미 · AI 화면 -->
 <section class="bill sec" id="academy-view" hidden aria-label="PAL 아카데미 · AI">
   <div class="bl-wrap"><h2>PAL 아카데미 · AI (Gemini)</h2><p class="ac-sub">학원용 PAL 아카데미(/palacademy)의 AI 기능에 쓰는 Gemini API 키와 사용 한도를 정해요. 최고관리자만 볼 수 있어요.</p><div id="aca-root"></div></div>
+</section>
+
+<!-- PAL 아카데미 · 공용 교재 화면 -->
+<section class="bill sec" id="books-view" hidden aria-label="공용 교재">
+  <div class="bl-wrap"><h2>공용 교재 (PDF · 한글 · 워드)</h2><p class="ac-sub">모든 PAL 아카데미 학원이 받아 갈 교재 파일을 올려요. 최고관리자만 볼 수 있어요.</p><div id="acb-root"></div></div>
 </section>
 
 <!-- 요금·쿠폰 화면 -->
@@ -393,6 +399,6 @@
 <script src="/js/pal-gpay.js?v=20261104d"></script>
 <script src="/js/home-render.js?v=20261201a"></script>
 <script src="/js/gate.js?v=20261104d"></script>
-<script type="module" src="/js/admin-home.js?v=20261209b"></script>
+<script type="module" src="/js/admin-home.js?v=20261214a"></script>
 </body>
 </html>

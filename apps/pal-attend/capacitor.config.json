@@ -1,0 +1,16 @@
+{
+  "appId": "kr.ramalok.palattend",
+  "appName": "PALAttend 출결",
+  "webDir": "www",
+  "backgroundColor": "#0F1B2D",
+  "loggingBehavior": "none",
+  "server": {
+    "url": "https://www.ramalok.kr/palacademy/?mode=attend",
+    "cleartext": false,
+    "allowNavigation": ["www.ramalok.kr", "ramalok.kr", "*.ramalok.kr", "palhomepage.vercel.app", "accounts.google.com", "*.firebaseapp.com", "*.googleapis.com"]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

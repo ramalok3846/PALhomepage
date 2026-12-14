@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PALEnglishBank — 문제은행</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<script src="../js/icons.js"></script><script src="../js/content.js"></script><script src="../js/store.js"></script><script src="../js/engine.js"></script><script src="../js/bank.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261104d"></script>
+<script src="/js/pal-sso.js?v=20261124b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261129d" defer></script>
+<script src="../js/app.js"></script>
+</head>
+<body>
+<main class="wrap narrow page">
+  <h1>PALEnglishBank <span class="pill" id="upd"></span></h1>
+  <p class="lead">어휘·문법은 매일 자동으로, 독해는 Claude 가 매일 새로 만들어 쌓여요. 조건을 골라 풀어 보세요.</p>
+  <section class="grid g4 sec" id="stats"></section>
+  <section class="card sec" id="chartBox"><h3>최근 추가된 문제 <span class="muted" style="font-weight:500;font-size:.8rem">(날짜별)</span></h3><div id="days" style="display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:10px"></div></section>
+  <section class="card sec" id="filters">
+    <div class="row"><b style="min-width:54px">학교급</b><div class="seg" id="fLv"></div></div>
+    <div class="row" style="margin-top:8px"><b style="min-width:54px">유형</b><div class="seg" id="fTy"></div></div>
+    <div class="row" style="margin-top:8px"><b style="min-width:54px">영역</b><div class="seg" id="fTp"></div></div>
+    <div class="row" style="margin-top:8px"><b style="min-width:54px">난이도</b><div class="seg" id="fD"></div></div>
+    <div class="row" style="margin-top:8px"><b style="min-width:54px">검수</b><div class="seg" id="fV"></div></div>
+    <div class="row between" style="margin-top:14px"><span id="hit" class="muted"></span><div class="row"><button class="btn btn-ghost" id="btnToday">오늘 새로 추가된 문제</button><button class="btn btn-primary" id="btnStart">10문제 풀기</button></div></div>
+  </section>
+  <div id="quiz" class="sec"></div>
+  <p class="faint" style="font-size:.78rem;margin-top:26px;text-align:center">어휘·문법 문장은 <a href="https://tatoeba.org" target="_blank" rel="noopener" style="text-decoration:underline">Tatoeba</a> 프로젝트의 영어 문장(CC BY 2.0 FR)을 바탕으로 만들어요. '검수 전' 표시는 자동으로 만들어졌고 아직 Claude 가 확인하지 않은 문제예요.</p>
+</main>
+<script>
+(async () => {
+  const { $, el } = PM;
+  const u = await PM.boot({ active: 'bank/' });
+  if (!u) return;
+  const C = PAL.content, B = PAL.bank, meta = await B.meta();
+  const TOPICS = { vocab: [['v-cloze', '빈칸 어휘']], grammar: [['g-basic', '기본 문법'], ['g-be', 'be동사'], ['g-have', 'have/has'], ['g-pron', '대명사'], ['g-art', 'a/an'], ['g-prep', '전치사'], ['g-modal', '조동사'], ['g-do', 'do/does/did'], ['g-conj', '접속사'], ['g-wh', '의문사'], ['g-tense', '동사 변화'], ['g-plural', '단수·복수'], ['g-compare', '비교급·최상급'], ['g-pos', '품사']], reading: [['r-story', '이야기'], ['r-info', '설명문'], ['r-dialog', '대화문'], ['r-essay', '논설문']] };
+  const f = { lv: 'all', ty: 'all', tp: 'all', d: 'all', reviewed: true };
+  const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const todayN = (meta.days || {})[kst] || 0;
+  $('#upd').textContent = meta.updatedAt ? '업데이트 ' + meta.updatedAt.slice(0, 10) : '';
+  const sum = (lv) => ['vocab', 'grammar', 'reading'].reduce((a, t) => a + ((meta.byLevel[lv] || {})[t] || 0), 0);
+  $('#stats').innerHTML = `<div class="card stat"><b>${meta.total}</b><span>전체 문항</span></div><div class="card stat"><b>+${todayN}</b><span>오늘 추가</span></div><div class="card stat"><b>${meta.reviewed}</b><span>검수 통과</span></div><div class="card stat"><b>${sum('elementary')} · ${sum('middle')} · ${sum('high')}</b><span>초 · 중 · 고</span></div>`;
+  const days = Object.keys(meta.days || {}).sort().slice(-30), mx = Math.max(1, ...days.map((d) => meta.days[d]));
+  $('#days').replaceChildren(...(days.length ? days.map((d) => el('div', { title: `${d}: ${meta.days[d]}문항`, style: `flex:1;min-width:6px;background:linear-gradient(var(--primary-light),var(--primary));border-radius:4px 4px 2px 2px;height:${Math.max(4, Math.round((meta.days[d] / mx) * 86))}px` })) : [el('div', { class: 'muted' }, '아직 기록이 없어요.')]));
+  const seg = (id, items, key, after) => { const box = $(id); box.replaceChildren(...items.map(([k, t]) => el('button', { class: String(f[key]) === String(k) ? 'on' : '', onclick: () => { f[key] = k; if (after) after(); refresh(); } }, t))); };
+  async function refresh() {
+    seg('#fLv', [['all', '전체'], ['elementary', '초등'], ['middle', '중등'], ['high', '고등']], 'lv');
+    seg('#fTy', [['all', '전체'], ['vocab', '어휘'], ['grammar', '문법'], ['reading', '독해']], 'ty', () => { f.tp = 'all'; });
+    const tps = f.ty === 'all' ? [] : TOPICS[f.ty]; $('#fTp').closest('.row').hidden = !tps.length;
+    seg('#fTp', [['all', '전체']].concat(tps), 'tp');
+    seg('#fD', [['all', '전체'], [1, '기본'], [2, '표준'], [3, '심화']], 'd');
+    seg('#fV', [[true, '검수 통과만'], [false, '자동 생성 포함']], 'reviewed');
+    const rows = await B.find(f); $('#hit').textContent = `조건에 맞는 문제 ${rows.length}개`; $('#btnStart').disabled = !rows.length;
+    return rows;
+  }
+  function start(rows, label) {
+    if (!rows.length) return PM.toast('조건에 맞는 문제가 없어요');
+    const qs = B.sample(rows, 10);
+    const lvName = f.lv === 'all' ? '전체' : C.LEVELS[f.lv].name, tyName = f.ty === 'all' ? '전체' : C.TYPES[f.ty];
+    const unit = { id: `bank:${f.lv}:${f.ty}`, title: `PALEnglishBank ${lvName} ${tyName}`, level: f.lv === 'all' ? 'elementary' : f.lv, type: f.ty === 'all' ? 'vocab' : f.ty };
+    const root = $('#quiz'); root.scrollIntoView({ behavior: 'smooth' });
+    PM.runQuiz(root, unit, qs, { retry: () => start(rows, label) });
+  }
+  $('#btnStart').onclick = async () => start(await B.find(f));
+  $('#btnToday').onclick = async () => start(await B.find(Object.assign({}, f, { at: kst, reviewed: false })));
+  refresh();
+})();
+</script>
+</body>
+</html>

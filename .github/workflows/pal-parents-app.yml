@@ -1,0 +1,221 @@
+# PAL edu 패런츠 앱 빌드 — palparents/(웹앱)나 apps/pal-parents/ 가 바뀌면 안드로이드 APK 를 만들어요.
+#   · 모든 브랜치: APK 를 Actions 실행 결과(Artifacts)에 올려요.
+#   · main: 릴리스 'pal-parents-latest' 에 최신 APK(와 아이폰 빌드)를 올려요.
+#   · 아이폰(iOS)은 macOS 러너라 main 이나 직접 실행(workflow_dispatch)할 때만 빌드해요.
+# 정식 서명(선택, 저장소 Settings > Secrets and variables > Actions):
+#   PAL_KEYSTORE_BASE64 (keystore 파일을 base64 로), PAL_KEYSTORE_PASSWORD, PAL_KEY_ALIAS, PAL_KEY_PASSWORD(없으면 KEYSTORE_PASSWORD)
+#   없으면 디버그 서명 APK 를 만들어요 (설치 · 사용은 되지만, 업데이트할 때 지우고 다시 깔아야 할 수 있어요).
+name: pal-parents-app
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'palparents/**'
+      - 'palattend/**'
+      - 'apps/pal-parents/**'
+      - 'apps/native/**'
+      - '.github/workflows/pal-parents-app.yml'
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: '아이폰(iOS)도 빌드할까요?'
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: pal-parents-app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/pal-parents
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: 패키지 설치
+        run: npm install --no-audit --no-fund
+      - name: 안드로이드 프로젝트 만들기
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          npm run web
+          npx cap add android
+          node scripts/patch-native.mjs android
+          npx capacitor-assets generate --android
+          npx cap sync android
+      - name: 서명 키 준비 (Secrets 가 있을 때만)
+        id: key
+        env:
+          KS: ${{ secrets.PAL_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/pal.keystore"
+            echo "file=$RUNNER_TEMP/pal.keystore" >> "$GITHUB_OUTPUT"
+          else
+            echo "정식 서명 키가 없어 디버그 서명으로 만들어요."
+          fi
+      - name: 서명 키 준비 (main — 같은 키로 서명해야 앱 안에서 업데이트가 설치돼요. 키는 비공개 저장소에만 두고, 없으면 처음 한 번 만들어요)
+        shell: bash
+        env:
+          CE: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          PK: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+          PID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+        run: |
+          if [ "${GITHUB_REF}" = "refs/heads/main" ] && [ -n "$CE" ] && [ -n "$PK" ] && [ -n "$PID" ] && [ -n "$BUCKET" ]; then
+            node -e 'const fs=require("fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/sa-sign.json",JSON.stringify({type:"service_account",project_id:process.env.PID,client_email:process.env.CE,private_key:process.env.PK.replace(/\\n/g,"\n")}))'
+            gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa-sign.json" --quiet
+            mkdir -p ~/.android
+            KS="gs://$BUCKET/releases/signing/pal-debug.keystore"
+            if ! gcloud storage cp "$KS" ~/.android/debug.keystore --quiet 2>/dev/null; then
+              echo "서명 키가 아직 없어 새로 만들어요 (처음 한 번)"
+              keytool -genkeypair -keystore "$RUNNER_TEMP/new.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=PAL Android,O=PAL,C=KR"
+              gcloud storage cp "$RUNNER_TEMP/new.keystore" "$KS" --no-clobber --quiet || true
+              gcloud storage cp "$KS" ~/.android/debug.keystore --quiet   # 동시에 만든 다른 빌드가 있으면 먼저 올라간 키로 통일해요
+            fi
+            rm -f "$RUNNER_TEMP/sa-sign.json"
+            echo "고정 서명 키를 사용해요"
+          else
+            echo "main 이 아니거나 Secrets 가 없어 임시 서명 키를 써요 (이 빌드는 앱 안 업데이트용이 아니에요)"
+          fi
+      - name: APK 빌드
+        working-directory: apps/pal-parents/android
+        env:
+          PAL_KEYSTORE_FILE: ${{ steps.key.outputs.file }}
+          PAL_KEYSTORE_PASSWORD: ${{ secrets.PAL_KEYSTORE_PASSWORD }}
+          PAL_KEY_ALIAS: ${{ secrets.PAL_KEY_ALIAS }}
+          PAL_KEY_PASSWORD: ${{ secrets.PAL_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$PAL_KEYSTORE_FILE" ]; then ./gradlew --no-daemon assembleRelease; else ./gradlew --no-daemon assembleDebug; fi
+      - name: APK 정리
+        run: |
+          mkdir -p out
+          V=$(node -p "require('./package.json').version")
+          APK=$(ls android/app/build/outputs/apk/release/*.apk android/app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          cp "$APK" "out/PAL-parents-$V-${{ github.run_number }}.apk"
+          ls -la out
+      - name: 사이트에 올릴 준비 (main 이고 GitHub Secrets 에 FIREBASE_CLIENT_EMAIL · FIREBASE_PRIVATE_KEY · FIREBASE_PROJECT_ID · FIREBASE_STORAGE_BUCKET 이 모두 있을 때만)
+        id: up
+        shell: bash
+        env:
+          CE: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          PK: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+          PID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+        run: |
+          if [ "${GITHUB_REF}" = "refs/heads/main" ] && [ -n "$CE" ] && [ -n "$PK" ] && [ -n "$PID" ] && [ -n "$BUCKET" ]; then
+            mkdir -p site-out && cp out/*.apk site-out/PAL-parents.apk
+            # 이미 있는 3개 Secrets 로 서비스 계정 키 파일을 임시로 만들어요 (Vercel 환경변수와 같은 값. \n 글자로 저장돼 있어도 줄바꿈으로 바꿔요)
+            node -e 'const fs=require("fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/sa.json",JSON.stringify({type:"service_account",project_id:process.env.PID,client_email:process.env.CE,private_key:process.env.PK.replace(/\\n/g,"\n")}))'
+            echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "main 이 아니거나 Secrets(FIREBASE_STORAGE_BUCKET 등)가 없어 사이트에는 올리지 않아요 (Actions 산출물로만 받을 수 있어요)."
+          fi
+      - name: 사이트(Firebase Storage releases/apps)에 올리기 → /api/download 가 이 파일을 내려줘요
+        if: steps.up.outputs.ok == 'true'
+        uses: google-github-actions/upload-cloud-storage@v2
+        with:
+          path: apps/pal-parents/site-out/PAL-parents.apk
+          destination: ${{ secrets.FIREBASE_STORAGE_BUCKET }}/releases/apps
+          process_gcloudignore: false
+      - name: 앱 자동 업데이트 파일 만들기 (앱이 새 버전을 알아보고 받아 가요)
+        if: steps.up.outputs.ok == 'true'
+        run: |
+          mkdir -p upd/parent updjson/parent
+          cp out/*.apk "upd/parent/PAL-parent-${{ github.run_number }}.apk"
+          SUM=$(sha256sum "upd/parent/PAL-parent-${{ github.run_number }}.apk" | cut -d' ' -f1)
+          V=$(node -p "require('./package.json').version")
+          node -e 'const [c,v,f,s]=process.argv.slice(1);require("fs").writeFileSync("updjson/parent/latest-android.json",JSON.stringify({versionCode:Number(c),versionName:v,file:f,sha256:s,at:new Date().toISOString()}))' "${{ github.run_number }}" "$V" "PAL-parent-${{ github.run_number }}.apk" "$SUM"
+          cat updjson/parent/latest-android.json
+      - name: 앱 자동 업데이트 올리기 ① APK (먼저)
+        if: steps.up.outputs.ok == 'true'
+        uses: google-github-actions/upload-cloud-storage@v2
+        with:
+          path: apps/pal-parents/upd/parent
+          destination: ${{ secrets.FIREBASE_STORAGE_BUCKET }}/releases/apps/update
+          process_gcloudignore: false
+      - name: 앱 자동 업데이트 올리기 ② latest-android.json (나중에 — APK 가 올라간 뒤에 새 버전을 알려요)
+        if: steps.up.outputs.ok == 'true'
+        uses: google-github-actions/upload-cloud-storage@v2
+        with:
+          path: apps/pal-parents/updjson/parent
+          destination: ${{ secrets.FIREBASE_STORAGE_BUCKET }}/releases/apps/update
+          process_gcloudignore: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PAL-parents-android
+          path: apps/pal-parents/out/*.apk
+          if-no-files-found: error
+      - name: 릴리스에 올리기 (main)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete pal-parents-latest --yes --cleanup-tag || true
+          gh release create pal-parents-latest out/*.apk --prerelease --target "$GITHUB_SHA" \
+            --title "PAL edu 패런츠 앱 (최신)" \
+            --notes "안드로이드: APK 파일을 받아 설치하세요. (처음이면 '출처를 알 수 없는 앱' 설치 허용 필요) · 빌드 ${{ github.run_number }} · ${GITHUB_SHA::7}"
+
+  ios:
+    needs: android
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.ios)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/pal-parents
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 패키지 설치
+        run: npm install --no-audit --no-fund
+      - name: 아이폰 프로젝트 만들기
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          npm run web
+          npx cap add ios
+          node scripts/patch-native.mjs ios
+          npx capacitor-assets generate --ios
+          npx cap sync ios
+      - name: 시뮬레이터용 빌드
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build | tail -n 30
+      - name: 기기용 빌드 (서명 없음)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build/dev \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 30
+      - name: 파일 정리
+        run: |
+          mkdir -p out Payload
+          V=$(node -p "require('./package.json').version")
+          (cd build/sim/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/apps/pal-parents/out/PAL-parents-$V-ios-simulator.zip" App.app)
+          cp -R build/dev/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry "out/PAL-parents-$V-ios-unsigned.ipa" Payload
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PAL-parents-ios
+          path: apps/pal-parents/out/*
+          if-no-files-found: error
+      - name: 릴리스에 올리기 (main)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload pal-parents-latest out/* --clobber

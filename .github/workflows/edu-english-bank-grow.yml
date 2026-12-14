@@ -1,0 +1,52 @@
+# [자동 실행 중지됨 — 공장 저장소가 대신 해요. 수동 실행만 가능] PALEnglishBank 매일 늘리기 (어휘·문법 자동 생성) — 매일 한국 시간 03:17 에 새 문제를 만들어 main 에 커밋해요.
+#   · 문장: Tatoeba 영어 문장(CC BY 2.0 FR)  · 단어 빈도표: google-10000-english
+#   · 만든 문제는 v=1(검수 전)로 들어가고, 한국 시간 05:17 에 도는 Claude 예약 작업이 읽어 보고 통과(v=2)/격리해요. (독해 문제도 그때 Claude 가 새로 써서 넣어요)
+#   · 커밋 작성자를 계정 주인으로 둬요: Vercel(Hobby)은 작성자가 다르면 Production 배포를 막아요(CLAUDE.md 참고).
+#   필요한 설정: 저장소 Settings > Actions > General > Workflow permissions 를 "Read and write" 로. 수동 실행: Actions 탭 → edu-english-bank-grow → Run workflow
+name: edu-english-bank-grow
+on:
+  # 자동 실행 중지(문제 공장 pal-english-inbox 로 이사). 다시 켜려면 아래 schedule 두 줄의 주석을 풀어요.
+  # schedule:
+  #   - cron: '17 18 * * *'   # UTC 18:17 = 한국 03:17
+  workflow_dispatch:
+    inputs:
+      per:
+        description: '학교급·유형마다 만들 문제 수 (기본 30)'
+        required: false
+        default: '30'
+permissions:
+  contents: write
+concurrency:
+  group: edu-english-bank-data
+  cancel-in-progress: false
+jobs:
+  grow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 문장·단어표 내려받기
+        run: |
+          mkdir -p "$RUNNER_TEMP/src"
+          curl -fsSL --retry 3 https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2 | bunzip2 > "$RUNNER_TEMP/src/eng_sentences.tsv"
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/first20hours/google-10000-english/master/google-10000-english-no-swears.txt -o "$RUNNER_TEMP/src/freq.txt"
+          wc -l "$RUNNER_TEMP/src/"*
+      - name: 오늘 분량 만들기
+        run: node edu-palbank/english/tools/bank-auto.mjs --sentences "$RUNNER_TEMP/src/eng_sentences.tsv" --freq "$RUNNER_TEMP/src/freq.txt" --per "${{ github.event.inputs.per || '30' }}"
+      - name: 무결성 검사
+        run: node edu-palbank/english/tools/bank-check.mjs
+      - name: 변경이 있으면 main 에 커밋
+        run: |
+          if git diff --quiet -- edu-palbank/english/data && [ -z "$(git ls-files --others --exclude-standard edu-palbank/english/data)" ]; then echo "새로 늘어난 문제가 없어요"; exit 0; fi
+          N=$(node -e "console.log(JSON.parse(require('fs').readFileSync('edu-palbank/english/data/bank-meta.json','utf8')).total)")
+          git config user.name ramalok3846
+          git config user.email happynuri486@naver.com
+          git add edu-palbank/english/data
+          git commit -m "[Update] PALEnglishBank 자동 확장 (총 ${N}문항)" -m "어휘·문법 문제를 새로 만들었어요(검수 전)." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+          git pull --rebase origin main
+          git push origin HEAD:main

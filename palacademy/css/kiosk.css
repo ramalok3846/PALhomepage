@@ -1,0 +1,95 @@
+/* PAL 아카데미 — 출석체크 키오스크 (v-kiosk.js · ?mode=attend). palcss1(/css/palcss1.css)의 밝은 모양을 따르고, 포인트 색은 학원이 설정에서 고른 테마(--primary …)예요. */
+body.kz-body{margin:0;background:#F4F7FB;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.kz [hidden]{display:none!important}
+.kz{--pal-primary:var(--primary);--pal-primary-deep:var(--primary-deep);--pal-primary-soft:var(--primary-soft);--kz-line:var(--primary-line,#D6DFEB);--ink:#18212F;--mut:#5A6678;--faint:#8794A8;--ok:#1F8A5B;--info:#2F6FD0;--warn:#D98A0B;--bad:#D23F3F;
+  position:fixed;inset:0;display:flex;flex-direction:column;color:var(--ink);font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;line-height:1.45;
+  background:radial-gradient(1100px 560px at 88% -12%,var(--primary-soft),transparent 62%),radial-gradient(900px 500px at -8% 108%,color-mix(in srgb,var(--primary-soft) 70%,#fff),transparent 60%),linear-gradient(180deg,#FFFFFF,#F3F6FB)}
+.kz-plain{align-items:center;justify-content:center}.kz-card{background:#fff;border:1px solid var(--kz-line);border-radius:24px;box-shadow:0 14px 40px rgba(20,34,60,.08)}
+.kz-plain .kz-card{padding:30px;max-width:460px;text-align:center}
+.kz-ic{display:inline-flex;vertical-align:middle;flex:none}
+/* 위쪽 줄 */
+.kz-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 32px 6px}
+.kz-brand{display:flex;align-items:center;gap:14px}.kz-brand b{display:block;font-size:1.35rem;letter-spacing:-.01em}.kz-brand div span{color:var(--mut);font-size:.95rem}
+.kz-mark{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--primary);color:#fff;font-weight:800;font-size:1.25rem;box-shadow:0 6px 16px color-mix(in srgb,var(--primary) 32%,transparent)}.kz-mark.big{width:84px;height:84px;border-radius:26px;font-size:2.4rem}
+.kz-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.kz-tool{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--kz-line);background:rgba(255,255,255,.85);color:var(--ink);border-radius:999px;padding:9px 16px;font:inherit;font-size:.92rem;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}.kz-tool:hover{background:var(--primary-soft);border-color:var(--primary)}
+.kz-net{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 14px;font-size:.86rem;font-weight:700}.kz-net.on{background:color-mix(in srgb,var(--ok) 12%,#fff);color:var(--ok)}.kz-net.off{background:color-mix(in srgb,var(--bad) 12%,#fff);color:var(--bad)}
+/* 본문: 왼쪽 안내 · 오른쪽 입력 */
+.kz-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:26px;padding:14px 32px 28px}
+.kz-info{display:flex;flex-direction:column;gap:16px;min-height:0}
+.kz-hello{padding:6px 4px 0}.kz-hi{display:inline-block;font-size:1.15rem;font-weight:700;color:var(--primary-deep);background:var(--primary-soft);border-radius:999px;padding:5px 16px}
+.kz-time{display:flex;align-items:baseline;gap:10px;margin-top:8px}.kz-clock{font-size:clamp(3.6rem,8vw,6.4rem);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.kz-sec{font-size:1.6rem;font-weight:700;color:var(--faint);font-variant-numeric:tabular-nums}
+.kz-date{font-size:1.3rem;color:var(--mut);margin-top:6px}
+.kz-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.kz-stat{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--kz-line);border-radius:20px;padding:14px 16px;box-shadow:0 8px 22px rgba(20,34,60,.05)}
+.kz-sico{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;flex:none}.kz-stat.in .kz-sico{background:color-mix(in srgb,var(--ok) 14%,#fff);color:var(--ok)}.kz-stat.out .kz-sico{background:color-mix(in srgb,var(--info) 14%,#fff);color:var(--info)}.kz-stat.wait .kz-sico{background:#EEF1F6;color:var(--mut)}
+.kz-stat b{display:block;font-size:1.9rem;line-height:1.05;font-variant-numeric:tabular-nums}.kz-stat span{color:var(--mut);font-size:.85rem}
+.kz-card{background:#fff;border:1px solid var(--kz-line);border-radius:26px;box-shadow:0 14px 40px rgba(20,34,60,.07)}
+.kz-recent{flex:1;min-height:0;padding:18px 20px;overflow:hidden;display:flex;flex-direction:column}.kz-recent h3{display:flex;align-items:center;gap:8px;font-size:1.02rem;margin:0 0 8px;color:var(--mut)}.kz-feed{flex:1;overflow:auto}
+.kz-recent ul{list-style:none;margin:0;padding:0}.kz-recent li{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #EEF2F7}.kz-recent li:last-child{border:0}
+.kz-recent li b{flex:1;font-size:1.08rem}.kz-recent time{color:var(--mut);font-variant-numeric:tabular-nums}
+.kz-ava{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;object-fit:cover;background:var(--primary-soft);color:var(--primary-deep);font-weight:700;font-size:1rem;flex:none}
+.kz-tag{font-size:.78rem;font-weight:800;border-radius:999px;padding:3px 11px;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,#fff)}.kz-tag.out{color:var(--info);background:color-mix(in srgb,var(--info) 14%,#fff)}
+.kz-empty{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--faint);padding:26px 0;text-align:center}
+/* 입력 카드 */
+.kz-panel{display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 26px;min-height:0;overflow:auto}
+.kz-ptitle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.kz-ptitle h2{margin:0;font-size:1.35rem}
+.kz-modes{display:flex;gap:4px;background:#EEF2F7;padding:4px;border-radius:999px}
+.kz-mode{display:inline-flex;align-items:center;gap:7px;border:0;background:none;color:var(--mut);font:inherit;font-size:.98rem;font-weight:700;padding:9px 18px;border-radius:999px;cursor:pointer}.kz-mode.on{background:#fff;color:var(--primary-deep);box-shadow:0 2px 8px rgba(20,34,60,.12)}
+.kz-disp{display:flex;gap:12px;justify-content:center;margin-top:4px}
+.kz-box{position:relative;width:min(82px,17vw);height:min(98px,20vw);border-radius:22px;border:2px solid #DCE4EE;background:#F8FAFD;display:flex;align-items:center;justify-content:center;font-size:2.9rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--primary-deep);transition:border-color .12s,background .12s,transform .12s}
+.kz-box.on{border-color:var(--primary);background:var(--primary-soft);transform:translateY(-1px)}
+.kz-box.cur{border-color:var(--primary);background:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--primary) 18%,transparent)}.kz-box.cur::after{content:"";width:3px;height:44%;border-radius:2px;background:var(--primary);animation:kzcaret 1s steps(2) infinite}
+@keyframes kzcaret{50%{opacity:0}}
+.kz-hint{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:1.05rem;min-height:1.6em;text-align:center}.kz-hint.warn{color:var(--warn);font-weight:700}
+.kz-keys{width:100%;max-width:460px}
+.kz-grid{display:grid;gap:12px}.kz-grid.k3{grid-template-columns:repeat(3,1fr)}
+.kz-key{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:74px;border:1px solid #E1E8F1;border-radius:22px;background:#fff;color:var(--ink);font:inherit;font-size:2rem;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #E1E8F1;transition:transform .08s,background .12s,box-shadow .08s}
+.kz-key:hover{background:var(--primary-soft)}.kz-key:active{transform:translateY(3px);box-shadow:0 0 0 #E1E8F1;background:var(--primary-soft);border-color:var(--primary)}
+.kz-key.fn{font-size:1.05rem;background:#F1F4F9;color:var(--mut);box-shadow:0 3px 0 #E1E8F1}.kz-key.wide{width:100%;min-height:62px;font-size:1.1rem}
+/* 카메라 */
+.kz-cam{position:relative;width:100%;max-width:520px;aspect-ratio:4/3;border-radius:24px;overflow:hidden;background:#0E1626;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.kz-video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.kz-aim{position:absolute;left:50%;top:50%;width:54%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:22px;box-shadow:0 0 0 2000px rgba(8,16,30,.42);background:
+  linear-gradient(#fff,#fff) 0 0/34px 5px no-repeat,linear-gradient(#fff,#fff) 0 0/5px 34px no-repeat,linear-gradient(#fff,#fff) 100% 0/34px 5px no-repeat,linear-gradient(#fff,#fff) 100% 0/5px 34px no-repeat,
+  linear-gradient(#fff,#fff) 0 100%/34px 5px no-repeat,linear-gradient(#fff,#fff) 0 100%/5px 34px no-repeat,linear-gradient(#fff,#fff) 100% 100%/34px 5px no-repeat,linear-gradient(#fff,#fff) 100% 100%/5px 34px no-repeat}
+.kz-aim::after{content:"";position:absolute;left:6%;right:6%;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,#7FD6B0,transparent);animation:kzscan 1.8s ease-in-out infinite}
+@keyframes kzscan{0%{top:8%}50%{top:90%}100%{top:8%}}
+.kz-camtip{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.kz-camerr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:#16233A;color:#E8EEF8}
+.kz-faint{color:var(--faint)}
+/* 결과 · 선택 · 시작 · 잠금 (겹쳐 보이는 창) */
+.kz-over{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;z-index:50;background:rgba(18,28,46,.46);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.kz-res,.kz-pick,.kz-start{position:relative;background:#fff;color:var(--ink);border-radius:34px;width:min(640px,100%);text-align:center;box-shadow:0 30px 80px rgba(10,20,40,.4);overflow:hidden;animation:kzpop .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes kzpop{from{transform:translateY(14px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+.kz-res{--tone:#5A6678}.kz-res.k-in{--tone:var(--ok)}.kz-res.k-late{--tone:var(--warn)}.kz-res.k-out{--tone:var(--info)}.kz-res.k-again,.kz-res.k-again-out{--tone:#8A6A00}.kz-res.k-err{--tone:var(--bad)}
+.kz-rhead{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 24px 62px;color:#fff;background:linear-gradient(160deg,var(--tone),color-mix(in srgb,var(--tone) 72%,#000))}
+.kz-ricon{display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:rgba(255,255,255,.22);box-shadow:0 0 0 10px rgba(255,255,255,.12)}
+.kz-rtitle{font-size:1.9rem;font-weight:800;letter-spacing:-.01em}.kz-rtime{font-size:1.25rem;font-weight:700;opacity:.9;font-variant-numeric:tabular-nums}
+.kz-rbody{padding:0 28px 30px;margin-top:-48px}
+.kz-face{width:128px;height:128px;border-radius:50%;object-fit:cover;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:3rem;font-weight:800;border:6px solid #fff;box-shadow:0 10px 28px rgba(10,20,40,.22);background:var(--primary-soft);color:var(--primary-deep)}
+.kz-rname{font-size:2.5rem;font-weight:800;line-height:1.15;letter-spacing:-.02em}.kz-rname.sm{font-size:1.7rem;margin-top:62px}.kz-rsub{font-size:1.25rem;color:var(--mut);margin-top:4px}
+.kz-rl{list-style:none;padding:0;margin:18px 0 0;text-align:left;display:flex;flex-direction:column;gap:8px}
+.kz-rl li{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:11px 14px;background:#F4F7FB;border-radius:16px;font-size:1.05rem}.kz-rl .kz-ct{color:var(--mut);margin-right:auto}.kz-rl small{color:var(--faint)}.kz-none{color:var(--mut)}
+.kz-dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+.kz-rpt{display:inline-flex;align-items:center;gap:6px;margin-top:16px;color:var(--mut)}.kz-rpt b{font-size:1.35rem;color:var(--primary-deep)}
+.kz-bar{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--tone);transform-origin:left;animation:kzbar 4.5s linear forwards;opacity:.9}
+@keyframes kzbar{to{transform:scaleX(0)}}
+.kz-pick,.kz-start{padding:34px 34px 30px}.kz-pick h2{font-size:1.7rem;margin:0 0 4px}
+.kz-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:18px 0}
+.kz-pbtn{display:flex;flex-direction:column;align-items:center;gap:5px;padding:16px 12px;border:2px solid #E1E8F1;border-radius:22px;background:#fff;font:inherit;cursor:pointer;transition:border-color .12s,background .12s}.kz-pbtn:hover,.kz-pbtn:active{border-color:var(--primary);background:var(--primary-soft)}.kz-pbtn b{font-size:1.15rem}.kz-pbtn span{color:var(--mut);font-size:.85rem}
+.kz-pface{width:68px;height:68px;border-radius:50%;font-size:1.6rem;display:flex;align-items:center;justify-content:center;object-fit:cover;background:var(--primary-soft);color:var(--primary-deep);font-weight:700}
+.kz-pick .kz-key{font-size:1.1rem}.kz-acts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.kz-start h1{font-size:2.4rem;margin:16px 0 0;letter-spacing:-.02em}.kz-acn{font-size:1.2rem;color:var(--mut);margin:2px 0 0}
+.kz-go{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin:22px 0 14px;min-width:260px;min-height:72px;border:0;border-radius:24px;background:var(--primary);color:#fff;font:inherit;font-size:1.5rem;font-weight:800;cursor:pointer;box-shadow:0 10px 26px color-mix(in srgb,var(--primary) 36%,transparent);transition:transform .1s}.kz-go:active{transform:scale(.97)}
+.kz-pin .kz-disp{margin:14px 0}.kz-pin .kz-box{width:52px;height:64px;font-size:1.5rem;border-radius:16px}.kz-pin .kz-grid.k3{margin:8px auto 0;max-width:340px}
+/* 세로 화면 · 작은 화면 */
+@media (max-width:1000px),(orientation:portrait){
+  .kz{overflow:auto}.kz-main{grid-template-columns:1fr;overflow:visible;padding:8px 18px 24px}.kz-top{padding:14px 18px 4px}.kz-recent{min-height:240px}.kz-clock{font-size:clamp(3rem,14vw,4.6rem)}
+  .kz-tool span:not(.kz-ic){display:none}.kz-tool{padding:10px 12px}
+  /* 세로 화면(태블릿 세워 둠): 시계 → 입력 → 현황 순서로 */
+  .kz-main{display:flex;flex-direction:column;gap:14px}.kz-info{display:contents}.kz-hello{order:0}.kz-panel{order:1;flex:none}.kz-stats{order:2}.kz-recent{order:3}}
+@media (max-width:640px){.kz-stats{grid-template-columns:1fr 1fr 1fr}.kz-stat{flex-direction:column;align-items:flex-start;padding:12px}.kz-stat b{font-size:1.5rem}.kz-key{min-height:62px;font-size:1.6rem}.kz-box{font-size:2.2rem}.kz-panel{padding:18px 16px}}
+@media (prefers-reduced-motion:reduce){.kz *,.kz-res,.kz-pick,.kz-start{animation:none!important;transition:none!important}}
+
+.kz-okbtn{margin:16px auto 6px;min-width:200px}
