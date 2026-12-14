@@ -15,12 +15,23 @@
     const sets = (await AC.setCodes(AC.list(await db().get(P('sets'))))).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     const status = await AC.ai('status').catch(() => null);
     const create = async (mode) => { const id = AC.rid(10); await db().set(P('sets/' + id), { title: '새 문제지', subject: AC.subjects().length === 1 ? AC.subjects()[0] : '', grade: '', n: 0, json: JSON.stringify({ fmt: 'html', problems: [] }), updatedAt: Date.now(), by: by() }); AC.go('#/set/' + id + (mode ? '?' + mode + '=1' : '')); };
+    // 새로 만들 때 어떤 파일로 할지 물어봐요 — 문제지 편집기 · 한글(HWP) · 워드(DOCX). 한글 · 워드는 문제은행 · AI 도우미가 편집기 안에 있어요.
+    const pick = async () => {
+      const r = await AC.modal('어떤 파일로 만들까요?', el('div', { class: 'pick-kind' },
+        el('p', {}, el('b', {}, '문제지 편집기'), ' — 문항별로 관리해요. 코드 · 학생 정답 공개 · 문제은행 · 자동 작성 · 시험지/답지/풀이 보기.'),
+        el('p', {}, el('b', {}, '한글 문서'), ' — 한글(HWP/HWPX) 편집기. 문제은행과 AI 도우미를 쓸 수 있어요.'),
+        el('p', {}, el('b', {}, '워드 문서'), ' — 워드(DOCX) 편집기. 문제은행과 AI 도우미를 쓸 수 있어요.')),
+        [{ label: '취소' }, { label: '워드 문서' }, { label: '한글 문서' }, { label: '문제지 편집기', primary: true }]);
+      if (r === '문제지 편집기') return create(false);
+      if (r === '한글 문서') return AC.go('#/hwp/new');
+      if (r === '워드 문서') return AC.go('#/word/new');
+    };
     const viewOf = (s) => { try { return VIEW[JSON.parse(s.json || '{}').view] || ''; } catch (e) { return ''; } };
     mount(main, AC.head('', '문제지',
       el('a', { class: 'btn btn-ghost', href: '#/code' }, '코드로 정답 찾기'),
       el('button', { class: 'btn btn-ghost', onclick: () => create('bank') }, '문제은행에서 시작'),
       el('button', { class: 'btn btn-ghost', onclick: () => create('ai') }, '자동 작성으로 시작'),
-      el('button', { class: 'btn btn-primary', onclick: () => create(false) }, '새 문서')),
+      el('button', { class: 'btn btn-primary', onclick: pick }, '새 문제지')),
       aiState(status),
       sets.length ? el('div', { class: 'card tbl-wrap' }, el('table', { class: 'tbl' },
         el('thead', {}, el('tr', {}, el('th', {}, '코드'), el('th', {}, '이름'), el('th', {}, '학생 공개'), el('th', {}, '반'), el('th', {}, '과목 · 학년'), el('th', {}, '문항'), el('th', {}, '종류'), el('th', {}, '고친 날짜'), el('th', {}, '고친 사람'), el('th', {}, ''))),
