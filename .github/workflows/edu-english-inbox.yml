@@ -1,4 +1,4 @@
-# PALEnglishBank 공장에서 가져오기 — 매일 한국 시간 00:07 에 문제 공장 저장소의 "검수 통과분"을 가져와 main 에 커밋해요.
+# PALEnglishBank 공장에서 가져오기 — 매일 한국 시간 00:07 · 06:07 · 12:07 · 18:07 에 문제 공장 저장소의 "검수 통과분"을 가져와 main 에 커밋해요.
 #   · 공장 저장소: lagem1535-create/pal-english-inbox (공개). 거기서 Gemini 가 문제를 만들고 검수해요. 이 저장소의 권한·비밀값은 공장에 주지 않아요(여기서 읽어 오기만 해요).
 #   · 가져오는 규칙은 edu-palbank/english/tools/release-pull.mjs: 검수 통과(v≥2)·격리 아님·규칙 검사 통과한 문제만.
 #   · 다른 공장을 쓰려면 Settings > Secrets and variables > Actions > Variables 에 INBOX_REPO = 사용자이름/저장소 (없으면 위 기본값).
@@ -7,6 +7,9 @@ name: edu-english-inbox
 on:
   schedule:
     - cron: '7 15 * * *'   # UTC 15:07 = 한국 00:07 (정각은 몰려서 늦어져요)
+    - cron: '7 21 * * *'   # 한국 06:07  ┐ GitHub 예약 실행은 늦거나 건너뛰는 일이 있어서
+    - cron: '7 3 * * *'    # 한국 12:07  │ 하루 네 번 가져와요. 새로 가져올 게 없으면
+    - cron: '7 9 * * *'    # 한국 18:07  ┘ 커밋 없이 끝나요.
   workflow_dispatch:
 permissions:
   contents: write
