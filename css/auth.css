@@ -307,3 +307,9 @@ body.ax-body {
 .au-card h2 { font-size: 1.35rem; font-weight: 700; }
 .au-btn.pri { background: linear-gradient(120deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%); }
 .au-btn.pri:hover:not(:disabled) { background: linear-gradient(120deg, #322C98 0%, #3552CF 55%, #2878DE 100%); }
+
+/* 로그인·가입 방식이 꺼져 있을 때: 숨기지 않고 비활성화한 버튼 옆에 이유를 보여 줘요 */
+.au-block { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 8px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid #D9822B; border-radius: 10px; background: var(--tint); color: var(--text); font-size: 0.84rem; line-height: 1.55; }
+.au-block[hidden] { display: none; }
+.au-block a { font-weight: 700; color: var(--primary-deep, inherit); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.au-btn:disabled, .au-fld input:disabled { opacity: .55; cursor: not-allowed; }

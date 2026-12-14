@@ -53,7 +53,7 @@
     document.body.classList.add('is-site-hidden');
     if (old) return;
     var box = document.createElement('div'); box.id = 'site-hidden'; box.className = 'site-hidden'; box.setAttribute('role', 'status');
-    var ic = document.createElement('div'); ic.className = 'sh-ic'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = '🛠️';
+    var ic = document.createElement('div'); ic.className = 'sh-ic'; ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = '<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5a1.5 1.5 0 0 0 2.1 2.1l5.8-5.8a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.1-.6-.6-2.1z"/></svg>';
     var t = document.createElement('h1'); t.textContent = '잠시 점검 중이에요';
     var m = document.createElement('p'); m.textContent = (st.message && String(st.message).slice(0, 200)) || '더 나은 모습으로 곧 돌아올게요. 잠시 후 다시 방문해 주세요.';
     box.appendChild(ic); box.appendChild(t); box.appendChild(m);

@@ -50,6 +50,8 @@
   .list { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
   .list a { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; font-size: 14px; border-top: 1px solid var(--line); }
   .list a:first-child { border-top: 0; } .list a::after { content: "›"; color: var(--muted); font-size: 18px; }
+  .site-hidden { position: fixed; inset: 0; z-index: 2147480000; display: grid; align-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; background: var(--bg); color: var(--text); }
+  .site-hidden h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; } .site-hidden p { margin: 0; max-width: 360px; color: var(--muted); line-height: 1.6; } .site-hidden .sh-ic { color: var(--muted); }
   .maint { display: none; margin-bottom: 14px; padding: 14px 16px; border-radius: 16px; background: #fff4d6; color: #5a4300; font-size: 13px; line-height: 1.5; }
   footer { padding: 22px 16px 8px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.8; }
   footer a { text-decoration: underline; }
@@ -112,7 +114,7 @@
 <script src="/js/legal-render.js?v=20261119a" defer></script>
 <script src="/js/integration-notice.js?v=20261214b" defer></script>
 <script src="/js/view-guard.js?v=20261129d" defer></script>
-<script type="module" src="/js/firebase-init.js?v=20261214a"></script>
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
 <script src="/js/pal-sso.js?v=20261214a"></script>
 <script src="/js/home-render.js?v=20261201a"></script>
 <script src="/js/home-extras.js?v=20261129a"></script>
@@ -163,8 +165,24 @@
     if (d.hero && d.hero.title) { $('hTitle').textContent = String(d.hero.title).replace(/\*\*/g, '').slice(0, 80); }
     if (d.hero && d.hero.paragraphs && d.hero.paragraphs[0]) { $('hDesc').textContent = String(d.hero.paragraphs[0]).replace(/\*\*/g, '').slice(0, 140); }
   });
+  // 홈페이지 숨기기(관리자): PC 와 똑같이 방문자에게는 점검 화면만 보여요 (뒤의 내용은 눌러지지도 읽히지도 않게 막아요)
+  var SKEY = 'pal_home_state_v1';
+  function paintHidden(st) {
+    var old = $('site-hidden'), on = !!(st && st.hidden === true);
+    Array.prototype.forEach.call(document.body.children, function (n) { if (n.id !== 'site-hidden' && n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE') { if (on) n.setAttribute('inert', ''); else n.removeAttribute('inert'); } });
+    document.body.classList.toggle('is-site-hidden', on);
+    if (!on) { if (old) old.remove(); return; }
+    if (old) return;
+    var box = document.createElement('div'); box.id = 'site-hidden'; box.className = 'site-hidden'; box.setAttribute('role', 'status');
+    var ic = document.createElement('div'); ic.className = 'sh-ic'; ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = '<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5a1.5 1.5 0 0 0 2.1 2.1l5.8-5.8a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.1-.6-.6-2.1z"/></svg>';
+    var t = document.createElement('h1'); t.textContent = '잠시 점검 중이에요';
+    var m = document.createElement('p'); m.textContent = (st.message && String(st.message).slice(0, 200)) || '더 나은 모습으로 곧 돌아올게요. 잠시 후 다시 방문해 주세요.';
+    box.appendChild(ic); box.appendChild(t); box.appendChild(m); document.body.appendChild(box);
+  }
+  try { var cs = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (cs && cs.hidden === true) paintHidden(cs); } catch (e) {}
   j(DB + 'homeState.json').then(function (st) {
-    if (st && st.hidden === true) { var m = $('maint'); m.style.display = 'block'; m.textContent = (st.message && String(st.message).slice(0, 200)) || '잠시 점검 중이에요. 곧 돌아올게요.'; }
+    try { localStorage.setItem(SKEY, JSON.stringify(st && st.hidden === true ? st : { hidden: false })); } catch (e) {}
+    paintHidden(st);
   });
   // 로그인 (통합 로그인 허브로 이동 → 돌아오면 이 주소가 로그인을 이어받아요)
   $('login').addEventListener('click', function () { if (window.PalSSO) window.PalSSO.login(); });

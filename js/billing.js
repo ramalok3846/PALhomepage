@@ -1,6 +1,6 @@
 // 요금제 · 크레딧: 현재 요금제와 크레딧, 요금제 선택(Google Pay), 쿠폰 등록, 생일·가입 기념일 혜택, 크레딧 내역
 // 서버: /api/billing (me · redeem · pay · benefits · claimBenefit) — 금액과 지급은 항상 서버가 정해요.
-import { app } from '/js/firebase-init.js?v=20261214a';
+import { app } from '/js/firebase-init.js?v=20261214b';
 import { getDatabase, ref, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const Mb = window.Mb, { h, ic } = Mb;

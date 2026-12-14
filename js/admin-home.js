@@ -3,7 +3,7 @@
 // - 권한: Realtime Database의 admins/{uid} === true 인 계정만 편집 가능
 // - 저장: settings/home (게시본), settings/homeHistory (이전 버전 최근 20개)
 // 렌더링은 메인 페이지와 같은 js/home-render.js를 써서 미리보기가 실제 화면과 같습니다.
-import { app } from './firebase-init.js?v=20261214a';
+import { app } from './firebase-init.js?v=20261214b';
 import * as Photo from './profile-photo.js?v=20261129d';
 import { getDatabase, ref, get, set, push, update } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
@@ -1710,7 +1710,7 @@ function setSection(sec) {
     consoleMod.then((api) => api[sec].show()).catch((err) => { console.error(err); toast('화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'security') {
-    if (!securityMod) securityMod = import('./admin-security.js?v=20261209a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
+    if (!securityMod) securityMod = import('./admin-security.js?v=20261214b').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     securityMod.then((api) => api.show()).catch((err) => { console.error(err); toast('보안 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'ads') {

@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="/css/home.css?v=20261124b">
-<link rel="stylesheet" href="/css/auth.css?v=20261208b">
+<link rel="stylesheet" href="/css/auth.css?v=20261214b">
 <script src="/js/pal-analytics.js" defer></script>
 </head>
 <body class="ax-body">
@@ -58,8 +58,10 @@
 
         <div class="au-msg" id="su-msg" role="alert"></div>
         <button class="au-btn pri go" id="su-submit" type="submit" disabled>이메일로 가입하기</button>
+        <div id="su-block-email" class="au-block" hidden></div>
         <div class="au-or"><span>또는</span></div>
         <button class="au-btn" id="su-google" type="button" disabled></button>
+        <div id="su-block-google" class="au-block" hidden></div>
         <p class="au-sub ax-small">생년월일과 필수 약관에 모두 응답하면 가입 버튼이 켜져요.</p>
         <p class="au-sub ax-small">이미 계정이 있나요? <a id="su-login" href="/login">로그인</a></p>
       </form>
@@ -80,7 +82,7 @@
 <script src="/js/pal-sso.js?v=20261214a"></script>
 <script src="/js/pal-services.js?v=20261129b"></script>
 <script src="/js/auth-ui.js?v=20261124b" defer></script>
-<script type="module" src="/js/signup.js?v=20261214a"></script>
+<script type="module" src="/js/signup.js?v=20261214b"></script>
 <script src="/js/view-guard.js?v=20261129d" defer></script>
 </body>
 </html>

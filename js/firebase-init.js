@@ -228,7 +228,7 @@ const SEC_URL = firebaseConfig.databaseURL + "/settings/security.json";
 const SEC_KEY = "pal_security_v1";
 const SEC_DEFAULT = {
   session: { idle: { enabled: true, minutes: 60, warn: true }, admin: { enabled: true, minutes: 60 } },
-  login: { enabled: true, email: true, google: true },
+  login: { enabled: true, email: true, google: true, reasons: { all: { text: "", url: "", label: "" }, email: { text: "", url: "", label: "" }, google: { text: "", url: "", label: "" } } },
   persist: "local", // "local" = 한 번 로그인하면 유지, "session" = 브라우저를 닫으면 로그아웃
 };
 function mergeSec(v) {
@@ -238,16 +238,55 @@ function mergeSec(v) {
     const mins = (x, d) => (Number.isFinite(Number(x)) && Number(x) >= 1 && Number(x) <= 1440 ? Math.floor(Number(x)) : d);
     if (i) { if (typeof i.enabled === "boolean") o.session.idle.enabled = i.enabled; o.session.idle.minutes = mins(i.minutes, 60); if (typeof i.warn === "boolean") o.session.idle.warn = i.warn; }
     if (a) { if (typeof a.enabled === "boolean") o.session.admin.enabled = a.enabled; o.session.admin.minutes = mins(a.minutes, 60); }
-    if (l) { ["enabled", "email", "google"].forEach((k) => { if (typeof l[k] === "boolean") o.login[k] = l[k]; }); }
+    if (l) {
+      ["enabled", "email", "google"].forEach((k) => { if (typeof l[k] === "boolean") o.login[k] = l[k]; });
+      // 로그인을 꺼 둔 이유(관리자가 직접 적은 안내 + 공지 연결). 숨기지 않고 비활성화된 버튼 옆에 이 안내를 보여 줘요.
+      const reason = (r) => {
+        r = r && typeof r === "object" ? r : {};
+        const text = typeof r.text === "string" ? r.text.trim().slice(0, 300) : "";
+        let url = typeof r.url === "string" ? r.url.trim().slice(0, 500) : "";
+        if (!(/^\/(?!\/)/.test(url) || /^https:\/\//i.test(url))) url = "";
+        const label = typeof r.label === "string" ? r.label.trim().slice(0, 30) : "";
+        return { text, url, label };
+      };
+      ["all", "email", "google"].forEach((k) => { o.login.reasons[k] = reason(l.reasons && l.reasons[k]); });
+    }
     if (v && (v.persist === "local" || v.persist === "session")) o.persist = v.persist;
   } catch (e) {}
   return o;
+}
+// 로그인 방식이 막혀 있나요? kind: "email" | "google" → 막혀 있지 않으면 null, 막혀 있으면 { all, text, url, label } (회원 로그인 전체가 꺼졌으면 all: true)
+const BLOCK_DEFAULT = {
+  all: "지금은 회원 로그인을 사용할 수 없어요. 잠시 후 다시 시도해 주세요.",
+  email: "지금은 이메일 로그인을 사용할 수 없어요.",
+  google: "지금은 Google 로그인을 사용할 수 없어요.",
+};
+function loginBlock(sec, kind) {
+  const L = sec.login, all = L.enabled === false;
+  if (!all && L[kind] !== false) return null;
+  const key = all ? "all" : kind, r = L.reasons[key] || {};
+  return { all, text: r.text || BLOCK_DEFAULT[key], url: r.url || "", label: r.label || "자세한 안내 보기" };
+}
+// 막힌 이유를 비활성 버튼 옆 안내 상자에 그려요 (el: 안내 상자 요소, blk: loginBlock 결과 또는 null)
+function paintBlock(el, blk) {
+  if (!el) return;
+  el.textContent = "";
+  el.hidden = !blk;
+  if (!blk) return;
+  el.className = "au-block";
+  el.setAttribute("role", "note");
+  const t = document.createElement("span");
+  t.textContent = blk.text;
+  el.appendChild(t);
+  if (blk.url) { const a = document.createElement("a"); a.href = blk.url; a.textContent = blk.label; if (/^https:/i.test(blk.url)) { a.target = "_blank"; a.rel = "noopener noreferrer"; } el.appendChild(a); }
 }
 let security = SEC_DEFAULT;
 try { security = mergeSec(JSON.parse(localStorage.getItem(SEC_KEY) || "null")); } catch (e) {}
 const secListeners = [];
 window.palSecurity = {
   get: () => security,
+  block: (kind) => loginBlock(security, kind),
+  paintBlock,
   onChange: (cb) => { secListeners.push(cb); },
   ready: fetch(SEC_URL, { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))

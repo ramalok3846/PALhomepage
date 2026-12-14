@@ -1,6 +1,6 @@
 // 내 계정: 프로필(사진·이름) · 이메일 · 비밀번호 · 개인정보·혜택(생일 등록, 선택 동의) · 동의 내역 · 회원 탈퇴
 // 저장 위치: Firebase Auth(이름·이메일·비밀번호) / profiles/{uid}(사진·생일: 본인만 읽고 씀) / users/{uid}/consent(동의 기록)
-import { app } from '/js/firebase-init.js?v=20261214a';
+import { app } from '/js/firebase-init.js?v=20261214b';
 import { getDatabase, ref, get, set, update, remove } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import * as Photo from '/js/profile-photo.js?v=20261129d';
 

@@ -1,5 +1,5 @@
 // 회원가입 페이지: 이메일/비밀번호 또는 Google + 약관 동의(필수 항목을 모두 체크해야 가입 가능)
-import { app } from '/js/firebase-init.js?v=20261214a';
+import { app } from '/js/firebase-init.js?v=20261214b';
 import { getDatabase, ref, set, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 // 로그인·가입은 항상 허브(www)에서만 해요. 다른 서브도메인(m.·admin.)에서 열렸으면 허브로 보내고, 끝나면 이 주소로 돌려받아요(커스텀 토큰으로 이어받기).
@@ -14,6 +14,7 @@ const P = window.palAuth;
 const db = getDatabase(app);
 const $ = (s) => document.querySelector(s);
 const state = {};
+let blockE = false, blockG = false; // 관리자가 이메일·Google 로그인을 꺼 둔 경우: 숨기지 않고 비활성화 + 이유 표시
 const M = { ref, get, set };
 let gate = null;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -86,7 +87,7 @@ function buildConsent() {
 }
 function refreshBtns() {
   const okc = window.PalConsent.requiredOk(state) && !!gate && gate.valid();
-  $('#su-submit').disabled = !okc; $('#su-google').disabled = !okc;
+  $('#su-submit').disabled = !okc || blockE; $('#su-google').disabled = !okc || blockG;
 }
 gate = window.PalAgeGate.build($('#su-age'), { ownEmail: () => $('#su-email').value, onChange: () => refreshBtns() });
 $('#su-email').addEventListener('input', () => { gate.recheck(); refreshBtns(); });
@@ -117,7 +118,7 @@ function finish(text) {
     setTimeout(() => { location.replace(loginBack); }, 1400); // 가입이 끝나면 요청한 서비스로 이어서 돌아가요
   }
 }
-function busy(on) { ['#su-submit', '#su-google'].forEach((s) => { $(s).disabled = on || !(window.PalConsent.requiredOk(state) && gate.valid()); }); }
+function busy(on) { [['#su-submit', blockE], ['#su-google', blockG]].forEach(([s, off]) => { $(s).disabled = on || off || !(window.PalConsent.requiredOk(state) && gate.valid()); }); }
 // 만 14세 미만: 법정대리인에게 동의 요청을 보내고, 동의 전에는 로그인 상태를 두지 않아요
 async function startMinor(user, av, via) {
   await saveConsent(user.uid, via, av);
@@ -132,6 +133,7 @@ async function startMinor(user, av, via) {
 $('#su-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = $('#su-email').value.trim(), pw = $('#su-pw').value, pw2 = $('#su-pw2').value, name = $('#su-name').value.trim();
+  if (blockE) return say(window.palSecurity.block('email').text);
   if (!window.PalConsent.requiredOk(state)) return say('필수 약관에 모두 동의해 주세요.');
   if (!gate.valid()) return say('생년월일(만 14세 미만이면 보호자 정보)을 확인해 주세요.');
   if (!EMAIL_RE.test(email)) return say('이메일 형식이 올바르지 않아요.');
@@ -164,6 +166,7 @@ $('#su-form').addEventListener('submit', async (e) => {
 });
 
 async function googleSignup(linkPw) {
+  if (blockG) return say(window.palSecurity.block('google').text);
   if (!window.PalConsent.requiredOk(state)) return say('필수 약관에 모두 동의해 주세요.');
   if (!gate.valid()) return say('생년월일(만 14세 미만이면 보호자 정보)을 확인해 주세요.');
   busy(true); say('');
@@ -207,3 +210,14 @@ P.onAuthStateChanged((u) => {
   if (backTo) { const g = document.querySelector('#su-signed a.au-btn'); if (g) { g.href = loginBack; g.textContent = '계속하기'; } }
 });
 $('#su-logout').addEventListener('click', async () => { await P.signOut(); location.reload(); });
+
+// ---------- 로그인 방식이 꺼져 있으면 가입 버튼도 비활성화하고 이유를 보여 줘요 (관리자 > 보안) ----------
+function applyBlocks() {
+  const S = window.palSecurity; if (!S) return;
+  const bE = S.block('email'), bG = S.block('google');
+  blockE = !!bE; blockG = !!bG;
+  S.paintBlock($('#su-block-email'), bE);
+  S.paintBlock($('#su-block-google'), bG && !(bE && bG.all) ? bG : null);
+  refreshBtns();
+}
+if (window.palSecurity) { window.palSecurity.ready.then(applyBlocks); window.palSecurity.onChange(applyBlocks); applyBlocks(); }
