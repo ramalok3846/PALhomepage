@@ -65,6 +65,7 @@ const SITE = {
       "/refund": "/site/refund.html",
       "/support": "/site/support.html",
       "/palcss1": "/site/palcss1.html",
+      "/test": "/site/test.html",
       "/account": "/site/account.html",
       "/billing": "/site/billing.html",
       "/license": "/site/license.html",
