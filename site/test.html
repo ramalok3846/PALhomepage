@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAL — 실험 페이지</title>
+<meta name="description" content="PAL 홈페이지 새 디자인 실험 페이지입니다.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07080D">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/css/home.css?v=20261214b">
+<link rel="stylesheet" href="/css/test.css?v=20261215a">
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/test.js?v=20261215a" defer></script>
+</head>
+<body class="tx is-loading">
+
+<!-- 로고는 여기 한 곳(symbol)에만 둡니다. 로고가 바뀌면 이 symbol 만 고치면 돼요. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="tx-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6B63F0"/><stop offset=".55" stop-color="#3F5BDF"/><stop offset="1" stop-color="#2D86F0"/>
+    </linearGradient>
+  </defs>
+  <symbol id="tx-logo" viewBox="0 0 40 40">
+    <rect x="1" y="1" width="38" height="38" rx="11" fill="url(#tx-g)"/>
+    <path d="M14 29V11h7.2c4 0 6.6 2.3 6.6 5.8s-2.6 5.9-6.6 5.9H18V29z M18 19.4h3c1.8 0 2.8-1 2.8-2.6s-1-2.5-2.8-2.5h-3z" fill="#fff"/>
+  </symbol>
+</svg>
+
+<!-- 로딩 -->
+<div class="tx-loader" aria-hidden="true">
+  <div class="tx-loader-num"><span id="tx-count">0</span><small>%</small></div>
+  <div class="tx-loader-bar"><i id="tx-loadbar"></i></div>
+  <p class="tx-loader-cap">PAL · Loading experience</p>
+</div>
+
+<!-- 커서 · 진행 막대 -->
+<div class="tx-cursor" aria-hidden="true"><i class="tx-cursor-dot"></i><i class="tx-cursor-ring"><span id="tx-cursor-label"></span></i></div>
+<div class="tx-progress" aria-hidden="true"><i id="tx-progress"></i></div>
+<div class="tx-grain" aria-hidden="true"></div>
+
+<header class="tx-top">
+  <a class="tx-brand" href="/" data-cursor="HOME" aria-label="PAL 홈">
+    <svg class="tx-logo"><use href="#tx-logo"/></svg><b>PAL</b>
+  </a>
+  <nav class="tx-nav" aria-label="페이지 구역">
+    <a href="#about" data-cursor>About</a>
+    <a href="#services" data-cursor>Services</a>
+    <a href="#why" data-cursor>Why PAL</a>
+    <a href="#contact" data-cursor>Contact</a>
+  </nav>
+  <a class="tx-login" href="/login" data-cursor="GO">로그인</a>
+</header>
+
+<main>
+
+  <!-- 1. 히어로: 스크롤하면 글자가 커지며 화면 속으로 들어가요 -->
+  <section class="tx-hero" data-pin style="--len:220vh">
+    <div class="tx-sticky">
+      <canvas class="tx-canvas" id="tx-canvas"></canvas>
+      <div class="tx-hero-in">
+        <p class="tx-eyebrow"><span class="tx-dot"></span> Platform for Academy &amp; Life</p>
+        <h1 class="tx-hero-title" id="tx-hero-title" aria-label="PAL">
+          <span class="tx-line"><span>P</span></span><span class="tx-line"><span>A</span></span><span class="tx-line"><span>L</span></span>
+        </h1>
+        <p class="tx-hero-sub" id="tx-hero-sub">공부와 일상을 잇는 작은 프로그램들의 집.<br>하나의 계정으로, 필요한 도구를 바로.</p>
+      </div>
+      <div class="tx-scrollhint" id="tx-scrollhint"><span>Scroll</span><i></i></div>
+    </div>
+  </section>
+
+  <!-- 2. 선언문: 스크롤에 따라 글자가 하나씩 밝아져요 -->
+  <section class="tx-manifesto" id="about" data-pin style="--len:260vh">
+    <div class="tx-sticky tx-center">
+      <p class="tx-label">(01) About</p>
+      <p class="tx-split" id="tx-manifesto">PAL은 학생과 선생님, 그리고 모두의 하루를 조금 더 가볍게 만드는 도구를 만듭니다. 복잡한 설치도, 흩어진 계정도 없이 — 열면 바로 쓰는 프로그램들을 한곳에 모았어요.</p>
+    </div>
+  </section>
+
+  <!-- 3. 흐르는 띠 (스크롤 속도에 반응) -->
+  <section class="tx-marquee-wrap" aria-hidden="true">
+    <div class="tx-marquee" data-speed="1"><div class="tx-marquee-in">
+      <span>PALmonitor</span><em>✦</em><span>PAL Browser</span><em>✦</em><span>PALMath</span><em>✦</em><span>PAL Canva</span><em>✦</em><span>빨드 AI</span><em>✦</em><span>폴란드 퀴즈</span><em>✦</em>
+    </div></div>
+    <div class="tx-marquee tx-marquee-alt" data-speed="-1"><div class="tx-marquee-in">
+      <span>Study</span><em>●</em><span>Create</span><em>●</em><span>Connect</span><em>●</em><span>Play</span><em>●</em><span>Study</span><em>●</em><span>Create</span><em>●</em>
+    </div></div>
+  </section>
+
+  <!-- 4. 가로 스크롤: 세로로 내리면 카드가 옆으로 지나가요 -->
+  <section class="tx-hscroll" id="services" data-pin data-hscroll style="--len:420vh">
+    <div class="tx-sticky">
+      <div class="tx-hhead">
+        <p class="tx-label">(02) Services</p>
+        <h2 class="tx-h2">바로 쓰는<br><span class="tx-grad">PAL 프로그램</span></h2>
+        <p class="tx-hcount"><b id="tx-hidx">01</b> / <span id="tx-htotal">07</span></p>
+      </div>
+      <div class="tx-track" id="tx-track">
+        <a class="tx-card" href="/pal_monitor" data-cursor="OPEN"><span class="tx-card-no">01</span><span class="tx-card-ic">🖥️</span><h3>PALmonitor</h3><p>다운로드 센터</p><span class="tx-card-go">→</span></a>
+        <a class="tx-card" href="/pal_browser" data-cursor="OPEN"><span class="tx-card-no">02</span><span class="tx-card-ic">🌐</span><h3>PAL 브라우저</h3><p>가볍고 빠른 PAL 전용 브라우저</p><span class="tx-card-go">→</span></a>
+        <a class="tx-card" href="/palmath/" data-cursor="OPEN"><span class="tx-card-no">03</span><span class="tx-card-ic">🧮</span><h3>PALMath</h3><p>초·중·고 맞춤 수학 학습</p><span class="tx-card-go">→</span></a>
+        <a class="tx-card" href="/pal-canva" data-cursor="OPEN"><span class="tx-card-no">04</span><span class="tx-card-ic">📝</span><h3>PAL Canva</h3><p>PAL의 프레젠테이션 편집기</p><span class="tx-card-go">→</span></a>
+        <a class="tx-card" href="/bbald_ai" data-cursor="OPEN"><span class="tx-card-no">05</span><span class="tx-card-ic"><img src="/css/bbald-icon.png" alt=""></span><h3>빨드 AI</h3><p>빨드와 대화하기</p><span class="tx-card-go">→</span></a>
+        <a class="tx-card" href="/poland-quiz" data-cursor="OPEN"><span class="tx-card-no">06</span><span class="tx-card-ic"><img src="/poland-quiz/icon-512.png" alt=""></span><h3>폴란드 퀴즈</h3><p>폴란드 퀴즈 풀기</p><span class="tx-card-go">→</span></a>
+        <a class="tx-card" href="/putreceipt" data-cursor="OPEN"><span class="tx-card-no">07</span><span class="tx-card-ic">🧾</span><h3>putreceipt</h3><p>영수증모아 바로가기</p><span class="tx-card-go">→</span></a>
+      </div>
+      <div class="tx-hbar"><i id="tx-hbar"></i></div>
+    </div>
+  </section>
+
+  <!-- 5. 겹쳐 쌓이는 카드 -->
+  <section class="tx-why" id="why">
+    <div class="tx-why-head">
+      <p class="tx-label" data-reveal>(03) Why PAL</p>
+      <h2 class="tx-h2" data-reveal>왜 <span class="tx-grad">PAL</span>인가요</h2>
+    </div>
+    <div class="tx-stack">
+      <article class="tx-stack-card" style="--i:0"><div class="tx-stack-in"><span class="tx-stack-no">01</span><div><h3>하나의 계정</h3><p>한 번 로그인하면 모든 PAL 프로그램을 그대로 이어서 써요. 서비스마다 다시 가입할 필요가 없어요.</p></div><div class="tx-orb"></div></div></article>
+      <article class="tx-stack-card" style="--i:1"><div class="tx-stack-in"><span class="tx-stack-no">02</span><div><h3>설치 없이 바로</h3><p>대부분의 도구는 브라우저에서 바로 열려요. 필요한 앱은 다운로드 센터에서 한 번에.</p></div><div class="tx-orb"></div></div></article>
+      <article class="tx-stack-card" style="--i:2"><div class="tx-stack-in"><span class="tx-stack-no">03</span><div><h3>공부를 위한 설계</h3><p>수학 문제은행, 퀴즈, 발표 편집기까지 — 배우고 가르치는 사람을 먼저 생각했어요.</p></div><div class="tx-orb"></div></div></article>
+      <article class="tx-stack-card" style="--i:3"><div class="tx-stack-in"><span class="tx-stack-no">04</span><div><h3>계속 자라는 공간</h3><p>새 프로그램이 꾸준히 더해져요. 필요한 도구가 있다면 언제든 알려 주세요.</p></div><div class="tx-orb"></div></div></article>
+    </div>
+  </section>
+
+  <!-- 6. 숫자 -->
+  <section class="tx-stats">
+    <div class="tx-stat" data-reveal><b data-count="7">0</b><span>연결된 프로그램</span></div>
+    <div class="tx-stat" data-reveal><b data-count="2222">0</b><span>영어 문제은행 문항</span></div>
+    <div class="tx-stat" data-reveal><b data-count="1">0</b><span>모두를 잇는 계정</span></div>
+    <div class="tx-stat" data-reveal><b data-count="24" data-suffix="/7">0</b><span>언제든 열리는 홈</span></div>
+  </section>
+
+  <!-- 7. 원이 커지며 화면을 채워요 -->
+  <section class="tx-reveal" id="contact" data-pin style="--len:240vh">
+    <div class="tx-sticky">
+      <div class="tx-reveal-bg" id="tx-reveal-bg"></div>
+      <div class="tx-reveal-in" id="tx-reveal-in">
+        <p class="tx-label">(04) Get started</p>
+        <h2 class="tx-cta-title">지금, <br>PAL과 함께.</h2>
+        <div class="tx-cta-row">
+          <a class="tx-btn tx-btn-light tx-magnet" href="/signup" data-cursor="JOIN">무료로 가입하기</a>
+          <a class="tx-btn tx-btn-ghost tx-magnet" href="/support" data-cursor="ASK">문의하기</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="tx-foot">
+  <div class="tx-foot-row">
+    <nav class="tx-foot-links">
+      <a href="/terms" data-cursor>이용약관</a><a href="/privacy" data-cursor>개인정보처리방침</a><a href="/refund" data-cursor>환불 정책</a><a href="/support" data-cursor>고객지원</a>
+    </nav>
+    <a class="tx-totop" href="#" data-cursor="UP" id="tx-totop">맨 위로 ↑</a>
+  </div>
+  <p class="tx-foot-word" aria-hidden="true">PAL</p>
+  <p class="tx-foot-copy">© PAL. All rights reserved. · 이 페이지는 새 디자인 실험(/test) 페이지예요.</p>
+</footer>
+
+</body>
+</html>

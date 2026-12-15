@@ -50,6 +50,10 @@
       "destination": "/site/palcss1"
     },
     {
+      "source": "/test",
+      "destination": "/site/test"
+    },
+    {
       "source": "/account",
       "destination": "/site/account"
     },
@@ -317,6 +321,11 @@
     {
       "source": "/palcss1.html",
       "destination": "/palcss1",
+      "permanent": true
+    },
+    {
+      "source": "/test.html",
+      "destination": "/test",
       "permanent": true
     },
     {
