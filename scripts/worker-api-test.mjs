@@ -654,6 +654,19 @@ setAt('users/M2/consent', null);
   q = await post(PU, { action: 'login2', aid: AID, name: '이학생', tail: '5678' }); const ptokB = q.body.token;
   q = await call({ action: 'callPoll', token: ptokB, id: cid });
   ok(q.status === 403, '통화: 남의 통화는 못 봄');
+  // 데이터 통화(중계): 직접 연결(WebRTC)이 안 될 때 소리 조각을 서버로 주고받아요
+  q = await call({ action: 'callPoll', token: ptok2, id: cid }); ok(q.body.rt === false, '데이터 통화: 처음에는 꺼져 있어요');
+  q = await call({ action: 'rtStart', token: ptok2, id: cid }); ok(q.status === 200 && q.body.rt === true, '데이터 통화: 한쪽이 켜면');
+  q = await call({ action: 'callPoll', aid: AID, id: cid }, TT); ok(q.body.rt === true, '데이터 통화: 상대도 폴링에서 알게 돼요');
+  q = await call({ action: 'rtSync', token: ptok2, id: cid, seq: 0, data: 'AAAA', since: -1 }); ok(q.status === 200 && q.body.items.length === 0 && q.body.state === 'active', '데이터 통화: 소리 조각 올리기 (상대 조각이 아직 없으면 빈 목록)');
+  q = await call({ action: 'rtSync', aid: AID, id: cid, seq: 0, data: 'BBBB', since: -1 }, TT); ok(q.body.items.length === 1 && q.body.items[0][0] === 0 && q.body.items[0][1] === 'AAAA', '데이터 통화: 직원이 학부모의 조각을 받아요');
+  q = await call({ action: 'rtSync', aid: AID, id: cid, since: 0 }, TT); ok(q.body.items.length === 0, '데이터 통화: 이미 받은 조각은 다시 안 줘요 (since)');
+  q = await call({ action: 'rtSync', token: ptok2, id: cid, seq: 1, data: 'CCCC', since: -1 }); ok(q.body.items.length === 1 && q.body.items[0][1] === 'BBBB', '데이터 통화: 학부모도 직원의 조각을 받아요');
+  q = await call({ action: 'rtSync', token: ptok2, id: cid, seq: 2, data: '<script>', since: 0 }); ok(q.status === 400, '데이터 통화: 이상한 데이터는 거부');
+  q = await call({ action: 'rtSync', token: ptok2, id: cid, seq: 3, data: 'A'.repeat(8001), since: 0 }); ok(q.status === 400, '데이터 통화: 너무 큰 조각은 거부');
+  q = await call({ action: 'rtSync', token: ptokB, id: cid, since: -1 }); ok(q.status === 403, '데이터 통화: 남의 통화에는 못 끼어들어요');
+  for (let i = 4; i < 20; i++) await call({ action: 'rtSync', token: ptok2, id: cid, seq: i, data: 'DDDD', since: 99 });
+  ok(Object.keys(getAt('palacademy/att/' + AID + '/calls/' + cid + '/rtd/a') || {}).length <= 13, '데이터 통화: 서버에는 최근 조각만 남겨요');
   // 폭언 대응 (산업안전보건법 제41조)
   q = await call({ action: 'warn', aid: AID, id: cid }, TT);
   ok(q.body.step === 1 && !q.body.ended, '폭언 대응: 1차 경고');
