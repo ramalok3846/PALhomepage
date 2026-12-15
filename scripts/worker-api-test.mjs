@@ -74,6 +74,11 @@ async function fakeFetch(input, init) {
     return json({ error: { message: 'unknown' } }, 404);
   }
   if (u.host.endsWith('firebasedatabase.app')) {
+    if (['PUT', 'PATCH', 'POST'].includes(method) && bodyText) { // 진짜 Realtime Database 처럼: 키에 / . $ # [ ] 가 있으면 거절 (PATCH 의 최상위 키는 경로라서 / 허용)
+      const bad = (v, top) => v && typeof v === 'object' && Object.keys(v).some((k) => (/[.$#\[\]]/.test(k) || (!top && k.includes('/'))) || bad(v[k], false));
+      let parsed = null; try { parsed = JSON.parse(bodyText); } catch (e) {}
+      if (bad(parsed, method === 'PATCH')) { return json({ error: 'Invalid data; keys must not contain / . $ # [ ]' }, 400); }
+    }
     const p = u.pathname.replace(/\.json$/, '').replace(/^\//, '');
     if (method === 'GET') {
       const cur = getAt(p);
@@ -814,7 +819,7 @@ setAt('users/M2/consent', null);
   ok(tree.profiles.GA.photo === 'g.png' && !tree.profiles.EA && tree.users.GA.consent.via === 'google' && !tree.users.EA, '통합: 안 고른 구역은 남길 계정 것 그대로');
   ok(tree.admins.GA === true && tree.adminRoles.GA.grade === 'manager' && !tree.admins.EA, '통합: 역할(관리자 등급)도 구역 선택대로 이동');
   ok(!users.has('EA') && users.has('GA') && users.get('GA').providerUserInfo.some((p) => p.providerId === 'google.com'), '통합: 합친 계정은 삭제되고 남긴 계정의 로그인 방법은 유지');
-  ok(tree.accountMerges.EA.into === 'GA' && Object.values(tree.accountMergeBackups).some((b) => b.from === 'EA' && b.fromData['billing/EA'].credits === 500 && b.keepData['billing/GA'].credits === 10), '통합: 되돌릴 수 있게 백업과 흔적 기록');
+  ok(tree.accountMerges.EA.into === 'GA' && Object.values(tree.accountMergeBackups).some((b) => b.from === 'EA' && b.fromData.some((x) => x.path === 'billing/EA' && x.value.credits === 500) && b.keepData.some((x) => x.path === 'billing/GA' && x.value.credits === 10)), '통합: 되돌릴 수 있게 백업(경로·값 목록)과 흔적 기록 — 실제 DB 처럼 키에 / 가 있으면 거절하는 가짜 서버에서도 통과');
   ok(r.body.notes.includes('password_not_moved'), '통합: 이메일 비밀번호는 못 옮긴다고 알려 줌(비밀번호 재설정 안내)');
   ok(tree.pal_canva.shared.s1.ownerUid === 'GA', '통합: 공유 디자인 주인도 남긴 계정으로');
   // 로그인 방법 이어 붙이기: 이메일 계정을 남기고 구글 계정을 합치면 구글 로그인이 이메일 계정으로 옮겨 감
