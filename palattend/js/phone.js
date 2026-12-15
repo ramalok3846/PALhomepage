@@ -50,16 +50,27 @@
     }
     async start() {
       this.local = await this.media(this.kind);
-      const pc = this.pc = new RTCPeerConnection({ iceServers: this.ice && this.ice.length ? this.ice : [{ urls: 'stun:stun.l.google.com:19302' }], bundlePolicy: 'max-bundle', iceCandidatePoolSize: 2 });
+      const pc = this.pc = new RTCPeerConnection({ iceServers: this.ice && this.ice.length ? this.ice : [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }], bundlePolicy: 'max-bundle', iceCandidatePoolSize: 2 });
       this.local.getTracks().forEach((t) => pc.addTrack(t, this.local));
       pc.ontrack = (e) => { (e.streams[0] ? e.streams[0].getTracks() : [e.track]).forEach((t) => { if (!this.remote.getTracks().includes(t)) this.remote.addTrack(t); }); this.onRemote && this.onRemote(this.remote); };
       pc.onicecandidate = (e) => { if (e.candidate) this.api('signal', { id: this.id, type: 'cand', data: e.candidate.toJSON() }).catch(() => {}); };
-      pc.onconnectionstatechange = () => { const s = pc.connectionState; if (s === 'connected' && !this.started) { this.started = Date.now(); this.tune(); this.maybeRecord(); } this.onState && this.onState(s); if (s === 'failed') this.finish('network', 'system'); };
+      pc.onconnectionstatechange = () => { const s = pc.connectionState; if (s === 'connected' && !this.started) { this.started = Date.now(); this.tune(); this.maybeRecord(); } this.onState && this.onState(s);
+        if (s === 'connected') { clearTimeout(this.rst); this.rst = null; this.rstN = 0; } else if (s === 'disconnected' || s === 'failed') this.reconnect(s); };
       if (this.caller) await this.offer();
       this.timer = setInterval(() => this.poll(), 800); this.poll();
       this.qt = setInterval(() => this.quality(), 2500);
     }
-    async offer() { const pc = this.pc; this.seq = Math.max(this.seq, this.handled) + 1; const o = await pc.createOffer(); o.sdp = opusTune(o.sdp); await pc.setLocalDescription(o); await this.api('signal', { id: this.id, type: 'offer', data: { seq: this.seq, sdp: o.sdp } }); this.handled = Math.max(this.handled, this.seq - 0); this.waitAns = this.seq; }
+    /** 연결이 흔들리면(disconnected · failed) 바로 끊지 않고 연결 경로를 다시 찾아봐요 (ICE 재시작: 거는 쪽이 새 offer 를 보내요). 3번 시도해도 안 되면 그때 “네트워크 문제”로 끝내요 */
+    reconnect(s) {
+      if (this.ended || this.rst) return;
+      this.rst = setTimeout(async () => {
+        this.rst = null; const pc = this.pc; if (this.ended || !pc || pc.connectionState === 'connected') return;
+        this.rstN = (this.rstN || 0) + 1; if (this.rstN > 3) return this.finish('network', 'system');
+        if (this.caller) { try { await this.offer({ iceRestart: true }); } catch (e) {} }
+        this.reconnect(pc.connectionState);
+      }, s === 'failed' ? 1200 : 4000);
+    }
+    async offer(opt) { const pc = this.pc; this.seq = Math.max(this.seq, this.handled) + 1; const o = await pc.createOffer(opt); o.sdp = opusTune(o.sdp); await pc.setLocalDescription(o); await this.api('signal', { id: this.id, type: 'offer', data: { seq: this.seq, sdp: o.sdp } }); this.handled = Math.max(this.handled, this.seq - 0); this.waitAns = this.seq; }
     async poll() {
       if (this.busy || this.ended) return; this.busy = true;
       try {
@@ -157,7 +168,7 @@
     if (c.remote.getTracks().length) c.onRemote(c.remote);
     return { root, caption: (t) => { cap.textContent = t || ''; }, status: (t) => { stat.textContent = t; } };
   };
-  Lab.endText = (r, by) => ({ hangup: by === 'me' ? '통화를 종료했어요' : '상대가 통화를 종료했어요', rejected: '상대가 거절했어요', noanswer: '받지 않아요', abuse: '폭언 대응 안내에 따라 통화가 종료됐어요', network: '네트워크 문제로 끊겼어요', gone: '통화가 종료됐어요' }[r] || '통화가 종료됐어요');
+  Lab.endText = (r, by) => ({ hangup: by === 'me' ? '통화를 종료했어요' : '상대가 통화를 종료했어요', rejected: '상대가 거절했어요', noanswer: '받지 않아요', abuse: '폭언 대응 안내에 따라 통화가 종료됐어요', network: '연결이 끊겼어요 (서로 다른 네트워크라 직접 연결이 안 될 수 있어요 — 관리자에게 TURN 서버 설정을 요청해 주세요)', gone: '통화가 종료됐어요' }[r] || '통화가 종료됐어요');
 
   /* ---------- 삼성 전화기 같은 키패드 ---------- */
   const LETTERS = { 1: '', 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ', '*': '', 0: '+', '#': '' };
