@@ -66,6 +66,7 @@ export function init(ctx) {
   function explain(e) {
     if (e && e.code === 'server_misconfigured') return '서버에 Firebase 서비스 계정 설정(환경변수)이 없어요.';
     if (e && (e.code === 'not_supported_on_this_host' || e.status === 404 || e.status === 501)) return '이 주소에서는 계정 관리 서버(API)를 쓸 수 없어요. (Vercel에 배포된 주소에서만 동작해요)';
+    if (e && e.code === 'server_error' && e.data && e.data.detail) return MESSAGES.server_error + ' (원인: ' + e.data.detail + ')';
     if (e && MESSAGES[e.code]) return MESSAGES[e.code];
     return (e && e.message && !/^http_/.test(e.message)) ? e.message : '처리하지 못했어요. 잠시 후 다시 시도해 주세요.';
   }
