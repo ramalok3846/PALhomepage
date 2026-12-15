@@ -3,197 +3,205 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PAL 2027 — 2026을 돌아보고, 2027을 봅니다</title>
-<meta name="description" content="PAL의 2026년을 돌아보고 2027년을 내다봅니다.">
+<title>PAL 2026 정리 · 2027 계획</title>
+<meta name="description" content="2026년에 PAL에서 만든 서비스와 2027년 계획을 정리했어요.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#07080D">
+<meta name="theme-color" content="#F6F7FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1219" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.png">
+<script>
+(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="/css/home.css?v=20261214b">
-<link rel="stylesheet" href="/css/test.css?v=20261215b">
+<link rel="stylesheet" href="/css/test.css?v=20261215c">
 <script src="/js/pal-analytics.js" defer></script>
-<script src="/js/test.js?v=20261215b" defer></script>
+<script src="/js/test.js?v=20261215c" defer></script>
 </head>
-<body class="tx is-loading">
+<body class="tx">
 
 <!-- 로고는 여기 한 곳(symbol)에만 둡니다. 로고가 바뀌면 이 symbol 만 고치면 돼요. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <linearGradient id="tx-g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6B63F0"/><stop offset=".55" stop-color="#3F5BDF"/><stop offset="1" stop-color="#2D86F0"/>
-    </linearGradient>
-  </defs>
   <symbol id="tx-logo" viewBox="0 0 40 40">
-    <rect x="1" y="1" width="38" height="38" rx="11" fill="url(#tx-g)"/>
+    <rect x="1" y="1" width="38" height="38" rx="11" fill="currentColor"/>
     <path d="M14 29V11h7.2c4 0 6.6 2.3 6.6 5.8s-2.6 5.9-6.6 5.9H18V29z M18 19.4h3c1.8 0 2.8-1 2.8-2.6s-1-2.5-2.8-2.5h-3z" fill="#fff"/>
   </symbol>
 </svg>
 
-<!-- 로딩: 처음 한 번만 (같은 탭에서 다시 오면 건너뜀) -->
-<div class="tx-loader" aria-hidden="true">
-  <p class="tx-loader-cap">PAL · Year in review</p>
-  <div class="tx-loader-num"><span id="tx-count">2026</span></div>
-  <div class="tx-loader-bar"><i id="tx-loadbar"></i></div>
-</div>
-
-<div class="tx-cursor" aria-hidden="true"><i class="tx-cursor-dot"></i><i class="tx-cursor-ring"><span id="tx-cursor-label"></span></i></div>
 <div class="tx-progress" aria-hidden="true"><i id="tx-progress"></i></div>
-<div class="tx-grain" aria-hidden="true"></div>
 
 <header class="tx-top">
-  <a class="tx-brand" href="/" data-cursor="HOME" aria-label="PAL 홈">
+  <a class="tx-brand" href="/" aria-label="PAL 홈">
     <svg class="tx-logo"><use href="#tx-logo"/></svg><b>PAL</b><span class="tx-brand-y" id="tx-brand-y">2026</span>
   </a>
-  <nav class="tx-nav" aria-label="페이지 구역">
-    <a href="#look-back" data-cursor>2026 돌아보기</a>
-    <a href="#timeline" data-cursor>타임라인</a>
-    <a href="#ahead" data-cursor>2027 내다보기</a>
+  <nav class="tx-nav" aria-label="이 페이지의 목차">
+    <a href="#look-back">2026</a>
+    <a href="#timeline">타임라인</a>
+    <a href="#ahead">2027</a>
+    <a href="#all">전체 서비스</a>
   </nav>
-  <a class="tx-login" href="/login" data-cursor="GO">로그인</a>
+  <a class="tx-login" href="/login">로그인</a>
 </header>
 
 <main>
 
-  <!-- 1. 히어로 -->
-  <section class="tx-hero" data-pin style="--len:150vh">
+  <!-- 1. 첫 화면 -->
+  <section class="tx-hero" data-pin style="--len:135vh">
     <div class="tx-sticky">
-      <canvas class="tx-canvas" id="tx-canvas"></canvas>
       <div class="tx-hero-in" id="tx-hero-in">
-        <p class="tx-eyebrow"><span class="tx-dot"></span> PAL Year in review</p>
-        <h1 class="tx-hero-title" aria-label="PAL 2026">
+        <p class="tx-kicker">PAL 연말 정리</p>
+        <h1 class="tx-hero-title" aria-label="2026">
           <span class="tx-line"><span>2</span></span><span class="tx-line"><span>0</span></span><span class="tx-line"><span>2</span></span><span class="tx-line"><span>6</span></span>
         </h1>
-        <p class="tx-hero-sub">한 해 동안 PAL이 만든 것들을 돌아보고,<br>2027년에 가고 싶은 곳을 그려 봅니다.</p>
+        <div class="tx-hero-meta">
+          <p>올해 PAL에서 만든 서비스와<br>내년 계획을 정리했어요.</p>
+          <dl><div><dt>첫 업데이트</dt><dd>2026.08.09</dd></div><div><dt>기준일</dt><dd>2026.12.15</dd></div></dl>
+        </div>
       </div>
-      <div class="tx-scrollhint" id="tx-scrollhint"><span>Scroll</span><i></i></div>
+      <p class="tx-scrollhint" id="tx-scrollhint">아래로 스크롤</p>
     </div>
   </section>
 
-  <!-- 2. 한 문단 요약: 스크롤에 따라 글자가 밝아져요 -->
-  <section class="tx-manifesto" id="look-back" data-pin style="--len:200vh">
+  <!-- 2. 요약 -->
+  <section class="tx-manifesto" id="look-back" data-pin style="--len:190vh">
     <div class="tx-sticky tx-center">
-      <p class="tx-label">(01) 2026 돌아보기</p>
-      <p class="tx-split" id="tx-manifesto" data-hl="8월,한 장,열아홉,하나의 계정">2026년 8월, PAL은 임시 홈페이지 한 장으로 시작했어요. 다섯 달 동안 도구와 AI, 소통, 배움, 놀이까지 열아홉 개의 서비스가 생겼고, 이제는 하나의 계정으로 모두 이어집니다.</p>
+      <p class="tx-label">2026년 요약</p>
+      <p class="tx-split" id="tx-manifesto" data-hl="8월 9일,18개 서비스,PAL 계정 하나">8월 9일 임시 홈페이지로 시작했어요. 12월까지 18개 서비스를 새로 만들거나 연결했고, 지금은 PAL 계정 하나로 모두 로그인할 수 있어요.</p>
     </div>
   </section>
 
-  <!-- 3. 숫자와 월별 업데이트 -->
+  <!-- 3. 숫자 -->
   <section class="tx-numbers">
     <div class="tx-stats">
-      <div class="tx-stat" data-reveal><b data-count="5">0</b><span>달 (8월 → 12월)</span></div>
-      <div class="tx-stat" data-reveal><b data-count="19">0</b><span>개의 서비스</span></div>
-      <div class="tx-stat" data-reveal><b data-count="670" data-suffix="+">0</b><span>번의 업데이트</span></div>
-      <div class="tx-stat" data-reveal><b data-count="1">0</b><span>개의 계정으로 모두</span></div>
+      <div class="tx-stat" data-reveal><b data-count="5">0</b><span>개월 (8월~12월)</span></div>
+      <div class="tx-stat" data-reveal><b data-count="18">0</b><span>개 서비스</span></div>
+      <div class="tx-stat" data-reveal><b data-count="670" data-suffix="+">0</b><span>번 업데이트</span></div>
     </div>
     <figure class="tx-chart" data-reveal>
-      <figcaption><b>달마다 늘어난 업데이트</b><span>홈페이지 저장소에 기록된 업데이트 수 · 12월은 15일까지</span></figcaption>
-      <div class="tx-bars" id="tx-bars" role="img" aria-label="월별 업데이트 수: 8월 37, 9월 88, 10월 63, 11월 113, 12월 375">
-        <div class="tx-bar" style="--v:37" data-tip="8월 · 37번"><b>37</b><i></i><span>8월</span></div>
-        <div class="tx-bar" style="--v:88" data-tip="9월 · 88번"><b>88</b><i></i><span>9월</span></div>
-        <div class="tx-bar" style="--v:63" data-tip="10월 · 63번"><b>63</b><i></i><span>10월</span></div>
-        <div class="tx-bar" style="--v:113" data-tip="11월 · 113번"><b>113</b><i></i><span>11월</span></div>
-        <div class="tx-bar is-now" style="--v:375" data-tip="12월 · 375번 (15일까지)"><b>375</b><i></i><span>12월</span></div>
+      <figcaption><b>월별 업데이트 수</b><span>홈페이지 저장소 기록 기준, 12월은 15일까지</span></figcaption>
+      <div class="tx-bars" role="img" aria-label="월별 업데이트 수: 8월 37, 9월 88, 10월 63, 11월 113, 12월 375">
+        <div class="tx-bar" style="--v:37" data-tip="8월 37번"><b>37</b><i></i><span>8월</span></div>
+        <div class="tx-bar" style="--v:88" data-tip="9월 88번"><b>88</b><i></i><span>9월</span></div>
+        <div class="tx-bar" style="--v:63" data-tip="10월 63번"><b>63</b><i></i><span>10월</span></div>
+        <div class="tx-bar" style="--v:113" data-tip="11월 113번"><b>113</b><i></i><span>11월</span></div>
+        <div class="tx-bar" style="--v:375" data-tip="12월 375번 (15일까지)"><b>375</b><i></i><span>12월</span></div>
       </div>
       <table class="tx-sr"><caption>월별 업데이트 수</caption><tr><th>월</th><th>업데이트</th></tr><tr><td>8월</td><td>37</td></tr><tr><td>9월</td><td>88</td></tr><tr><td>10월</td><td>63</td></tr><tr><td>11월</td><td>113</td></tr><tr><td>12월(15일까지)</td><td>375</td></tr></table>
       <div class="tx-tip" id="tx-tip" hidden></div>
     </figure>
   </section>
 
-  <!-- 4. 가로 스크롤 타임라인 -->
-  <section class="tx-hscroll" id="timeline" data-pin style="--len:460vh">
+  <!-- 4. 가로 타임라인 (실제 화면) -->
+  <section class="tx-hscroll" id="timeline" data-pin style="--len:600vh">
     <div class="tx-sticky">
       <div class="tx-hhead">
-        <p class="tx-label">(02) 2026 타임라인</p>
-        <h2 class="tx-h2">다섯 달, <span class="tx-grad">한 장씩</span></h2>
-        <p class="tx-hcount"><b id="tx-hmonth">8월</b></p>
+        <div>
+          <p class="tx-label">타임라인</p>
+          <h2 class="tx-h2">2026년에 생긴 것들</h2>
+        </div>
+        <ol class="tx-months" id="tx-months" aria-hidden="true"><li>8월</li><li>9월</li><li>10월</li><li>11월</li><li>12월</li></ol>
       </div>
       <div class="tx-track" id="tx-track">
-        <article class="tx-card tx-card-month" data-month="8월">
-          <span class="tx-card-no">2026.08</span>
-          <h3>시작</h3>
-          <ul><li><time>08.09</time>임시 홈페이지 첫 빌드</li></ul>
-          <p class="tx-card-foot">홈페이지 한 장에서 출발</p>
-        </article>
-        <article class="tx-card tx-card-month" data-month="9월">
-          <span class="tx-card-no">2026.09</span>
-          <h3>첫 연결</h3>
-          <ul><li><time>09.25</time>putreceipt(영수증모아) 연결</li><li><time>09.25</time>Cloudflare Worker 도입</li><li><time>09.28</time>빨드 AI 바로가기</li></ul>
-          <p class="tx-card-foot">밖의 서비스를 PAL 주소로</p>
-        </article>
-        <article class="tx-card tx-card-month" data-month="10월">
-          <span class="tx-card-no">2026.10</span>
-          <h3>만들기 시작</h3>
-          <ul><li><time>10.12</time>폴란드 퀴즈</li><li><time>10.17</time>PAL Canva 디자인 편집기</li></ul>
-          <p class="tx-card-foot">직접 만든 첫 프로그램들</p>
-        </article>
-        <article class="tx-card tx-card-month" data-month="11월">
-          <span class="tx-card-no">2026.11</span>
-          <h3>하나로 잇기</h3>
-          <ul><li><time>11.02</time>PAL 통합 로그인</li><li><time>11.04</time>요금제 · Google Pay</li><li><time>11.05</time>서비스별 폴더 · 도메인 4개 정리</li><li><time>11.05</time>도락실 · 비례식당</li><li><time>11.19</time>모바일 주소(m.)</li><li><time>11.25</time>PAL 콘솔</li><li><time>11.29</time>PALMath</li></ul>
-          <p class="tx-card-foot">계정 하나로 모든 서비스</p>
-        </article>
-        <article class="tx-card tx-card-month is-big" data-month="12월">
-          <span class="tx-card-no">2026.12</span>
-          <h3>모든 방향으로</h3>
-          <ul><li><time>12.01</time>PAL 브라우저 · PurpleTalk</li><li><time>12.03</time>코레일 열차 안내 · 드론 시뮬레이터</li><li><time>12.09</time>PAL 아카데미 · edu 패런츠</li><li><time>12.11</time>영어 문제은행</li><li><time>12.13</time>3D 스마트 약통</li><li><time>12.14</time>PAL Edu Book</li></ul>
-          <p class="tx-card-foot">도구 · 소통 · 배움 · 놀이까지, 가장 바빴던 한 달</p>
-        </article>
+        <a class="tx-card" href="/" data-month="8월"><div class="tx-shot tx-shot-text"><span>시작</span></div><div class="tx-card-body"><time>2026.08.09</time><h3>PAL 홈페이지</h3><p>임시 홈페이지 첫 업데이트</p></div></a>
+        <a class="tx-card" href="/putreceipt" data-month="9월"><div class="tx-shot tx-shot-text"><span>첫 연결</span></div><div class="tx-card-body"><time>2026.09.25</time><h3>putreceipt</h3><p>영수증모아를 PAL 주소로 연결</p></div></a>
+        <a class="tx-card" href="/bbald_ai" data-month="9월"><div class="tx-shot tx-shot-icon"><img src="/css/bbald-icon.png" alt="" loading="lazy" width="96" height="96"></div><div class="tx-card-body"><time>2026.09.28</time><h3>빨드 AI</h3><p>빨드와 대화하기</p></div></a>
+        <a class="tx-card" href="/poland-quiz/" data-month="10월"><div class="tx-shot"><img src="/promo/2026/poland-quiz.webp" alt="폴란드 퀴즈 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.10.12</time><h3>폴란드 퀴즈</h3><p>폴란드 퀴즈 풀기</p></div></a>
+        <a class="tx-card" href="/pal-canva/" data-month="10월"><div class="tx-shot"><img src="/promo/2026/pal-canva.webp" alt="PAL Canva 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.10.17</time><h3>PAL Canva</h3><p>프레젠테이션 편집기</p></div></a>
+        <a class="tx-card" href="/login" data-month="11월"><div class="tx-shot tx-shot-text"><span>계정 하나로</span></div><div class="tx-card-body"><time>2026.11.02</time><h3>PAL 통합 로그인</h3><p>계정 하나로 모든 서비스에 로그인</p></div></a>
+        <a class="tx-card" href="/pal_monitor" data-month="11월"><div class="tx-shot"><img src="/promo/2026/pal-monitor.webp" alt="PALmonitor 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.11.04</time><h3>PALmonitor</h3><p>PAL 프로그램 다운로드 센터</p></div></a>
+        <a class="tx-card" href="/doraksil/" data-month="11월"><div class="tx-shot"><img src="/promo/2026/doraksil.webp" alt="도락실 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.11.05</time><h3>도락실</h3><p>도서부 오락실</p></div></a>
+        <a class="tx-card" href="/birye-sikdang/" data-month="11월"><div class="tx-shot"><img src="/promo/2026/birye-sikdang.webp" alt="비례식당 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.11.05</time><h3>비례식당</h3><p>비례식 연습</p></div></a>
+        <a class="tx-card" href="/palmath/" data-month="11월"><div class="tx-shot"><img src="/promo/2026/palmath.webp" alt="PALMath 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.11.29</time><h3>PALMath</h3><p>초·중·고 수학 학습</p></div></a>
+        <a class="tx-card" href="/pal_browser" data-month="12월"><div class="tx-shot"><img src="/promo/2026/pal-browser.webp" alt="PAL 브라우저 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.12.01</time><h3>PAL 브라우저</h3><p>보던 화면 옆에서 바로 찾는 브라우저</p></div></a>
+        <a class="tx-card" href="/purpletalk/" data-month="12월"><div class="tx-shot"><img src="/promo/2026/purpletalk.webp" alt="PurpleTalk 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.12.01</time><h3>PurpleTalk</h3><p>채팅·통화 메신저</p></div></a>
+        <a class="tx-card" href="/korail-lcd/" data-month="12월"><div class="tx-shot"><img src="/promo/2026/korail-lcd.webp" alt="코레일 열차 안내 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.12.03</time><h3>코레일 열차 안내</h3><p>열차 안내 화면 시뮬레이터</p></div></a>
+        <a class="tx-card" href="/dronegame/" data-month="12월"><div class="tx-shot"><img src="/promo/2026/dronegame.webp" alt="드론 시뮬레이터 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.12.03</time><h3>드론 시뮬레이터</h3><p>3D 드론·도로주행</p></div></a>
+        <a class="tx-card" href="/palparents/" data-month="12월"><div class="tx-shot"><img src="/promo/2026/palparents.webp" alt="PAL 아카데미 · edu 패런츠 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.12.10</time><h3>PAL 아카데미 · edu 패런츠</h3><p>학원 운영과 학부모 앱</p></div></a>
+        <a class="tx-card" href="/edu-palbank/english" data-month="12월"><div class="tx-shot"><img src="/promo/2026/english-bank.webp" alt="영어 문제은행 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.12.11</time><h3>영어 문제은행</h3><p>매일 새 문제가 쌓이는 영어 문제은행</p></div></a>
+        <a class="tx-card" href="/3dpill/" data-month="12월"><div class="tx-shot"><img src="/promo/2026/3dpill.webp" alt="3D 스마트 약통 화면" loading="lazy" width="960" height="600"></div><div class="tx-card-body"><time>2026.12.13</time><h3>3D 스마트 약통</h3><p>약통을 3D로 보기</p></div></a>
+        <a class="tx-card" href="/paledubook/" data-month="12월"><div class="tx-shot tx-shot-text"><span>책 스캔</span></div><div class="tx-card-body"><time>2026.12.14</time><h3>PAL Edu Book</h3><p>책 스캔과 단어장</p></div></a>
       </div>
       <div class="tx-hbar"><i id="tx-hbar"></i></div>
     </div>
   </section>
 
-  <!-- 5. 흐르는 띠: 2026년에 생긴 서비스 -->
-  <section class="tx-marquee-wrap" aria-label="2026년에 생긴 서비스">
-    <div class="tx-marquee" data-speed="1"><div class="tx-marquee-in">
-      <a href="/pal_monitor" data-cursor="OPEN">PALmonitor</a><em>✦</em><a href="/pal_browser" data-cursor="OPEN">PAL 브라우저</a><em>✦</em><a href="/palmath/" data-cursor="OPEN">PALMath</a><em>✦</em><a href="/pal-canva" data-cursor="OPEN">PAL Canva</a><em>✦</em><a href="/bbald_ai" data-cursor="OPEN">빨드 AI</a><em>✦</em><a href="/palacademy/" data-cursor="OPEN">PAL 아카데미</a><em>✦</em><a href="/korail-lcd/" data-cursor="OPEN">코레일 열차 안내</a><em>✦</em><a href="/purpletalk/" data-cursor="OPEN">PurpleTalk</a><em>✦</em>
-    </div></div>
-    <div class="tx-marquee tx-marquee-alt" data-speed="-1" aria-hidden="true"><div class="tx-marquee-in">
-      <span>PAL Edu Book</span><em>●</em><span>폴란드 퀴즈</span><em>●</em><span>putreceipt</span><em>●</em><span>도락실</span><em>●</em><span>비례식당</span><em>●</em><span>영어 문제은행</span><em>●</em><span>드론 시뮬레이터</span><em>●</em><span>3D 스마트 약통</span><em>●</em>
-    </div></div>
-  </section>
-
-  <!-- 6. 2026 → 2027: 숫자가 넘어가며 배경이 바뀌어요 -->
-  <section class="tx-flip" data-pin style="--len:240vh">
+  <!-- 5. 2026 → 2027 -->
+  <section class="tx-flip" data-pin style="--len:220vh">
     <div class="tx-sticky">
       <div class="tx-flip-bg" id="tx-flip-bg"></div>
       <div class="tx-flip-in">
-        <p class="tx-label" id="tx-flip-label">그리고, 다음 해</p>
         <p class="tx-year" aria-label="2026에서 2027로">
           <span>202</span><span class="tx-digit"><span class="tx-digit-in" id="tx-digit"><span>6</span><span>7</span></span></span>
         </p>
-        <p class="tx-flip-sub" id="tx-flip-sub">PAL의 2027년을 미리 그려 봤어요.</p>
+        <p class="tx-flip-sub" id="tx-flip-sub">다음은 2027년 계획이에요.</p>
       </div>
     </div>
   </section>
 
-  <!-- 7. 2027 방향: 겹쳐 쌓이는 카드 -->
+  <!-- 6. 2027 계획 -->
   <section class="tx-why" id="ahead">
     <div class="tx-why-head">
-      <p class="tx-label" data-reveal>(03) 2027 내다보기</p>
-      <h2 class="tx-h2" data-reveal>2027년, <span class="tx-grad">PAL이 갈 곳</span></h2>
-      <p class="tx-note" data-reveal>지금 생각하는 방향이에요. 계획은 바뀔 수 있어요.</p>
+      <p class="tx-label" data-reveal>2027년 계획</p>
+      <h2 class="tx-h2" data-reveal>내년에 할 일</h2>
+      <p class="tx-note" data-reveal>아직 정해지지 않은 부분이 있어서 바뀔 수 있어요.</p>
     </div>
     <div class="tx-stack">
-      <article class="tx-stack-card" style="--i:0"><div class="tx-stack-in"><span class="tx-stack-no">01</span><div><p class="tx-tag">새 얼굴</p><h3>로고와 화면을 새로</h3><p>PAL 로고를 새로 그리고, 홈페이지와 내 계정 화면을 처음부터 다시 다듬어요. 이 페이지가 그 첫 실험이에요.</p></div><div class="tx-orb"></div></div></article>
-      <article class="tx-stack-card" style="--i:1"><div class="tx-stack-in"><span class="tx-stack-no">02</span><div><p class="tx-tag">도구</p><h3>매일 쓰는 도구</h3><p>PAL 브라우저 · PALmonitor · PAL Canva · putreceipt처럼, 일하고 만드는 데 바로 쓰는 프로그램을 더 가볍고 단단하게.</p></div><div class="tx-orb"></div></div></article>
-      <article class="tx-stack-card" style="--i:2"><div class="tx-stack-in"><span class="tx-stack-no">03</span><div><p class="tx-tag">AI · 소통</p><h3>대화하는 PAL</h3><p>빨드 AI와 PurpleTalk로 묻고, 답하고, 이야기 나누는 경험을 더 자연스럽게.</p></div><div class="tx-orb"></div></div></article>
-      <article class="tx-stack-card" style="--i:3"><div class="tx-stack-in"><span class="tx-stack-no">04</span><div><p class="tx-tag">배움</p><h3>배움이 한 흐름으로</h3><p>PAL 아카데미 · edu 패런츠 · Edu Book · 문제은행이 수업부터 복습까지 한 흐름으로 이어지게.</p></div><div class="tx-orb"></div></div></article>
-      <article class="tx-stack-card" style="--i:4"><div class="tx-stack-in"><span class="tx-stack-no">05</span><div><p class="tx-tag">놀이 · 실험</p><h3>계속 만들고, 계속 해 보기</h3><p>폴란드 퀴즈 · 도락실 · 비례식당 같은 놀이부터 열차 안내, 드론 시뮬레이터, 3D 약통 같은 엉뚱한 실험까지 — 멈추지 않아요.</p></div><div class="tx-orb"></div></div></article>
+      <article class="tx-stack-card" style="--i:0"><div class="tx-stack-in"><span class="tx-stack-no">01</span><div><p class="tx-tag">디자인</p><h3>로고와 화면 디자인 변경</h3><p>PAL 로고를 새로 만들고, 홈페이지와 내 계정 화면 디자인을 바꿔요.</p></div></div></article>
+      <article class="tx-stack-card" style="--i:1"><div class="tx-stack-in"><span class="tx-stack-no">02</span><div><p class="tx-tag">도구</p><h3>자주 쓰는 프로그램 개선</h3><p>PAL 브라우저, PALmonitor, PAL Canva, putreceipt를 계속 고치고 기능을 늘려요.</p></div></div></article>
+      <article class="tx-stack-card" style="--i:2"><div class="tx-stack-in"><span class="tx-stack-no">03</span><div><p class="tx-tag">AI · 소통</p><h3>빨드 AI와 PurpleTalk</h3><p>대화하고 연락하는 기능을 더 쓰기 편하게 다듬어요.</p></div></div></article>
+      <article class="tx-stack-card" style="--i:3"><div class="tx-stack-in"><span class="tx-stack-no">04</span><div><p class="tx-tag">배움</p><h3>학습 서비스 연결</h3><p>PAL 아카데미, edu 패런츠, Edu Book, 문제은행을 서로 이어서 같이 쓸 수 있게 해요.</p></div></div></article>
+      <article class="tx-stack-card" style="--i:4"><div class="tx-stack-in"><span class="tx-stack-no">05</span><div><p class="tx-tag">놀이 · 실험</p><h3>새로운 시도</h3><p>퀴즈, 게임, 시뮬레이터처럼 해 보고 싶은 것들을 계속 만들어요.</p></div></div></article>
     </div>
   </section>
 
-  <!-- 8. 원이 커지며 화면을 채워요 -->
-  <section class="tx-reveal" id="contact" data-pin style="--len:200vh">
+  <!-- 7. 전체 서비스 -->
+  <section class="tx-all" id="all">
+    <div class="tx-all-head">
+      <p class="tx-label" data-reveal>바로가기</p>
+      <h2 class="tx-h2" data-reveal>전체 서비스</h2>
+    </div>
+    <div class="tx-all-grid">
+      <div class="tx-group" data-reveal><h3>도구</h3><ul>
+        <li><a href="/pal_monitor"><b>PALmonitor</b><span>다운로드 센터</span></a></li>
+        <li><a href="/pal_browser"><b>PAL 브라우저</b><span>PAL 전용 브라우저</span></a></li>
+        <li><a href="/pal-canva/"><b>PAL Canva</b><span>프레젠테이션 편집기</span></a></li>
+        <li><a href="/putreceipt"><b>putreceipt</b><span>영수증모아</span></a></li>
+      </ul></div>
+      <div class="tx-group" data-reveal><h3>AI · 소통</h3><ul>
+        <li><a href="/bbald_ai"><b>빨드 AI</b><span>빨드와 대화하기</span></a></li>
+        <li><a href="/purpletalk/"><b>PurpleTalk</b><span>메신저</span></a></li>
+      </ul></div>
+      <div class="tx-group" data-reveal><h3>배움</h3><ul>
+        <li><a href="/palmath/"><b>PALMath</b><span>수학 학습</span></a></li>
+        <li><a href="/edu-palbank/english"><b>영어 문제은행</b><span>매일 새 문제</span></a></li>
+        <li><a href="/palacademy/"><b>PAL 아카데미</b><span>학원 운영</span></a></li>
+        <li><a href="/palparents/"><b>PAL edu 패런츠</b><span>학부모 앱</span></a></li>
+        <li><a href="/paledubook/"><b>PAL Edu Book</b><span>책 스캔 · 단어장</span></a></li>
+      </ul></div>
+      <div class="tx-group" data-reveal><h3>놀이</h3><ul>
+        <li><a href="/poland-quiz/"><b>폴란드 퀴즈</b><span>퀴즈 풀기</span></a></li>
+        <li><a href="/doraksil/"><b>도락실</b><span>도서부 오락실</span></a></li>
+        <li><a href="/birye-sikdang/"><b>비례식당</b><span>비례식 연습</span></a></li>
+      </ul></div>
+      <div class="tx-group" data-reveal><h3>실험</h3><ul>
+        <li><a href="/korail-lcd/"><b>코레일 열차 안내</b><span>안내 화면 시뮬레이터</span></a></li>
+        <li><a href="/dronegame/"><b>드론 시뮬레이터</b><span>3D 드론 · 도로주행</span></a></li>
+        <li><a href="/3dpill/"><b>3D 스마트 약통</b><span>약통 3D 보기</span></a></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- 8. 마무리 -->
+  <section class="tx-reveal" id="contact" data-pin style="--len:190vh">
     <div class="tx-sticky">
       <div class="tx-reveal-bg" id="tx-reveal-bg"></div>
       <div class="tx-reveal-in" id="tx-reveal-in">
-        <p class="tx-label">(04) See you in 2027</p>
-        <h2 class="tx-cta-title">2027에도,<br>PAL과 함께.</h2>
+        <h2 class="tx-cta-title">2027년에도<br>잘 부탁드려요.</h2>
+        <p class="tx-cta-sub">써 보고 불편한 점이나 필요한 기능이 있으면 알려 주세요.</p>
         <div class="tx-cta-row">
-          <a class="tx-btn tx-btn-light tx-magnet" href="/signup" data-cursor="JOIN">PAL 가입하기</a>
-          <a class="tx-btn tx-btn-ghost tx-magnet" href="/support" data-cursor="ASK">의견 보내기</a>
+          <a class="tx-btn tx-btn-light" href="/support">의견 보내기</a>
+          <a class="tx-btn tx-btn-ghost" href="/signup">PAL 가입하기</a>
         </div>
       </div>
     </div>
@@ -204,12 +212,12 @@
 <footer class="tx-foot">
   <div class="tx-foot-row">
     <nav class="tx-foot-links">
-      <a href="/terms" data-cursor>이용약관</a><a href="/privacy" data-cursor>개인정보처리방침</a><a href="/refund" data-cursor>환불 정책</a><a href="/support" data-cursor>고객지원</a>
+      <a href="/">홈</a><a href="/notice">공지</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a>
     </nav>
-    <a class="tx-totop" href="#" data-cursor="UP">맨 위로 ↑</a>
+    <a class="tx-totop" href="#">맨 위로 ↑</a>
   </div>
   <p class="tx-foot-word" aria-hidden="true">2027</p>
-  <p class="tx-foot-copy">© PAL. All rights reserved. · 숫자는 2026년 12월 15일 기준이에요.</p>
+  <p class="tx-foot-copy">© PAL. All rights reserved. 숫자는 2026년 12월 15일 기준이에요.</p>
 </footer>
 
 </body>
