@@ -113,5 +113,143 @@
     }
     return d;
   }
-  g.PEBImg = { outSize, homography, warpData, enhanceData };
+
+  /* ---------- 펼친 두 쪽: 가운데 골(제본선) 찾기 ----------
+   *  펴 놓은(반듯한) 그림에서 가운데 30~70% 사이 가장 어두운 세로 띠. 위 · 아래 반쪽을 따로 찾아 기울기까지 맞춰요.
+   *  → { xt, xb, depth } (0~1 비율) 또는 null */
+  function gutterOf(d, W, H, force) {
+    const prof = (y0, y1) => { const p = new Float32Array(W); for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let y = y0; y < y1; y += 2) { const i = (y * W + x) * 4; s += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; } p[x] = s / Math.max(1, n); } const r = Math.max(1, Math.round(W / 120)), q = new Float32Array(W); for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const t = x + k; if (t >= 0 && t < W) { s += p[t]; n++; } } q[x] = s / n; } return q; };
+    const minIn = (p, a, b) => { let m = a; for (let x = a; x <= b; x++) if (p[x] < p[m]) m = x; return m; };
+    const all = prof(Math.round(H * 0.08), Math.round(H * 0.92)), a = Math.round(W * 0.3), b = Math.round(W * 0.7), m = minIn(all, a, b);
+    const ref = Array.from(all.slice(Math.round(W * 0.15), Math.round(W * 0.85))).sort((x, y) => x - y)[Math.round(W * 0.35)] || 1;
+    const depth = (ref - all[m]) / Math.max(1, ref);
+    if (!force && depth < 0.07) return null;
+    const r = Math.round(W * 0.04), top = prof(Math.round(H * 0.05), Math.round(H * 0.45)), bot = prof(Math.round(H * 0.55), Math.round(H * 0.95));
+    const xt = minIn(top, Math.max(a, m - r), Math.min(b, m + r)), xb = minIn(bot, Math.max(a, m - r), Math.min(b, m + r));
+    return { xt: (xt + 0.5) / W, xb: (xb + 0.5) / W, depth };
+  }
+  /** 펼친 책 네 모서리 q 와 골 g → [왼쪽 쪽 네 모서리, 오른쪽 쪽 네 모서리] (원본 그림 좌표) */
+  function splitQuad(q, g) {
+    const [ow, oh] = outSize(q, 1000), h = homography([{ x: 0, y: 0 }, { x: ow, y: 0 }, { x: ow, y: oh }, { x: 0, y: oh }], q);
+    const P = (u, v) => { const z = h[6] * u + h[7] * v + 1; return { x: (h[0] * u + h[1] * v + h[2]) / z, y: (h[3] * u + h[4] * v + h[5]) / z }; };
+    const t = P(g.xt * ow, 0), b = P(g.xb * ow, oh);
+    return [[q[0], t, b, q[3]], [t, q[1], q[2], b]];
+  }
+
+  /* ---------- 휜 쪽 펴기 (글줄 따라) ----------
+   *  책을 펼치면 골 쪽으로 종이가 휘어서 글줄이 굽어요. 보정한(흰 종이 · 검은 글자) 그림에서 글줄 조각의 기울기를 모아
+   *  "기울기 마당" s(x,y) = (x 의 3차식) + y·(x 의 2차식) 으로 맞추고, 가운데 세로줄에서 출발한 곡선을 따라 줄마다 곧게 펴요.
+   *  글줄이 적거나 거의 곧으면 그대로 둬요. → {data, w, h} 또는 null(고칠 것 없음) */
+  function dewarpData(d, W, H) {
+    const s = Math.min(1, 900 / W), w = Math.max(40, Math.round(W * s)), h = Math.max(40, Math.round(H * s));
+    const bin = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) { const Y = Math.min(H - 1, (y / s) | 0); for (let x = 0; x < w; x++) { const X = Math.min(W - 1, (x / s) | 0), i = (Y * W + X) * 4; if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 140) bin[y * w + x] = 1; } }
+    // 글자 사이를 가로로 메워 글줄 덩어리로
+    const gap = Math.max(3, Math.round(w / 70));
+    for (let y = 0; y < h; y++) { let last = -1; const o = y * w; for (let x = 0; x < w; x++) if (bin[o + x]) { if (last >= 0 && x - last > 1 && x - last <= gap) for (let k = last + 1; k < x; k++) bin[o + k] = 2; last = x; } }
+    // 덩어리 번호 매기기 (union-find)
+    const lab = new Int32Array(w * h), par = [0]; const find = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x; if (!bin[k]) continue; const l = x ? lab[k - 1] : 0, u = y ? lab[k - w] : 0; if (!l && !u) { lab[k] = par.length; par.push(par.length); } else if (l && u) { const a = find(l), b = find(u); lab[k] = Math.min(a, b); if (a !== b) par[Math.max(a, b)] = Math.min(a, b); } else lab[k] = l || u; }
+    const n = par.length, mnx = new Int32Array(n).fill(1e9), mxx = new Int32Array(n).fill(-1), mny = new Int32Array(n).fill(1e9), mxy = new Int32Array(n).fill(-1), cnt = new Int32Array(n);
+    for (let k = 0; k < w * h; k++) { if (!lab[k]) continue; const r = lab[k] = find(lab[k]), x = k % w, y = (k / w) | 0; cnt[r]++; if (x < mnx[r]) mnx[r] = x; if (x > mxx[r]) mxx[r] = x; if (y < mny[r]) mny[r] = y; if (y > mxy[r]) mxy[r] = y; }
+    const ok = new Uint8Array(n);
+    for (let r = 1; r < n; r++) { if (!cnt[r]) continue; const bw = mxx[r] - mnx[r] + 1, bh = mxy[r] - mny[r] + 1; if (bw >= Math.max(w * 0.05, bh * 4) && bh >= 3 && bh <= h * 0.05 && cnt[r] > bw * bh * 0.3) ok[r] = 1; }
+    // 덩어리마다 세로 위치(가운데선)를 6px 칸으로
+    const BK = 6, nb = Math.ceil(w / BK), acc = new Map();
+    for (let k = 0; k < w * h; k++) { const r = lab[k]; if (!r || !ok[r]) continue; const key = r * nb + (((k % w) / BK) | 0); const a = acc.get(key); const y = (k / w) | 0; if (a) { a[0] += y; a[1]++; } else acc.set(key, [y, 1]); }
+    const lines = new Map(); acc.forEach((a, key) => { if (a[1] < 2) return; const r = (key / nb) | 0, b = key % nb; let L = lines.get(r); if (!L) lines.set(r, (L = [])); L.push([(b + 0.5) * BK, a[0] / a[1]]); });
+    const S = []; // [x, y, 기울기, 무게]
+    lines.forEach((pts) => {
+      pts.sort((a, b) => a[0] - b[0]); const WN = 6;
+      for (let i = 0; i + WN <= pts.length; i += 3) { let sx = 0, sy = 0, sxx = 0, sxy = 0; for (let j = i; j < i + WN; j++) { const [x, y] = pts[j]; sx += x; sy += y; sxx += x * x; sxy += x * y; } const den = WN * sxx - sx * sx; if (!den) continue; const sl = (WN * sxy - sx * sy) / den; if (Math.abs(sl) < 0.3) S.push([sx / WN, sy / WN, sl, 1]); }
+    });
+    if (S.length < 15) return null;
+    const feat = (x, y) => { const X = x / w - 0.5, Y = y / h - 0.5; return [1, X, X * X, X * X * X, Y, X * Y, X * X * Y]; };
+    let coef = null;
+    for (let pass = 0; pass < 3; pass++) {
+      const M = new Float64Array(49), v = new Float64Array(7); let used = 0;
+      for (const t of S) { if (!t[3]) continue; const f = feat(t[0], t[1]); used++; for (let i = 0; i < 7; i++) { v[i] += f[i] * t[2]; for (let j = 0; j < 7; j++) M[i * 7 + j] += f[i] * f[j]; } }
+      if (used < 15) return null;
+      for (let i = 0; i < 7; i++) M[i * 7 + i] += 1e-3;
+      for (let c = 0; c < 7; c++) { let p = c; for (let r = c + 1; r < 7; r++) if (Math.abs(M[r * 7 + c]) > Math.abs(M[p * 7 + c])) p = r; for (let k = 0; k < 7; k++) { const t = M[c * 7 + k]; M[c * 7 + k] = M[p * 7 + k]; M[p * 7 + k] = t; } const t = v[c]; v[c] = v[p]; v[p] = t; for (let r = 0; r < 7; r++) { if (r === c) continue; const f = M[r * 7 + c] / M[c * 7 + c]; for (let k = c; k < 7; k++) M[r * 7 + k] -= f * M[c * 7 + k]; v[r] -= f * v[c]; } }
+      coef = Array.from(v, (t, i) => t / M[i * 7 + i]);
+      let se = 0, sn = 0; const res = S.map((t) => { const f = feat(t[0], t[1]); let p = 0; for (let i = 0; i < 7; i++) p += f[i] * coef[i]; const e = t[2] - p; if (t[3]) { se += e * e; sn++; } return e; });
+      const rms = Math.sqrt(se / Math.max(1, sn)), lim = Math.max(0.006, 2.5 * rms); S.forEach((t, i) => { t[3] = Math.abs(res[i]) <= lim ? 1 : 0; });
+    }
+    // 글줄이 가로로 고르게 퍼져 있어야 믿어요
+    let xs = 0, xq = 0, nn = 0; for (const t of S) if (t[3]) { xs += t[0]; xq += t[0] * t[0]; nn++; } if (nn < 15 || Math.sqrt(xq / nn - (xs / nn) ** 2) < w * 0.12) return null;
+    // 글줄이 있는 범위 밖으로는 늘려 쓰지 않아요 (3차식이 가장자리에서 튀지 않게)
+    const ux = S.filter((t) => t[3]).map((t) => t[0]).sort((a, b) => a - b), uy = S.filter((t) => t[3]).map((t) => t[1]).sort((a, b) => a - b);
+    const qx0 = ux[Math.floor(ux.length * 0.03)], qx1 = ux[Math.floor(ux.length * 0.97)], qy0 = uy[Math.floor(uy.length * 0.03)], qy1 = uy[Math.floor(uy.length * 0.97)];
+    const slope = (x, y) => { x = x < qx0 ? qx0 : x > qx1 ? qx1 : x; y = y < qy0 ? qy0 : y > qy1 ? qy1 : y; const f = feat(x, y); let p = 0; for (let i = 0; i < 7; i++) p += f[i] * coef[i]; return p > 0.3 ? 0.3 : p < -0.3 ? -0.3 : p; };
+    // 격자: 가운데 세로줄(x0)의 높이 v 에서 출발한 글줄이 x 에서 지나는 높이 → 차이(dy)
+    const G = 8, gw = Math.ceil(w / G) + 1, gh = Math.ceil(h / G) + 1, dy = new Float32Array(gw * gh), x0 = w / 2; let maxd = 0;
+    for (let gy = 0; gy < gh; gy++) {
+      const v = gy * G;
+      for (const dir of [1, -1]) {
+        let x = x0, y = v; const step = 2 * dir;
+        for (let gx = dir > 0 ? Math.ceil(x0 / G) : Math.floor(x0 / G); gx >= 0 && gx < gw; gx += dir) {
+          const tx = gx * G; while ((tx - x) * dir > 1e-6) { const st = Math.abs(tx - x) < 2 ? tx - x : step; const k1 = slope(x, y), k2 = slope(x + st, y + st * k1); y += st * (k1 + k2) / 2; x += st; }
+          const e = y - v; dy[gy * gw + gx] = e; if (v > h * 0.05 && v < h * 0.95 && Math.abs(e) > maxd) maxd = Math.abs(e);
+        }
+      }
+    }
+    if (maxd < h * 0.004) return null;
+    // 원래 크기로 다시 그려요 (글줄이 곧게)
+    const od = new Uint8ClampedArray(W * H * 4), SW = W * 4;
+    for (let Y = 0; Y < H; Y++) {
+      const fy = Math.min(gh - 1.001, (Y * s) / G), y0 = fy | 0, ty = fy - y0;
+      let o = Y * W * 4;
+      for (let X = 0; X < W; X++, o += 4) {
+        const fx = Math.min(gw - 1.001, (X * s) / G), x0g = fx | 0, tx = fx - x0g, k = y0 * gw + x0g;
+        const e = (dy[k] * (1 - tx) + dy[k + 1] * tx) * (1 - ty) + (dy[k + gw] * (1 - tx) + dy[k + gw + 1] * tx) * ty;
+        const sy = Y + e / s; if (sy < 0 || sy > H - 1.001) { od[o] = od[o + 1] = od[o + 2] = od[o + 3] = 255; continue; }
+        const yi = sy | 0, f = sy - yi, i0 = yi * SW + X * 4, i1 = i0 + SW;
+        od[o] = d[i0] * (1 - f) + d[i1] * f; od[o + 1] = d[i0 + 1] * (1 - f) + d[i1 + 1] * f; od[o + 2] = d[i0 + 2] * (1 - f) + d[i1 + 2] * f; od[o + 3] = 255;
+      }
+    }
+    return { data: od, w: W, h: H, bend: maxd / s };
+  }
+
+
+  /* ---------- 손가락 지우기 ----------
+   *  책을 잡은 손가락은 쪽 가장자리에서 들어와요. 살색 점 덩어리 중 가장자리에 닿은 것만 골라 흰 종이로 덮어요
+   *  (주황 표 머리 · 분홍 스티커 같은 디자인 색은 살색 규칙(파랑 성분 비율)과 "가장자리에 닿음"으로 걸러요). → 지운 점 비율 */
+  function handsData(d, W, H) {
+    const s = Math.min(1, 400 / Math.max(W, H)), w = Math.max(8, Math.round(W * s)), h = Math.max(8, Math.round(H * s)), m = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (Math.min(H - 1, (y / s) | 0) * W + Math.min(W - 1, (x / s) | 0)) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+      if (r > 120 && g > 60 && b > 40 && r > g && g >= b * 0.95 && r - g > 18 && r - b > 35 && b > r * 0.38 && g < r * 0.9) m[y * w + x] = 1;
+    }
+    // 가장자리에 닿은 덩어리만 남겨요 (테두리에서 번지기)
+    const keep = new Uint8Array(w * h), st = [];
+    for (let x = 0; x < w; x++) { st.push(x, (h - 1) * w + x); } for (let y = 0; y < h; y++) { st.push(y * w, y * w + w - 1); }
+    while (st.length) { const k = st.pop(); if (!m[k] || keep[k]) continue; keep[k] = 1; const x = k % w, y = (k / w) | 0; if (x) st.push(k - 1); if (x < w - 1) st.push(k + 1); if (y) st.push(k - w); if (y < h - 1) st.push(k + w); }
+    let n = 0; for (let k = 0; k < w * h; k++) n += keep[k]; if (n < w * h * 0.002) return 0;
+    // 덩어리 둘레 그림자까지 조금 넓혀요
+    const R = Math.max(2, Math.round(w / 90)), grow = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!keep[y * w + x]) continue; for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h) grow[yy * w + xx] = 1; } }
+    for (let Y = 0; Y < H; Y++) { const y = Math.min(h - 1, (Y * s) | 0); let i = Y * W * 4; for (let X = 0; X < W; X++, i += 4) if (grow[y * w + Math.min(w - 1, (X * s) | 0)]) { d[i] = d[i + 1] = d[i + 2] = 255; } }
+    return n / (w * h);
+  }
+
+  /** 찍은 그림 한 장 → 저장할 쪽들 [{data, w, h}]
+   *  split: 'auto'(펼친 두 쪽이면 나눠요) · 'one' · 'two'   펴기 → 보정 → 휜 글줄 펴기 */
+  function pagesData(sd, sw, sh, q, max, mode, split) {
+    let quads = [q];
+    if (split !== 'one') {
+      const [ow, oh] = outSize(q, 640);
+      if (split === 'two' || ow > oh * 1.12) {
+        const t = warpData(sd, sw, sh, q, 640), g = gutterOf(t.data, t.w, t.h, split === 'two');
+        if (g) quads = splitQuad(q, g);
+      }
+    }
+    return quads.map((qq) => {
+      const wp = warpData(sd, sw, sh, qq, max); enhanceData(wp.data, wp.w, wp.h, mode);
+      if (mode !== 'color') { try { handsData(wp.data, wp.w, wp.h); } catch (e) {} }
+      let dw = null; if (mode !== 'color') { try { dw = dewarpData(wp.data, wp.w, wp.h); } catch (e) { dw = null; } }
+      return dw || wp;
+    });
+  }
+  g.PEBImg = { outSize, homography, warpData, enhanceData, gutterOf, splitQuad, dewarpData, handsData, pagesData };
 })(typeof self !== 'undefined' ? self : window);

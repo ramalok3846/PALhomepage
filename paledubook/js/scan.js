@@ -45,40 +45,105 @@
   const inset = (w, h, k) => [{ x: w * k, y: h * k }, { x: w * (1 - k), y: h * k }, { x: w * (1 - k), y: h * (1 - k) }, { x: w * k, y: h * (1 - k) }];
   const polyArea = (p) => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a.x * b.y - b.x * a.y; }, 0)) / 2;
 
-  /* ---------- 모서리 찾기 (OpenCV) ---------- */
-  function detect(cv, canvas) {
+  /* ---------- 모서리 찾기 (OpenCV) ----------
+   *  후보 사각형을 여러 길로 모아(윤곽선 · 직선(Hough) 네 개 조합) "변이 실제 경계선 위에 얼마나 놓였나"로 점수를 매겨요.
+   *  밝은 책상 · 손가락 · 책장 뭉치 · 안쪽 표/상자에 덜 속아요. 사진 밖으로 나간 변은 사진 테두리로 대신해요.
+   *  → { q: 네 모서리, score: 0~1 } 또는 null */
+  function detectFull(cv, canvas) {
     if (!cv) return null;
     const W = canvas.width, H = canvas.height, k = Math.min(1, 560 / Math.max(W, H));
     const small = k < 1 ? fit(canvas, 560) : canvas; const w = small.width, h = small.height;
     const mats = []; const M = (m) => { mats.push(m); return m; };
-    let best = null;
+    const cands = [];
+    let sup = null, rgb = null, HL = [], VL = [];
     try {
-      const src = M(cv.imread(small)), gray = M(new cv.Mat());
+      const src = M(cv.imread(small)), gray = M(new cv.Mat()); rgb = src.data.slice();
       cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY); cv.GaussianBlur(gray, gray, new cv.Size(5, 5), 0);
-      const kern = M(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5)));
+      const kern = M(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5))), k3 = M(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3)));
+      const pushQuad = (quad) => { if (quad && quad.length === 4) cands.push(order(quad)); };
       const tryMask = (bin) => {
         const cs = M(new cv.MatVector()), hi = M(new cv.Mat());
         cv.findContours(bin, cs, hi, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
         for (let i = 0; i < cs.size(); i++) {
-          const c = cs.get(i); const area = cv.contourArea(c);
-          if (area < w * h * 0.12) { c.delete(); continue; }
+          const c = cs.get(i); if (cv.contourArea(c) < w * h * 0.1) { c.delete(); continue; }
           const hull = new cv.Mat(); cv.convexHull(c, hull, false, true);
           const peri = cv.arcLength(hull, true); let quad = null;
           for (let e = 0.02; e <= 0.1 && !quad; e += 0.01) { const ap = new cv.Mat(); cv.approxPolyDP(hull, ap, e * peri, true); if (ap.rows === 4) { quad = []; for (let j = 0; j < 4; j++) quad.push({ x: ap.data32S[j * 2], y: ap.data32S[j * 2 + 1] }); } ap.delete(); }
           if (!quad) { const r = cv.minAreaRect(hull); quad = cv.RotatedRect.points(r).map((p) => ({ x: p.x, y: p.y })); }
-          const a = polyArea(quad);
-          if (a > w * h * 0.12 && a < w * h * 0.995 && (!best || a > best.a)) best = { a, quad };
-          hull.delete(); c.delete();
+          pushQuad(quad); hull.delete(); c.delete();
         }
       };
-      const edges = M(new cv.Mat()); cv.Canny(gray, edges, 40, 140); cv.morphologyEx(edges, edges, cv.MORPH_CLOSE, kern); cv.dilate(edges, edges, kern);
-      tryMask(edges);
-      if (!best) { const th = M(new cv.Mat()); cv.threshold(gray, th, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU); cv.morphologyEx(th, th, cv.MORPH_OPEN, kern); tryMask(th); }
-    } catch (e) { console.warn('모서리 찾기 실패', e); best = null; }
+      // 경계선 지도 두 가지 (보통 · 옅은 대비)
+      // 글자 · 표 선(밝은 종이 위 가는 어두운 것)은 회색 닫기로 지운 그림에서 종이 경계선만 찾아요
+      const plain = M(new cv.Mat()), kb = M(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(11, 11))); cv.morphologyEx(gray, plain, cv.MORPH_CLOSE, kb);
+      const e1 = M(new cv.Mat()), e2 = M(new cv.Mat());
+      cv.Canny(gray, e1, 40, 140); cv.Canny(plain, e2, 10, 30);
+      // 점수용: 옅은 경계선까지, 2px 두껍게
+      const es = M(new cv.Mat()); cv.dilate(e2, es, k3); cv.dilate(es, es, k3); sup = es.data.slice();
+      const c1 = M(new cv.Mat()); cv.morphologyEx(e1, c1, cv.MORPH_CLOSE, kern); cv.dilate(c1, c1, kern); tryMask(c1);
+      const c2 = M(new cv.Mat()); cv.morphologyEx(e2, c2, cv.MORPH_CLOSE, kern); cv.dilate(c2, c2, kern); tryMask(c2);
+      const th = M(new cv.Mat()); cv.threshold(gray, th, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU); cv.morphologyEx(th, th, cv.MORPH_OPEN, kern); tryMask(th);
+      // 직선 네 개 조합
+      const ls = M(new cv.Mat()), mn = Math.min(w, h);
+      cv.HoughLinesP(e2, ls, 1, Math.PI / 180, 40, mn * 0.12, mn * 0.04);
+      const hz = [], vt = [];
+      for (let i = 0; i < ls.rows; i++) {
+        const [x1, y1, x2, y2] = [ls.data32S[i * 4], ls.data32S[i * 4 + 1], ls.data32S[i * 4 + 2], ls.data32S[i * 4 + 3]], dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+        if (Math.abs(dy) < Math.abs(dx) * 0.6) { const sl = dy / dx, c = y1 + sl * (w / 2 - x1); hz.push({ sl, c, len }); }
+        else if (Math.abs(dx) < Math.abs(dy) * 0.6) { const sl = dx / dy, c = x1 + sl * (h / 2 - y1); vt.push({ sl, c, len }); }
+      }
+      const merge = (arr, span) => { arr.sort((a, b) => b.len - a.len); const out = []; for (const l of arr) { const m = out.find((o) => Math.abs(o.c - l.c) < span * 0.02 && Math.abs(o.sl - l.sl) < 0.06); if (m) m.len += l.len; else out.push({ ...l }); } return out.sort((a, b) => b.len - a.len).slice(0, 9); };
+      HL = merge(hz, h); VL = merge(vt, w);
+      const H2 = merge(hz, h).concat([{ sl: 0, c: 1, b: 1 }, { sl: 0, c: h - 2, b: 1 }]), V2 = merge(vt, w).concat([{ sl: 0, c: 1, b: 1 }, { sl: 0, c: w - 2, b: 1 }]);
+      // 가로선 y = c + sl(x - w/2), 세로선 x = c + sl(y - h/2) 의 만나는 점
+      const meet = (a, v) => { const y = (a.c + a.sl * (v.c - v.sl * h / 2 - w / 2)) / (1 - a.sl * v.sl); return { x: v.c + v.sl * (y - h / 2), y }; };
+      for (let i = 0; i < H2.length; i++) for (let j = 0; j < H2.length; j++) { const t = H2[i], b = H2[j]; if (b.c - t.c < h * 0.25) continue;
+        for (let p = 0; p < V2.length; p++) for (let q = 0; q < V2.length; q++) { const l = V2[p], r = V2[q]; if (r.c - l.c < w * 0.2) continue; if ((t.b ? 1 : 0) + (b.b ? 1 : 0) + (l.b ? 1 : 0) + (r.b ? 1 : 0) > 2) continue;
+          const quad = [meet(t, l), meet(t, r), meet(b, r), meet(b, l)];
+          if (quad.some((p) => p.x < -w * 0.03 || p.y < -h * 0.03 || p.x > w * 1.03 || p.y > h * 1.03)) continue;
+          cands.push(quad); } }
+    } catch (e) { console.warn('모서리 찾기 실패', e); }
     mats.forEach((m) => { try { m.delete(); } catch (e) {} });
+    if (!sup || !cands.length) return null;
+    // 점수: 네 변이 경계선 위에 놓인 비율 (사진 테두리 위 변은 0.6 으로 쳐요)
+    const onB = (a, b) => (a.x < 3 && b.x < 3) || (a.y < 3 && b.y < 3) || (a.x > w - 4 && b.x > w - 4) || (a.y > h - 4 && b.y > h - 4);
+    // 사진 끝에 붙은 변: 그 변 바로 안쪽이 정말 종이(쪽 안쪽 종이 색)인지 봐요 — 책상 · 배경이면 낮은 점수
+    const px = (x, y) => { x = Math.max(0, Math.min(w - 1, Math.round(x))); y = Math.max(0, Math.min(h - 1, Math.round(y))); const i = (y * w + x) * 4; return [rgb[i], rgb[i + 1], rgb[i + 2]]; };
+    let paper = null;
+    // 그 변과 나란한 진짜 경계선이 쪽 안쪽에 있으면(종이가 거기서 끝나요) 사진 끝 변은 가짜예요
+    const lineSup = (pts) => { let hit = 0; for (const [x0, y0] of pts) { const x = Math.round(x0), y = Math.round(y0); if (x >= 0 && y >= 0 && x < w && y < h && sup[y * w + x]) hit++; } return hit / Math.max(1, pts.length); };
+    const innerEdge = (a, b, Q) => {
+      const xs = Q.map((p) => p.x), ys = Q.map((p) => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const horiz = Math.abs(b.x - a.x) > Math.abs(b.y - a.y), atStart = horiz ? a.y < h / 2 : a.x < w / 2;
+      for (const l of horiz ? HL : VL) {
+        if (horiz) { if (Math.abs(l.sl) > 0.15) continue; const yc = l.c; if (atStart ? !(yc > y0 + 4 && yc < y0 + (y1 - y0) * 0.35) : !(yc < y1 - 4 && yc > y1 - (y1 - y0) * 0.35)) continue; const pts = []; for (let t = 0.1; t <= 0.9; t += 0.02) { const x = x0 + (x1 - x0) * t; pts.push([x, l.c + l.sl * (x - w / 2)]); } if (lineSup(pts) >= 0.35) return true; }
+        else { if (Math.abs(l.sl) > 0.15) continue; const xc = l.c; if (atStart ? !(xc > x0 + 4 && xc < x0 + (x1 - x0) * 0.35) : !(xc < x1 - 4 && xc > x1 - (x1 - x0) * 0.35)) continue; const pts = []; for (let t = 0.1; t <= 0.9; t += 0.02) { const y = y0 + (y1 - y0) * t; pts.push([l.c + l.sl * (y - h / 2), y]); } if (lineSup(pts) >= 0.35) return true; }
+      }
+      return false;
+    };
+    const border = (a, b, Q) => { if (innerEdge(a, b, Q)) return 0.1; const cx = (Q[0].x + Q[1].x + Q[2].x + Q[3].x) / 4, cy = (Q[0].y + Q[1].y + Q[2].y + Q[3].y) / 4; let ok = 0, n = 0;
+      for (let t = 0.05; t <= 0.95; t += 0.03) { const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, L = Math.hypot(cx - x, cy - y) || 1, c = px(x + (cx - x) / L * 8, y + (cy - y) / L * 8); n++; const S = c[0] + c[1] + c[2] + 1, P = paper[0] + paper[1] + paper[2] + 1, r = S / P; if (r > 0.65 && r < 1.2 && Math.abs(c[0] / S - paper[0] / P) + Math.abs(c[2] / S - paper[2] / P) < 0.05) ok++; }
+      return 0.6 * ok / n; };
+    const side = (a, b, Q) => { if (onB(a, b)) return border(a, b, Q); let hit = 0, n = 0; for (let t = 0.04; t <= 0.96; t += 0.015) { const x = Math.round(a.x + (b.x - a.x) * t), y = Math.round(a.y + (b.y - a.y) * t); n++; if (x >= 0 && y >= 0 && x < w && y < h && sup[y * w + x]) hit++; } return hit / n; };
+    const convex = (Q) => { let sg = 0; for (let i = 0; i < 4; i++) { const a = Q[i], b = Q[(i + 1) % 4], c = Q[(i + 2) % 4], z = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x); if (!z) return false; if (!sg) sg = Math.sign(z); else if (Math.sign(z) !== sg) return false; } return true; };
+    const angOk = (Q) => { for (let i = 0; i < 4; i++) { const a = Q[(i + 3) % 4], b = Q[i], c = Q[(i + 1) % 4]; const v1 = { x: a.x - b.x, y: a.y - b.y }, v2 = { x: c.x - b.x, y: c.y - b.y }; const cs = (v1.x * v2.x + v1.y * v2.y) / (Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y) || 1); if (Math.abs(cs) > 0.5) return false; } return true; };
+    let best = null;
+    for (const Q0 of cands) {
+      const Q = Q0.map((p) => ({ x: Math.min(w, Math.max(0, p.x)), y: Math.min(h, Math.max(0, p.y)) }));
+      const A = polyArea(Q) / (w * h); if (A < 0.12 || A > 0.995 || !convex(Q) || !angOk(Q)) continue;
+      { // 쪽 안쪽 종이 색 = 안쪽 격자 점들의 밝은 쪽 1/3 의 가운데값
+        const pts = []; for (let u = 0.15; u <= 0.85; u += 0.07) for (let v = 0.15; v <= 0.85; v += 0.07) { const x = (Q[0].x * (1 - u) + Q[1].x * u) * (1 - v) + (Q[3].x * (1 - u) + Q[2].x * u) * v, y = (Q[0].y * (1 - u) + Q[1].y * u) * (1 - v) + (Q[3].y * (1 - u) + Q[2].y * u) * v; pts.push(px(x, y)); }
+        pts.sort((a, b) => b[0] + b[1] + b[2] - (a[0] + a[1] + a[2])); paper = pts[Math.floor(pts.length / 6)]; }
+      const ss = [0, 1, 2, 3].map((i) => side(Q[i], Q[(i + 1) % 4], Q)), mean = (ss[0] + ss[1] + ss[2] + ss[3]) / 4, min = Math.min(...ss);
+      const nb = [0, 1, 2, 3].filter((i) => onB(Q[i], Q[(i + 1) % 4])).length; // 사진 끝에 붙은 변은 두 개까지
+      if (mean < 0.55 || min < 0.3 || nb > 2) continue;
+      const sc = A * (0.6 + 0.4 * mean);
+      if (!best || sc > best.sc) best = { sc, Q, mean };
+    }
     if (!best) return null;
-    return order(best.quad.map((p) => ({ x: Math.min(W, Math.max(0, p.x / k)), y: Math.min(H, Math.max(0, p.y / k)) })));
+    return { q: order(best.Q.map((p) => ({ x: Math.min(W, Math.max(0, p.x / k)), y: Math.min(H, Math.max(0, p.y / k)) }))), score: best.mean };
   }
+  function detect(cv, canvas) { const r = detectFull(cv, canvas); return r ? r.q : null; }
 
   /* ---------- 반듯하게 펴기 (원근 변환) ---------- */
   /* ---------- 펴기 · 보정 (계산은 scan-core.js — 화면용 작은 미리보기에만 여기서 써요) ---------- */
@@ -93,7 +158,7 @@
     if (worker !== null) return worker;
     try {
       if (!g.Worker || !g.OffscreenCanvas || !g.createImageBitmap || !OffscreenCanvas.prototype.convertToBlob) throw new Error('no');
-      worker = new Worker('/paledubook/js/scan-worker.js?v=20261215a');
+      worker = new Worker('/paledubook/js/scan-worker.js?v=20261215b');
       worker.onmessage = (e) => { const w = waits.get(e.data.id); if (!w) return; waits.delete(e.data.id); if (e.data.error) w.rej(new Error(e.data.error)); else w.res(e.data.pages); };
       worker.onerror = (e) => { console.warn('스캔 워커 오류 — 화면에서 계산해요', e); worker = false; waits.forEach((w) => w.rej(new Error('worker'))); waits.clear(); };
     } catch (e) { worker = false; }
@@ -102,8 +167,9 @@
   const toBlob = (c, q) => new Promise((res) => c.toBlob(res, 'image/jpeg', q));
   async function processMain(src, q, mode, split) {
     const c0 = src instanceof HTMLCanvasElement ? src : (() => { const c = mk(src.width, src.height); c.getContext('2d').drawImage(src, 0, 0); return c; })();
-    const out = enhance(warp(c0, q), mode); const parts = split ? splitHalves(out) : [out];
-    return Promise.all(parts.map(async (p) => ({ blob: await toBlob(p, 0.84), thumb: await toBlob(fit(p, 180), 0.62), w: p.width, h: p.height, canvas: p })));
+    const sd = c0.getContext('2d').getImageData(0, 0, c0.width, c0.height);
+    const outs = IMG().pagesData(sd.data, sd.width, sd.height, q, OUT_MAX, mode, split === true ? 'two' : split || 'auto');
+    return Promise.all(outs.map(async (o) => { const p = mk(o.w, o.h); p.getContext('2d').putImageData(new ImageData(o.data, o.w, o.h), 0, 0); return { blob: await toBlob(p, 0.84), thumb: await toBlob(fit(p, 180), 0.62), w: p.width, h: p.height, canvas: p, bend: o.bend || 0 }; }));
   }
   /** src: 캔버스 또는 ImageBitmap, q: 네 모서리 → [{blob, thumb, w, h}] */
   async function process(src, q, mode, split) {
@@ -131,7 +197,11 @@
     let quick = !opts.single && localStorage.getItem('peb:quick') !== '0';
     let grabbing = 0, pending = 0, running = 0; const jobs = []; let idle = null; // 올리기: 3쪽씩 동시에
     let aiOn = !!(opts.ai && opts.ai.on);
-    let mode = localStorage.getItem('peb:mode') || 'clean', split = false;
+    let mode = localStorage.getItem('peb:mode') || 'clean';
+    // 쪽 나누기: 자동(펼친 두 쪽이면 골을 찾아 나눠요) · 한 쪽 · 펼친 두 쪽
+    let split = opts.single ? 'one' : (localStorage.getItem('peb:split') || 'auto');
+    const SPLITS = { auto: '쪽: 자동', one: '한 쪽', two: '펼친 두 쪽' }, splitChips = [];
+    const splitChip = () => { const b = el('button', { class: 'sc-chip', type: 'button', hidden: !!opts.single, title: '자동: 펼친 두 쪽을 찍으면 가운데 골을 찾아 두 쪽으로 나눠요', onclick: () => { split = split === 'auto' ? 'one' : split === 'one' ? 'two' : 'auto'; localStorage.setItem('peb:split', split); splitChips.forEach((c) => { c.textContent = SPLITS[split]; c.classList.toggle('on', split === 'two'); }); b.onSplit && b.onSplit(); } }, SPLITS[split]); b.classList.toggle('on', split === 'two'); splitChips.push(b); return b; };
     const video = el('video', { class: 'sc-video', playsinline: true, muted: true, autoplay: true });
     const over = el('canvas', { class: 'sc-over' });
     const status = el('div', { class: 'sc-status' }, '카메라를 켜는 중…');
@@ -148,7 +218,7 @@
     const setTip = (t) => { tip.hidden = !t; if (t) tip.textContent = t; };
     const camBar = el('div', { class: 'sc-bar' },
       el('button', { class: 'sc-chip', type: 'button', onclick: () => fileIn.click() }, '사진 고르기'), shutter,
-      el('div', { class: 'sc-right' }, aiBtn, quickBtn, autoBtn, count));
+      el('div', { class: 'sc-right' }, splitChip(), aiBtn, quickBtn, autoBtn, count));
     const stage = el('div', { class: 'sc-stage' });
     const sessTag = el('span', { class: 'sc-sess' }); const drawSess = () => { sessTag.textContent = opts.session ? '세션 · ' + opts.session.name : ''; sessTag.hidden = !opts.session; }; drawSess();
     const root = el('div', { class: 'sc-root', role: 'dialog', 'aria-modal': 'true', 'aria-label': '책 스캔' },
@@ -216,13 +286,32 @@
       } else { stable = 0; setTip(''); }
       lastQ = live;
     }
-    // 찍기: 가능하면 사진 모드 프레임(ImageCapture), 아니면 영상 프레임 — 긴 변 2600px 비트맵으로
+    // 찍기: 카메라가 영상보다 큰 사진을 찍을 수 있으면 사진(takePhoto, 글자가 훨씬 또렷), 아니면 영상 프레임 — 긴 변 3400px 비트맵으로
+    let photo = undefined; // undefined: 아직 모름 · null: 못 써요 · { ic, set }
+    async function photoCap() {
+      if (photo !== undefined) return photo; photo = null;
+      try {
+        if (!g.ImageCapture || !stream) return photo;
+        const tr = stream.getVideoTracks()[0], ic = new g.ImageCapture(tr), caps = await ic.getPhotoCapabilities(), st = tr.getSettings ? tr.getSettings() : {};
+        const mx = (caps.imageWidth && caps.imageWidth.max) || 0;
+        if (mx > Math.max(st.width || 0, st.height || 0) * 1.3) { const set = {}; if (caps.fillLightMode && caps.fillLightMode.includes('off')) set.fillLightMode = 'off'; photo = { ic, set }; }
+      } catch (e) { photo = null; }
+      return photo;
+    }
+    const MAXP = 3400;
     async function grabBitmap() {
       let bmp = null;
-      try { if (g.ImageCapture && stream) bmp = await new g.ImageCapture(stream.getVideoTracks()[0]).grabFrame(); } catch (e) {}
-      if (!bmp) { try { bmp = await createImageBitmap(video); } catch (e) { return fit(video, 2600); } }
-      const k = Math.min(1, 2600 / Math.max(bmp.width, bmp.height));
-      if (k < 1) { try { const r = await createImageBitmap(bmp, { resizeWidth: Math.round(bmp.width * k), resizeHeight: Math.round(bmp.height * k), resizeQuality: 'high' }); bmp.close && bmp.close(); bmp = r; } catch (e) { const c = fit(bmp, 2600); bmp.close && bmp.close(); return c; } }
+      const pc = await photoCap();
+      if (pc) {
+        try {
+          const blob = await Promise.race([pc.ic.takePhoto(pc.set), new Promise((_, rej) => setTimeout(() => rej(new Error('느려요')), 4000))]);
+          bmp = await createImageBitmap(blob);
+        } catch (e) { console.warn('사진 모드 실패 — 영상 프레임으로', e); if (grabbing <= 1 || String(e).indexOf('느려요') >= 0) photo = null; bmp = null; }
+      }
+      try { if (!bmp && g.ImageCapture && stream) bmp = await new g.ImageCapture(stream.getVideoTracks()[0]).grabFrame(); } catch (e) {}
+      if (!bmp) { try { bmp = await createImageBitmap(video); } catch (e) { return fit(video, MAXP); } }
+      const k = Math.min(1, MAXP / Math.max(bmp.width, bmp.height));
+      if (k < 1) { try { const r = await createImageBitmap(bmp, { resizeWidth: Math.round(bmp.width * k), resizeHeight: Math.round(bmp.height * k), resizeQuality: 'high' }); bmp.close && bmp.close(); bmp = r; } catch (e) { const c = fit(bmp, MAXP); bmp.close && bmp.close(); return c; } }
       return bmp;
     }
     const asCanvas = (b) => { if (b instanceof HTMLCanvasElement) return b; const c = mk(b.width, b.height); c.getContext('2d').drawImage(b, 0, 0); b.close && b.close(); return c; };
@@ -230,20 +319,25 @@
       if (busy || !video.videoWidth) return;
       root.classList.add('flash'); setTimeout(() => root.classList.remove('flash'), 150);
       if (auto) { armed = false; sawMove = false; refSig = prevSig; }
-      const q1 = live; // 누른 순간의 모서리
-      if ((auto || quick) && q1) { // 바로 저장: 화면을 막지 않아요 — 연달아 눌러도 다 찍혀요
+      const q1 = live; // 누른 순간의 모서리 (화면 미리보기에서 찾은 것)
+      if (auto || quick) { // 바로 저장: 화면을 막지 않아요 — 연달아 눌러도 다 찍혀요
         grabbing++; pending++; drawCount();
-        try { const bmp = await grabBitmap(); pending--; finish(bmp, q1.map((p) => ({ x: p.x * bmp.width, y: p.y * bmp.height }))); }
-        catch (e) { pending--; drawCount(); toast('찍지 못했어요: ' + (e.message || e), 'err'); }
-        grabbing--; return;
+        let bmp = null;
+        try { bmp = await grabBitmap(); } catch (e) { pending--; drawCount(); grabbing--; toast('찍지 못했어요: ' + (e.message || e), 'err'); return; }
+        // 찍은 큰 그림에서 모서리를 다시 찾아요 (더 정확) → 못 찾으면 미리보기 모서리 → 그것도 없으면 표지처럼 손보기 화면
+        let r = null; try { r = cv ? detectFull(cv, bmp) : null; } catch (e) { r = null; }
+        const q = r ? r.q : q1 ? q1.map((p) => ({ x: p.x * bmp.width, y: p.y * bmp.height })) : null;
+        pending--; grabbing--;
+        if (q) { finish(bmp, q); return; }
+        drawCount();
+        if (busy) { finish(bmp, inset(bmp.width, bmp.height, 0)); return; } // 이미 손보는 중이면 화면 전체로
+        busy = true; clearInterval(liveTimer); liveTimer = 0;
+        toast('모서리를 못 찾았어요. 점을 맞춰 저장해 주세요.', 'warn');
+        edit(asCanvas(bmp), null, () => { busy = false; startLive(); });
+        return;
       }
       busy = true; clearInterval(liveTimer); liveTimer = 0;
       const src = asCanvas(await grabBitmap()); const q = detect(cv, src);
-      if (auto || quick) { // 바로 저장 중에는 흐름을 끊지 않아요 — 모서리를 못 찾으면 화면 전체로 저장 (나중에 쪽 화면에서 고칠 수 있어요)
-        finish(src, q || [{ x: 0, y: 0 }, { x: src.width, y: 0 }, { x: src.width, y: src.height }, { x: 0, y: src.height }]);
-        if (!q) toast('모서리를 못 찾아 화면 전체로 저장했어요.');
-        busy = false; startLive(); return;
-      }
       edit(src, q, () => { busy = false; startLive(); });
     }
     function startLive() { if (closed) return; PEB.mount(stage, camView, camBar); if (!stream) return startCam(); if (!liveTimer) liveTimer = setInterval(liveDetect, LIVE_MS); }
@@ -254,7 +348,7 @@
       busy = true; clearInterval(liveTimer); liveTimer = 0;
       if (!cv) { status.hidden = false; status.textContent = '자동 모서리 찾기를 불러오는 중…'; cv = await loadCv(); status.hidden = true; }
       for (let i = 0; i < files.length && !closed; i++) {
-        let src; try { src = fit(await loadImg(files[i]), 2600); } catch (e) { toast(e.message, 'err'); continue; }
+        let src; try { src = fit(await loadImg(files[i]), MAXP); } catch (e) { toast(e.message, 'err'); continue; }
         await new Promise((res) => edit(src, detect(cv, src), res, `${i + 1} / ${files.length}`));
         if (opts.single) break;
       }
@@ -293,7 +387,7 @@
       const prev = el('canvas', { class: 'sc-prev' });
       let k = 1, prevT = 0;
       function layout() {
-        const r = stage.getBoundingClientRect(); const maxW = Math.max(200, (r.width || innerWidth) - 24), maxH = Math.max(200, (r.height || innerHeight) - 120);
+        const r = stage.getBoundingClientRect(), sw = r.width || innerWidth; const maxW = Math.max(200, sw > 640 ? sw * 0.58 : sw - 24), maxH = Math.max(200, (r.height || innerHeight) - 120);
         k = Math.min(maxW / src.width, maxH / src.height, 1);
         cvs.width = Math.round(src.width * k); cvs.height = Math.round(src.height * k); cvs.getContext('2d').drawImage(src, 0, 0, cvs.width, cvs.height);
         box.style.width = cvs.width + 'px'; box.style.height = cvs.height + 'px'; svg.setAttribute('viewBox', `0 0 ${cvs.width} ${cvs.height}`); svg.setAttribute('width', cvs.width); svg.setAttribute('height', cvs.height);
@@ -304,7 +398,16 @@
         svg.innerHTML = `<polygon points="${P.map((p) => p.join(',')).join(' ')}" class="sc-poly"/>` + P.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="13" class="sc-h" data-i="${i}"/>`).join('') + P.map((p, i) => { const n = P[(i + 1) % 4]; return `<circle cx="${(p[0] + n[0]) / 2}" cy="${(p[1] + n[1]) / 2}" r="8" class="sc-h mid" data-e="${i}"/>`; }).join('');
         clearTimeout(prevT); prevT = setTimeout(preview, 120);
       }
-      function preview() { try { let o = warp(fit(src, 900), q.map((p) => { const s = Math.min(1, 900 / Math.max(src.width, src.height)); return { x: p.x * s, y: p.y * s }; }), cv); o = enhance(o, mode); prev.width = o.width; prev.height = o.height; prev.getContext('2d').drawImage(o, 0, 0); prev.classList.toggle('split', split); } catch (e) { console.warn(e); } }
+      // 미리보기: 저장할 때와 같은 계산(나누기 · 보정 · 손가락 지우기 · 휜 줄 펴기)을 작은 그림으로
+      function preview() {
+        try {
+          const sm = fit(src, 900), sc = sm.width / src.width, sd = sm.getContext('2d').getImageData(0, 0, sm.width, sm.height);
+          const outs = IMG().pagesData(sd.data, sm.width, sm.height, q.map((p) => ({ x: p.x * sc, y: p.y * sc })), 900, mode, split);
+          const gap = outs.length > 1 ? 10 : 0, H = Math.max(...outs.map((o) => o.h)), W = outs.reduce((a, o) => a + o.w, 0) + gap * (outs.length - 1);
+          prev.width = W; prev.height = H; const x = prev.getContext('2d'); x.clearRect(0, 0, W, H); let ox = 0;
+          outs.forEach((o) => { x.putImageData(new ImageData(o.data, o.w, o.h), ox, 0); ox += o.w + gap; });
+        } catch (e) { console.warn(e); }
+      }
       let drag = null;
       const pos = (e) => { const r = svg.getBoundingClientRect(); return { x: Math.max(0, Math.min(src.width, (e.clientX - r.left) / k)), y: Math.max(0, Math.min(src.height, (e.clientY - r.top) / k)) }; };
       svg.addEventListener('pointerdown', (e) => {
@@ -327,7 +430,7 @@
       const up = () => { drag = null; loupe.hidden = true; };
       svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
       const modeSel = el('div', { class: 'sc-modes' }, Object.entries(MODES).map(([m, t]) => el('button', { class: 'sc-chip' + (m === mode ? ' on' : ''), type: 'button', onclick: (e) => { mode = m; localStorage.setItem('peb:mode', m); modeSel.querySelectorAll('.sc-chip').forEach((b) => b.classList.toggle('on', b === e.currentTarget)); preview(); } }, t)));
-      const splitBtn = el('button', { class: 'sc-chip' + (split ? ' on' : ''), type: 'button', hidden: !!opts.single, title: '펼친 두 쪽을 한 번에 찍었을 때', onclick: () => { split = !split; splitBtn.classList.toggle('on', split); preview(); } }, '두 쪽 나누기');
+      const splitBtn = splitChip(); splitBtn.onSplit = () => preview();
       const rotBtn = (d, t) => el('button', { class: 'sc-chip', type: 'button', onclick: () => { const w = src.width, h = src.height; src = rotate(src, d); rot += d; q = order(q.map((p) => (d === 1 ? { x: h - p.y, y: p.x } : { x: p.y, y: w - p.x }))); layout(); } }, t);
       const bar = el('div', { class: 'sc-bar sc-ebar' },
         el('div', { class: 'row' }, rotBtn(-1, '↺ 왼쪽'), rotBtn(1, '↻ 오른쪽'), el('button', { class: 'sc-chip', type: 'button', onclick: () => { q = inset(src.width, src.height, 0); draw(); } }, '전체'), el('button', { class: 'sc-chip', type: 'button', onclick: () => { const d = detect(cv, src); if (d) { q = d; draw(); } else toast('모서리를 찾지 못했어요. 손으로 맞춰 주세요.', 'warn'); } }, '자동 찾기'), splitBtn),
@@ -335,7 +438,10 @@
         el('div', { class: 'row' },
           el('button', { class: 'sc-chip', type: 'button', onclick: () => { next && next(); } }, opts.single ? '취소' : '다시 찍기'),
           el('button', { class: 'sc-chip primary', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; e.currentTarget.textContent = '저장하는 중…'; await new Promise((r) => setTimeout(r, 30)); finish(src, q, next); } }, '저장')));
-      PEB.mount(stage, el('div', { class: 'sc-ewrap' }, el('div', { class: 'sc-hint' }, (label ? label + ' · ' : '') + (auto0 ? '모서리를 찾았어요. 필요하면 점을 끌어 맞춰 주세요.' : '책 페이지 네 모서리에 점을 맞춰 주세요.')), el('div', { class: 'sc-epanes' }, box, el('div', { class: 'sc-pwrap' }, el('div', { class: 'faint' }, '미리보기'), prev))), bar);
+      const prevBtn = el('button', { class: 'sc-chip sc-prevbtn', type: 'button', onclick: () => { const on = ewrap.classList.toggle('show-prev'); prevBtn.classList.toggle('on', on); prevBtn.textContent = on ? '모서리 맞추기' : '결과 보기'; if (on) preview(); } }, '결과 보기');
+      bar.firstChild.appendChild(prevBtn);
+      const ewrap = el('div', { class: 'sc-ewrap' }, el('div', { class: 'sc-hint' }, (label ? label + ' · ' : '') + (auto0 ? '모서리를 찾았어요. 필요하면 점을 끌어 맞춰 주세요.' : '책 페이지 네 모서리에 점을 맞춰 주세요.')), el('div', { class: 'sc-epanes' }, box, el('div', { class: 'sc-pwrap' }, el('div', { class: 'faint' }, '미리보기 (저장될 모습)'), prev)));
+      PEB.mount(stage, ewrap, bar);
       requestAnimationFrame(layout);
     }
 
@@ -344,5 +450,5 @@
     return { close };
   }
 
-  PEB.scan = { open, loadCv, detect, warp, enhance, rotate, fit, splitHalves, order, MODES, process, toCanvas };
+  PEB.scan = { open, loadCv, detect, detectFull, warp, enhance, rotate, fit, splitHalves, order, MODES, process, toCanvas };
 })(window);
