@@ -1739,7 +1739,7 @@ function setSection(sec) {
   }
   if (sec === 'accounts') {
     if (!accountsMod) {
-      accountsMod = import('./admin-accounts.js?v=20261214a').then((m) => m.init({
+      accountsMod = import('./admin-accounts.js?v=20261215a').then((m) => m.init({
         h, $, $$, toast, askConfirm, fmtTime, P, abs,
         openMine: () => openAccount(), getMe: () => me, Roles: window.PalRoles,
         confirmWord: (u) => u.email || u.uid
