@@ -154,6 +154,25 @@
     });
   })();
 
+  /* ---------- 링크 복사 ---------- */
+  (function share() {
+    var btn = $("#tx-share"); if (!btn) return;
+    btn.addEventListener("click", function () {
+      var url = location.origin + location.pathname, done = function () { btn.textContent = "복사했어요"; setTimeout(function () { btn.textContent = "링크 복사"; }, 1800); };
+      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) { navigator.share({ title: document.title, url: url }).catch(function () {}); return; }
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt("이 주소를 복사하세요", url); });
+      else prompt("이 주소를 복사하세요", url);
+    });
+  })();
+
+  /* ---------- 타임라인: 키보드(Tab)로 카드에 가면 그 카드가 보이도록 스크롤 ---------- */
+  track.addEventListener("focusin", function (e) {
+    var card = e.target.closest(".tx-card"); if (!card || !trackMax) return;
+    var t = tops[2], ratio = clamp((card.offsetLeft + card.offsetWidth / 2 - vw / 2) / trackMax, 0, 1);
+    track.parentNode.scrollLeft = 0;
+    window.scrollTo({ top: t.top + ratio * (t.h - vh), behavior: "auto" });
+  });
+
   /* ---------- 목차 링크: 부드럽게 이동 ---------- */
   $$('a[href^="#"]').forEach(function (a) {
     a.addEventListener("click", function (e) {
