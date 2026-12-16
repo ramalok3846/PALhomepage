@@ -547,22 +547,22 @@ async function fetchConnectedServices(items) {
   const ids = new Set(items.map((it) => it.id));
   const miss = (window.PalConnected || []).filter((c) => c && c.url && !have.has(urlKey(c.url)) && !ids.has(c.id));
   const read = async (c) => {
-    const out = { id: c.id, url: c.url, name: c.name, desc: c.desc || '', image: c.image || '' };
-    if (!/^\//.test(c.url) || c.proxy) return out;
+    const out = { id: c.id, url: c.url, name: c.name, desc: c.desc || '', image: c.image || '', ok: false, why: '' };
     try {
-      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
-      const r = await fetch(c.url, { signal: ctl.signal, credentials: 'omit' }); clearTimeout(t);
-      if (!r.ok) return out;
-      const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-      const title = (doc.title || '').split(/\s[—–|·-]\s/)[0].trim();
-      const md = doc.querySelector('meta[name="description"]'); const desc = md ? (md.getAttribute('content') || '').trim() : '';
-      if (title && !c.name) out.name = title.slice(0, 40);
-      if (desc && !out.desc) out.desc = desc.slice(0, 80);
-      if (!out.image) { const ic = doc.querySelector('link[rel~="icon"]'); const href = ic && ic.getAttribute('href'); if (href && /^(\/|https:)/.test(href) && !/^\/\//.test(href)) out.image = href; }
-    } catch (e) { /* 읽지 못하면 기본값 */ }
+      const r = await (await fetch('/_pal/route-check?path=' + encodeURIComponent(c.url), { cache: 'no-store' })).json();
+      out.ok = !!r.ok; out.why = r.ok ? '' : (r.status || r.error || '연결 실패');
+      if (r.ok) {
+        if (!out.name && r.title) out.name = r.title.split(/\s[—–|·-]\s/)[0].slice(0, 40);
+        if (!out.desc && r.desc) out.desc = r.desc.slice(0, 60);
+        if (!out.image && /^(\/|https:)/.test(r.icon || '') && !/^\/\//.test(r.icon || '')) out.image = r.icon;
+      }
+    } catch (e) { out.why = '확인 실패'; }
     return out;
   };
-  return Promise.all(miss.map(read));
+  const all = await Promise.all(miss.map(read));
+  all.skipped = all.filter((x) => !x.ok);
+  const good = all.filter((x) => x.ok); good.skipped = all.skipped;
+  return good;
 }
 
 function toggle(label, get_, set_) {
@@ -650,7 +650,7 @@ function choice(label, options, get_, set_, o = {}) {
 // 색 고르기 (색 상자 + #코드 입력)
 function colorField(label, get_, set_) {
   const pick = h('input', { type: 'color', class: 'clr-pick', 'aria-label': label + ' 고르기' });
-  const txt = h('input', { type: 'text', maxlength: 7, placeholder: '#3A34A8', 'aria-label': label + ' 코드' });
+  const txt = h('input', { type: 'text', maxlength: 7, placeholder: '#6C5BD0', 'aria-label': label + ' 코드' });
   pick.value = txt.value = get_();
   pick.addEventListener('input', () => { txt.value = pick.value.toUpperCase(); set_(txt.value); touch(); });
   txt.addEventListener('input', () => { const v = txt.value.trim(); if (/^#[0-9a-f]{6}$/i.test(v)) { pick.value = v; set_(v); touch(); } });
@@ -886,8 +886,8 @@ function buildForm() {
     importBtn.disabled = true; importMsg.textContent = '서비스 페이지를 읽는 중이에요…';
     try {
       const found = await fetchConnectedServices(s.services.items);
-      if (!found.length) { importMsg.textContent = '새로 넣을 서비스가 없어요. 모두 카드에 있어요.'; return; }
-      const ok = await askConfirm({ title: `서비스 ${found.length}개를 카드에 추가할까요?`, message: found.map((x) => `· ${x.name} (${x.url})`).join('\n') + '\n\n추가한 뒤 "게시"를 눌러야 방문자에게 보여요. (자동 추가가 켜져 있으면 게시 전에도 기본으로 보여요)', okText: '추가' });
+      if (!found.length) { importMsg.textContent = '새로 넣을 서비스가 없어요.' + (found.skipped && found.skipped.length ? ' (열리지 않아 제외: ' + found.skipped.map((x) => x.url).join(', ') + ')' : ' 모두 카드에 있어요.'); return; }
+      const ok = await askConfirm({ title: `서비스 ${found.length}개를 카드에 추가할까요?`, message: found.map((x) => `· ${x.name} (${x.url})`).join('\n') + (found.skipped && found.skipped.length ? '\n\n열리지 않아 제외: ' + found.skipped.map((x) => `${x.url} (${x.why})`).join(', ') : '') + '\n\n추가한 뒤 "게시"를 눌러야 방문자에게 보여요. (자동 추가가 켜져 있으면 게시 전에도 기본으로 보여요)', okText: '추가' });
       if (!ok) { importMsg.textContent = ''; return; }
       found.forEach((x) => s.services.items.push({ id: x.id || uid8(), icon: '', image: x.image, name: x.name, desc: x.desc, detail: '', url: x.url, visible: true, badge: '', category: '' }));
       renderItems(); touch();
@@ -1775,7 +1775,7 @@ function setSection(sec) {
     academyMod.then((api) => api.show()).catch((err) => { console.error(err); toast('PAL 아카데미 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'sitemgr') {
-    if (!siteMod) siteMod = import('./admin-site.js?v=20261216a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
+    if (!siteMod) siteMod = import('./admin-site.js?v=20261216b').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     siteMod.then((api) => api.show()).catch((err) => { console.error(err); toast('사이트 관리 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'books') {

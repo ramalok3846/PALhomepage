@@ -3,6 +3,13 @@
  * 관리자 화면의 "연결된 서비스 가져오기" 버튼이 이 목록(+ 실제 페이지의 제목·설명·아이콘)을 카드로 넣어 줘요. */
 window.PalConnected = [
  {
+  "id": "test",
+  "name": "2026 연말 정리",
+  "desc": "올해 만든 것과 내년 계획",
+  "url": "/test",
+  "image": "/favicon.svg"
+ },
+ {
   "id": "poland-quiz",
   "name": "세계박람회 폴란드 퀴즈",
   "desc": "",

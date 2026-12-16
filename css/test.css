@@ -5,7 +5,7 @@
    ============================================================ */
 
 .tx {
-  --tx-solid: #4B44B8;          /* 큰 색면(연도 전환·마무리)용 브랜드 색. 흰 글자와 대비가 충분해요 */
+  --tx-solid: #6D5CD0;          /* 큰 색면(연도 전환·마무리)용 브랜드 색. 흰 글자와 대비가 충분해요 */
   --tx-on-solid: #FFFFFF;
   --tx-dim: color-mix(in srgb, var(--text) 18%, transparent);
   --tx-pad: clamp(20px, 5vw, 72px);

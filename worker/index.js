@@ -516,9 +516,35 @@ async function userRedirect(url) {
   return null;
 }
 
+// 관리자 '접속 확인'(/_pal/route-check?path=/주소): 이 사이트의 주소가 실제로 열리는지 확인하고, 열리면 페이지의 이름·설명·아이콘도 알려 줘요.
+// 관리자 화면(다른 도메인)은 일반 도메인의 페이지를 직접 읽을 수 없어서 서버가 대신 받아 와요. 내 사이트 주소만 확인하고, 응답에는 요약만 담아요.
+const __GENERAL_OF = { 'admin.ramalok.kr': 'https://ramalok.kr', 'adminpalhomepage.vercel.app': 'https://palhomepage.vercel.app' };
+async function routeCheck(url) {
+  const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  const p = url.searchParams.get('path') || '';
+  if (!/^\/[A-Za-z0-9_\-\/.%]{0,120}$/.test(p) || p.includes('..') || p.startsWith('//') || p.startsWith('/api/') || p.startsWith('/_pal/')) return json({ ok: false, status: 0, error: '확인할 수 없는 주소 형식이에요.' }, 400);
+  const t = new URL(p, __GENERAL_OF[url.hostname] || url.origin);
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const res = await fetch(t, { redirect: 'follow', signal: ctl.signal, headers: { 'user-agent': 'PAL-route-check', accept: 'text/html,*/*' } });
+    clearTimeout(timer);
+    const fin = new URL(res.url || t);
+    const out = { ok: res.status >= 200 && res.status < 400 && fin.pathname !== '/404', status: res.status, final: fin.origin === t.origin ? (fin.pathname === t.pathname ? '' : fin.pathname) : fin.origin + fin.pathname };
+    if (out.ok && /text\/html/i.test(res.headers.get('content-type') || '')) {
+      const html = (await res.text()).slice(0, 200000);
+      const pick = (re) => { const m = re.exec(html); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; };
+      out.title = pick(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      out.desc = pick(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']*)["']/i) || pick(/<meta[^>]+content=["']([^"']*)["'][^>]*name=["']description["']/i);
+      out.icon = pick(/<link[^>]+rel=["'][^"']*icon[^"']*["'][^>]*href=["']([^"']+)["']/i);
+    }
+    return json(out);
+  } catch (e) { clearTimeout(timer); return json({ ok: false, status: 0, error: '연결하지 못했어요.' }); }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/_pal/route-check" && request.method === "GET") return routeCheck(url);
     const blocked = korailFileBlock(request, url);
     if (blocked) return blocked;
     // *.workers.dev 주소에서는 확인용으로 /admin 을 열어요(로그인 + admins 등록 계정만 사용 가능).

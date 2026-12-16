@@ -1,16 +1,16 @@
 /* 마이페이지(계정 · 요금제·크레딧 · 고객지원) 공통 디자인 — 로그인 화면(auth.css)과 같은 색·아이콘을 써요.
    이모지 없이 선 그림(SVG), 차분한 네이비 + 맑은 파랑 포인트, 종이 같은 바탕에 옅은 점 격자 */
 body.mb {
-  --bg: #F1F3F7; --card: #fff; --text: #0E1730; --muted: #55607A; --faint: #8791A5; --line: #DAE0EA; --tint: #EDF0F6;
-  --ink: #06112E; --ac: #0B2A6F; --ac-h: #0A2259; --focus: #2F6BFF; --danger: #B42318; --ok: #067647; --warn: #B54708; --dot: rgba(14, 23, 48, .075);
-  --btn: #0B2A6F; --btn-h: #0A2259; --link: #0B2A6F;
+  --bg: #F5F3FC; --card: #fff; --text: #1E1B3A; --muted: #5E5A7A; --faint: #8D88AD; --line: #E4E0F4; --tint: #EFECFA;
+  --ink: #1E1B3A; --ac: #7B6CDA; --ac-h: #6A5AC8; --focus: #7B6CDA; --danger: #B42318; --ok: #067647; --warn: #B54708; --dot: rgba(30, 27, 58, .075);
+  --btn: #7B6CDA; --btn-h: #6A5AC8; --link: #7B6CDA;
   margin: 0; background-color: var(--bg); background-image: radial-gradient(var(--dot) 1px, transparent 1.2px); background-size: 24px 24px; color: var(--text);
   font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; line-height: 1.55; -webkit-font-smoothing: antialiased;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) body.mb { --bg: #0A0F20; --card: #111831; --text: #E7ECF7; --muted: #9AA6C0; --faint: #6F7B97; --line: #232C4A; --tint: #172041; --ink: #050B1E; --ac: #6C95FF; --dot: rgba(160, 180, 230, .09); --btn: #3D6BE0; --btn-h: #5380F0; --link: #8CAEFF; --danger: #FF8A80; --ok: #5FD3A0; --warn: #F5B461; }
+  :root:not([data-theme="light"]) body.mb { --bg: #12101F; --card: #1A1730; --text: #EDEBFA; --muted: #A9A5C4; --faint: #8D88AD; --line: #2B2748; --tint: #221E3D; --ink: #0F0D1C; --ac: #B0A6F4; --dot: rgba(160, 180, 230, .09); --btn: #8272E0; --btn-h: #9487EA; --link: #C6BEF7; --danger: #FF8A80; --ok: #5FD3A0; --warn: #F5B461; }
 }
-:root[data-theme="dark"] body.mb { --bg: #0A0F20; --card: #111831; --text: #E7ECF7; --muted: #9AA6C0; --faint: #6F7B97; --line: #232C4A; --tint: #172041; --ink: #050B1E; --ac: #6C95FF; --dot: rgba(160, 180, 230, .09); --btn: #3D6BE0; --btn-h: #5380F0; --link: #8CAEFF; --danger: #FF8A80; --ok: #5FD3A0; --warn: #F5B461; }
+:root[data-theme="dark"] body.mb { --bg: #12101F; --card: #1A1730; --text: #EDEBFA; --muted: #A9A5C4; --faint: #8D88AD; --line: #2B2748; --tint: #221E3D; --ink: #0F0D1C; --ac: #B0A6F4; --dot: rgba(160, 180, 230, .09); --btn: #8272E0; --btn-h: #9487EA; --link: #C6BEF7; --danger: #FF8A80; --ok: #5FD3A0; --warn: #F5B461; }
 .mb *, .mb *::before, .mb *::after { box-sizing: border-box; }
 :where(.mb) a { color: inherit; text-decoration: none; } :where(.mb) button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
 .mb [hidden] { display: none !important; }
@@ -22,7 +22,7 @@ body.mb {
 .mb-top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .mb-top-in { max-width: 1120px; margin: 0 auto; padding: 0 20px; height: 60px; display: flex; align-items: center; gap: 24px; }
 .mb-brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: .01em; font-size: 18px; }
-.mb-mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(120deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%); color: #fff; font-weight: 800; font-size: 16px; letter-spacing: 0; }
+.mb-mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(120deg, #6C5BD0 0%, #8272E0 55%, #A395EE 100%); color: #fff; font-weight: 800; font-size: 16px; letter-spacing: 0; }
 .mb-nav { display: flex; gap: 4px; flex: 1; overflow-x: auto; scrollbar-width: none; }
 .mb-nav::-webkit-scrollbar { display: none; }
 .mb-nav a { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
@@ -36,7 +36,7 @@ body.mb {
 .mb-av.lg { width: 84px; height: 84px; font-size: 30px; }
 
 /* 제목 띠 */
-.mb-hero { background: linear-gradient(120deg, #2E2994 0%, #3F5BDF 60%, #2D86F0 100%); color: #fff; position: relative; overflow: hidden; }
+.mb-hero { background: linear-gradient(120deg, #6C5BD0 0%, #8272E0 60%, #A395EE 100%); color: #fff; position: relative; overflow: hidden; }
 .mb-hero-in { max-width: 1120px; margin: 0 auto; padding: 38px 20px 34px; position: relative; z-index: 1; }
 .mb-hero .kick { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: rgba(255,255,255,.85); }
 .mb-hero .kick::before { content: ''; width: 18px; height: 1px; background: currentColor; }
@@ -72,7 +72,7 @@ body.mb {
 .mb input[type=text], .mb input[type=email], .mb input[type=password], .mb input[type=search], .mb input[type=url], .mb select, .mb textarea {
   width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; font-size: .95rem; }
 .mb textarea { height: auto; padding: 12px 14px; resize: vertical; min-height: 120px; line-height: 1.6; }
-.mb input:hover, .mb select:hover, .mb textarea:hover { border-color: #B8C2D6; }
+.mb input:hover, .mb select:hover, .mb textarea:hover { border-color: #CBC4EA; }
 .mb input:focus, .mb select:focus, .mb textarea:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px rgba(47,107,255,.2); }
 .mb input::placeholder, .mb textarea::placeholder { color: var(--faint); }
 .mb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-weight: 600; font-size: .92rem; transition: background .12s; }
@@ -127,7 +127,7 @@ body.mb {
 .mb-gate .gi .ic { width: 26px; height: 26px; } .mb-gate h2 { margin: 0 0 6px; } .mb-gate p { margin: 0 0 18px; color: var(--muted); }
 .mb-spin { width: 28px; height: 28px; margin: 40px auto; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--ac); animation: mbspin .8s linear infinite; }
 @keyframes mbspin { to { transform: rotate(360deg); } }
-.mb-toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 14px); z-index: 99; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px; background: #0E1730; color: #fff; font-size: .9rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+.mb-toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 14px); z-index: 99; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px; background: #1E1B3A; color: #fff; font-size: .9rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 .mb-toast.on { opacity: 1; transform: translate(-50%, 0); } .mb-toast.err { background: #B42318; }
 .mb-ov { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: rgba(8,14,36,.58); }
 .mb-dlg { width: min(440px, 100%); max-height: 92vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 26px; box-shadow: 0 16px 48px rgba(6,17,46,.3); }
@@ -180,5 +180,5 @@ body.mb {
 .ic-log{--i:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M6%203h9l4%204v14H6z%22/%3E%3Cpath%20d=%22M14%203v5h5M9%2013h7M9%2017h7%22/%3E%3C/svg%3E")}
 
 /* PAL 그라데이션 (홈페이지와 같은 색) */
-.mb-btn.pri, .mb-login { background: linear-gradient(120deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%); border-color: transparent; color: #fff; }
+.mb-btn.pri, .mb-login { background: linear-gradient(120deg, #6C5BD0 0%, #8272E0 55%, #A395EE 100%); border-color: transparent; color: #fff; }
 .mb-btn.pri:hover:not(:disabled), .mb-login:hover { background: linear-gradient(120deg, #322C98 0%, #3552CF 55%, #2878DE 100%); border-color: transparent; }

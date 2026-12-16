@@ -14,7 +14,7 @@
 .promo.pos-top .promo-vp { border-radius: 0; box-shadow: none; }
 .promo-track { display: flex; transition: transform 0.5s cubic-bezier(.3, .8, .2, 1); will-change: transform; }
 .promo-slide { position: relative; flex: 0 0 100%; min-width: 0; min-height: var(--ph); display: flex; align-items: center; color: #fff;
-  background: linear-gradient(var(--pa, 120deg), var(--pc1, #3A34A8), var(--pc2, #2D86F0)); }
+  background: linear-gradient(var(--pa, 120deg), var(--pc1, #6C5BD0), var(--pc2, #A395EE)); }
 .promo-slide.has-bg { background: linear-gradient(90deg, rgba(10, 14, 30, 0.62), rgba(10, 14, 30, 0.15)), var(--pimg) center / cover no-repeat, linear-gradient(var(--pa, 120deg), var(--pc1), var(--pc2)); }
 .promo-slide.ink-dark { color: #151A2D; }
 .promo-slide.ink-dark.has-bg { background: linear-gradient(90deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.2)), var(--pimg) center / cover no-repeat; }

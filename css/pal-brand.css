@@ -2,7 +2,7 @@
 html[data-brand="new"] .pal-newmark { position: relative; font-size: 0 !important; line-height: 0 !important; }
 html[data-brand="new"] .pal-newmark > * { display: none !important; }
 /* 홈 상단처럼 흰 카드 바탕에 올려 둔 로고 칸(.mark-img)은 남색 바탕 + 흰 마크로 (흰 글자색이 흰 바탕에 묻혀 안 보이던 문제) */
-html[data-brand="new"] .mark-img.pal-newmark { background: #0B2A6F !important; color: #fff !important; border-color: transparent !important; }
+html[data-brand="new"] .mark-img.pal-newmark { background: #7B6CDA !important; color: #fff !important; border-color: transparent !important; }
 html[data-brand="new"] .pal-newmark::after { content: ""; position: absolute; inset: 15% 17%; background: currentColor; -webkit-mask: url("/brand/pal-mark.svg") center / contain no-repeat; mask: url("/brand/pal-mark.svg") center / contain no-repeat; }
 
 /* 글자 로고(PAL SYSTEM · 학부모 앱 첫 화면)에는 글자 앞에 새 마크를 붙여요 */

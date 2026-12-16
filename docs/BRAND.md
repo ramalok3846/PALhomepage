@@ -1,7 +1,7 @@
 # PAL 로고 · 파비콘
 
 ## 파일
-- `brand/pal-logo.svg` (마크+PAL, 남색·투명) · `brand/pal-logo-white.svg` (흰색·투명) · `brand/pal-logo-on-white.svg` / `brand/pal-logo-on-navy.svg` (바탕 포함)
+- `brand/pal-logo.svg` (마크+PAL, 남색·투명) · `brand/pal-logo-white.svg` (흰색·투명) · `brand/pal-logo-on-white.svg` / `brand/pal-logo-on-dark.svg` (바탕 포함)
 - `brand/pal-mark.svg` · `brand/pal-mark-white.svg` (마크만)
 - `favicon.svg` (남색 둥근 바탕 + 흰 마크). 예전 `favicon.png` · `favicon-16/32/192/512.png` · `favicon.ico` 는 그대로 남겨 뒀어요. (`favicon2.png` 는 지웠고 apple-touch-icon 은 `favicon-192.png`)
 - 모두 벡터(SVG)이고 글자(PAL)도 도형이라 폰트 없이도 같게 보이고 아무리 키워도 깨지지 않아요. 로고 모양은 A 스타일(원본 손그림 모양 그대로, 각진 끝).

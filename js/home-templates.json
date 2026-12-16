@@ -381,7 +381,7 @@
       "kind": "code",
       "code": {
         "html": "<main class=\"wrap\">\n  <h1>안녕하세요, PAL입니다</h1>\n  <p>여기에 HTML을 직접 작성하세요.</p>\n  <a class=\"btn\" href=\"/pal_monitor\" target=\"_top\">PAL모니터 보러가기</a>\n</main>",
-        "css": ":root { color-scheme: light dark; }\nbody { margin: 0; font-family: system-ui, sans-serif; background: #F7F5FF; color: #241E3B; }\n@media (prefers-color-scheme: dark) { body { background: #0F0C1C; color: #F1EEFF; } }\n.wrap { min-height: 100vh; display: grid; place-content: center; gap: 14px; text-align: center; padding: 24px; }\n.btn { display: inline-block; padding: 12px 24px; border-radius: 999px; background: linear-gradient(135deg,#7C5CFC,#E58BD9); color: #fff; text-decoration: none; font-weight: 800; }",
+        "css": ":root { color-scheme: light dark; }\nbody { margin: 0; font-family: system-ui, sans-serif; background: #F7F5FF; color: #241E3B; }\n@media (prefers-color-scheme: dark) { body { background: #0F0C1C; color: #F1EEFF; } }\n.wrap { min-height: 100vh; display: grid; place-content: center; gap: 14px; text-align: center; padding: 24px; }\n.btn { display: inline-block; padding: 12px 24px; border-radius: 999px; background: linear-gradient(135deg,#7B6CDA,#E58BD9); color: #fff; text-decoration: none; font-weight: 800; }",
         "js": "// 여기에 JavaScript를 작성하세요. (이 화면은 보안 샌드박스 안에서 실행돼서 PAL 로그인 정보에는 접근할 수 없어요)\nconsole.log('PAL 코드 페이지');"
       }
     }

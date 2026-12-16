@@ -31,7 +31,7 @@
 
   var THEMES = ['system', 'light', 'dark'];
   var THEME_KEY = 'pal_theme';
-  var THEME_COLOR = { light: '#F6F7FA', dark: '#0F1219' };
+  var THEME_COLOR = { light: '#F7F6FC', dark: '#0F1219' };
   function themeList(v) {
     var a = arr(v);
     var out = THEMES.filter(function (t) { return a.indexOf(t) > -1; });
@@ -65,13 +65,13 @@
   // ---- 큰 배너(슬라이드) ----
   // 색 조합 프리셋: 관리자 화면의 '배경 색' 선택지와 같아요. custom 은 c1·c2 를 그대로 써요.
   var PROMO_STYLES = {
-    indigo: { label: '남색 → 파랑', c1: '#3A34A8', c2: '#2D86F0', ink: 'light' },
+    indigo: { label: '남색 → 파랑', c1: '#6C5BD0', c2: '#A395EE', ink: 'light' },
     ocean: { label: '파랑 → 청록', c1: '#1556D6', c2: '#14B3C6', ink: 'light' },
-    night: { label: '밤하늘', c1: '#151A33', c2: '#3A34A8', ink: 'light' },
+    night: { label: '밤하늘', c1: '#151A33', c2: '#6C5BD0', ink: 'light' },
     sunset: { label: '노을', c1: '#F0533C', c2: '#F6A33A', ink: 'light' },
     mint: { label: '민트', c1: '#0E9F7E', c2: '#5CCB6E', ink: 'light' },
     sky: { label: '하늘(밝은 바탕)', c1: '#E6EEFF', c2: '#F4F0FF', ink: 'dark' },
-    custom: { label: '직접 고르기', c1: '#3A34A8', c2: '#2D86F0', ink: 'light' }
+    custom: { label: '직접 고르기', c1: '#6C5BD0', c2: '#A395EE', ink: 'light' }
   };
   var HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
   function hex(v, d) { v = str(v).trim(); return HEX.test(v) ? v : d; }

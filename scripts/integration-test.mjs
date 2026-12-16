@@ -47,8 +47,8 @@ ok(PI.state(fixed, KST('2026-11-30 00:00')).target.label === 'B', '대상 일정
 // 위험한 값
 const bad = PI.normalize({ title: 'x'.repeat(500), link: { url: 'javascript:alert(1)', label: 'a' }, logo: { src: 'javascript:alert(1)' }, theme: { preset: 'custom', c1: 'red;}', c2: '#12345' }, popup: { frequency: 'weird', delay: 9999 }, countdown: { hideAfterDays: -5 } });
 ok(bad.title.length === 120 && bad.link.url === '' && bad.logo.src === '', '제목 길이 제한, javascript: 주소·로고 제거');
-ok(bad.theme.c1 === '#0B2A6F', '잘못된 색상 값은 기본(네이비) 색');
-ok(PI.normalize({ theme: { preset: 'violet' } }).theme.preset === 'navy' && PI.normalize({ theme: { preset: 'wine' } }).theme.c1 === '#7A2237' && PI.normalize({ theme: { preset: 'custom', c1: '#123456' } }).theme.c1 === '#123456', '예전 화려한 프리셋 이름은 기본 색으로, 차분한 프리셋·직접 고르기는 그대로');
+ok(bad.theme.c1 === '#7B6CDA', '잘못된 색상 값은 기본(연보라) 색');
+ok(PI.normalize({ theme: { preset: 'violet' } }).theme.preset === 'purple' && PI.normalize({ theme: { preset: 'wine' } }).theme.c1 === '#7A2237' && PI.normalize({ theme: { preset: 'custom', c1: '#123456' } }).theme.c1 === '#123456', '예전 화려한 프리셋 이름은 기본 색으로, 차분한 프리셋·직접 고르기는 그대로');
 ok(bad.popup.frequency === 'daily' && bad.popup.delay === 30 && bad.countdown.hideAfterDays === 0, '범위 밖 값은 허용 범위로');
 ok(PI.normalize({ logo: { src: 'data:image/png;base64,AAAA' } }).logo.src.startsWith('data:image/png') && PI.normalize({ logo: { src: 'data:image/svg+xml;base64,AAAA' } }).logo.src === '', '로고: png·jpeg·webp 데이터만, svg 제외');
 ok(PI.normalize({ milestones: Array.from({ length: 20 }, (_, i) => ({ label: 'm', at: '2026-12-' + String(i + 1).padStart(2, '0') + 'T00:00:00' })) }).milestones.length === 8, '일정은 최대 8개');
