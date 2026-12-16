@@ -335,7 +335,6 @@ function palRoute(input) {
   }
 }
 // </sync:router>
-function notFoundQuery(url) { const p = url.pathname || ''; return p && p !== '/404' && p !== '/' ? '?from=' + encodeURIComponent(p.slice(0, 160)) : ''; }
 
 // 라우터의 redirect 결과를 응답으로 (m 주소 자동 연결은 기기마다 달라서 캐시하지 않아요)
 function redirectResponse(r) {
@@ -407,7 +406,7 @@ export default async function middleware(request) {
   const r = palRoute({ url, host, method: request.method, ua: request.headers.get('user-agent') || '', chMobile: request.headers.get('sec-ch-ua-mobile') || '', env: { preview: vercelEnv ? vercelEnv === 'preview' : true } });
 
   if (r.kind === 'redirect') return redirectResponse(r);
-  if (r.kind === 'notfound') return Response.redirect(new URL('/404' + notFoundQuery(url), url).toString(), 302); // 404 화면이 "요청한 주소"를 보여 줄 수 있게 경로만 실어 보내요(? 뒤의 값은 안 실어요)
+  if (r.kind === 'notfound') return Response.redirect(new URL('/404', url).toString(), 302);
   if (r.kind === 'proxy' && r.name === 'bbald_ai') { const ad = await bbaldAdPage(request, url, r); if (ad) return ad; const px = bbaldProxy(request, url, r); if (px) return px; }
   if (r.kind === 'rewrite') {
     // 주소는 그대로 두고 해당 파일(site/index.html, admin/index.html …)을 보여줘요.
