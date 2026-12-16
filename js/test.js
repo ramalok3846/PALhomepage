@@ -112,7 +112,7 @@
     revealIn.style.transform = "translateY(" + ((1 - ease(ti)) * 40).toFixed(1) + "px)";
 
     // 바닥 큰 글자 — 아래에서 올라옴
-    var fp = clamp(1 - footWord.getBoundingClientRect().top / vh, 0, 1);
+    var fr = footWord.getBoundingClientRect(), fp = clamp((vh - fr.top) / Math.max(1, fr.height * 0.9), 0, 1); // 글씨 높이의 90% 만큼 올라오면 끝(맨 아래에서도 저작권 글씨와 겹치지 않아요)
     footWord.style.transform = "translateY(" + ((1 - fp) * 30).toFixed(1) + "%)";
 
     requestAnimationFrame(frame);

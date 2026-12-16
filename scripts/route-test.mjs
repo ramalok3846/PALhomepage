@@ -36,6 +36,9 @@ for (const [name, r] of Object.entries(routers)) {
     t(h, '/nope/', { kind: 'notfound' }, '없는 주소 + 슬래시는 그대로 404');
     t(h, '/js/', { kind: 'pass' }, '에셋 폴더 슬래시는 건드리지 않음');
     t(h, '/js/home.js', { kind: 'pass' }, '공용 에셋 통과');
+    t(h, '/brand/pal-logo.svg', { kind: 'pass' }, '새 로고 SVG 통과');
+    t(h, '/favicon.svg', { kind: 'pass' }, '새 파비콘 SVG 통과');
+    t(h, '/favicon2.png', { kind: 'notfound' }, '삭제한 favicon2.png 는 404');
     t(h, '/api/billing', { kind: 'pass' }, 'API 통과');
     t(h, '/putreceipt', { kind: 'redirect' }, '프록시 슬래시 맞춤');
     t(h, '/putreceipt/main', { kind: 'redirect' }, '프록시 하위 페이지 슬래시');

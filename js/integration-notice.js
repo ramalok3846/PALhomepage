@@ -134,40 +134,41 @@
   };
   // 새 로고·디자인 적용 예고 — ramalok.kr/notice?id=new-logo  (적용이 확정되면 관리자 > 통합 공지에서 일정과 문구를 고치고 "다시 보여주기"를 눌러요)
   var NEWLOGO = {
-    enabled: true, version: 1, showFrom: '', showUntil: '',
-    name: '새 로고 · 디자인 예고', kicker: '디자인 개편 예고', cdLabel: '', brand: 'PAL',
-    title: '새 PAL 로고가 곧 적용돼요',
-    subtitle: 'PAL 서비스 전체에 새 로고와 디자인이 적용될 예정이에요. 적용이 확정되면 이 공지와 팝업으로 먼저 안내해 드릴게요.',
+    enabled: true, version: 2, showFrom: '', showUntil: '',
+    name: '새 로고 적용', kicker: '로고 변경 안내', cdLabel: '새 로고 적용까지 남은 시간', brand: 'PAL',
+    title: '새 PAL 로고가 적용돼요',
+    subtitle: '{{일정}}, 모든 PAL 사이트에 새 로고가 한꺼번에 적용돼요.',
     body: [
-      '- PAL 홈페이지와 PAL 서비스(PAL 모니터, PALbrowser, PAL Design, PALMath, PAL 비례식당, PurpleTalk 등)의 **로고와 아이콘이 새롭게 바뀔 예정**이에요.',
-      '- 홈페이지와 **내 계정 등 일부 화면의 디자인**도 함께 다듬을 예정이에요.',
-      '- 아직 **적용 날짜는 정해지지 않았어요.** 확정되면 날짜와 함께 이 공지와 팝업으로 안내해 드려요.',
-      '- 로고와 디자인이 바뀌어도 **계정, 이용 내역, 로그인 방법은 그대로**예요. 따로 하실 일은 없어요.'
+      '- **한국 시간 {{일정}}**에 PAL 홈페이지와 모든 PAL 사이트(PC·모바일)의 로고가 새 로고로 바뀌어요. 시각이 되면 새로 고침하지 않아도 바뀌어요.',
+      '- 바뀌는 것: 홈페이지·로그인·내 계정 같은 PAL 화면의 **로고**와 브라우저 탭 아이콘(**파비콘**)이에요.',
+      '- 그대로인 것: **계정, 이용 내역, 로그인 방법, 요금과 크레딧**은 달라지지 않아요. 따로 하실 일은 없어요.',
+      '- 홈페이지와 내 계정 등 일부 화면의 디자인은 이어서 순서대로 다듬을 예정이에요.',
+      '- 구 로고와 신 로고를 나란히 보는 안내는 [연말 정리 페이지](/test)에서 볼 수 있어요.'
     ].join('\n'),
-    milestones: [],
+    milestones: [{ label: '새 로고 전체 적용', at: '2026-12-16T17:00:00', note: '한국 시간 기준' }],
     progress: [
       { label: '새 로고 시안 제작', done: true, note: '시안과 서비스별 로고를 만들었어요.' },
-      { label: '적용 일정 확정 · 안내', done: false, note: '확정되면 날짜와 함께 이 공지로 알려 드려요.' },
-      { label: '사이트 전체에 새 로고 적용', done: false, note: '홈페이지, 서비스, 앱 아이콘 순서로 바뀔 수 있어요.' }
+      { label: '적용 일정 확정 · 안내', done: true, note: '{{일정}} 적용으로 확정했어요.' },
+      { label: '모든 PAL 사이트에 새 로고 적용', done: false, note: '{{일정}}에 한꺼번에 바뀌어요.' }
     ],
     changes: [
-      { title: '로고 · 아이콘', desc: '홈페이지와 각 서비스의 로고, 브라우저 탭 아이콘이 새 로고로 바뀔 예정이에요.' },
-      { title: '화면 디자인', desc: '홈페이지와 내 계정 등 일부 화면의 모양이 새 로고에 맞춰 다듬어질 예정이에요.' },
+      { title: '로고 · 아이콘', desc: '{{일정}}부터 홈페이지와 PAL 화면의 로고, 브라우저 탭 아이콘이 새 로고로 바뀌어요.' },
+      { title: '화면 디자인', desc: '홈페이지와 내 계정 등 일부 화면의 모양은 새 로고에 맞춰 순서대로 다듬어요.' },
       { title: '그대로인 것', desc: '계정, 이용 내역, 로그인 방법, 요금과 크레딧은 달라지지 않아요.' }
     ],
     faq: [
-      { q: '새 로고는 언제부터 적용되나요?', a: '아직 정해지지 않았어요. 적용이 확정되면 날짜와 함께 이 공지와 홈페이지 팝업으로 먼저 안내해 드려요.' },
+      { q: '새 로고는 언제부터 적용되나요?', a: '한국 시간 {{일정}}에 모든 PAL 사이트에 한꺼번에 적용돼요.' },
       { q: '서비스 이용에 영향이 있나요?', a: '없어요. 로고와 화면 모양만 바뀌고, 계정과 이용 내역, 로그인 방법은 그대로예요.' },
-      { q: '앱(PAL 모니터, PALbrowser 등) 아이콘도 바뀌나요?', a: '바뀔 예정이에요. 앱 아이콘은 업데이트로 순서대로 바뀔 수 있어요.' },
+      { q: '앱(PAL 모니터, PALbrowser 등) 아이콘도 바뀌나요?', a: '사이트의 로고와 탭 아이콘이 먼저 바뀌어요. 설치형 앱의 아이콘은 업데이트로 순서대로 바뀔 수 있어요.' },
       { q: '의견이 있어요.', a: '홈페이지 왼쪽 아래 상담 창이나 고객지원 페이지에 남겨 주세요.' }
     ],
     theme: { preset: 'navy', c1: '#0B2A6F', c2: '#0B2A6F', fg: 'light' },
-    logo: { src: '', alt: 'PAL', show: true },
+    logo: { src: '/brand/pal-logo.svg', alt: 'PAL 새 로고', show: true },
     link: { label: '자세히 보기', url: '/notice?id=new-logo' },
-    link2: { label: '', url: '' },
-    countdown: { enabled: false, target: 'next', doneText: '', hideAfterDays: 7 },
+    link2: { label: '구·신 로고 보기', url: '/test' },
+    countdown: { enabled: true, target: 'next', doneText: '새 로고가 적용됐어요.', hideAfterDays: 3 },
     popup: { enabled: true, frequency: 'once', delay: 1.5, closable: true, showHideToday: true, confirmLabel: '확인', showLink: true },
-    banner: { enabled: true, style: 'marquee', speed: 70, text: '새 PAL 로고가 곧 적용될 예정이에요|적용이 확정되면 팝업과 공지로 먼저 안내해 드릴게요|계정과 이용 내역은 그대로예요', dismissible: true, showCountdown: false, showLink: true },
+    banner: { enabled: true, style: 'marquee', speed: 70, text: '새 PAL 로고가 오늘 오후 5시에 적용돼요|모든 PAL 사이트에 한꺼번에 바뀌어요|계정과 이용 내역은 그대로예요', dismissible: true, showCountdown: true, showLink: true },
     notice: { enabled: true, showTimeline: true }
   };
   // 관리자가 새로 만드는 공지의 시작값 (팝업·배너는 꺼 둔 채로 시작해요)
@@ -232,7 +233,7 @@
     var preset = PRESETS[th.preset] ? th.preset : (th.preset === 'custom' ? 'custom' : D.theme.preset);
     var c1 = preset === 'custom' ? color(th.c1, D.theme.c1) : PRESETS[preset].c1;
     var out = {
-      enabled: bool(r.enabled, D.enabled), version: num(r.version, 1, 1, 1e9),
+      enabled: bool(r.enabled, D.enabled), version: num(r.version, D.version || 1, 1, 1e9),
       showFrom: str(r.showFrom, '', 30), showUntil: str(r.showUntil, '', 30),
       name: ts(r.name, D.name, 60), kicker: ts(r.kicker, D.kicker, 20), cdLabel: ts(r.cdLabel, D.cdLabel, 40), brand: ts(r.brand, D.brand, 30),
       title: str(r.title, D.title, 120), subtitle: str(r.subtitle, D.subtitle, 200), body: str(r.body, D.body, 4000),

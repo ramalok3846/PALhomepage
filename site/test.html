@@ -18,9 +18,9 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="/css/home.css?v=20261214b">
-<link rel="stylesheet" href="/css/test.css?v=20261215d">
+<link rel="stylesheet" href="/css/test.css?v=20261216a">
 <script src="/js/pal-analytics.js" defer></script>
-<script src="/js/test.js?v=20261215d" defer></script>
+<script src="/js/test.js?v=20261216a" defer></script>
 </head>
 <body class="tx">
 
@@ -30,19 +30,24 @@
     <rect x="1" y="1" width="38" height="38" rx="11" fill="currentColor"/>
     <path d="M14 29V11h7.2c4 0 6.6 2.3 6.6 5.8s-2.6 5.9-6.6 5.9H18V29z M18 19.4h3c1.8 0 2.8-1 2.8-2.6s-1-2.5-2.8-2.5h-3z" fill="#fff"/>
   </symbol>
+  <!-- 새 로고(2026-12-16 17:00 부터): 마크만. 같은 모양이 /brand/pal-mark.svg 에도 있어요 -->
+  <symbol id="tx-logo-new" viewBox="0 0 117 130">
+    <path d="M22.0 38.49 L32.07 15.0 L60.59 17.68 L23.68 99.9 L75.69 115.0 L95.15 66.34 L57.23 53.93" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10"/>
+  </symbol>
 </svg>
 
 <div class="tx-progress" aria-hidden="true"><i id="tx-progress"></i></div>
 
 <header class="tx-top">
   <a class="tx-brand" href="/" aria-label="PAL 홈">
-    <svg class="tx-logo"><use href="#tx-logo"/></svg><b>PAL</b><span class="tx-brand-y" id="tx-brand-y">2026</span>
+    <svg class="tx-logo tx-logo-old"><use href="#tx-logo"/></svg><svg class="tx-logo tx-logo-new" viewBox="0 0 117 130"><use href="#tx-logo-new"/></svg><b>PAL</b><span class="tx-brand-y" id="tx-brand-y">2026</span>
   </a>
   <nav class="tx-nav" aria-label="이 페이지의 목차">
     <a href="#look-back">2026</a>
     <a href="#timeline">타임라인</a>
     <a href="#base">기반</a>
     <a href="#ahead">2027</a>
+    <a href="#logo">새 로고</a>
     <a href="#all">전체 서비스</a>
   </nav>
   <a class="tx-login" href="/login">로그인</a>
@@ -181,6 +186,35 @@
     </div>
   </section>
 
+  <!-- 6-1. 새 로고 안내 -->
+  <section class="tx-logo-sec" id="logo">
+    <div class="tx-why-head">
+      <p class="tx-label" data-reveal>로고 변경 안내</p>
+      <h2 class="tx-h2" data-reveal>새 로고로 바뀌어요</h2>
+      <p class="tx-note" data-reveal>2026년 12월 16일 오후 5시(한국 시간)에 모든 PAL 사이트에 한꺼번에 적용돼요.</p>
+    </div>
+    <div class="tx-logo-cmp" data-reveal>
+      <figure class="tx-logo-card">
+        <figcaption>구 로고</figcaption>
+        <div class="tx-logo-art" aria-label="구 로고: 둥근 네모 안의 P와 PAL 글자">
+          <svg viewBox="0 0 40 40" width="64" height="64" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="currentColor"/><path d="M14 29V11h7.2c4 0 6.6 2.3 6.6 5.8s-2.6 5.9-6.6 5.9H18V29z M18 19.4h3c1.8 0 2.8-1 2.8-2.6s-1-2.5-2.8-2.5h-3z" fill="#fff"/></svg><b>PAL</b>
+        </div>
+        <p>12월 16일 오후 5시 전까지</p>
+      </figure>
+      <svg class="tx-logo-arrow" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <figure class="tx-logo-card tx-logo-card-new">
+        <figcaption>신 로고</figcaption>
+        <div class="tx-logo-art"><img src="/brand/pal-logo.svg" alt="PAL 새 로고" width="260" height="104" decoding="async"></div>
+        <p>적용 이후</p>
+      </figure>
+    </div>
+    <ul class="tx-logo-list" data-reveal>
+      <li><b>바뀌는 것</b><span>홈페이지(PC·모바일)와 로그인·내 계정 같은 PAL 화면의 로고, 브라우저 탭 아이콘(파비콘)</span></li>
+      <li><b>그대로인 것</b><span>계정, 이용 내역, 로그인 방법, 요금과 크레딧</span></li>
+      <li><b>자세한 안내</b><span><a href="/notice?id=new-logo">공지 보기</a> · 적용 시각이 되면 새로 고침하지 않아도 바뀌어요.</span></li>
+    </ul>
+  </section>
+
   <!-- 7. 전체 서비스 -->
   <section class="tx-all" id="all">
     <div class="tx-all-head">
@@ -244,6 +278,7 @@
     <a class="tx-totop" href="#">맨 위로 ↑</a>
   </div>
   <p class="tx-foot-word" aria-hidden="true">2027</p>
+  <p class="tx-foot-sub">새 로고와 함께, 2027년에도 PAL을 잘 부탁드려요.</p>
   <p class="tx-foot-copy">© PAL. All rights reserved. 숫자는 2026년 12월 15일 기준이에요.</p>
 </footer>
 

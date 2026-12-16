@@ -121,6 +121,7 @@ const SITE = {
     "/css/",
     "/js/",
     "/promo/",
+    "/brand/",
     "/poland-quiz/",
     "/pal-canva/",
     "/palplace/",
@@ -143,7 +144,7 @@ const SITE = {
   ],
   "rootFiles": [
     "/favicon.png",
-    "/favicon2.png",
+    "/favicon.svg",
     "/favicon.ico",
     "/favicon-16.png",
     "/favicon-32.png",
