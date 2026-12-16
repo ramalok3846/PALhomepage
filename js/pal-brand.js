@@ -63,7 +63,7 @@
   }
   function css() {
     if (document.getElementById('pal-brand-css')) return;
-    var l = document.createElement('link'); l.id = 'pal-brand-css'; l.rel = 'stylesheet'; l.href = '/css/pal-brand.css?v=20261216d'; (document.head || root).appendChild(l);
+    var l = document.createElement('link'); l.id = 'pal-brand-css'; l.rel = 'stylesheet'; l.href = '/css/pal-brand.css?v=20261216e'; (document.head || root).appendChild(l);
   }
   function apply() {
     if (on) return; on = true;

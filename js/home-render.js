@@ -231,10 +231,10 @@
 
   function setFavicon(url) {
     if (document.documentElement.getAttribute('data-brand') === 'new') return; // 새 로고 적용 후에는 새 파비콘(pal-brand.js)을 그대로 둬요
-    var href = safeUrl(url) || '/favicon.png';
+    var href = safeUrl(url) || '/favicon.svg';
     var link = document.querySelector('link[rel~="icon"]:not(#pal-new-icon)');
     if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
-    if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+    if (link.getAttribute('href') !== href) { link.setAttribute('href', href); if (/\.svg(\?|$)/i.test(href)) link.setAttribute('type', 'image/svg+xml'); else link.removeAttribute('type'); }
   }
 
   // 정적 기본 화면이든 JS가 다시 그린 화면이든 같은 방식으로 맞춥니다.

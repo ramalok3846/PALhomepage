@@ -914,15 +914,15 @@ function buildForm() {
   ]));
 
   const favImg = h('img', { alt: '', class: 'fav-img' });
-  const paintFav = () => { favImg.src = abs(s.meta.favicon) || abs('/favicon.png'); };
+  const paintFav = () => { favImg.src = abs(s.meta.favicon) || abs('/favicon.svg'); };
   paintFav();
   ed.appendChild(section('meta', '🔎', '탭 제목 · 파비콘 · 검색', [
     field('브라우저 탭 제목', () => s.meta.title, (v) => (s.meta.title = v)),
     field('검색 설명', () => s.meta.description, (v) => (s.meta.description = v), { rows: 2 }),
     h('div', { class: 'fav-row' }, favImg,
       field('파비콘 주소 (선택)', () => s.meta.favicon, (v) => (s.meta.favicon = v), {
-        url: true, ph: '/favicon.png', onInput: paintFav, cls: 'fav-fld',
-        help: '비워 두면 사이트의 /favicon.png 를 그대로 써요.'
+        url: true, ph: '/favicon.svg', onInput: paintFav, cls: 'fav-fld',
+        help: '비워 두면 사이트의 새 로고 아이콘(/favicon.svg)을 그대로 써요.'
       }))
   ]));
 
