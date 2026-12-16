@@ -10,7 +10,12 @@ fs.writeFileSync(tmp, fs.readFileSync(path.join(root, 'middleware.js'), 'utf8'))
 const mw = (await import(pathToFileURL(tmp).href)).default;
 fs.rmSync(tmp, { force: true });
 let fail = 0, fetched = [];
-globalThis.fetch = async (u) => { fetched.push(new URL(u).pathname); return new Response('page', { status: 200 }); };
+globalThis.fetch = async (u) => {
+  const uu = new URL(u);
+  // 관리자 '주소 이동' 목록(RTDB)은 가짜로 응답 (페이지 요청 기록에는 넣지 않아요)
+  if (uu.hostname.endsWith('firebasedatabase.app')) return new Response(JSON.stringify([{ from: '/old-link', to: '/pal_browser', code: 301 }, { from: '/off-link', to: '/pal_browser', enabled: false }]), { status: 200 });
+  fetched.push(uu.pathname); return new Response('page', { status: 200 });
+};
 const run = async (host, p, env) => {
   fetched = []; process.env.VERCEL_ENV = env || 'production';
   const r = await mw(new Request('https://' + host + p, { headers: { host } }));
@@ -26,6 +31,8 @@ const t = async (host, p, exp, msg, env) => {
 for (const h of ['www.ramalok.kr', 'ramalok.kr', 'palhomepage.vercel.app']) {
   await t(h, '/', 'fetch /site/index.html', '루트 홈페이지는 site/index.html 을 가져와요 (404 방지)');
   await t(h, '/terms', 'fetch /site/terms.html', '이용약관');
+  await t(h, '/old-link', 'redirect /pal_browser 301', '관리자 주소 이동(없는 주소일 때)');
+  await t(h, '/off-link', 'redirect /404 302', '꺼 둔 주소 이동은 무시');
   await t(h, '/login', 'fetch /site/login.html', '로그인');
   await t(h, '/pal_monitor', 'fetch /pal_monitor/index.html', 'PAL모니터');
   await t(h, '/pal_monitor/guide', 'fetch /pal_monitor/guide.html', '사용설명서');
