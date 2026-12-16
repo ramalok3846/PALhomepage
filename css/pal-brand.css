@@ -1,0 +1,4 @@
+/* 새 PAL 로고(js/pal-brand.js 가 정해진 시각에 켜요): "P" 로고 칸 안의 글자·아이콘 대신 새 마크를 그려요. 색은 칸의 글자색(currentColor)을 그대로 따라가요. */
+html[data-brand="new"] .pal-newmark { position: relative; font-size: 0 !important; line-height: 0 !important; }
+html[data-brand="new"] .pal-newmark > * { display: none !important; }
+html[data-brand="new"] .pal-newmark::after { content: ""; position: absolute; inset: 15% 17%; background: currentColor; -webkit-mask: url("/brand/pal-mark.svg") center / contain no-repeat; mask: url("/brand/pal-mark.svg") center / contain no-repeat; }

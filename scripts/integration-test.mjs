@@ -68,11 +68,13 @@ ok(list.map((x) => x.id).join() === 'integration,bbald-open,palmath-open,new-log
 ok(list[4].cfg.milestones.length === 1 && list[0].cfg.milestones.length === 1 && list[0].cfg.milestones[0].at === '2026-12-31T00:00:00', '직접 만든 공지의 일정이 통합 일정에 섞이지 않음');
 ok(list[4].cfg.link.url === '/notice?id=maint-1130' && list[4].cfg.popup.enabled === false, '새 공지는 팝업이 꺼진 채로 시작, 전용 페이지 주소 자동');
 ok(PI.validId('maint-1130') && !PI.validId('A b') && !PI.validId('x') && !PI.validId('../x'), '공지 주소 검증');
-// ---- 새 로고 예고 공지 + 큰 흐르는 배너
+// ---- 새 로고 적용 공지 + 큰 흐르는 배너
 const nl = PI.normalize(null, 'new-logo');
-ok(nl.id === 'new-logo' && nl.milestones.length === 0 && nl.banner.style === 'marquee' && nl.banner.enabled && nl.popup.enabled && nl.notice.enabled, '새 로고 예고: 기본으로 팝업·큰 배너·공지 카드가 켜짐, 일정 없음');
-ok(/확정되면/.test(nl.subtitle + nl.body) && /로고/.test(nl.title) && nl.link.url === '/notice?id=new-logo' && nl.logo.src === '', '새 로고 예고: "확정되면 안내" 문구·전용 페이지 (로고 이미지는 확정 전이라 넣지 않음)');
-ok(PI.visible(nl, KST('2026-12-20 12:00')) && PI.visible(nl, KST('2027-06-01 12:00')), '새 로고 예고: 일정이 없으면 계속 보임(관리자가 끌 때까지)');
+ok(nl.id === 'new-logo' && nl.milestones.length === 1 && nl.milestones[0].at === '2026-12-16T17:00:00' && nl.banner.style === 'marquee' && nl.banner.enabled && nl.popup.enabled && nl.notice.enabled, '새 로고 공지: 2026-12-16 17:00 적용 일정, 팝업·큰 배너·공지 카드가 켜짐');
+ok(PI.kst(PI.parseAt(nl.milestones[0].at)) === '2026.12.16(수) 17시' && nl.subtitle.includes('2026.12.16(수) 17시') && !/\{\{/.test(JSON.stringify(nl)), '새 로고 공지: 문구에 적용 일시가 들어감: ' + nl.subtitle);
+ok(nl.link.url === '/notice?id=new-logo' && nl.logo.src === '/brand/pal-logo.svg' && nl.version === 2, '새 로고 공지: 전용 페이지·A 스타일 로고·버전 2(예전에 닫은 사람에게도 다시 보임)');
+ok(PI.visible(nl, KST('2026-12-16 12:00')) && PI.visible(nl, KST('2026-12-18 12:00')) && !PI.visible(nl, KST('2026-12-20 12:00')), '새 로고 공지: 적용 후 3일 뒤 자동으로 숨김');
+ok(PI.state(nl, KST('2026-12-16 12:00')).target.at === KST('2026-12-16 17:00') && PI.state(nl, KST('2026-12-16 18:00')).done === true, '새 로고 공지: 카운트다운이 17시까지 줄고 이후 완료');
 ok(PI.normalize({ banner: { style: 'zzz', speed: 9999 } }, 'bbald-open').banner.style === 'line' && PI.normalize({ banner: { style: 'zzz', speed: 9999 } }, 'bbald-open').banner.speed === 200, '배너 모양·속도: 잘못된 값은 기본/허용 범위로');
 ok(PI.normalize({ banner: { style: 'marquee' } }, 'bbald-open').banner.style === 'marquee', '다른 공지도 큰 배너로 바꿀 수 있음');
 console.log(fail ? `\n${fail}건 실패` : '\n통합 공지 테스트 모두 통과'); process.exit(fail ? 1 : 0);
