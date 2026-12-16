@@ -29,6 +29,12 @@ for (const [name, r] of Object.entries(routers)) {
     t(h, '/download', { kind: 'redirect', status: 308 }, '옛 /download 는 이동');
     t(h, '/guide', { kind: 'redirect' }, '옛 /guide 는 이동');
     t(h, '/secret.txt', { kind: 'notfound' }, '목록에 없는 파일은 404');
+    t(h, '/reset-password/', { kind: 'redirect', status: 308, to: 'https://' + h + '/reset-password' }, '끝에 슬래시가 붙은 /reset-password/ 는 슬래시 없는 주소로');
+    t(h, '/reset-password/?mode=resetPassword&oobCode=abc&apiKey=k&lang=ko', { kind: 'redirect', status: 308, to: 'https://' + h + '/reset-password?mode=resetPassword&oobCode=abc&apiKey=k&lang=ko' }, '메일 링크의 ?mode=…&oobCode=… 는 그대로 유지');
+    t(h, '/verify-email/', { kind: 'redirect', to: 'https://' + h + '/verify-email' }, '/verify-email/ 도 같은 처리');
+    t(h, '/login/', { kind: 'redirect', to: 'https://' + h + '/login' }, '/login/ 도 같은 처리');
+    t(h, '/nope/', { kind: 'notfound' }, '없는 주소 + 슬래시는 그대로 404');
+    t(h, '/js/', { kind: 'pass' }, '에셋 폴더 슬래시는 건드리지 않음');
     t(h, '/js/home.js', { kind: 'pass' }, '공용 에셋 통과');
     t(h, '/api/billing', { kind: 'pass' }, 'API 통과');
     t(h, '/putreceipt', { kind: 'redirect' }, '프록시 슬래시 맞춤');

@@ -83,6 +83,11 @@ function palRoute(input) {
     else return redirect(a, 308);
   }
   if (Object.prototype.hasOwnProperty.call(S.legacyRedirects, p)) return redirect(S.legacyRedirects[p], 308);
+  // 주소 끝의 슬래시: /reset-password/?mode=… 처럼 슬래시가 붙어 와도(메일 링크 등) 열리게, 슬래시 없는 주소로 보내요 (?뒤는 그대로)
+  if (p.length > 1 && /\/$/.test(p)) {
+    var noSlash = p.replace(/\/+$/, '');
+    if (noSlash && noSlash !== '/404' && noSlash !== '/admin' && (Object.prototype.hasOwnProperty.call(S.pages.general, noSlash) || (isMobileHost && S.pages.mobile && Object.prototype.hasOwnProperty.call(S.pages.mobile, noSlash)))) return redirect(noSlash, 308);
+  }
   // .html 로 직접 들어온 페이지 → 깨끗한 주소로
   if (/\.html$/.test(p)) {
     var clean = p.slice(0, -5);
