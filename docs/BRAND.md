@@ -12,6 +12,7 @@
 - 로고 칸(`.mark` · `.ax-mark` 안의 "P" 글자, PALbrowser 의 아이콘): 새 마크로 덮어요(`css/pal-brand.css`). 관리자가 직접 올린 로고 이미지(`.mark-img`)가 있으면 그대로 둬요.
 - 열어 둔 페이지는 새로 고침 없이 그 시각에 바뀌어요.
 - 미리보기·비교: 주소 뒤 `?brand=new` / `?brand=old` (이 탭에서만 기억).
+- 서비스 자체 아이콘을 파비콘으로 쓰려면 그 페이지의 `<link rel="icon" … data-own-icon>` 에 `data-own-icon` 을 붙여요(예: `/palplace/`). `pal-brand.js` 가 그 파비콘은 PAL 아이콘으로 덮어쓰지 않아요. 화면 안 PAL 로고는 `/brand/pal-logo.svg` 를 그대로 참조해서 홈페이지 로고를 따라가요.
 - 서비스마다 따로 가진 로고(PAL Design, 비례식당, PurpleTalk 등 자체 아이콘)는 그대로예요. 각 서비스에서 따로 바꿔야 해요.
 - 적용 후 정리: 시각이 지나면 `pal-brand.js` 의 분기를 없애고 각 페이지에 `<link rel="icon" type="image/svg+xml" href="/favicon.svg">` 를 직접 넣어도 돼요.
 
