@@ -242,7 +242,7 @@ $('#lg-form').addEventListener('submit', async (e) => {
   catch (er) {
     console.error(er);
     const bad = er && (er.code === 'auth/invalid-credential' || er.code === 'auth/wrong-password' || er.code === 'auth/user-not-found');
-    say(err(er && er.code) + (bad && !$('#lg-google').hidden ? ' Google 로 가입한 계정이라면 위의 "Google 로 계속하기"로 로그인해 주세요. (같은 이메일이면 같은 계정이에요)' : ''));
+    say(err(er && er.code) + (bad ? (googleOff ? ' Google 로 가입한 이메일이라면 아래 "비밀번호를 잊었어요"로 메일을 받아 비밀번호를 정해 주세요. 그러면 같은 계정으로 이메일 로그인을 쓸 수 있어요.' : ' Google 로 가입한 계정이라면 "Google 로 계속하기"로 로그인하거나, 아래 "비밀번호를 잊었어요"로 메일을 받아 비밀번호를 정해 주세요. (같은 이메일이면 같은 계정이에요)') : ''));
   }
   busy(false);
 });
@@ -266,7 +266,7 @@ $('#lg-reset').addEventListener('click', async () => {
   const email = $('#lg-email').value.trim();
   if (!EMAIL_RE.test(email)) return say('위 칸에 가입한 이메일을 먼저 적어 주세요.');
   try { await P.resetPassword(email); } catch (er) { /* 가입 여부를 알려주지 않으려고 항상 같은 안내 */ }
-  say('비밀번호 재설정 메일을 보냈어요. (가입된 이메일이라면 곧 도착해요)', true);
+  say('비밀번호 재설정 메일을 보냈어요. (가입된 이메일이라면 곧 도착해요) Google 로 가입했던 이메일이라면, 메일의 링크에서 비밀번호를 정하면 같은 계정으로 이메일 로그인이 돼요.', true);
 });
 $('#lg-go').addEventListener('click', () => afterLogin(P.currentUser(), 'sso'));
 $('#lg-other').addEventListener('click', async () => { await P.signOut(); $('#lg-have').hidden = true; show('#lg-form'); });
