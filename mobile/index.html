@@ -70,7 +70,7 @@
   :where(.cs-panel) input, :where(.cs-panel) textarea { font: inherit; color: inherit; }
 </style>
 <link rel="stylesheet" href="/css/widgets.css?v=20261129c">
-<script src="/js/pal-brand.js?v=20261216e" defer></script>
+<script src="/js/pal-brand.js?v=20261216f" defer></script>
 <script src="/js/pal-analytics.js" defer></script>
 </head>
 <body>
@@ -117,7 +117,8 @@
 <script src="/js/view-guard.js?v=20261129d" defer></script>
 <script type="module" src="/js/firebase-init.js?v=20261214b"></script>
 <script src="/js/pal-sso.js?v=20261214a"></script>
-<script src="/js/home-render.js?v=20261216b"></script>
+<script src="/js/connected-services.js?v=20261216a"></script>
+<script src="/js/home-render.js?v=20261216c"></script>
 <script src="/js/home-extras.js?v=20261129a"></script>
 <script>
 (function () {
@@ -126,7 +127,9 @@
   var $ = function (id) { return document.getElementById(id); };
   // 링크는 같은 사이트 경로 또는 https 만 허용 (관리자가 넣은 값이어도 안전하게)
   function safeUrl(u) { u = String(u || ''); return (/^\/(?!\/)/.test(u) || /^https:\/\//i.test(u)) ? u : '#'; }
+  var autoOn = true;
   function paint(items) {
+    if (autoOn && window.PalHome && window.PalHome.autoServices) items = window.PalHome.autoServices(true, items.map(function (x) { return { id: x && x.id, url: x && x.url, name: x && x.name, desc: x && x.desc, image: x && x.image, icon: x && x.icon, visible: x && x.visible }; }));
     var g = $('grid'); g.textContent = '';
     items.forEach(function (it) {
       if (!it || it.visible === false || !it.name) return;
@@ -162,6 +165,7 @@
     gotLive = true;
     widgets(d);
     var items = d.services && d.services.items;
+    autoOn = !(d.services && d.services.auto === false);
     if (Array.isArray(items) && items.length) paint(items);
     if (d.hero && d.hero.title) { $('hTitle').textContent = String(d.hero.title).replace(/\*\*/g, '').slice(0, 80); }
     if (d.hero && d.hero.paragraphs && d.hero.paragraphs[0]) { $('hDesc').textContent = String(d.hero.paragraphs[0]).replace(/\*\*/g, '').slice(0, 140); }

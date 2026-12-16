@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="/css/admin-home.css?v=20261214d">
-<script src="/js/pal-brand.js?v=20261216e" defer></script>
+<script src="/js/pal-brand.js?v=20261216f" defer></script>
 </head>
 <body>
 
@@ -148,6 +148,7 @@
     <button type="button" data-section="audit" aria-pressed="false" hidden>활동 기록</button>
     <button type="button" data-section="academy" aria-pressed="false" hidden>PAL 아카데미 · AI</button>
     <button type="button" data-section="books" aria-pressed="false" hidden>공용 교재</button>
+    <button type="button" data-section="sitemgr" aria-pressed="false" hidden>사이트 관리</button>
   </nav>
 
   <div class="pagebar" id="pagebar" aria-label="편집 중인 홈페이지">
@@ -228,6 +229,11 @@
 <!-- PAL 아카데미 · 공용 교재 화면 -->
 <section class="bill sec" id="books-view" hidden aria-label="공용 교재">
   <div class="bl-wrap"><h2>공용 교재 (PDF · 한글 · 워드)</h2><p class="ac-sub">모든 PAL 아카데미 학원이 받아 갈 교재 파일을 올려요. 최고관리자만 볼 수 있어요.</p><div id="acb-root"></div></div>
+</section>
+
+<!-- 사이트 관리 화면 (로고·파비콘 · 연말 정리 페이지 · 주소 이동 · 서비스 카드 연결) -->
+<section class="bill sec" id="sitemgr-view" hidden aria-label="사이트 관리">
+  <div class="bl-wrap"><h2>사이트 관리</h2><p class="ac-sub">로고·파비콘 적용, 연말 정리(/test) 페이지, 없는 주소 이동, 서비스 카드 자동 연결을 관리해요. 최고관리자만 볼 수 있어요.</p><div id="site-root"></div></div>
 </section>
 
 <!-- 요금·쿠폰 화면 -->
@@ -398,8 +404,9 @@
 <script src="/js/integration-notice.js?v=20261216b"></script>
 <script src="/js/pal-roles.js?v=20261119a"></script>
 <script src="/js/pal-gpay.js?v=20261104d"></script>
-<script src="/js/home-render.js?v=20261216b"></script>
+<script src="/js/connected-services.js?v=20261216a"></script>
+<script src="/js/home-render.js?v=20261216c"></script>
 <script src="/js/gate.js?v=20261104d"></script>
-<script type="module" src="/js/admin-home.js?v=20261216a"></script>
+<script type="module" src="/js/admin-home.js?v=20261216b"></script>
 </body>
 </html>

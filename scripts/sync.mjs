@@ -86,6 +86,43 @@ generated['js/site-hosts.js'] = `/* 자동 생성 파일 — config/site.json �
   generated[vg] = cur.replace(/(\/\/ RULES:BEGIN\n)[\s\S]*?(\n\s*\/\/ RULES:END)/, (m, a, b) => a + '  var RULES = ' + rules + ';' + b);
 }
 
+// ---- 연결된 서비스 목록 (js/connected-services.js) — 홈 바로가기 카드 "자동 추가"와 관리자 "연결된 서비스 가져오기"가 써요 ----
+// config/site.json 의 폴더형 서비스(slashDirs)·서비스 페이지·프록시를 모아서, 각 서비스 HTML 의 제목·설명·아이콘을 읽어 이름·설명·아이콘을 채워요.
+{
+  const EXCLUDE = new Set(['jjedu-ms-canva']); // 행사용 페이지 등은 자동 카드에서 빼요
+  const PROXY_INFO = { '/putreceipt': ['putreceipt', '영수증모아 바로가기'], '/bbald_ai': ['빨드 AI', '빨드와 대화하기'] };
+  const strip = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+  const meta = (htmlFile) => {
+    const fp = path.join(root, htmlFile);
+    if (!fs.existsSync(fp)) return {};
+    const html = fs.readFileSync(fp, 'utf8');
+    const title = strip((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1]);
+    const desc = strip((/<meta[^>]+name=["']description["'][^>]*content=["']([^"']*)["']/i.exec(html) || /<meta[^>]+content=["']([^"']*)["'][^>]*name=["']description["']/i.exec(html) || [])[1]);
+    return { title, desc };
+  };
+  const split = (title) => { const m = /^(.+?)\s+(?:—|–|\||·|-)\s+(.+)$/.exec(title); return m ? [m[1].trim(), m[2].trim()] : [title, '']; };
+  const folders = cfg.slashDirs.filter((d) => !cfg.slashDirs.some((o) => o !== d && d.startsWith(o + '/'))); // 안쪽 하위 폴더(/palacademy/admin 등)는 제외
+  const cand = [];
+  for (const d of folders) cand.push({ path: d + '/', id: d.slice(1), file: d.slice(1) + '/index.html' });
+  for (const [p, dest] of Object.entries(cfg.pages.general)) { const m = /^\/([^/]+)$/.exec(p); if (m && /^\/[^/]+\/index\.html$/.test(dest) && !['admin', 'console', '404'].includes(m[1]) && !dest.startsWith('/site/') && !dest.startsWith('/pal-console/')) cand.push({ path: p, id: m[1], file: dest.slice(1) }); }
+  const list = [], seen = new Set();
+  for (const c of cand) {
+    if (EXCLUDE.has(c.id) || seen.has(c.id)) continue; seen.add(c.id);
+    const mt = meta(c.file), [nm, tail] = split(mt.title || c.id);
+    const short = (t) => { t = strip(t); if (t.length <= 40) return t; const first = t.split(/(?<=[.!?。])\s|\s[—–]\s|\s·\s/)[0]; return (first.length <= 40 ? first : first.slice(0, 38).trim() + '…'); };
+    const desc = short(tail && tail.length <= 40 ? tail : (mt.desc || tail || '')).replace(/^.*?\s[—–]\s/, (m0) => (m0.length < 20 ? '' : m0));
+    const desc2 = desc === nm ? '' : desc;
+    const svg = 'brand/svc/' + c.id + '.svg';
+    list.push({ id: c.id, name: nm.slice(0, 40), desc: desc2, url: c.path, image: fs.existsSync(path.join(root, svg)) ? '/' + svg : '' });
+  }
+  for (const base of Object.keys(cfg.proxies)) { const id = base.slice(1); if (seen.has(id)) continue; const [nm, ds] = PROXY_INFO[base] || [id, '']; list.push({ id, name: nm, desc: ds, url: base, image: '', proxy: true }); }
+  generated['js/connected-services.js'] = `/* 자동 생성 파일 — \`npm run sync\` 가 config/site.json 과 각 서비스 HTML 로 만들어요. (직접 고치지 마세요)
+ * 연결된 서비스 목록: 홈 "바로가기 카드"가 목록에 없는 서비스를 자동으로 보여 주고(관리자 > 사이트 설정 > 바로가기 카드의 "새 서비스 자동 추가"),
+ * 관리자 화면의 "연결된 서비스 가져오기" 버튼이 이 목록(+ 실제 페이지의 제목·설명·아이콘)을 카드로 넣어 줘요. */
+window.PalConnected = ${JSON.stringify(list, null, 1)};
+`;
+}
+
 let dirty = [];
 for (const [f, content] of Object.entries(generated)) {
   const fp = path.join(root, f); const cur = fs.existsSync(fp) ? fs.readFileSync(fp, 'utf8') : null;

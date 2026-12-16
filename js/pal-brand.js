@@ -24,8 +24,30 @@
     var v = ''; try { v = sessionStorage.getItem('pal_brand') || ''; } catch (e) {}
     if (v === 'old') return false;
     if (v === 'new') return true;
-    return Date.now() >= AT;
+    var c = cfg();
+    if (c.mode === 'new') return true;
+    if (c.mode === 'old') return false;
+    return Date.now() >= (c.at || AT);
   }
+  // 관리자(로고·파비콘 관리)가 정한 적용 방식: settings/brand = { mode: 'schedule'|'new'|'old', at: 적용 시각(ms) }
+  // 처음 그릴 때는 저장해 둔 값을 쓰고, 뒤에서 최신 값을 받아 와요. (받아 오지 못하면 기본 일정대로)
+  function cfg() {
+    var c = {}; try { c = JSON.parse(localStorage.getItem('pal_brand_cfg') || '{}') || {}; } catch (e) {}
+    if (typeof c !== 'object') c = {};
+    return { mode: c.mode === 'new' || c.mode === 'old' ? c.mode : 'schedule', at: typeof c.at === 'number' && c.at > 0 ? c.at : 0 };
+  }
+  function refresh() {
+    if (!window.fetch) return;
+    fetch('https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/brand.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var next = d && typeof d === 'object' ? { mode: d.mode, at: d.at } : {};
+        var before = JSON.stringify(cfg()); try { localStorage.setItem('pal_brand_cfg', JSON.stringify(next)); } catch (e) {}
+        if (JSON.stringify(cfg()) !== before) { if (pick()) apply(); else if (on) { try { location.reload(); } catch (e) {} } else plan(); }
+      }).catch(function () {});
+  }
+  var timer = 0;
+  function plan() { clearTimeout(timer); var left = (cfg().at || AT) - Date.now(); if (left > 0 && left < 2147483000) timer = setTimeout(function () { if (pick()) apply(); }, left + 50); }
 
   function isMark(el) {
     if (el.closest('.gate-logo-warn') || el.classList.contains('pal-newmark')) return false;
@@ -71,6 +93,6 @@
     function go() { favicon(); scan(); var t = 0, mo = typeof MutationObserver === 'function' ? new MutationObserver(function () { if (t) return; t = setTimeout(function () { t = 0; scan(); }, 80); }) : null; if (mo && document.body) mo.observe(document.body, { childList: true, subtree: true }); } // 화면이 다시 그려져도(SPA) 계속 새 로고를 유지해요
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   }
-  if (pick()) apply();
-  else { var left = AT - Date.now(); if (left > 0 && left < 2147483000) setTimeout(function () { apply(); }, left + 50); }
+  if (pick()) apply(); else plan();
+  refresh();
 })();

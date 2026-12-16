@@ -399,6 +399,36 @@ function korailFileBlock(request, url) {
   return new Response(null, { status: 302, headers: { Location: new URL('/korail-lcd/blocked#file', url).toString(), 'Cache-Control': 'private, no-store', Vary: 'Sec-Fetch-Dest' } });
 }
 
+// 관리자 '주소 이동'(settings/redirects.list) — 라우터가 '없는 주소'로 판단한 경우에만 확인해요 (실제 페이지는 건드리지 않아요)
+// 값은 RTDB 공개 읽기(REST)로 받아 이 서버(isolate) 메모리에 60초 캐시해요. 받아 오지 못하면 그냥 404 로 가요.
+let __userRedir = { at: 0, list: [] };
+async function userRedirect(url) {
+  if (url.pathname.length > 200) return null;
+  const now = Date.now();
+  if (now - __userRedir.at > 60000) {
+    __userRedir.at = now; // 실패해도 60초 동안은 다시 시도하지 않아요
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 1500);
+      const res = await fetch('https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/redirects/list.json', { signal: ctl.signal }); clearTimeout(t);
+      const d = res.ok ? await res.json() : null;
+      __userRedir.list = Array.isArray(d) ? d : (d && typeof d === 'object' ? Object.values(d) : []);
+    } catch (e) { /* 이전 목록 유지 */ }
+  }
+  const key = (p) => String(p || '').replace(/\/+$/, '').toLowerCase() || '/';
+  const here = key(url.pathname);
+  for (const r of __userRedir.list) {
+    if (!r || r.enabled === false || typeof r.from !== 'string' || typeof r.to !== 'string') continue;
+    if (key(r.from) !== here) continue;
+    if (!(/^\/(?!\/)/.test(r.to) || /^https:\/\//i.test(r.to))) continue;
+    const dest = new URL(r.to, url);
+    if (!dest.search && url.search) dest.search = url.search;
+    if (dest.origin === url.origin && key(dest.pathname) === here) continue; // 자기 자신으로 가는 이동은 무시
+    const code = [301, 302, 307, 308].includes(Number(r.code)) ? Number(r.code) : 302;
+    return new Response(null, { status: code, headers: { Location: dest.toString(), 'Cache-Control': 'public, max-age=60' } });
+  }
+  return null;
+}
+
 export default async function middleware(request) {
   const url = new URL(request.url);
   const blocked = korailFileBlock(request, url);
@@ -409,7 +439,7 @@ export default async function middleware(request) {
   const r = palRoute({ url, host, method: request.method, ua: request.headers.get('user-agent') || '', chMobile: request.headers.get('sec-ch-ua-mobile') || '', env: { preview: vercelEnv ? vercelEnv === 'preview' : true } });
 
   if (r.kind === 'redirect') return redirectResponse(r);
-  if (r.kind === 'notfound') return Response.redirect(new URL('/404', url).toString(), 302);
+  if (r.kind === 'notfound') { const ur = await userRedirect(url); if (ur) return ur; return Response.redirect(new URL('/404', url).toString(), 302); }
   if (r.kind === 'proxy' && r.name === 'bbald_ai') { const ad = await bbaldAdPage(request, url, r); if (ad) return ad; const px = bbaldProxy(request, url, r); if (px) return px; }
   if (r.kind === 'rewrite') {
     // 주소는 그대로 두고 해당 파일(site/index.html, admin/index.html …)을 보여줘요.

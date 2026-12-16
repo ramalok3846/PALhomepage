@@ -126,7 +126,22 @@
     }
   }
 
-  function normalize(raw) {
+  // 연결된 서비스(js/connected-services.js, npm run sync 가 만듦) 중 카드에 없는 것을 뒤에 자동으로 붙여요.
+  // 카드를 '숨김'으로 두면 있는 걸로 쳐서 다시 나타나지 않아요.
+  function urlKey(u) { return String(u || '').replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase(); }
+  function autoServices(on, items) {
+    var list = (typeof window !== 'undefined' && window.PalConnected) || [];
+    if (!on || !list.length) return items;
+    var have = {};
+    items.forEach(function (it) { if (it.url) have[urlKey(it.url)] = 1; if (it.id) have['id:' + it.id] = 1; });
+    list.forEach(function (c) {
+      if (!c || !c.url || !c.name || have[urlKey(c.url)] || have['id:' + c.id]) return;
+      items.push({ id: c.id, icon: '', image: c.image || '', name: c.name, desc: c.desc || '', detail: '', url: c.url, visible: true, badge: '', category: '', __auto: true });
+    });
+    return items;
+  }
+
+  function normalize(raw, noAuto) {
     var r = obj(raw);
     var meta = obj(r.meta), brand = obj(r.brand), banner = obj(r.banner), hero = obj(r.hero);
     var services = obj(r.services), footer = obj(r.footer);
@@ -166,14 +181,15 @@
       },
       services: {
         title: str(services.title), subtitle: str(services.subtitle),
-        items: arr(services.items).map(function (it, i) {
+        auto: services.auto !== false,
+        items: autoServices(services.auto !== false && !noAuto, arr(services.items).map(function (it, i) {
           it = obj(it);
           return {
             id: str(it.id, 's' + i), icon: str(it.icon), image: str(it.image),
             name: str(it.name), desc: str(it.desc), detail: str(it.detail), url: serviceUrl(it), visible: it.visible !== false,
             badge: str(it.badge), category: str(it.category)
           };
-        })
+        }))
       },
       search: {
         enabled: sr.enabled === true, placeholder: str(sr.placeholder, '서비스·메뉴 검색'),
@@ -673,7 +689,7 @@
   });
 
   g.PalHome = {
-    normalize: normalize, mount: mount, hash: hash, safeUrl: safeUrl,
+    normalize: normalize, mount: mount, hash: hash, safeUrl: safeUrl, autoServices: autoServices,
     sync: function (raw) {
       syncPage(normalize(raw));
       var app = document.getElementById('app');
