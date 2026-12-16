@@ -461,7 +461,6 @@ function palRoute(input) {
   }
 }
 // </sync:router>
-function notFoundQuery(url) { const p = url.pathname || ''; return p && p !== '/404' && p !== '/' ? '?from=' + encodeURIComponent(p.slice(0, 160)) : ''; }
 
 function serveAsset(request, env, assetPath) {
   // wrangler.toml 의 html_handling = "none" 이므로 정확한 파일 경로로 요청해요.
@@ -493,7 +492,7 @@ export default {
     const r = palRoute({ url, host: request.headers.get("host") || url.hostname, method: request.method, ua: request.headers.get("user-agent") || "", chMobile: request.headers.get("sec-ch-ua-mobile") || "", env: { preview: true } });
 
     if (r.kind === "redirect") return redirectResponse(r);
-    if (r.kind === "notfound") return Response.redirect(new URL("/404" + notFoundQuery(url), url).toString(), 302); // 404 화면이 "요청한 주소"를 보여 줄 수 있게 경로만 실어 보내요(? 뒤의 값은 안 실어요)
+    if (r.kind === "notfound") return Response.redirect(new URL("/404", url).toString(), 302);
     if (r.kind === "proxy") {
       if (r.name === "putreceipt") return proxyToPutreceipt(request, r.path);
       if (r.name === "bbald_ai") return proxyToBbaldAi(request, env, r.path);
