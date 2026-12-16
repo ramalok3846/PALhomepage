@@ -1,0 +1,14 @@
+/* PAL 홈페이지 css/style.css 의 Soft Purple 토큰과 같은 값이에요. 색·간격은 여기 변수만 써요. */
+:root{
+  --bg:#F6F4FF; --bg-deep:#EDE8FF; --surface:#FFFFFF; --surface-soft:#FBFAFF;
+  --primary:#7C5CFC; --primary-deep:#5B3FD9; --primary-light:#A98CFF;
+  --accent:#C9BFFF; --accent-pink:#F3C6E8;
+  --text:#2A2440; --text-muted:#6E6690; --text-faint:#9C93BE; --border:#E7E1FF;
+  --success:#58C9A3; --danger:#D23F3F; --star:#F5B84B; --on-primary:#fff;
+  --grad:linear-gradient(135deg,#7C5CFC 0%,#A06BFF 50%,#E58BD9 100%);
+  --shadow-soft:0 8px 30px rgba(124,92,252,.12); --shadow-card:0 4px 20px rgba(124,92,252,.08); --shadow-pop:0 20px 60px rgba(91,63,217,.25);
+  --radius-lg:28px; --radius-md:18px; --radius-sm:12px; --radius-pill:999px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --font:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --nav-h:64px;
+}

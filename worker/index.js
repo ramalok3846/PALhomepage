@@ -249,6 +249,7 @@ const SITE = {
     "/promo/",
     "/poland-quiz/",
     "/pal-canva/",
+    "/palplace/",
     "/doraksil/",
     "/birye-sikdang/",
     "/pal_monitor/",
@@ -279,6 +280,7 @@ const SITE = {
   "slashDirs": [
     "/poland-quiz",
     "/pal-canva",
+    "/palplace",
     "/doraksil",
     "/birye-sikdang",
     "/jjedu-ms-canva",
