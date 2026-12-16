@@ -38,6 +38,8 @@ for (const [name, r] of Object.entries(routers)) {
     t(h, '/js/home.js', { kind: 'pass' }, '공용 에셋 통과');
     t(h, '/brand/pal-logo.svg', { kind: 'pass' }, '새 로고 SVG 통과');
     t(h, '/favicon.svg', { kind: 'pass' }, '새 파비콘 SVG 통과');
+    t(h, '/brand/svc/palmath.svg', { kind: 'pass' }, '서비스별 새 아이콘 통과');
+    t(h, '/brand/pal-180.png', { kind: 'pass' }, '새 홈 화면 아이콘 통과');
     t(h, '/favicon2.png', { kind: 'notfound' }, '삭제한 favicon2.png 는 404');
     t(h, '/api/billing', { kind: 'pass' }, 'API 통과');
     t(h, '/putreceipt', { kind: 'redirect' }, '프록시 슬래시 맞춤');

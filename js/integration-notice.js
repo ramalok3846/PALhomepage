@@ -136,10 +136,10 @@
   var NEWLOGO = {
     enabled: true, version: 2, showFrom: '', showUntil: '',
     name: '새 로고 적용', kicker: '로고 변경 안내', cdLabel: '새 로고 적용까지 남은 시간', brand: 'PAL',
-    title: '새 PAL 로고가 적용돼요',
-    subtitle: '{{일정}}, 모든 PAL 사이트에 새 로고가 한꺼번에 적용돼요.',
+    title: '새 PAL 로고를 적용했어요',
+    subtitle: '{{일정}}, 모든 PAL 사이트에 새 로고를 한꺼번에 적용했어요.',
     body: [
-      '- **한국 시간 {{일정}}**에 PAL 홈페이지와 모든 PAL 사이트(PC·모바일)의 로고가 새 로고로 바뀌어요. 시각이 되면 새로 고침하지 않아도 바뀌어요.',
+      '- **한국 시간 {{일정}}**부터 PAL 홈페이지와 모든 PAL 사이트(PC·모바일)의 로고가 새 로고로 바뀌었어요. 예전 화면이 보이면 새로 고침(강력 새로 고침)을 한 번 해 주세요.',
       '- 바뀌는 것: 홈페이지·로그인·내 계정 같은 PAL 화면의 **로고**와 브라우저 탭 아이콘(**파비콘**)이에요.',
       '- 그대로인 것: **계정, 이용 내역, 로그인 방법, 요금과 크레딧**은 달라지지 않아요. 따로 하실 일은 없어요.',
       '- 홈페이지와 내 계정 등 일부 화면의 디자인은 이어서 순서대로 다듬을 예정이에요.',
@@ -168,7 +168,7 @@
     link2: { label: '구·신 로고 보기', url: '/test' },
     countdown: { enabled: true, target: 'next', doneText: '새 로고가 적용됐어요.', hideAfterDays: 3 },
     popup: { enabled: true, frequency: 'once', delay: 1.5, closable: true, showHideToday: true, confirmLabel: '확인', showLink: true },
-    banner: { enabled: true, style: 'marquee', speed: 70, text: '새 PAL 로고가 오늘 오후 5시에 적용돼요|모든 PAL 사이트에 한꺼번에 바뀌어요|계정과 이용 내역은 그대로예요', dismissible: true, showCountdown: true, showLink: true },
+    banner: { enabled: true, style: 'marquee', speed: 70, text: '새 PAL 로고를 적용했어요|모든 PAL 사이트에 한꺼번에 바뀌었어요|예전 화면이 보이면 새로 고침 해 주세요|계정과 이용 내역은 그대로예요', dismissible: true, showCountdown: true, showLink: true },
     notice: { enabled: true, showTimeline: true }
   };
   // 관리자가 새로 만드는 공지의 시작값 (팝업·배너는 꺼 둔 채로 시작해요)
