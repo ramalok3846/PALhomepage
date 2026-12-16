@@ -18,6 +18,10 @@
 
   var CLIENT = 'ca-pub-7070361980549579';
   var SLOTS = { 'web-left': '', 'web-right': '', 'bbald-full': '' }; // 광고 단위 ID(숫자)
+  // 심사 없는 광고망(Adsterra·Monetag 등)의 '배너' 코드를 그대로 붙여넣는 곳. 샌드박스 iframe 안에서만 실행돼요(팝업·리디렉션 차단).
+  var HTML_SLOTS = { 'web-left': '', 'web-right': '', 'bbald-full': '' };
+  var HTML_SIZE = { 'web-left': [160, 600], 'web-right': [160, 600], 'bbald-full': [300, 250] };
+  var HTML_ANY = !!(HTML_SLOTS['web-left'] || HTML_SLOTS['web-right'] || HTML_SLOTS['bbald-full']);
   var DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app';
   var PROD = ['ramalok.kr', 'www.ramalok.kr'];
   var SECONDS = 30;
@@ -30,14 +34,14 @@
   if (/^admin\./.test(location.hostname)) return;
 
   var isProd = PROD.indexOf(location.hostname) > -1;
-  var preview = /[?&]ads=preview\b/.test(location.search) || (!isProd && !CLIENT);
-  if (!CLIENT && !preview) return;
+  var preview = /[?&]ads=preview\b/.test(location.search) || (!isProd && !CLIENT && !HTML_ANY);
+  if (!CLIENT && !HTML_ANY && !preview) return;
 
   var seen = {};
   function sid() { try { return sessionStorage.getItem('pal_sid') || (sessionStorage.setItem('pal_sid', Math.random().toString(36).slice(2, 10) + Date.now().toString(36)), sessionStorage.getItem('pal_sid')); } catch (e) { return 'nosession'; } }
   function day(t) { var d = new Date(t + 9 * 3600e3); return d.getUTCFullYear() + ('0' + (d.getUTCMonth() + 1)).slice(-2) + ('0' + d.getUTCDate()).slice(-2); }
   function log(name) { // 미리보기 자리표시는 기록하지 않아요
-    if (!CLIENT || !isProd || seen[name]) return; seen[name] = 1;
+    if (!(CLIENT || HTML_ANY) || !isProd || seen[name]) return; seen[name] = 1;
     var t = Date.now();
     try { fetch(DB + '/analytics/ev/' + day(t) + '.json', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t, app: 'ad', path: '/@ad:' + name, sid: sid(), dev: /mobi|android|iphone/i.test(navigator.userAgent) ? 'mobile' : 'desktop' }) }).catch(function () {}); } catch (e) {}
   }
@@ -50,7 +54,14 @@
   }
   function unit(name, style) {
     var wrap = document.createElement('div'); wrap.className = 'pal-ad-unit';
-    if (CLIENT && SLOTS[name]) {
+    if (HTML_SLOTS[name]) {
+      var sz = HTML_SIZE[name] || [300, 250], f = document.createElement('iframe');
+      f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+      f.setAttribute('referrerpolicy', 'no-referrer'); f.setAttribute('scrolling', 'no');
+      f.style.cssText = 'border:0;display:block;margin:0 auto;width:' + sz[0] + 'px;height:' + sz[1] + 'px;max-width:100%';
+      f.srcdoc = '<!doctype html><meta charset="utf-8"><body style="margin:0">' + HTML_SLOTS[name];
+      wrap.appendChild(f);
+    } else if (CLIENT && SLOTS[name]) {
       var ins = document.createElement('ins'); ins.className = 'adsbygoogle'; ins.style.cssText = style || 'display:block';
       ins.setAttribute('data-ad-client', CLIENT); ins.setAttribute('data-ad-slot', SLOTS[name]);
       if (!isProd) ins.setAttribute('data-adtest', 'on');
