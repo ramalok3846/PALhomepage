@@ -1,4 +1,4 @@
-/* PAL플레이스 초안 v0.2 — 해시 라우터 + 화면. PC(www)·모바일(m.) 레이아웃을 호스트로 나눠요. */
+/* PAL플레이스 초안 v0.4 — 해시 라우터 + 화면. PC(www)·모바일(m.) 레이아웃을 호스트로 나눠요. */
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
@@ -50,6 +50,50 @@
   function pushRecent(id) { var d = S(), r = d.recent.filter(function (x) { return x !== id; }); r.unshift(id); d.recent = r.slice(0, 8); PPStore.save(); }
 
 
+
+  /* ---------- 앱 설치(PWA · Windows EXE · Android APK) · 오프라인 ---------- */
+  var APP_TERMS = '2026-12-15'; // lib/download-core.js 의 APP_TERMS_VERSION 과 같아야 해요
+  var UA = navigator.userAgent, IS_APP = /Electron/.test(UA) || !!window.Capacitor;               // 이미 EXE/APK 안에서 열렸으면 설치 안내를 숨겨요
+  var STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true || IS_APP;
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; });
+  window.addEventListener('appinstalled', function () { deferred = null; toast('앱으로 설치했어요.'); });
+  var FILES = { exe: 'PAL-place-setup.exe', apk: 'PAL-place.apk' };
+  function installSheet() {
+    var off = !navigator.onLine;
+    openSheet('<h3>PAL플레이스 앱으로 설치</h3><p class="note" style="margin:-8px 0 14px">버튼을 누르면 <a href="/app-terms" target="_blank" rel="noopener" style="color:var(--primary-deep)">앱 이용약관</a>과 <a href="/privacy" target="_blank" rel="noopener" style="color:var(--primary-deep)">개인정보처리방침</a>에 동의한 것으로 봐요.</p>' +
+      '<ul class="list inst">' +
+      '<li class="card"><div class="row"><div><div class="ttl">설치형 웹앱 (PWA)</div><div class="note">브라우저에서 바로 홈 화면·바탕화면에 추가해요. 비행기 모드에서도 열려요.</div></div><button class="btn" data-act="pwa">' + (STANDALONE ? '앱으로 열림' : '설치') + '</button></div></li>' +
+      '<li class="card"><div class="row"><div><div class="ttl">Windows 앱 (EXE)</div><div class="note">PC에 설치해요. 새 버전은 알아서 업데이트돼요.</div></div><button class="btn" id="dl-exe" data-act="dl" data-k="exe" disabled>확인 중…</button></div></li>' +
+      '<li class="card"><div class="row"><div><div class="ttl">Android 앱 (APK)</div><div class="note">폰·태블릿에 설치해요. 설치할 때 “출처를 알 수 없는 앱” 허용이 필요해요.</div></div><button class="btn" id="dl-apk" data-act="dl" data-k="apk" disabled>확인 중…</button></div></li></ul>' +
+      '<p class="note" id="inst-note">' + (off ? '오프라인이라 EXE·APK는 받을 수 없어요.' : '') + '</p>');
+    var set = function (k, t, dis) { var b = $('#dl-' + k); if (b) { b.textContent = t; b.disabled = !!dis; } };
+    if (off) { set('exe', '받기', true); set('apk', '받기', true); return; }
+    fetch('/api/download?status=pal_apps', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      ['exe', 'apk'].forEach(function (k) { var f = j.files && j.files[FILES[k]]; set(k, f && f.ready ? '받기' : '준비 중', !(f && f.ready)); });
+    }).catch(function () { set('exe', '준비 중', true); set('apk', '준비 중', true); });
+  }
+  function download(k) {
+    var note = $('#inst-note'); if (note) note.textContent = '';
+    fetch('/api/download?file=' + encodeURIComponent(FILES[k]) + '&consent=' + encodeURIComponent(APP_TERMS), { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.url) throw new Error(j.message || '파일을 받을 수 없어요'); return j; }); }).then(function (j) {
+      var a = document.createElement('a'); a.href = j.url; a.rel = 'noopener noreferrer'; document.body.appendChild(a); a.click(); a.remove();
+      if (note) note.textContent = (k === 'exe' ? 'Windows 앱' : 'Android 앱') + ' 받기를 시작했어요.';
+    }).catch(function (er) { if (note) note.textContent = '받지 못했어요: ' + er.message; });
+  }
+  function installPwa() {
+    if (deferred) { deferred.prompt(); deferred.userChoice.then(function (r) { deferred = null; toast(r && r.outcome === 'accepted' ? '설치했어요.' : '설치를 취소했어요.'); }); return; }
+    if (STANDALONE) return toast('이미 앱으로 열려 있어요.');
+    toast('주소창의 설치(앱 설치) 아이콘이나 브라우저 메뉴의 “앱 설치/홈 화면에 추가”를 눌러 주세요.');
+  }
+  // 오프라인 표시 (서비스 워커가 화면을 저장해 두면 비행기 모드에서도 열려요)
+  var offBar = document.createElement('div'); offBar.id = 'offbar'; offBar.textContent = '오프라인이에요 · 이 기기에 저장된 내용을 보여드려요'; document.body.appendChild(offBar);
+  function netState() { document.documentElement.classList.toggle('offline', !navigator.onLine); }
+  window.addEventListener('online', function () { netState(); toast('다시 연결됐어요.'); }); window.addEventListener('offline', netState); netState();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || /(^|\.)localhost$/.test(location.hostname))) {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'updated') toast('새 버전을 받았어요. 새로고침하면 적용돼요.'); });
+  }
+
   /* ---------- PAL 통합 로그인 (홈페이지의 /js/pal-sso.js 가 있을 때만. 없으면 /login 링크로) ---------- */
   var AUTH = { user: null };
   var LEGAL = [['/terms', '이용약관'], ['/privacy', '개인정보처리방침'], ['/refund', '요금·환불 정책'], ['/support', '고객지원'], ['/billing', '요금제·크레딧']];
@@ -64,7 +108,7 @@
   function palLogo(st) { return '<picture><source media="(prefers-color-scheme: dark)" srcset="/brand/pal-logo-white.svg"><img class="pal-logo" src="/brand/pal-logo.svg" alt="PAL"' + (st ? ' style="' + st + '"' : '') + '></picture>'; }
   function footer() {
     return '<footer class="pfoot"><div class="pf-brand"><img class="pf-logo" src="assets/logo.svg" alt="PAL플레이스"><div><b>PAL플레이스</b><span>다녀온 곳을 기록하고, 믿을 수 있는 리뷰를 나누는 PAL의 장소 서비스</span></div></div>' +
-      '<nav class="pf-links" aria-label="PAL 안내">' + LEGAL.map(function (l) { return '<a class="sbtn" href="' + l[0] + '">' + l[1] + '</a>'; }).join('') + '<a class="sbtn" href="#/about">PAL플레이스 소개</a></nav>' +
+      '<nav class="pf-links" aria-label="PAL 안내">' + LEGAL.map(function (l) { return '<a class="sbtn" href="' + l[0] + '">' + l[1] + '</a>'; }).join('') + '<a class="sbtn" href="#/about">PAL플레이스 소개</a>' + (IS_APP ? '' : '<button class="sbtn pri" data-act="install">앱 설치</button>') + '</nav>' +
       '<div class="pf-copy">' + palLogo() + '<span>Copyright © 2026 PAL. All Rights Reserved.</span></div></footer>';
   }
 
@@ -204,18 +248,19 @@
   views.settings = function () {
     var d = S();
     return top('설정', true) + '<div class="page"><ul class="list">' +
+      (IS_APP ? '' : '<li class="card"><div class="row"><div><b>앱으로 설치</b><div class="note">PWA · Windows(EXE) · Android(APK). 비행기 모드에서도 열려요.</div></div><button class="btn" data-act="install">설치</button></div></li>') +
       '<li class="card"><b>PAL 계정</b><p class="note">PAL 통합 로그인 하나로 모든 PAL 서비스를 써요.</p><div class="acctw" data-acct>' + acctHtml() + '</div><div class="pf-links" style="margin-top:10px"><a class="sbtn" href="/account">내 계정</a><a class="sbtn" href="/billing">요금제·크레딧</a></div></li>' +
       '<li class="card"><b>프로필</b><div style="display:flex;gap:8px;margin-top:10px"><button class="btn soft" data-act="rename">이름 변경</button><button class="btn soft" data-act="avatar">사진 변경</button></div></li>' +
       '<li class="card"><div class="row"><div><b>샘플 데이터 보기</b><div class="note">샘플 장소 16곳·리뷰 15개. 끄면 내가 만든 것만 보여요.</div></div><button class="chip' + (d.showSample ? ' on' : '') + '" data-act="sample">' + (d.showSample ? '켜짐' : '꺼짐') + '</button></div></li>' +
       '<li class="card"><b>데이터</b><p class="note">초안에서는 이 기기 브라우저에만 저장돼요.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn soft" data-act="export">내보내기(JSON)</button><button class="btn soft" data-act="import">가져오기</button><button class="btn soft" data-act="reset" style="color:var(--danger)">전체 초기화</button></div></li>' +
-      '<li class="card"><b>PAL플레이스 초안 v0.2</b><p class="note">' + (PC ? 'PC 화면' : '모바일 화면') + ' · 오프라인(PWA)·앱 버전은 이후 단계에서 추가돼요.</p></li></ul></div>';
+      '<li class="card"><b>PAL플레이스 초안 v0.4</b><p class="note">' + (PC ? 'PC 화면' : '모바일 화면') + (STANDALONE ? ' · 앱으로 실행 중' : '') + ' · ' + (navigator.onLine ? '온라인' : '오프라인(저장된 내용)') + '</p></li></ul></div>';
   };
 
   views.about = function () {
     return top('PAL플레이스 소개', true) + '<div class="page about"><div class="ab-hero"><img src="assets/logo.svg" alt="PAL플레이스 로고"><h2>PAL플레이스</h2><p>다녀온 곳을 기록하고,<br>믿을 수 있는 리뷰를 나누는 <b>PAL의 장소 서비스</b>예요.</p></div>' +
       '<ul class="ab-feat">' + [['🗺️', '내 타임라인', '다녀온 곳이 나만의 지도에 차곡차곡 쌓여요.'], ['✍️', '리뷰 · 사진', '별점·키워드·사진으로 경험을 남기고 공감을 받아요.'], ['🏷️', '방문 인증', '인증태그·영수증·결제내역으로 믿을 수 있는 리뷰를 만들어요.'], ['📅', '예약 · 주문 · 쿠폰', '예약·주문 내역과 쿠폰·포인트를 한곳에서 봐요.']].map(function (f) { return '<li><span>' + f[0] + '</span><div><b>' + f[1] + '</b><div class="note">' + f[2] + '</div></div></li>'; }).join('') + '</ul>' +
       '<div class="card" style="margin-top:16px"><div class="row"><div><div class="note">PAL플레이스는</div><div class="ttl">' + palLogo('height:22px') + ' 통합 계정으로 이용해요</div></div></div><p class="note">로그인 한 번으로 PAL의 다른 서비스와 같은 계정·요금제·크레딧을 써요.</p></div>' +
-      '<p class="note">이 서비스는 초안(v0.2)이에요. 샘플 데이터가 포함돼 있고, 계속 발전하고 있어요.</p></div>';
+      '<p class="note">이 서비스는 초안(v0.4)이에요. 샘플 데이터가 포함돼 있고, 계속 발전하고 있어요.</p></div>';
   };
   var draft = null;
   views.write = function (arg, Q) {
@@ -310,6 +355,9 @@
     switch (D.act) {
       case 'back': history.length > 1 ? history.back() : (location.hash = '#/'); break;
       case 'close': closeSheet(); break;
+      case 'install': closeSheet(); installSheet(); break;
+      case 'pwa': installPwa(); break;
+      case 'dl': download(D.k); break;
       case 'login': if (window.PalSSO && PalSSO.login) PalSSO.login({ service: 'palplace', redirect: location.href }); else location.href = '/login?redirect=' + encodeURIComponent(location.href); break;
       case 'logout': if (window.PalSSO && PalSSO.logout) PalSSO.logout({ page: true, service: 'palplace' }); else location.href = '/logout'; break;
       case 'rename': var n = prompt('이름', d.profile.name); if (n && n.trim()) { d.profile.name = n.trim().slice(0, 20); PPStore.save(); render(true); } break;

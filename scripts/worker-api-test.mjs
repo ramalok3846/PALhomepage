@@ -469,6 +469,17 @@ setAt('users/M2/consent', null);
   ok(d.status === 200 && /^https:\/\/storage\.googleapis\.com\//.test(d.body.url) && d.body.size === 18000000, 'PAL 앱 다운로드: 로그인 없이 약관 동의 버전만 맞으면 임시 서명 링크');
   d = await get('?file=PAL-attend.apk&consent=2026-12-15');
   ok(d.status === 404 && d.body.error === 'file_not_found', 'PAL 앱 다운로드: 아직 안 올라온 파일은 404(준비 중)');
+  // PAL플레이스 앱(EXE · APK)과 자동 업데이트 주소
+  storageObjs.set('releases/apps/PAL-place-setup.exe', 80000000);
+  d = await get('?status=pal_apps');
+  ok(d.status === 200 && d.body.files['PAL-place-setup.exe'].ready === true && d.body.files['PAL-place.apk'].ready === false, 'PAL플레이스 앱 다운로드: EXE 는 올라온 것만 ready, APK 는 준비 중');
+  d = await get('?file=PAL-place-setup.exe&consent=2026-12-15');
+  ok(d.status === 200 && /PAL-place-setup\.exe/.test(decodeURIComponent(d.body.url)), 'PAL플레이스 앱 다운로드: EXE 는 약관 동의 버전이 맞으면 임시 링크');
+  d = await get('?file=PAL-place.apk&consent=2026-12-15');
+  ok(d.status === 404 && d.body.error === 'file_not_found', 'PAL플레이스 앱 다운로드: 아직 없는 APK 는 404(준비 중)');
+  storageObjs.set('releases/apps/update/place/latest.yml', 'version: 1.0.3\nfiles:\n  - url: PAL-place-setup-1.0.3.exe\n    sha512: ab\n    size: 1\npath: PAL-place-setup-1.0.3.exe\nsha512: ab\nreleaseDate: 2026-12-16T00:00:00.000Z\n');
+  d = await up('place/latest.yml');
+  ok(d.status === 200 && /version: 1\.0\.3/.test(d.text || d.body || ''), 'PAL플레이스 자동 업데이트: latest.yml 제공');
   d = await get('?file=PALbrowserSetup.exe&consent=2026-12-15');
   ok(d.status === 401, 'PAL 앱 다운로드: 다른 상품 파일은 여전히 로그인 필요');
 }
