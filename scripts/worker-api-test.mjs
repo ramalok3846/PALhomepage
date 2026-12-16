@@ -56,6 +56,10 @@ async function fakeFetch(input, init) {
     if (!verified || claims.iss !== EMAIL) return json({ error: 'invalid_grant' }, 400);
     return json({ access_token: 'AT-OK', expires_in: 3600 });
   }
+  if (u.host === 'rtc.live.cloudflare.com') { // 가짜 Cloudflare TURN: 토큰이 맞으면 STUN + TURN(자격증명) 목록을 줘요
+    if (req.headers.get('authorization') !== 'Bearer tok1' || !/\/turn\/keys\/key1\/credentials\/generate-ice-servers$/.test(u.pathname)) return new Response('{}', { status: 401 });
+    return json({ iceServers: [{ urls: ['stun:stun.cloudflare.com:3478'] }, { urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turns:turn.cloudflare.com:5349?transport=tcp'], username: 'cfuser', credential: 'cfpass' }] });
+  }
   if (u.host === 'texttospeech.googleapis.com') { // 가짜 Cloud Text-to-Speech: 서비스 계정 토큰이 있어야 하고, 문장을 그대로 담은 가짜 MP3 를 돌려줘요
     if (req.headers.get('authorization') !== 'Bearer AT-OK') return json({ error: { message: 'unauth' } }, 401);
     const body = JSON.parse(bodyText); ttsCalls.push(body);
@@ -655,6 +659,19 @@ setAt('users/M2/consent', null);
   q = await post(PU, { action: 'login2', aid: AID, name: '이학생', tail: '5678' }); const ptokB = q.body.token;
   q = await call({ action: 'callPoll', token: ptokB, id: cid });
   ok(q.status === 403, '통화: 남의 통화는 못 봄');
+  // 데이터 통화(중계): 직접 연결(WebRTC)이 안 될 때 소리 조각을 서버로 주고받아요
+  q = await call({ action: 'callPoll', token: ptok2, id: cid }); ok(q.body.rt === false, '데이터 통화: 처음에는 꺼져 있어요');
+  q = await call({ action: 'rtStart', token: ptok2, id: cid }); ok(q.status === 200 && q.body.rt === true, '데이터 통화: 한쪽이 켜면');
+  q = await call({ action: 'callPoll', aid: AID, id: cid }, TT); ok(q.body.rt === true, '데이터 통화: 상대도 폴링에서 알게 돼요');
+  q = await call({ action: 'rtSync', token: ptok2, id: cid, seq: 0, data: 'AAAA', since: -1 }); ok(q.status === 200 && q.body.items.length === 0 && q.body.state === 'active', '데이터 통화: 소리 조각 올리기 (상대 조각이 아직 없으면 빈 목록)');
+  q = await call({ action: 'rtSync', aid: AID, id: cid, seq: 0, data: 'BBBB', since: -1 }, TT); ok(q.body.items.length === 1 && q.body.items[0][0] === 0 && q.body.items[0][1] === 'AAAA', '데이터 통화: 직원이 학부모의 조각을 받아요');
+  q = await call({ action: 'rtSync', aid: AID, id: cid, since: 0 }, TT); ok(q.body.items.length === 0, '데이터 통화: 이미 받은 조각은 다시 안 줘요 (since)');
+  q = await call({ action: 'rtSync', token: ptok2, id: cid, seq: 1, data: 'CCCC', since: -1 }); ok(q.body.items.length === 1 && q.body.items[0][1] === 'BBBB', '데이터 통화: 학부모도 직원의 조각을 받아요');
+  q = await call({ action: 'rtSync', token: ptok2, id: cid, seq: 2, data: '<script>', since: 0 }); ok(q.status === 400, '데이터 통화: 이상한 데이터는 거부');
+  q = await call({ action: 'rtSync', token: ptok2, id: cid, seq: 3, data: 'A'.repeat(8001), since: 0 }); ok(q.status === 400, '데이터 통화: 너무 큰 조각은 거부');
+  q = await call({ action: 'rtSync', token: ptokB, id: cid, since: -1 }); ok(q.status === 403, '데이터 통화: 남의 통화에는 못 끼어들어요');
+  for (let i = 4; i < 20; i++) await call({ action: 'rtSync', token: ptok2, id: cid, seq: i, data: 'DDDD', since: 99 });
+  ok(Object.keys(getAt('palacademy/att/' + AID + '/calls/' + cid + '/rtd/a') || {}).length <= 13, '데이터 통화: 서버에는 최근 조각만 남겨요');
   // 폭언 대응 (산업안전보건법 제41조)
   q = await call({ action: 'warn', aid: AID, id: cid }, TT);
   ok(q.body.step === 1 && !q.body.ended, '폭언 대응: 1차 경고');
@@ -697,6 +714,13 @@ setAt('users/M2/consent', null);
   ok(q.status === 200 && Math.abs(q.body.t - Date.now()) < 5000, '서버 시간: 로그인 없이 서버 시각(ms)을 알려줘요 (앱이 컴퓨터 시계 대신 써요)');
   q = await call({ action: 'arsGet', aid: AID }, TO);
   ok(q.body.pack.some((x) => x.t === '상담 직원을 연결합니다. 잠시만 기다려 주세요.') && !q.body.pack.some((x) => /상담 상담/.test(x.t)), 'ARS: “상담” 부서 연결 안내가 “상담 상담 직원”처럼 겹치지 않아요');
+  { // Cloudflare TURN (선택): 환경변수가 있을 때만 TURN 자격증명을 ice 에 더해요
+    q = await call({ action: 'config', token: ptok2 }); ok(!q.body.ice.some((x) => x.username), 'TURN: 환경변수가 없으면 STUN 만 써요');
+    ENV.CF_TURN_KEY_ID = 'key1'; ENV.CF_TURN_API_TOKEN = 'tok1';
+    q = await call({ action: 'config', token: ptok2 }); ok(q.body.ice.some((x) => x.username === 'cfuser' && x.credential === 'cfpass' && x.urls.some((u) => u.startsWith('turn:'))) && q.body.ice[0].urls[0].startsWith('stun:'), 'TURN: Cloudflare TURN 환경변수가 있으면 학부모 앱 연결 설정에 TURN 이 더해져요');
+    q = await call({ action: 'roster', aid: AID }, TT); ok(q.body.ice.some((x) => x.username === 'cfuser'), 'TURN: 학원 직원 화면에도 TURN 이 더해져요');
+    ENV.CF_TURN_API_TOKEN = 'bad';     delete ENV.CF_TURN_KEY_ID; delete ENV.CF_TURN_API_TOKEN;
+  }
   // 통화 녹음 (기본 켜짐: 시작 안내에 "녹음됩니다" 포함, 원장 · 실장만 듣기)
   setAt(D + '/ui', { calls: true });
   q = await call({ action: 'config', token: ptok2 });
