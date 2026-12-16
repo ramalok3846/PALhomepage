@@ -16,6 +16,7 @@
   - 설치형 앱 아이콘 PNG(PurpleTalk·도락실·학부모 앱)는 파일을 바로 새 것으로 바꿨어요(홈 화면에 추가할 때만 보여요).
   - 폴란드 퀴즈(zip 으로 갈아끼우는 폴더)는 파일을 건드리지 않고 스크립트로만 바꿔요. 빨드 AI·putreceipt 는 외부 서비스라 이 저장소에서 바꿀 수 없어요.
   - 서비스를 새로 만들면 `SVC` 목록과 `brand/svc/` 에 아이콘을 추가하고, 그 서비스 HTML 에 `pal-analytics.js` 나 `pal-brand.js` 를 넣어요.
+- 서비스 자체 아이콘을 파비콘으로 쓰려면 그 페이지의 `<link rel="icon" … data-own-icon>` 에 `data-own-icon` 을 붙여요(예: `/palplace/`). `pal-brand.js` 가 그 파비콘은 PAL 아이콘으로 덮어쓰지 않아요. 화면 안 PAL 로고는 `/brand/pal-logo.svg` 를 그대로 참조해서 홈페이지 로고를 따라가요.
 - 적용 후 정리: 시각이 지나면 `pal-brand.js` 의 분기를 없애고 각 페이지에 `<link rel="icon" type="image/svg+xml" href="/favicon.svg">` 를 직접 넣어도 돼요.
 
 ## 안내

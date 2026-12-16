@@ -28,7 +28,9 @@
   }
 
   function isMark(el) {
-    if (el.classList.contains('mark-img') || el.closest('.gate-logo-warn') || el.classList.contains('pal-newmark')) return false;
+    if (el.closest('.gate-logo-warn') || el.classList.contains('pal-newmark')) return false;
+    // 홈 상단 로고: 관리자가 예전 로고 그림을 올려 둔 칸(.mark-img)도 새 로고로 바꿔요 (홈 편집에서 올린 그림은 그대로 보관돼요)
+    if (el.classList.contains('mark-img')) return !!(el.parentElement && /(^|\s)brand(\s|$)/.test(el.parentElement.className));
     var t = (el.textContent || '').trim();
     if (el.classList.contains('ax-mark') || /(^|\s)(brand-)?mark(\s|$)/.test(el.className)) {
       if (t === 'P') return true;
@@ -51,6 +53,7 @@
   }
   function favicon() {
     var head = document.head; if (!head || document.getElementById('pal-new-icon')) return;
+    if (head.querySelector('link[rel~="icon"][data-own-icon]')) return; // 서비스가 자기 아이콘을 파비콘으로 쓰는 페이지(예: PAL플레이스)는 그대로 둬요
     var olds = head.querySelectorAll('link[rel~="icon"]');
     for (var i = 0; i < olds.length; i++) { olds[i].rel = 'alternate icon'; }
     var l = document.createElement('link'); l.id = 'pal-new-icon'; l.rel = 'icon'; l.type = 'image/svg+xml'; l.href = SID ? '/brand/svc/' + SID + '.svg' : '/favicon.svg';
@@ -60,7 +63,7 @@
   }
   function css() {
     if (document.getElementById('pal-brand-css')) return;
-    var l = document.createElement('link'); l.id = 'pal-brand-css'; l.rel = 'stylesheet'; l.href = '/css/pal-brand.css?v=20261216b'; (document.head || root).appendChild(l);
+    var l = document.createElement('link'); l.id = 'pal-brand-css'; l.rel = 'stylesheet'; l.href = '/css/pal-brand.css?v=20261216c'; (document.head || root).appendChild(l);
   }
   function apply() {
     if (on) return; on = true;

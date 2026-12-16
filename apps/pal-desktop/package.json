@@ -2,7 +2,7 @@
   "name": "pal-desktop",
   "version": "1.0.0",
   "private": true,
-  "description": "PAL 윈도우(EXE) 앱 — PAL edu 패런츠(학부모) · PALAttend 출결(입구 컴퓨터). PAL_APP=parent|attend 로 골라서 만들어요. 자동 업데이트(electron-updater) 포함.",
+  "description": "PAL 윈도우(EXE) 앱 — PAL edu 패런츠(학부모) · PALAttend 출결(입구 컴퓨터) · PAL플레이스(일반). PAL_APP=parent|attend|place 로 골라서 만들어요. 자동 업데이트(electron-updater) 포함.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
