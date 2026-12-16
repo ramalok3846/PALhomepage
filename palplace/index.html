@@ -6,7 +6,9 @@
 <meta name="theme-color" content="#7C5CFC">
 <title>PAL플레이스</title>
 <link rel="canonical" href="https://www.ramalok.kr/palplace/">
-<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<!-- 탭 아이콘은 새 PAL 로고(/favicon.svg). 서비스 로고(assets/logo.svg)는 화면 안에서 써요. -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/place.css">
 </head>
@@ -35,10 +37,14 @@
 <div id="app"></div>
 <nav class="nav"><div id="nav"></div></nav>
 <div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<!-- 아래 /js 파일들은 PAL 홈페이지(ramalok.kr)에만 있어요: 통합 로그인(PalSSO), 새 로고·분석, 폰/PC 화면 안내. 없는 곳에서는 로그인이 /login 링크로 바뀌어요. -->
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261214a"></script>
+<script src="/js/pal-analytics.js" defer></script>
 <script src="js/data.js"></script>
 <script src="js/store.js"></script>
 <script src="js/app.js"></script>
-<!-- PAL 홈페이지(ramalok.kr)에서만 있는 파일: 폰/PC 화면이 안 맞을 때 안내 버튼·확인 창. 다른 곳에서는 없어도 돼요. -->
+
 <script src="/js/view-guard.js?v=20261216a" defer></script>
 </body>
 </html>

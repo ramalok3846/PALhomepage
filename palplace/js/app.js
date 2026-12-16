@@ -49,9 +49,28 @@
   function tagStats(pid) { var m = {}; reviewsOf(pid).forEach(function (r) { (r.tags || []).forEach(function (t) { m[t] = (m[t] || 0) + 1; }); }); return Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return b[1] - a[1]; }); }
   function pushRecent(id) { var d = S(), r = d.recent.filter(function (x) { return x !== id; }); r.unshift(id); d.recent = r.slice(0, 8); PPStore.save(); }
 
+
+  /* ---------- PAL 통합 로그인 (홈페이지의 /js/pal-sso.js 가 있을 때만. 없으면 /login 링크로) ---------- */
+  var AUTH = { user: null };
+  var LEGAL = [['/terms', '이용약관'], ['/privacy', '개인정보처리방침'], ['/refund', '요금·환불 정책'], ['/support', '고객지원'], ['/billing', '요금제·크레딧']];
+  function acctHtml() {
+    var u = AUTH.user;
+    if (!u) return '<button class="sbtn pri" data-act="login">로그인</button>';
+    var nm = u.displayName || (u.email || '').split('@')[0] || '내 계정';
+    return '<a class="acct" href="/account" title="내 PAL 계정"><span class="av">' + esc(nm.charAt(0)) + '</span><span class="an">' + esc(nm) + '</span></a><button class="sbtn" data-act="logout">로그아웃</button>';
+  }
+  function updateAcct() { var l = document.querySelectorAll('[data-acct]'); for (var i = 0; i < l.length; i++) l[i].innerHTML = acctHtml(); }
+  if (window.PalSSO && PalSSO.onChange) PalSSO.onChange(function (u) { AUTH.user = u; updateAcct(); });
+  function palLogo(st) { return '<picture><source media="(prefers-color-scheme: dark)" srcset="/brand/pal-logo-white.svg"><img class="pal-logo" src="/brand/pal-logo.svg" alt="PAL"' + (st ? ' style="' + st + '"' : '') + '></picture>'; }
+  function footer() {
+    return '<footer class="pfoot"><div class="pf-brand"><img class="pf-logo" src="assets/logo.svg" alt="PAL플레이스"><div><b>PAL플레이스</b><span>다녀온 곳을 기록하고, 믿을 수 있는 리뷰를 나누는 PAL의 장소 서비스</span></div></div>' +
+      '<nav class="pf-links" aria-label="PAL 안내">' + LEGAL.map(function (l) { return '<a class="sbtn" href="' + l[0] + '">' + l[1] + '</a>'; }).join('') + '<a class="sbtn" href="#/about">PAL플레이스 소개</a></nav>' +
+      '<div class="pf-copy">' + palLogo() + '<span>Copyright © 2026 PAL. All Rights Reserved.</span></div></footer>';
+  }
+
   /* ---------- 공통 조각 ---------- */
   function top(title, back) {
-    return '<header class="top">' + (back ? '<button class="icon-btn back" data-act="back" aria-label="뒤로">' + ic('back') + '</button>' : '<img src="assets/logo.svg" alt="">') + '<h1>' + esc(title) + '</h1>' + (back || PC ? '' : '<button class="icon-btn" data-go="#/settings" aria-label="설정">' + ic('gear') + '</button>') + '</header>';
+    return '<header class="top">' + (back ? '<button class="icon-btn back" data-act="back" aria-label="뒤로">' + ic('back') + '</button>' : '<img src="assets/logo.svg" alt="">') + '<h1>' + esc(title) + '</h1>' + (back || PC ? '' : '<span class="acctw" data-acct>' + acctHtml() + '</span><button class="icon-btn" data-go="#/settings" aria-label="설정">' + ic('gear') + '</button>') + '</header>';
   }
   function empty(t, s, btn) { return '<div class="empty"><strong>' + t + '</strong>' + s + (btn ? '<div style="margin-top:14px">' + btn + '</div>' : '') + '</div>'; }
   function placeRow(p) {
@@ -100,7 +119,7 @@
       (rec.length ? '<section class="sec"><h2>가보지 않은 인기 장소</h2><ul class="list cols">' + rec.map(placeRow).join('') + '</ul></section>' : '');
     var side = '<section class="sec"><h2>장소 즐겨찾기</h2><div class="favs">' + [['home', '집', 'home'], ['school', '학교', 'pin'], ['often', '자주 가는 곳', 'bookmark']].map(function (x) { var p = f[x[0]] && place(f[x[0]]); return '<button class="fav" data-act="setfav" data-k="' + x[0] + '"><b>' + ic(x[2]) + x[1] + '</b><small>' + (p ? esc(p.name) : '등록하기') + '</small></button>'; }).join('') + '</div></section>' +
       '<section class="sec"><h2>최근 본 장소</h2>' + (recent.length ? '<ul class="list">' + recent.map(placeRow).join('') + '</ul>' : '<p class="note">장소를 보면 여기에 쌓여요.</p>') + '</section>' +
-      '<section class="sec only-m"><h2>MY플레이스 메뉴</h2><ul class="menu">' + [['#/timeline', '내 타임라인'], ['#/tag', '인증태그 참여'], ['#/help', '리뷰 문의사항'], ['#/settings', '설정']].map(function (m) { return '<li><a href="' + m[0] + '">' + m[1] + ic('next') + '</a></li>'; }).join('') + '</ul></section>';
+      '<section class="sec only-m"><h2>MY플레이스 메뉴</h2><ul class="menu">' + [['#/timeline', '내 타임라인'], ['#/tag', '인증태그 참여'], ['#/help', '리뷰 문의사항'], ['#/about', 'PAL플레이스 소개'], ['#/settings', '설정']].map(function (m) { return '<li><a href="' + m[0] + '">' + m[1] + ic('next') + '</a></li>'; }).join('') + '</ul></section>';
     return '<div class="hg"><div class="hg-main">' + main + '</div><div class="hg-side">' + side + '</div></div><button class="btn fab" data-act="write">' + ic('edit') + ' 리뷰 쓰기</button>';
   };
   views.explore = function (arg, Q) {
@@ -164,6 +183,7 @@
   views.coupons = function () {
     var d = S(), lv = level();
     return top('쿠폰/멤버십', true) + '<div class="page"><section class="card mem"><div class="row"><div><div class="note">PAL플레이스 멤버십</div><div class="ttl">Lv.' + lv.lv + ' ' + lv.name + '</div></div><div class="ttl">' + pts().toLocaleString() + 'P</div></div><div class="bar"><i style="width:' + lv.pct + '%"></i></div><div class="note" style="margin-top:6px">' + (lv.next ? lv.nextName + '까지 ' + lv.next + 'P 남았어요' : '최고 등급이에요') + '</div></section>' +
+      '<section class="card plan"><div class="row"><div><div class="ttl">PAL 요금제 · 크레딧</div><div class="note">PAL 계정 하나로 모든 PAL 서비스에서 같은 요금제와 크레딧을 써요.</div></div></div><div class="pf-links" style="margin-top:12px"><a class="sbtn pri" href="/billing">요금제 보기</a><a class="sbtn" href="/refund">요금·환불 정책</a></div><p class="note" style="margin:10px 0 0">💡 크레딧을 PAL플레이스의 어디에 쓸 수 있게 할지는 아직 정해지는 중이에요. 정해지면 이곳에 알려 드릴게요.</p></section>' +
       '<form class="search" data-form="coupon" style="margin:14px 0">' + ic('coupon') + '<input id="cc" placeholder="쿠폰 코드 입력 (예: PAL-WELCOME)" autocomplete="off"><button class="btn" style="padding:8px 16px">등록</button></form>' +
       (d.coupons.length ? '<ul class="list cols">' + d.coupons.map(function (c) { var ex = dayDiff(c.exp); return '<li class="card cp' + (c.used || ex < 0 ? ' dim' : '') + '"><div class="row"><div><div class="ttl">' + esc(c.name) + '</div><div class="note">' + esc(c.desc) + '</div></div><button class="btn soft" data-act="usecoupon" data-id="' + c.id + '"' + (c.used || ex < 0 ? ' disabled' : '') + '>' + (c.used ? '사용 완료' : ex < 0 ? '기간 만료' : '사용') + '</button></div><div class="meta"><span>~ ' + new Date(c.exp).toISOString().slice(0, 10) + (ex >= 0 ? ' (D-' + ex + ')' : '') + '</span></div></li>'; }).join('') + '</ul>' : empty('쿠폰이 없어요.', '')) +
       '<h3 class="mh">포인트 내역</h3><ul class="menu pm">' + d.points.slice().reverse().slice(0, 12).map(function (g) { return '<li><span>' + esc(g.label) + ' <span class="note">' + when(g.date) + '</span></span><b>+' + g.amt + 'P</b></li>'; }).join('') + '</ul></div>';
@@ -184,10 +204,18 @@
   views.settings = function () {
     var d = S();
     return top('설정', true) + '<div class="page"><ul class="list">' +
+      '<li class="card"><b>PAL 계정</b><p class="note">PAL 통합 로그인 하나로 모든 PAL 서비스를 써요.</p><div class="acctw" data-acct>' + acctHtml() + '</div><div class="pf-links" style="margin-top:10px"><a class="sbtn" href="/account">내 계정</a><a class="sbtn" href="/billing">요금제·크레딧</a></div></li>' +
       '<li class="card"><b>프로필</b><div style="display:flex;gap:8px;margin-top:10px"><button class="btn soft" data-act="rename">이름 변경</button><button class="btn soft" data-act="avatar">사진 변경</button></div></li>' +
       '<li class="card"><div class="row"><div><b>샘플 데이터 보기</b><div class="note">샘플 장소 16곳·리뷰 15개. 끄면 내가 만든 것만 보여요.</div></div><button class="chip' + (d.showSample ? ' on' : '') + '" data-act="sample">' + (d.showSample ? '켜짐' : '꺼짐') + '</button></div></li>' +
       '<li class="card"><b>데이터</b><p class="note">초안에서는 이 기기 브라우저에만 저장돼요.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn soft" data-act="export">내보내기(JSON)</button><button class="btn soft" data-act="import">가져오기</button><button class="btn soft" data-act="reset" style="color:var(--danger)">전체 초기화</button></div></li>' +
       '<li class="card"><b>PAL플레이스 초안 v0.2</b><p class="note">' + (PC ? 'PC 화면' : '모바일 화면') + ' · 오프라인(PWA)·앱 버전은 이후 단계에서 추가돼요.</p></li></ul></div>';
+  };
+
+  views.about = function () {
+    return top('PAL플레이스 소개', true) + '<div class="page about"><div class="ab-hero"><img src="assets/logo.svg" alt="PAL플레이스 로고"><h2>PAL플레이스</h2><p>다녀온 곳을 기록하고,<br>믿을 수 있는 리뷰를 나누는 <b>PAL의 장소 서비스</b>예요.</p></div>' +
+      '<ul class="ab-feat">' + [['🗺️', '내 타임라인', '다녀온 곳이 나만의 지도에 차곡차곡 쌓여요.'], ['✍️', '리뷰 · 사진', '별점·키워드·사진으로 경험을 남기고 공감을 받아요.'], ['🏷️', '방문 인증', '인증태그·영수증·결제내역으로 믿을 수 있는 리뷰를 만들어요.'], ['📅', '예약 · 주문 · 쿠폰', '예약·주문 내역과 쿠폰·포인트를 한곳에서 봐요.']].map(function (f) { return '<li><span>' + f[0] + '</span><div><b>' + f[1] + '</b><div class="note">' + f[2] + '</div></div></li>'; }).join('') + '</ul>' +
+      '<div class="card" style="margin-top:16px"><div class="row"><div><div class="note">PAL플레이스는</div><div class="ttl">' + palLogo('height:22px') + ' 통합 계정으로 이용해요</div></div></div><p class="note">로그인 한 번으로 PAL의 다른 서비스와 같은 계정·요금제·크레딧을 써요.</p></div>' +
+      '<p class="note">이 서비스는 초안(v0.2)이에요. 샘플 데이터가 포함돼 있고, 계속 발전하고 있어요.</p></div>';
   };
   var draft = null;
   views.write = function (arg, Q) {
@@ -207,16 +235,16 @@
   };
 
   /* ---------- 레이아웃(셸) ---------- */
-  var MENU = [['home', '#/', '홈', 'home'], ['explore', '#/explore', '장소 찾기', 'search'], ['timeline', '#/timeline', '내 타임라인', 'pin'], ['visits/예약', '#/visits/예약', '예약', 'cal'], ['visits/주문', '#/visits/주문', '주문', 'order'], ['reviews', '#/reviews', '내 리뷰', 'edit'], ['saved', '#/saved', '저장', 'star'], ['coupons', '#/coupons', '쿠폰/멤버십', 'coupon'], ['tag', '#/tag', '인증태그', 'receipt'], ['help', '#/help', '리뷰 문의사항', 'user'], ['settings', '#/settings', '설정', 'gear']];
+  var MENU = [['home', '#/', '홈', 'home'], ['explore', '#/explore', '장소 찾기', 'search'], ['timeline', '#/timeline', '내 타임라인', 'pin'], ['visits/예약', '#/visits/예약', '예약', 'cal'], ['visits/주문', '#/visits/주문', '주문', 'order'], ['reviews', '#/reviews', '내 리뷰', 'edit'], ['saved', '#/saved', '저장', 'star'], ['coupons', '#/coupons', '쿠폰/멤버십', 'coupon'], ['tag', '#/tag', '인증태그', 'receipt'], ['help', '#/help', '리뷰 문의사항', 'user'], ['about', '#/about', 'PAL플레이스 소개', 'pin'], ['settings', '#/settings', '설정', 'gear']];
   function shell(inner, name, arg) {
     var cur = name === 'visits' ? 'visits/' + decodeURIComponent(arg || '') : name === 'place' ? 'explore' : name === 'write' ? 'reviews' : name;
     if (!PC) {
       var tab = { home: 'home', explore: 'explore', place: 'explore', saved: 'saved' }[name] || 'me';
       $('#nav').innerHTML = [['home', '홈', 'home', '#/'], ['explore', '장소', 'search', '#/explore'], ['saved', '저장', 'bookmark', '#/saved'], ['me', '내 리뷰', 'user', '#/reviews']].map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" data-go="' + t[3] + '">' + ic(t[2]) + t[1] + '</button>'; }).join('');
-      return inner;
+      return inner + footer();
     }
-    return '<header class="pc-top"><a class="brand" href="#/"><img src="assets/logo.svg" alt="">PAL플레이스</a><form class="pc-search" data-form="gsearch">' + ic('search') + '<input id="gq" placeholder="장소, 음식, 지역 검색" autocomplete="off"></form><button class="btn" data-act="write">' + ic('edit') + ' 리뷰 쓰기</button></header>' +
-      '<div class="pc-body"><aside class="pc-side"><div class="mt">MY플레이스</div><ul>' + MENU.map(function (m) { return '<li><a class="' + (cur === m[0] ? 'on' : '') + '" href="' + m[1] + '">' + ic(m[3]) + m[2] + '</a></li>'; }).join('') + '</ul></aside><main class="pc-main">' + inner + '<footer class="pc-foot">PAL플레이스 초안 v0.2 · 샘플 데이터 포함 · <a href="https://www.ramalok.kr/">PAL 홈페이지</a></footer></main></div>';
+    return '<header class="pc-top"><a class="brand" href="#/"><img src="assets/logo.svg" alt="">PAL플레이스</a><a class="bypal" href="/" title="PAL 홈페이지">' + palLogo() + '</a><form class="pc-search" data-form="gsearch">' + ic('search') + '<input id="gq" placeholder="장소, 음식, 지역 검색" autocomplete="off"></form><span class="acctw" data-acct>' + acctHtml() + '</span><button class="btn" data-act="write">' + ic('edit') + ' 리뷰 쓰기</button></header>' +
+      '<div class="pc-body"><aside class="pc-side"><div class="mt">MY플레이스</div><ul>' + MENU.map(function (m) { return '<li><a class="' + (cur === m[0] ? 'on' : '') + '" href="' + m[1] + '">' + ic(m[3]) + m[2] + '</a></li>'; }).join('') + '</ul></aside><main class="pc-main">' + inner + footer() + '</main></div>';
   }
 
   /* ---------- 시트(팝업) ---------- */
@@ -282,6 +310,8 @@
     switch (D.act) {
       case 'back': history.length > 1 ? history.back() : (location.hash = '#/'); break;
       case 'close': closeSheet(); break;
+      case 'login': if (window.PalSSO && PalSSO.login) PalSSO.login({ service: 'palplace', redirect: location.href }); else location.href = '/login?redirect=' + encodeURIComponent(location.href); break;
+      case 'logout': if (window.PalSSO && PalSSO.logout) PalSSO.logout({ page: true, service: 'palplace' }); else location.href = '/logout'; break;
       case 'rename': var n = prompt('이름', d.profile.name); if (n && n.trim()) { d.profile.name = n.trim().slice(0, 20); PPStore.save(); render(true); } break;
       case 'avatar': pickFile('image/*', false, function (f) { f && shrink(f, 256).then(function (s) { if (s) { d.profile.avatar = s; PPStore.save(); render(true); } }); }); break;
       case 'write': closeSheet(); draft = null; if (el.classList.contains('fab') || (PC && el.classList.contains('btn') && !D.place && !D.visit && el.closest('.pc-top'))) writeSheet(); else location.hash = '#/write?' + (D.visit ? 'visit=' + D.visit : D.place ? 'place=' + D.place : ''); break;

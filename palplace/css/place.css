@@ -161,3 +161,22 @@ html[data-layout=pc] .pc-foot{display:block}
 html[data-layout=pc] .wf{max-width:640px}
 html[data-layout=pc] .hg-side .favs{grid-template-columns:1fr}html[data-layout=pc] .hg-side .fav b{font-size:14px}
 .fav b{white-space:nowrap}
+
+/* ===== 로그인 · 푸터 · 소개 ===== */
+.sbtn{display:inline-flex;align-items:center;padding:5px 12px;border-radius:var(--radius-pill);border:1px solid var(--border);background:var(--surface);color:var(--text-muted);font-size:12px;font-weight:600;white-space:nowrap}
+.sbtn:hover{border-color:var(--primary-light);color:var(--primary-deep)}.sbtn.pri{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}.sbtn.pri:hover{background:var(--primary-deep)}
+.acctw{display:flex;align-items:center;gap:var(--s2)}.top .acctw{margin-left:auto}
+.acct{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}.acct .av{width:28px;height:28px;font-size:13px}.acct .an{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-layout=m] .acct .an{display:none}
+.pal-logo{height:18px;width:auto;display:block}
+.bypal{display:flex;align-items:center;padding-left:var(--s3);border-left:1px solid var(--border)}
+.pfoot{border-top:8px solid var(--bg);padding:var(--s5) var(--s4);display:grid;gap:var(--s4);background:var(--surface)}
+.pf-brand{display:flex;gap:var(--s3);align-items:center}.pf-logo{width:40px;height:40px;border-radius:12px}.pf-brand b{display:block}.pf-brand span{font-size:13px;color:var(--text-muted)}
+.pf-links{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.pf-copy{display:flex;align-items:center;gap:var(--s2);color:var(--text-faint);font-size:12px;flex-wrap:wrap}
+html[data-layout=pc] .pfoot{border-top:1px solid var(--border);padding:var(--s5)}
+.ab-hero{text-align:center;padding:var(--s5) 0}.ab-hero img{width:84px;height:84px;border-radius:24px;box-shadow:var(--shadow-soft)}.ab-hero h2{margin:12px 0 4px;font-size:26px}.ab-hero p{margin:0;color:var(--text-muted)}
+.ab-feat{list-style:none;margin:0;padding:0;display:grid;gap:var(--s3)}.ab-feat li{display:flex;gap:var(--s3);align-items:center;border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--s3) var(--s4)}.ab-feat span{font-size:28px}
+html[data-layout=pc] .ab-feat{grid-template-columns:1fr 1fr}
+.plan{margin-bottom:var(--s3);background:var(--surface-soft)}
+.search .btn{white-space:nowrap;flex:none}.ttl picture{display:inline-block;vertical-align:middle}
