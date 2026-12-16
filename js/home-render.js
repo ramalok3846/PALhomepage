@@ -230,8 +230,9 @@
   }
 
   function setFavicon(url) {
+    if (document.documentElement.getAttribute('data-brand') === 'new') return; // 새 로고 적용 후에는 새 파비콘(pal-brand.js)을 그대로 둬요
     var href = safeUrl(url) || '/favicon.png';
-    var link = document.querySelector('link[rel~="icon"]');
+    var link = document.querySelector('link[rel~="icon"]:not(#pal-new-icon)');
     if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
     if (link.getAttribute('href') !== href) link.setAttribute('href', href);
   }
