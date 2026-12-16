@@ -2,3 +2,7 @@
 html[data-brand="new"] .pal-newmark { position: relative; font-size: 0 !important; line-height: 0 !important; }
 html[data-brand="new"] .pal-newmark > * { display: none !important; }
 html[data-brand="new"] .pal-newmark::after { content: ""; position: absolute; inset: 15% 17%; background: currentColor; -webkit-mask: url("/brand/pal-mark.svg") center / contain no-repeat; mask: url("/brand/pal-mark.svg") center / contain no-repeat; }
+
+/* 글자 로고(PAL SYSTEM · 학부모 앱 첫 화면)에는 글자 앞에 새 마크를 붙여요 */
+html[data-brand="new"][data-svc="pal_monitor"] .logo::before,
+html[data-brand="new"][data-svc="palparents"] .logo::before { content: ""; display: inline-block; width: 1.05em; height: 1.15em; margin-right: .4em; vertical-align: -.2em; background: currentColor; -webkit-mask: url("/brand/pal-mark.svg") center / contain no-repeat; mask: url("/brand/pal-mark.svg") center / contain no-repeat; }
