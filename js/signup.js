@@ -23,15 +23,28 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function offerGoogleLink(email, pw) {
   document.querySelectorAll('.su-glink').forEach((n) => n.remove());
   const box = document.createElement('div'); box.className = 'au-msg su-glink'; box.style.marginTop = '6px';
-  box.append('Google 로 가입한 이메일이라면 이어서 설정할 수 있어요: ');
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'au-btn'; b.textContent = 'Google 로 계속하고 이메일 비밀번호 추가';
-  b.addEventListener('click', () => { box.remove(); if (pw.length < 6) return say('비밀번호는 6자 이상으로 해 주세요.'); googleSignup({ email, pw }); });
-  box.appendChild(b); $('#su-msg').after(box);
+  box.append('이전에 Google 로 가입한 이메일이라면, 같은 계정으로 이메일 로그인을 쓸 수 있어요. ');
+  const row = document.createElement('div'); row.className = 'au-row'; row.style.marginTop = '8px';
+  // 1) Google 없이: 이메일 주인 확인(메일)으로 비밀번호를 정해요 — Google 로그인이 중지돼도 쓸 수 있어요
+  const mail = document.createElement('button'); mail.type = 'button'; mail.className = 'au-btn pri'; mail.textContent = '메일로 인증하고 비밀번호 정하기';
+  mail.addEventListener('click', async () => {
+    mail.disabled = true;
+    try { await P.resetPassword(email); } catch (e) { /* 가입 여부를 알려주지 않으려고 항상 같은 안내 */ }
+    say(`${email} 로 메일을 보냈어요. 메일의 링크에서 비밀번호를 정하면, Google 로 가입했던 같은 계정으로 이메일 로그인이 돼요.`, true); box.remove();
+  });
+  row.appendChild(mail);
+  // 2) Google 로그인이 켜져 있을 때만: Google 로 로그인하고 방금 적은 비밀번호를 바로 추가
+  if (!blockG) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'au-btn'; b.textContent = 'Google 로 계속하고 비밀번호 추가';
+    b.addEventListener('click', () => { box.remove(); if (pw.length < 6) return say('비밀번호는 6자 이상으로 해 주세요.'); googleSignup({ email, pw }); });
+    row.appendChild(b);
+  }
+  box.appendChild(row); $('#su-msg').after(box);
 }
 function errText(err) {
   const c = (err && err.code) || '';
   const map = {
-    'auth/email-already-in-use': '이미 가입된 이메일이에요. 로그인해 주세요. (Google 로 가입한 이메일이라면 아래 버튼으로 이메일 로그인도 추가할 수 있어요)',
+    'auth/email-already-in-use': '이미 가입된 이메일이에요. 로그인해 주세요. (Google 로 가입한 이메일이라면 아래 버튼으로 이메일 로그인을 설정할 수 있어요)',
     'auth/account-exists-with-different-credential': '이 이메일은 이메일·비밀번호로 가입된 계정이에요. 로그인 화면에서 이메일로 로그인하면 Google 로그인도 함께 연결돼요.',
     'auth/invalid-email': '이메일 형식이 올바르지 않아요.',
     'auth/weak-password': '비밀번호가 너무 약해요. 6자 이상으로 해 주세요.',
