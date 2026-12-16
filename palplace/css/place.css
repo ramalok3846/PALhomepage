@@ -180,3 +180,8 @@ html[data-layout=pc] .pfoot{border-top:1px solid var(--border);padding:var(--s5)
 html[data-layout=pc] .ab-feat{grid-template-columns:1fr 1fr}
 .plan{margin-bottom:var(--s3);background:var(--surface-soft)}
 .search .btn{white-space:nowrap;flex:none}.ttl picture{display:inline-block;vertical-align:middle}
+
+/* ===== 오프라인 · 설치 ===== */
+#offbar{display:none;position:fixed;top:0;left:0;right:0;z-index:40;background:var(--text);color:var(--on-primary);text-align:center;font-size:13px;padding:6px 12px}
+html.offline #offbar{display:block}html.offline .top,html.offline .pc-top{margin-top:30px}
+.inst .row{align-items:center}.inst .btn{padding:8px 16px;flex:none}

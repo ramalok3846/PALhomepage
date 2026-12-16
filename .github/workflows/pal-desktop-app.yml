@@ -1,4 +1,4 @@
-# PAL 윈도우 앱(EXE) 빌드 — apps/pal-desktop/ 이 바뀌면 학부모 앱 · 출결 앱 설치 파일을 만들어요. (아직 Actions 에서 실제로 돌려 보지 못했어요)
+# PAL 윈도우 앱(EXE) 빌드 — apps/pal-desktop/ 이 바뀌면 학부모 앱 · 출결 앱 · PAL플레이스 설치 파일을 만들어요. (아직 Actions 에서 실제로 돌려 보지 못했어요)
 name: pal-desktop-app
 on:
   push:
@@ -23,6 +23,8 @@ jobs:
             name: PAL-parents-setup.exe   # 사이트(/api/download)가 찾는 파일 이름과 같아야 해요
           - app: attend
             name: PAL-attend-setup.exe
+          - app: place
+            name: PAL-place-setup.exe   # PAL플레이스 (palplace/ 사이트를 앱 창으로 열어요)
     defaults:
       run:
         working-directory: apps/pal-desktop

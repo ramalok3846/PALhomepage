@@ -1,0 +1,22 @@
+{
+  "appId": "kr.ramalok.palplace",
+  "appName": "PAL플레이스",
+  "webDir": "www",
+  "backgroundColor": "#F6F4FF",
+  "loggingBehavior": "none",
+  "server": {
+    "url": "https://m.ramalok.kr/palplace/",
+    "cleartext": false,
+    "allowNavigation": ["m.ramalok.kr", "www.ramalok.kr", "ramalok.kr", "palhomepage.vercel.app", "*.ramalok.kr", "accounts.google.com", "*.firebaseapp.com"]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

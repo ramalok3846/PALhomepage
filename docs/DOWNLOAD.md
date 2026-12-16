@@ -15,3 +15,8 @@
 
 ## 코드
 `lib/download-core.js`(핵심) · `lib/gcs-sign.js`(V4 서명) · `api/download.js`(Vercel) · `lib/worker-api.mjs`(Worker). 테스트: `node scripts/worker-api-test.mjs`.
+
+## PAL플레이스 앱 (Windows EXE · Android APK)
+- 파일 이름: `PAL-place-setup.exe` (`pal-desktop-app` 워크플로, `apps/pal-desktop` 의 `PAL_APP=place`), `PAL-place.apk` (`pal-place-app` 워크플로, `apps/pal-place`, Capacitor). 아이폰은 만들지 않아요.
+- main 에서 빌드되면 Firebase Storage `releases/apps/` 로 올라가고, `/api/download?file=<이름>&consent=<앱 이용약관 버전>`(로그인 없음)이 임시 링크를 줘요. 올라오기 전에는 "준비 중"으로 보여요. EXE 자동 업데이트는 `/api/app-update/place/…`.
+- 화면: `palplace/` 의 "앱 설치" 창(설치 버튼을 누르면 앱 이용약관 동의로 봐요). APK 는 화면을 https://m.ramalok.kr/palplace/ 에서 불러오고 서비스 워커로 오프라인에서도 열려요.

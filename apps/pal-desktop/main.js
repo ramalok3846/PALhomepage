@@ -1,15 +1,17 @@
 // PAL 윈도우 앱 (Electron). 라이브 사이트를 앱 창으로 열고, 알림 · 화면 켜 두기 · (출결 앱) 전체 화면 고정을 도와요.
+//  PAL_APP=place   → PAL플레이스 (장소·리뷰, 일반 사용자)
 //  PAL_APP=parent  → PAL edu 패런츠 (학부모)    PAL_APP=attend → PALAttend 출결 (입구 컴퓨터, 키오스크 고정 + 로그인 때 자동 실행)
 //  빌드할 때 electron-builder.config.cjs 가 package.json 의 palApp 에 값을 넣어요. 개발 중에는 PAL_APP 환경변수로 골라요.
 'use strict';
 const { app, BrowserWindow, ipcMain, Tray, nativeImage, Menu, globalShortcut, powerSaveBlocker, session, shell, dialog, Notification } = require('electron');
 const path = require('path');
 const pkg = require('./package.json');
-const KIND = (pkg.palApp || process.env.PAL_APP || 'parent') === 'attend' ? 'attend' : 'parent';
+const KIND = (['attend', 'place'].includes(pkg.palApp || process.env.PAL_APP) ? (pkg.palApp || process.env.PAL_APP) : 'parent');
 const BASE = process.env.PAL_BASE || 'https://www.ramalok.kr';
 const CFG = {
   parent: { name: 'PAL edu 패런츠', url: BASE + '/palparents/', kiosk: false },
   attend: { name: 'PALAttend 출결', url: BASE + '/palacademy/?mode=attend', kiosk: true },
+  place: { name: 'PAL플레이스', url: BASE + '/palplace/', kiosk: false },
 }[KIND];
 const ALLOW_HOSTS = new Set(['www.ramalok.kr', 'ramalok.kr', 'palhomepage.vercel.app', 'accounts.google.com']);
 const trusted = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && (ALLOW_HOSTS.has(x.hostname) || /\.ramalok\.kr$/.test(x.hostname) || /\.firebaseapp\.com$/.test(x.hostname) || /\.googleapis\.com$/.test(x.hostname)); } catch (e) { return false; } };
@@ -19,7 +21,7 @@ let win = null, kiosk = CFG.kiosk, blocker = null, tray = null, quitting = false
 const ICON = path.join(__dirname, 'build', `icon-${KIND}.png`); // 창 · 작업 표시줄 아이콘 (설치 파일 아이콘은 electron-builder 가 .ico 로 넣어요)
 
 function create() {
-  win = new BrowserWindow({ width: KIND === 'attend' ? 1280 : 460, height: KIND === 'attend' ? 800 : 860, minWidth: 360, minHeight: 600, title: CFG.name, backgroundColor: '#0F1B2D', autoHideMenuBar: true, fullscreen: kiosk, kiosk, icon: ICON,
+  win = new BrowserWindow({ width: KIND === 'attend' ? 1280 : KIND === 'place' ? 1180 : 460, height: KIND === 'attend' ? 800 : KIND === 'place' ? 820 : 860, minWidth: 360, minHeight: 600, title: CFG.name, backgroundColor: '#0F1B2D', autoHideMenuBar: true, fullscreen: kiosk, kiosk, icon: ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
   Menu.setApplicationMenu(null);
   win.loadURL(CFG.url);
@@ -124,7 +126,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(trusted(wc.getURL()) && ['notifications', 'media', 'fullscreen', 'mediaKeySystem', 'clipboard-sanitized-write'].includes(permission)));
   blocker = powerSaveBlocker.start('prevent-display-sleep'); // 화면 · 앱이 절전으로 멈춰 알림이 늦는 걸 막아요 (안드로이드의 배터리 최적화 제외와 같은 목적)
   if (app.isPackaged && !loadSet().autostartInit) { app.setLoginItemSettings({ openAtLogin: true }); saveSet({ autostartInit: true }); } // 처음 한 번 '로그온 시 자동 실행'으로 등록해요 (출결: 입구 컴퓨터 · 학부모: 꺼져 있으면 알림을 못 받아서). 앱 설정에서 끌 수 있어요 (이후에는 설정에서 켜고 끌 수 있어요)
-  app.setAppUserModelId(KIND === 'attend' ? 'kr.ramalok.palattend.desktop' : 'kr.ramalok.palparents.desktop'); // 윈도우 알림에 앱 이름이 보이게
+  app.setAppUserModelId({ attend: 'kr.ramalok.palattend.desktop', place: 'kr.ramalok.palplace.desktop' }[KIND] || 'kr.ramalok.palparents.desktop'); // 윈도우 알림에 앱 이름이 보이게
   create(); setupTray(); setupUpdates();
   // 출결 앱 앱 고정(키오스크) 켜기/끄기: Ctrl+Alt+Shift+K — 학원 직원이 나올 때 써요
   globalShortcut.register('CommandOrControl+Alt+Shift+K', () => setKiosk(!kiosk));
