@@ -26,13 +26,24 @@ export function loadBankEngine() {
   return ready;
 }
 const pools = {};
+// 서버가 몇 분마다 올리는 새 검증 문제(palmath/bankx) — 은행 파일에 합쳐지기 전에도 바로 보여 줘요. 열 때마다 · 1분마다 새로 받아요.
+async function loadLive(level, grade) {
+  try {
+    if (!window.palDb) window.palDb = { get: (p) => AC().db().get(p) };
+    const B = window.PAL.bank, q = quarantine ? await quarantine : new Set();
+    return (await B.loadLive()).filter((x) => x.info && x.info.level === level && Number(x.info.grade) === Number(grade) && !q.has(x.id));
+  } catch (e) { return []; }
+}
 export async function loadPool(level, grade) {
   await loadBankEngine();
   const B = window.PAL.bank, key = level + '-' + grade;
   if (!quarantine) quarantine = B.loadQuarantine(BASE + 'data/');
   if (!pools[key]) pools[key] = Promise.all([B.loadSet(BASE + 'data/', level, String(grade)), quarantine]).then(([l, q]) => l.filter((x) => !q.has(x.id)));
   pools[key].catch(() => { delete pools[key]; });
-  return pools[key];
+  const [base, live] = await Promise.all([pools[key], loadLive(level, grade)]);
+  if (!live.length) return base;
+  const have = new Set(base.map((x) => x.id));
+  return base.concat(live.filter((x) => !have.has(x.id)));
 }
 const cleanCh = (s) => (window.PAL && window.PAL.engine ? window.PAL.engine.clean(s) : String(s).replace(/^\d+\.\s*/, ''));
 
@@ -154,7 +165,9 @@ export function BankDialog({ grade, have, kind, onKind, onClose, onInsert }) {
   const [rand, setRand] = useState(10);
   const listRef = useRef(null);
   const up = (k, v) => setF((o) => { const n = Object.assign({}, o, { [k]: v }); const R = { level: ['grade', 'sem', 'ch', 'concept'], grade: ['sem', 'ch', 'concept'], sem: ['ch', 'concept'], ch: ['concept'] }; (R[k] || []).forEach((x) => { n[x] = x === 'grade' ? 1 : ''; }); return n; });
-  useEffect(() => { let on = true; setPool(null); setErr(''); setPage(0); loadPool(f.level, f.grade).then((l) => on && setPool(l)).catch((e) => on && setErr(e.message || String(e))); return () => { on = false; }; }, [f.level, f.grade]);
+  useEffect(() => { let on = true; setPool(null); setErr(''); setPage(0); loadPool(f.level, f.grade).then((l) => on && setPool(l)).catch((e) => on && setErr(e.message || String(e)));
+    const t = setInterval(() => loadPool(f.level, f.grade).then((l) => on && setPool((o) => (o && o.length === l.length ? o : l))).catch(() => {}), 60000); // 1분마다 새 문제 확인
+    return () => { on = false; clearInterval(t); }; }, [f.level, f.grade]);
   useEffect(() => { setPage(0); if (listRef.current) listRef.current.scrollTop = 0; }, [f, seed]);
   const chapters = useMemo(() => { if (!pool) return []; const m = new Map(); pool.forEach((x) => { if ((!f.sem || String(x.info.semester) === f.sem) && !m.has(x.ck)) m.set(x.ck, x.info); }); return Array.from(m.entries()).sort((a, b) => a[1].semester - b[1].semester || (parseInt(a[1].chapter, 10) || 0) - (parseInt(b[1].chapter, 10) || 0)).map(([ck, i]) => [ck, `${f.sem ? '' : i.semester + '학기 '}${cleanCh(i.chapter)}${i.revision === '2015' ? ' (2015)' : ''}`]); }, [pool, f.sem]);
   const concepts = useMemo(() => { if (!pool || !f.ch) return []; const x = pool.find((y) => y.ck === f.ch); if (!x) return []; try { return window.PAL.engine.outline(x.info).sections.map((s) => [String(s.idx), `${s.idx + 1}. ${s.title}`]); } catch (e) { return []; } }, [pool, f.ch]);
