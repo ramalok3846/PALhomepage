@@ -46,7 +46,7 @@
       { q: '구글과 이메일 로그인을 둘 다 쓰면 어떻게 되나요?', a: '로그인 방식마다 별도 계정으로 인식될 수 있으니, 사용하시던 한 가지 방식으로 계속 로그인해 주세요.' },
       { q: '문의는 어디로 하나요?', a: '홈페이지 왼쪽 아래 상담 창이나 고객지원 페이지에 남겨 주시면 확인 후 답변드립니다.' }
     ],
-    theme: { preset: 'navy', c1: '#0B2A6F', c2: '#0B2A6F', fg: 'light' },
+    theme: { preset: 'purple', c1: '#7B6CDA', c2: '#7B6CDA', fg: 'light' },
     logo: { src: '', alt: 'PAL', show: true },
     link: { label: '자세히 보기', url: '/integration' },
     link2: { label: '개정 약관 확인', url: '/terms' },
@@ -83,7 +83,7 @@
       { q: '점검 일정은 어디서 확인하나요?', a: '이 페이지와 홈페이지 상단 배너·공지로 안내합니다.' },
       { q: '문의는 어디로 하나요?', a: '홈페이지 왼쪽 아래 상담 창이나 고객지원 페이지에 남겨 주시면 확인 후 답변드립니다.' }
     ],
-    theme: { preset: 'indigo', c1: '#3A3494', c2: '#3A3494', fg: 'light' },
+    theme: { preset: 'indigo', c1: '#5A49BC', c2: '#5A49BC', fg: 'light' },
     logo: { src: '', alt: '빨드 AI', show: true },
     link: { label: '오픈 안내 보기', url: '/notice?id=bbald-open' },
     link2: { label: '빨드 AI 바로가기', url: '/bbald_ai' },
@@ -162,7 +162,7 @@
       { q: '앱(PAL 모니터, PALbrowser 등) 아이콘도 바뀌나요?', a: '사이트의 로고와 탭 아이콘이 먼저 바뀌어요. 설치형 앱의 아이콘은 업데이트로 순서대로 바뀔 수 있어요.' },
       { q: '의견이 있어요.', a: '홈페이지 왼쪽 아래 상담 창이나 고객지원 페이지에 남겨 주세요.' }
     ],
-    theme: { preset: 'navy', c1: '#0B2A6F', c2: '#0B2A6F', fg: 'light' },
+    theme: { preset: 'purple', c1: '#7B6CDA', c2: '#7B6CDA', fg: 'light' },
     logo: { src: '/brand/pal-logo.svg', alt: 'PAL 새 로고', show: true },
     link: { label: '자세히 보기', url: '/notice?id=new-logo' },
     link2: { label: '구·신 로고 보기', url: '/test' },
@@ -178,7 +178,7 @@
       name: '새 공지', kicker: '공지', cdLabel: '남은 시간', brand: '',
       title: '새 공지', subtitle: '', body: '',
       milestones: [], progress: [], changes: [], faq: [],
-      theme: { preset: 'navy', c1: '#0B2A6F', c2: '#0B2A6F', fg: 'light' },
+      theme: { preset: 'purple', c1: '#7B6CDA', c2: '#7B6CDA', fg: 'light' },
       logo: { src: '', alt: 'PAL', show: true },
       link: { label: '자세히 보기', url: '/notice?id=' + id }, link2: { label: '', url: '' },
       countdown: { enabled: false, target: 'next', doneText: '일정이 끝났어요.', hideAfterDays: 7 },
@@ -189,9 +189,9 @@
   }
   function defaultsFor(id) { return id === 'bbald-open' ? BBALD : id === 'palmath-open' ? PALMATH : id === 'new-logo' ? NEWLOGO : (id && id !== 'integration') ? blank(id) : DEFAULTS; }
   var PRESETS = {
-    navy: { name: '네이비', c1: '#0B2A6F' },
+    purple: { name: '연보라', c1: '#7B6CDA' },
     ink: { name: '잉크', c1: '#1B2030' },
-    indigo: { name: '남보라', c1: '#3A3494' },
+    indigo: { name: '남보라', c1: '#5A49BC' },
     teal: { name: '청록', c1: '#0F5C5A' },
     wine: { name: '와인', c1: '#7A2237' }
   };
@@ -301,7 +301,7 @@
     if (document.getElementById('pal-int-css')) return;
     var s = document.createElement('style'); s.id = 'pal-int-css';
     s.textContent = [
-      '.pal-int{--pi-ac:#0B2A6F;--pi-fg:#fff;--pi-card:#fff;--pi-ink:#1b2030;--pi-mut:#5b6376;--pi-line:#e1e5ee;--pi-soft:#f3f5fa;font-family:inherit;line-height:1.55}',
+      '.pal-int{--pi-ac:#7B6CDA;--pi-fg:#fff;--pi-card:#fff;--pi-ink:#1b2030;--pi-mut:#5b6376;--pi-line:#e1e5ee;--pi-soft:#f3f5fa;font-family:inherit;line-height:1.55}',
       '@media (prefers-color-scheme:dark){.pal-int{--pi-card:#171b25;--pi-ink:#e9ecf4;--pi-mut:#a6aec2;--pi-line:#2a3040;--pi-soft:#1e2330}}',
       '.pal-int.dark{--pi-fg:#1b2030}',
       '.pal-int-banners{position:relative;z-index:30}',

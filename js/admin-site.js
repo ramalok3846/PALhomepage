@@ -50,23 +50,79 @@ export function init(ctx) {
   }
 
   // ---------- 연말 정리(/test) ----------
+  // 임시저장(settings/yearendDraft) → 미리보기 → 게시(settings/yearend). 방문자 화면은 게시본만 써요.
   const SECS = [['look-back', '지난 시간 요약 문단'], ['timeline', '월별 타임라인'], ['base', '서비스 기반 소개'], ['ahead', '2027 계획'], ['logo', '새 로고 안내'], ['all', '전체 서비스 목록'], ['contact', '마무리 · 문의']];
+  const SEC_NAME = { 'tx-hero': '첫 화면', 'tx-manifesto': '요약', 'look-back': '요약', 'tx-numbers': '숫자', timeline: '타임라인', base: '기반 작업', 'tx-flip': '2026→2027', ahead: '2027 계획', logo: '새 로고 안내', all: '전체 서비스', contact: '마무리', 'tx-foot': '맨 아래' };
+  let leavesMod = null;
+  async function loadLeaves() {
+    if (!window.PalYearendLeaves) await new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = '/js/yearend-leaves.js?v=20261216a'; sc.onload = ok; sc.onerror = () => bad(new Error('편집 도구를 불러오지 못했어요')); document.head.appendChild(sc); });
+    if (!leavesMod) {
+      const html = await (await fetch('/js/yearend-source.txt', { cache: 'no-store' })).text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      leavesMod = window.PalYearendLeaves.leaves(doc).map((l) => ({ i: l.i, text: l.text, sec: l.sec }));
+    }
+    return leavesMod;
+  }
   async function viewYearend() {
-    const cur = (await read('settings/yearend')) || {};
+    const live = (await read('settings/yearend')) || {};
+    const dr = await read('settings/yearendDraft');
+    const hasDraft = !!dr;
+    const cur = dr || live;
+    const leaves = await loadLeaves();
+    const texts = Object.assign({}, cur.texts || {}); // { 번호: { o: 원래 글, t: 바꾼 글 } }
     const on = h('input', { type: 'checkbox' }); on.checked = cur.on !== false;
     const redirect = input({ value: cur.redirect || '/', placeholder: '/', 'aria-label': '꺼졌을 때 이동할 주소' });
-    const text = h('textarea', { class: 'ac-in', rows: 3, maxlength: 300, placeholder: '비우면 기본 문장을 써요', 'aria-label': '요약 문단' }); text.value = cur.manifesto || '';
+    const alias = input({ value: cur.alias || '', placeholder: '예: /2026', 'aria-label': '추가 주소' });
     const hide = SECS.map(([id, t]) => { const c = h('input', { type: 'checkbox' }); c.checked = !!(cur.hide && cur.hide[id]); return [id, c, h('label', { style: 'display:block;margin:4px 0' }, c, ' ' + t + ' 숨기기')]; });
-    const save = btn('저장', async () => {
-      const next = { on: on.checked, redirect: /^\/(?!\/)/.test(redirect.value.trim()) ? redirect.value.trim() : '/', manifesto: text.value.trim().slice(0, 300), hide: {}, ts: Date.now() };
+    const collect = () => {
+      const next = { on: on.checked, redirect: /^\/(?!\/)/.test(redirect.value.trim()) ? redirect.value.trim() : '/', alias: '', hide: {}, texts: {}, ts: Date.now() };
+      const al = alias.value.trim();
+      if (al) { if (!/^\/[A-Za-z0-9_\-\/]{1,60}$/.test(al) || /^\/(admin|api|brand|css|js|logout|404|test)(\/|$)/i.test(al)) throw new Error('추가 주소는 /로 시작하는 영문·숫자·-·_ 만 쓸 수 있고, 사이트가 쓰는 주소는 안 돼요.'); next.alias = al; }
       hide.forEach(([id, c]) => { if (c.checked) next.hide[id] = true; });
-      await set(ref(db, 'settings/yearend'), next); audit('site.yearend', 'test', on.checked ? '공개' : '비공개'); toast('저장했어요. /test 에 바로 반영돼요.');
+      Object.keys(texts).forEach((k) => { const e = texts[k]; if (e && e.t && e.t !== e.o) next.texts[k] = { o: e.o, t: e.t }; });
+      return next;
+    };
+    const status = note(hasDraft ? '임시저장본이 있어요. (게시 전까지 방문자에게는 보이지 않아요)' : '게시된 내용을 불러왔어요.');
+    // 글 편집 목록
+    const filter = input({ placeholder: '글 검색', 'aria-label': '글 검색' });
+    const list = h('div', { style: 'max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px' });
+    const draw = () => {
+      const q = filter.value.trim();
+      list.textContent = '';
+      let lastSec = '';
+      leaves.forEach((l) => {
+        const cur2 = texts[l.i] ? texts[l.i].t : l.text;
+        if (q && !(l.text + cur2).includes(q)) return;
+        if (l.sec !== lastSec) { lastSec = l.sec; list.appendChild(h('div', { text: SEC_NAME[l.sec] || l.sec || '기타', style: 'font-weight:700;margin:12px 0 4px;color:var(--primary-deep,inherit)' })); }
+        const ta = h('textarea', { class: 'ac-in', rows: l.text.length > 50 || l.text.includes('\n') ? 3 : 1, maxlength: 400, 'aria-label': l.text.slice(0, 30), style: 'width:100%;resize:vertical' });
+        ta.value = cur2;
+        ta.addEventListener('input', () => { if (ta.value === l.text) delete texts[l.i]; else texts[l.i] = { o: l.text, t: ta.value }; });
+        list.appendChild(h('div', { style: 'margin:6px 0' }, ta, texts[l.i] ? h('div', { class: 'ac-note', text: '원래: ' + l.text }) : null));
+      });
+      if (!list.firstChild) list.appendChild(note('일치하는 글이 없어요.'));
+    };
+    filter.addEventListener('input', draw); draw();
+    const saveDraft = btn('임시저장', async () => { const next = collect(); await set(ref(db, 'settings/yearendDraft'), next); audit('site.yearendDraft', 'test', Object.keys(next.texts).length + '곳'); status.textContent = '임시저장했어요. "미리보기"로 확인한 뒤 게시하세요.'; toast('임시저장했어요.'); }, false);
+    const publish = btn('게시', async () => {
+      const next = collect();
+      if (!await askConfirm({ title: '/test 를 게시할까요?', message: `글 ${Object.keys(next.texts).length}곳을 바꾼 내용으로 방문자 화면에 바로 반영돼요.${next.on ? '' : '\n(페이지 공개가 꺼져 있어서 방문자는 ' + next.redirect + ' 로 이동해요.)'}${next.alias ? '\n추가 주소 ' + next.alias + ' → /test 도 함께 연결해요.' : ''}`, okText: '게시' })) return;
+      await set(ref(db, 'settings/yearendDraft'), next);
+      await set(ref(db, 'settings/yearend'), next);
+      // 추가 주소는 '주소 이동'(없는 주소 → /test)으로 연결해요. 이전에 이 기능으로 만든 항목은 교체해요.
+      const rv = await read('settings/redirects/list');
+      const rl = (Array.isArray(rv) ? rv : rv ? Object.values(rv) : []).filter((x) => x && x.note !== 'yearend');
+      if (next.alias) rl.push({ from: next.alias, to: '/test', code: 302, enabled: true, note: 'yearend' });
+      await set(ref(db, 'settings/redirects'), { list: rl, ts: Date.now() });
+      audit('site.yearend', 'test', (next.on ? '공개' : '비공개') + ' · ' + Object.keys(next.texts).length + '곳');
+      status.textContent = '게시했어요. 방문자 화면에 바로 반영돼요.'; toast('게시했어요.');
     });
+    const reset = btn('게시본으로 되돌리기', async () => { if (!await askConfirm({ title: '임시저장본을 버릴까요?', message: '임시저장한 내용을 지우고 게시된 내용으로 돌아가요.', okText: '되돌리기', danger: true })) return; await set(ref(db, 'settings/yearendDraft'), null); toast('되돌렸어요.'); load(); }, false);
+    const manifestoNote = note('글을 바꾸면 원래 글과 번호가 모두 맞는 곳에만 적용돼요. /test 페이지 구성이 나중에 바뀌면 달라진 곳은 원래 글로 보여요. 링크 주소·이미지·숫자는 코드에서 바꿔요.');
     return [
-      section('페이지 공개', h('label', { style: 'display:block' }, on, ' /test 연말 정리 페이지를 공개'), note('끄면 방문자가 /test 를 열 때 아래 주소로 이동해요. 관리자 확인용: /test?preview=1'), row(h('span', { text: '이동할 주소' }), redirect)),
+      section('상태', status, row(saveDraft, publish, h('a', { href: '/test?preview=1&draft=1', target: '_blank', rel: 'noopener', class: 'btn btn-ghost btn-sm', text: '임시저장본 미리보기' }), h('a', { href: '/test', target: '_blank', rel: 'noopener', class: 'btn btn-ghost btn-sm', text: '공개 중인 /test' }), reset)),
+      section('페이지 공개 · 주소', h('label', { style: 'display:block' }, on, ' /test 연말 정리 페이지를 공개'), row(h('span', { text: '꺼졌을 때 이동할 주소' }), redirect), row(h('span', { text: '추가 주소 (선택)' }), alias), note('추가 주소를 적으면 그 주소로 들어와도 /test 로 연결돼요. (예: /2026) 게시할 때 "주소 이동"에 함께 저장돼요. 이미 있는 주소는 쓸 수 없어요.')),
       section('보이는 구역', ...hide.map((x) => x[2])),
-      section('요약 문단 글', text, note('\"8월 9일\" 같은 강조 구절은 기본 문장에서만 표시돼요.')),
-      row(save, h('a', { href: '/test?preview=1', target: '_blank', rel: 'noopener', class: 'btn btn-ghost btn-sm', text: '/test 열어 보기' }))
+      section('글 바꾸기', manifestoNote, filter, list)
     ];
   }
 
@@ -117,30 +173,57 @@ export function init(ctx) {
   }
 
   // ---------- 서비스 카드 연결 현황 ----------
+  // 폴더가 있는지만 보지 않고, 실제로 그 주소를 열어 보고(서버가 대신 확인: /_pal/route-check) 열리는 것만 카드로 넣어요.
+  const check = async (path) => { try { const r = await fetch('/_pal/route-check?path=' + encodeURIComponent(path), { cache: 'no-store' }); return await r.json(); } catch (e) { return { ok: false, status: 0, error: '확인하지 못했어요.' }; } };
   async function viewServices() {
     const home = (await read('settings/home')) || {};
     const items = (home.services && home.services.items) || [];
     const key = (u) => String(u || '').replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase();
     const have = new Map(items.filter(Boolean).map((it) => [key(it.url), it]));
     const auto = !(home.services && home.services.auto === false);
-    const list = window.PalConnected || [];
+    const list = (window.PalConnected || []).slice();
+    const results = new Map();
     const tbl = h('div');
-    list.forEach((c) => {
-      const it = have.get(key(c.url));
-      const st = it ? (it.visible === false ? '카드 있음 · 숨김' : '카드 있음') : (auto ? '자동으로 보여요 (게시본에는 없음)' : '카드 없음');
-      tbl.appendChild(row(c.image ? h('img', { src: c.image, alt: '', width: 28, height: 28, style: 'border-radius:7px' }) : h('span', { text: '·', style: 'width:28px;text-align:center' }), h('b', { text: c.name }), h('code', { text: c.url }), h('span', { text: st, style: 'opacity:.75' })));
-    });
-    const add = btn('없는 서비스를 게시본에 바로 추가', async () => {
-      const missing = list.filter((c) => !have.has(key(c.url)));
-      if (!missing.length) return toast('모두 카드에 있어요.');
-      
-      if (!await askConfirm({ title: `${missing.length}개를 홈페이지에 바로 게시할까요?`, message: missing.map((m) => '· ' + m.name).join('\n') + '\n\n공개 중인 홈페이지 서비스 카드 뒤에 붙여요. 다른 내용은 건드리지 않아요.', okText: '게시' })) return;
-      const next = items.concat(missing.map((c) => ({ id: c.id, icon: '', image: c.image || '', name: c.name, desc: c.desc || '', detail: '', url: c.url, visible: true, badge: '', category: '' })));
+    const cellFor = (c) => {
+      const it = have.get(key(c.url)), r = results.get(c.url);
+      const conn = !r ? '확인 전' : r.ok ? '열려요' + (r.final ? ' → ' + r.final : '') : '안 열려요 (' + (r.status || r.error || '연결 실패') + ')';
+      const st = it ? (it.visible === false ? '카드 있음 · 숨김' : '카드 있음') : (auto ? '자동으로 보여요' : '카드 없음');
+      return row(c.image ? h('img', { src: c.image, alt: '', width: 28, height: 28, style: 'border-radius:7px' }) : h('span', { text: '·', style: 'width:28px;text-align:center' }), h('b', { text: c.name }), h('code', { text: c.url }),
+        h('span', { text: conn, style: 'font-weight:600;color:' + (!r ? 'inherit' : r.ok ? '#1a7f4b' : '#b42318') }), h('span', { text: st, style: 'opacity:.75' }));
+    };
+    const draw = () => { tbl.textContent = ''; list.forEach((c) => tbl.appendChild(cellFor(c))); };
+    draw();
+    const msg = note('');
+    const runChecks = btn('접속 확인', async () => {
+      msg.textContent = '주소를 하나씩 열어 보는 중이에요…';
+      await Promise.all(list.map(async (c) => { results.set(c.url, await check(c.url)); draw(); }));
+      const bad = list.filter((c) => !(results.get(c.url) || {}).ok);
+      msg.textContent = bad.length ? `열리지 않는 주소 ${bad.length}개: ` + bad.map((c) => c.url).join(', ') : '모든 주소가 열려요.';
+    }, false);
+    const custom = input({ placeholder: '/주소 직접 확인 (예: /bbald_ai)', 'aria-label': '직접 확인할 주소' });
+    const addCustom = btn('확인 후 목록에 추가', async () => {
+      const p = custom.value.trim();
+      if (!/^\/[A-Za-z0-9_\-\/.%]{1,120}$/.test(p)) return toast('/로 시작하는 주소를 적어 주세요.', 'err');
+      const r = await check(p);
+      if (!r.ok) return toast(`열리지 않아요 (${r.status || r.error || '연결 실패'})`, 'err');
+      const name = (r.title || p).split(/\s[—–|·-]\s/)[0].slice(0, 40);
+      list.push({ id: p.replace(/\W+/g, '-').replace(/^-|-$/g, ''), name, desc: (r.desc || '').slice(0, 60), url: p, image: /^(\/|https:)/.test(r.icon || '') && !/^\/\//.test(r.icon || '') ? r.icon : '' });
+      results.set(p, r); draw(); toast('목록에 넣었어요. 아래 "게시본에 바로 추가"로 올려요.'); custom.value = '';
+    }, false);
+    const add = btn('열리는 서비스를 게시본에 바로 추가', async () => {
+      msg.textContent = '확인하는 중이에요…';
+      await Promise.all(list.map(async (c) => { if (!results.has(c.url)) results.set(c.url, await check(c.url)); }));
+      draw();
+      const missing = list.filter((c) => !have.has(key(c.url)) && (results.get(c.url) || {}).ok);
+      const skipped = list.filter((c) => !have.has(key(c.url)) && !(results.get(c.url) || {}).ok);
+      if (!missing.length) { msg.textContent = '새로 넣을 수 있는 서비스가 없어요.' + (skipped.length ? ` (열리지 않아 제외: ${skipped.map((c) => c.url).join(', ')})` : ''); return; }
+      if (!await askConfirm({ title: `${missing.length}개를 홈페이지에 바로 게시할까요?`, message: missing.map((m) => '· ' + m.name + ' (' + m.url + ')').join('\n') + (skipped.length ? '\n\n열리지 않아 제외: ' + skipped.map((c) => c.url).join(', ') : '') + '\n\n공개 중인 홈페이지 서비스 카드 뒤에 붙여요. 다른 내용은 건드리지 않아요.', okText: '게시' })) { msg.textContent = ''; return; }
+      const next = items.concat(missing.map((c) => { const r = results.get(c.url) || {}; return { id: c.id, icon: '', image: c.image || (/^(\/|https:)/.test(r.icon || '') && !/^\/\//.test(r.icon || '') ? r.icon : ''), name: c.name || (r.title || c.url).split(/\s[—–|·-]\s/)[0], desc: c.desc || (r.desc || '').slice(0, 60), detail: '', url: c.url, visible: true, badge: '', category: '' }; }));
       await set(ref(db, 'settings/home/services/items'), next);
       audit('site.servicesImport', 'home', missing.map((m) => m.id).join(','));
       toast(`${missing.length}개를 추가했어요. 공개 페이지에 바로 반영돼요.`); load();
     });
-    return [section('연결된 서비스 ' + list.length + '개', note('config/site.json 의 서비스 주소와 각 페이지의 이름·아이콘을 모은 목록이에요. 홈 편집 > 바로가기 카드의 "자동으로 넣기"가 켜져 있으면 방문자 화면에는 자동으로 보여요. (' + (auto ? '켜짐' : '꺼짐') + ')'), tbl, row(add))];
+    return [section('연결된 서비스 ' + list.length + '개', note('config/site.json 의 서비스 주소를 실제로 열어 보고, 열리는 것만 카드로 넣어요. 홈 편집 > 바로가기 카드의 "자동으로 넣기"가 켜져 있으면 방문자 화면에는 자동으로 보여요. (' + (auto ? '켜짐' : '꺼짐') + ')'), tbl, row(runChecks, add), msg, row(custom, addCustom))];
   }
 
   const VIEWS = { brand: viewBrand, yearend: viewYearend, redirects: viewRedirects, services: viewServices };

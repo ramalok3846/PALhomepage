@@ -31,6 +31,8 @@ const t = async (host, p, exp, msg, env) => {
 for (const h of ['www.ramalok.kr', 'ramalok.kr', 'palhomepage.vercel.app']) {
   await t(h, '/', 'fetch /site/index.html', '루트 홈페이지는 site/index.html 을 가져와요 (404 방지)');
   await t(h, '/terms', 'fetch /site/terms.html', '이용약관');
+  { const rc = await run(h, '/_pal/route-check?path=/doraksil/'); const j = rc.r && (await rc.r.json()); const okk = j && j.ok === true && j.status === 200; if (!okk) { fail++; console.log('FAIL route-check', JSON.stringify(j)); } else console.log('PASS 접속 확인 API'); }
+  { const rc = await run(h, '/_pal/route-check?path=/../etc'); if (!rc.r || rc.r.status !== 400) { fail++; console.log('FAIL route-check 잘못된 주소는 400'); } else console.log('PASS 접속 확인 API: 잘못된 주소 거절'); }
   await t(h, '/old-link', 'redirect /pal_browser 301', '관리자 주소 이동(없는 주소일 때)');
   await t(h, '/off-link', 'redirect /404 302', '꺼 둔 주소 이동은 무시');
   await t(h, '/login', 'fetch /site/login.html', '로그인');

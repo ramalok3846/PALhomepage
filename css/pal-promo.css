@@ -1,7 +1,7 @@
 /* PAL 자체 홍보 (홈 상단 배너 · 영상 · 서비스 하단 슬롯 · 전체화면) — js/pal-promo.js 가 필요할 때만 불러와요.
  * 가볍게: 그림은 SVG, 움직임은 transform/opacity 만 써요. 화면에 안 보이면 멈추고(.pa-live 없음), "동작 줄이기" 설정이면 움직이지 않아요. */
 .pa, .pa * { box-sizing: border-box; }
-.pa { --ink: #06112E; --navy: #0B2A6F; --a: #2F6BFF; font-family: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; word-break: keep-all; line-height: 1.45; }
+.pa { --ink: #1E1B3A; --navy: #7B6CDA; --a: #7B6CDA; font-family: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; word-break: keep-all; line-height: 1.45; }
 .pa a { text-decoration: none; color: inherit; }
 .pa button { font: inherit; cursor: pointer; }
 .pa :focus-visible { outline: 3px solid rgba(255,255,255,.85); outline-offset: 2px; }

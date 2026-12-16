@@ -116,6 +116,8 @@ generated['js/site-hosts.js'] = `/* 자동 생성 파일 — config/site.json �
     list.push({ id: c.id, name: nm.slice(0, 40), desc: desc2, url: c.path, image: fs.existsSync(path.join(root, svg)) ? '/' + svg : '' });
   }
   for (const base of Object.keys(cfg.proxies)) { const id = base.slice(1); if (seen.has(id)) continue; const [nm, ds] = PROXY_INFO[base] || [id, '']; list.push({ id, name: nm, desc: ds, url: base, image: '', proxy: true }); }
+  list.unshift({ id: 'test', name: '2026 연말 정리', desc: '올해 만든 것과 내년 계획', url: '/test', image: '/favicon.svg' }); // 기본으로 카드에 넣을 일반 페이지
+  generated['js/yearend-source.txt'] = fs.readFileSync(path.join(root, 'site/test.html'), 'utf8'); // 관리자 '연말 정리' 글 편집기가 읽는 원본 (같은 도메인에서 읽으려고 복사)
   generated['js/connected-services.js'] = `/* 자동 생성 파일 — \`npm run sync\` 가 config/site.json 과 각 서비스 HTML 로 만들어요. (직접 고치지 마세요)
  * 연결된 서비스 목록: 홈 "바로가기 카드"가 목록에 없는 서비스를 자동으로 보여 주고(관리자 > 사이트 설정 > 바로가기 카드의 "새 서비스 자동 추가"),
  * 관리자 화면의 "연결된 서비스 가져오기" 버튼이 이 목록(+ 실제 페이지의 제목·설명·아이콘)을 카드로 넣어 줘요. */

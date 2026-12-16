@@ -1,6 +1,6 @@
 /* PALbrowser 소개 · 다운로드 · 약관 페이지 공용 스타일 — PAL 차분한 네이비 */
 :root {
-  --navy: #0B2A6F; --ink: #06112E; --blue: #2F6BFF; --blue-deep: #1E4FD6; --tint: #EEF3FF; --tint2: #F6F8FD;
+  --navy: #7B6CDA; --ink: #1E1B3A; --blue: #7B6CDA; --blue-deep: #6A5AC8; --tint: #F1EEFD; --tint2: #F7F5FE;
   --bg: #F7F9FD; --card: #fff; --text: #0E1730; --sub: #55607A; --line: #DAE0EA; --ok: #12805C; --bad: #C23A4F; --warn: #A15C07;
   --r: 14px;
 }

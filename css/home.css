@@ -4,18 +4,18 @@
 
 :root {
   color-scheme: light dark;
-  --bg: #F6F7FA;
+  --bg: #F7F6FC;
   --card: #FFFFFF;
   --card-soft: #FFFFFF;
   --text: #1B2030;
   --muted: #5B6376;
   --faint: #8A92A6;
-  --line: #E1E5EE;
-  --primary: #4B44B8;
-  --primary-deep: #3A3494;
-  --tint: #EEF0F7;
-  --grad: linear-gradient(120deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%);
-  --grad-bar: linear-gradient(90deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%);
+  --line: #E6E3F3;
+  --primary: #6D5CD0;
+  --primary-deep: #5A49BC;
+  --tint: #F1EFFB;
+  --grad: linear-gradient(120deg, #6C5BD0 0%, #8272E0 55%, #A395EE 100%);
+  --grad-bar: linear-gradient(90deg, #6C5BD0 0%, #8272E0 55%, #A395EE 100%);
   --grad-soft: var(--tint);
   --shadow: 0 1px 2px rgba(27, 32, 48, 0.06), 0 4px 14px rgba(27, 32, 48, 0.05);
   --shadow-hover: 0 2px 4px rgba(27, 32, 48, 0.08), 0 8px 22px rgba(27, 32, 48, 0.09);
@@ -35,11 +35,11 @@
     --muted: #A6AEC2;
     --faint: #7B849A;
     --line: #262C3A;
-    --primary: #9A93F0;
-    --primary-deep: #B5B0F6;
+    --primary: #B0A6F4;
+    --primary-deep: #C6BEF7;
     --tint: #1E2330;
-    --grad: linear-gradient(120deg, #4E47C8 0%, #4867E6 55%, #3590F2 100%);
-    --grad-bar: linear-gradient(90deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%);
+    --grad: linear-gradient(120deg, #7B6CDA 0%, #8E80E6 55%, #B0A6F4 100%);
+    --grad-bar: linear-gradient(90deg, #6C5BD0 0%, #8272E0 55%, #A395EE 100%);
     --grad-soft: var(--tint);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.45);
@@ -57,11 +57,11 @@
   --muted: #A6AEC2;
   --faint: #7B849A;
   --line: #262C3A;
-  --primary: #9A93F0;
-  --primary-deep: #B5B0F6;
+  --primary: #B0A6F4;
+  --primary-deep: #C6BEF7;
   --tint: #1E2330;
-  --grad: linear-gradient(120deg, #4E47C8 0%, #4867E6 55%, #3590F2 100%);
-  --grad-bar: linear-gradient(90deg, #3A34A8 0%, #3F5BDF 55%, #2D86F0 100%);
+  --grad: linear-gradient(120deg, #7B6CDA 0%, #8E80E6 55%, #B0A6F4 100%);
+  --grad-bar: linear-gradient(90deg, #6C5BD0 0%, #8272E0 55%, #A395EE 100%);
   --grad-soft: var(--tint);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.45);
@@ -88,7 +88,7 @@ a { color: inherit; text-decoration: none; }
 img { max-width: 100%; display: block; }
 button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; border-radius: 10px; }
-::selection { background: rgba(75, 68, 184, 0.22); }
+::selection { background: rgba(109, 92, 208, 0.22); }
 
 .skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--primary); color: #fff; padding: 10px 16px; border-radius: 10px; }
 .skip:focus { left: 8px; }

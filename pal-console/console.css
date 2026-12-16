@@ -2,13 +2,13 @@
 :root{
   color-scheme: light dark;
   --bg:#F4F2FB;--panel:#fff;--panel-2:#FAF9FE;--text:#221C38;--muted:#6B6389;--faint:#9A92BC;--line:#E6E1F6;
-  --primary:#7C5CFC;--primary-deep:#5B3FD9;--tint:rgba(124,92,252,.10);--grad:linear-gradient(135deg,#7C5CFC 0%,#A06BFF 50%,#E58BD9 100%);
+  --primary:#7B6CDA;--primary-deep:#5B3FD9;--tint:rgba(124,92,252,.10);--grad:linear-gradient(135deg,#7B6CDA 0%,#A06BFF 50%,#E58BD9 100%);
   --danger:#E5485D;--danger-bg:rgba(229,72,93,.10);--ok:#2FA37E;--warn:#E59A1F;--shadow:0 8px 28px rgba(60,40,140,.10);--r:14px;
-  --c1:#7C5CFC;--c2:#2FA37E;--c3:#E59A1F;--c4:#E5485D;--c5:#3B9BE0;
+  --c1:#7B6CDA;--c2:#2FA37E;--c3:#E59A1F;--c4:#E5485D;--c5:#3B9BE0;
   --font:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',sans-serif;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E0B1A;--panel:#181330;--panel-2:#1E1838;--text:#F0EDFF;--muted:#B1A8D4;--faint:#7F76A6;--line:#2C2550;--primary:#9B80FF;--primary-deep:#B8A4FF;--tint:rgba(155,128,255,.14);--danger-bg:rgba(229,72,93,.16);--shadow:0 8px 28px rgba(0,0,0,.45);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0E0B1A;--panel:#181330;--panel-2:#1E1838;--text:#F0EDFF;--muted:#B1A8D4;--faint:#7F76A6;--line:#2C2550;--primary:#9B80FF;--primary-deep:#B8A4FF;--tint:rgba(155,128,255,.14);--danger-bg:rgba(229,72,93,.16);--shadow:0 8px 28px rgba(0,0,0,.45);color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E0B1A;--panel:#181330;--panel-2:#1E1838;--text:#F0EDFF;--muted:#B1A8D4;--faint:#7F76A6;--line:#2C2550;--primary:#A99CF0;--primary-deep:#B8A4FF;--tint:rgba(155,128,255,.14);--danger-bg:rgba(229,72,93,.16);--shadow:0 8px 28px rgba(0,0,0,.45);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E0B1A;--panel:#181330;--panel-2:#1E1838;--text:#F0EDFF;--muted:#B1A8D4;--faint:#7F76A6;--line:#2C2550;--primary:#A99CF0;--primary-deep:#B8A4FF;--tint:rgba(155,128,255,.14);--danger-bg:rgba(229,72,93,.16);--shadow:0 8px 28px rgba(0,0,0,.45);color-scheme:dark}
 :root[data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}
 [hidden]{display:none!important}

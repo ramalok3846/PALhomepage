@@ -99,19 +99,19 @@
       '.pg-card h2{font-size:1.15rem;letter-spacing:-.01em;margin:0 0 6px}',
       '.pg-card p{margin:0;color:var(--muted,#6B6389);font-size:.9rem}',
       '.pg-card input[type=password]{width:100%;margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid var(--line,#E6E1F6);background:var(--card-soft,var(--panel-2,#FAF9FE));color:inherit;font:inherit;font-size:1rem}',
-      '.pg-card input[type=password]:focus{outline:none;border-color:var(--primary,#7C5CFC);box-shadow:0 0 0 3px rgba(124,92,252,.2)}',
+      '.pg-card input[type=password]:focus{outline:none;border-color:var(--primary,#7B6CDA);box-shadow:0 0 0 3px rgba(124,92,252,.2)}',
       '.pg-msg{min-height:1.4em;margin-top:10px;color:#E5485D;font-size:.84rem;font-weight:600}',
       '.pg-msg.ok{color:#2FA37E}',
       '.pg-row{display:flex;gap:10px;margin-top:16px}',
       '.pg-btn{flex:1;padding:12px 14px;border-radius:12px;font:inherit;font-weight:800;font-size:.92rem;cursor:pointer;border:1px solid var(--line,#E6E1F6);background:var(--card,var(--panel,#fff));color:inherit}',
       '.pg-btn:disabled{opacity:.5;cursor:not-allowed}',
-      '.pg-btn.pri{border:0;color:#fff;background:linear-gradient(135deg,#7C5CFC,#A06BFF 50%,#E58BD9)}',
+      '.pg-btn.pri{border:0;color:#fff;background:linear-gradient(135deg,#7B6CDA,#A06BFF 50%,#E58BD9)}',
       '.pg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}',
       '.pg-tile{aspect-ratio:1/1;border-radius:14px;border:2px solid transparent;font-size:1.8rem;display:grid;place-items:center;cursor:pointer;padding:0;background-repeat:no-repeat;transition:transform .12s,border-color .12s,box-shadow .12s}',
       '.pg-tile:active{transform:scale(.92)}',
-      '.pg-tile.on{border-color:var(--primary,#7C5CFC);box-shadow:0 0 0 3px rgba(124,92,252,.28)}',
+      '.pg-tile.on{border-color:var(--primary,#7B6CDA);box-shadow:0 0 0 3px rgba(124,92,252,.28)}',
       '.pg-dots{display:flex;gap:6px;justify-content:center;min-height:12px;margin-top:12px}',
-      '.pg-dots i{width:10px;height:10px;border-radius:50%;background:var(--primary,#7C5CFC)}',
+      '.pg-dots i{width:10px;height:10px;border-radius:50%;background:var(--primary,#7B6CDA)}',
       '@media (prefers-reduced-motion:reduce){.pg-ov{animation:none}.pg-tile{transition:none}}'
     ].join('\n');
     var st = document.createElement('style');

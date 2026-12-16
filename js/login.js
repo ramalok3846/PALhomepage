@@ -220,14 +220,36 @@ async function afterLogin(user, via) {
   complete(user);
 }
 
+// ---------- 로그인 통제 예외 ----------
+// 로그인을 막아 둔 동안에도 최고관리자와 '로그인 통제 예외' 권한을 받은 관리자는 로그인할 수 있어요.
+// 막힌 화면의 "관리자 로그인"을 누르면 입력칸이 열리고, 로그인한 뒤 예외 계정이 아니면 바로 로그아웃돼요.
+let adminMode = false;
+async function isExempt(user) {
+  try {
+    if ((await get(ref(db, 'admins/' + user.uid))).val() !== true) return false;
+    const role = (await get(ref(db, 'adminRoles/' + user.uid))).val();
+    if (!role || role.grade === 'owner') return true;
+    return !!(role.perms && role.perms.loginBypass === true);
+  } catch (e) { return false; }
+}
+// 막힌 상태에서 로그인한 계정이 예외가 아니면 로그아웃하고 안내를 보여요 (true 면 여기서 멈춰요)
+async function stopIfBlocked(user, kind) {
+  if (!(emailOff || googleOff || !loginAllowed)) return false;
+  if (await isExempt(user)) return false;
+  try { await P.signOut(); } catch (e) {}
+  const b = window.palSecurity.block(kind);
+  say((b && b.text) || '지금은 로그인을 사용할 수 없어요.');
+  return true;
+}
+
 // ---------- 동작 ----------
 let busyNow = false;
 let pendingGoogle = null; // 이메일 가입 계정과 같은 이메일로 Google 로그인을 시도했을 때, 이메일 로그인 뒤에 연결할 Google 자격
-const busy = (on) => { busyNow = on; $('#lg-submit').disabled = on || emailOff; $('#lg-google').disabled = on || googleOff; };
+const busy = (on) => { busyNow = on; $('#lg-submit').disabled = on || (emailOff && !adminMode); $('#lg-google').disabled = on || (googleOff && !adminMode); };
 
 $('#lg-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!loginAllowed || emailOff) return say(window.palSecurity.block('email').text);
+  if ((!loginAllowed || emailOff) && !adminMode) return say(window.palSecurity.block('email').text);
   const email = $('#lg-email').value.trim(), pw = $('#lg-pw').value;
   if (!EMAIL_RE.test(email)) return say('이메일 형식이 올바르지 않아요.');
   if (!pw) return say('비밀번호를 입력해 주세요.');
@@ -237,6 +259,7 @@ $('#lg-form').addEventListener('submit', async (e) => {
     const c = await P.signIn(email, pw);
     // Google 로 로그인하려다 "이 이메일은 이메일 가입 계정"이라고 막혔던 경우: 이메일로 로그인한 지금 그 Google 로그인도 같은 계정에 연결해요
     if (pendingGoogle) { try { await P.linkCredential(pendingGoogle); } catch (le) { console.warn('Google 연결 실패', le && le.code); } pendingGoogle = null; }
+    if (await stopIfBlocked((c && c.user) || P.currentUser(), 'email')) { busy(false); return; }
     await afterLogin((c && c.user) || P.currentUser(), 'email');
   }
   catch (er) {
@@ -247,9 +270,9 @@ $('#lg-form').addEventListener('submit', async (e) => {
   busy(false);
 });
 $('#lg-google').addEventListener('click', async () => {
-  if (busyNow || !loginAllowed || googleOff) return;
+  if (busyNow || ((!loginAllowed || googleOff) && !adminMode)) return;
   busy(true); say('');
-  try { const c = await P.signInWithGoogle(); await afterLogin((c && c.user) || P.currentUser(), 'google'); }
+  try { const c = await P.signInWithGoogle(); if (await stopIfBlocked((c && c.user) || P.currentUser(), 'google')) { busy(false); return; } await afterLogin((c && c.user) || P.currentUser(), 'google'); }
   catch (er) {
     console.error(er);
     if (er && er.code === 'auth/account-exists-with-different-credential') {
@@ -280,9 +303,11 @@ function applySecurity(sec) {
   const bE = S.block('email'), bG = S.block('google');
   loginAllowed = L.enabled !== false; emailOff = !!bE; googleOff = !!bG;
   const form = $('#lg-form');
-  ['#lg-email', '#lg-pw'].forEach((id) => { $(id).disabled = emailOff; });
-  $('#lg-submit').disabled = emailOff || busyNow; $('#lg-reset').disabled = emailOff;
-  $('#lg-google').disabled = googleOff || busyNow;
+  const eo = emailOff && !adminMode, go = googleOff && !adminMode;
+  ['#lg-email', '#lg-pw'].forEach((id) => { $(id).disabled = eo; });
+  $('#lg-submit').disabled = eo || busyNow; $('#lg-reset').disabled = eo;
+  $('#lg-google').disabled = go || busyNow;
+  const ab = $('#lg-admin-in'); if (ab) ab.hidden = adminMode || !(emailOff || googleOff || !loginAllowed);
   S.paintBlock($('#lg-block-email'), bE);
   // 둘 다 같은 이유(회원 로그인 전체 중지)면 안내 상자를 한 번만 보여요
   S.paintBlock($('#lg-block-google'), bG && !(bE && bG.all) ? bG : null);
@@ -292,6 +317,7 @@ function applySecurity(sec) {
   idn.textContent = `${m % 60 === 0 ? m / 60 + '시간' : m + '분'} 동안 아무 활동이 없으면 안전을 위해 자동으로 로그아웃될 수 있어요.`;
   const n = $('#lg-note'); if (n.textContent.startsWith('지금은')) n.hidden = true;
 }
+$('#lg-admin-in').addEventListener('click', () => { adminMode = true; applySecurity(window.palSecurity.get()); say('관리자 계정으로 로그인해 주세요. 예외 권한이 없는 계정은 로그인 후 바로 로그아웃돼요.', true); try { $('#lg-email').focus(); } catch (e) {} });
 window.palSecurity.ready.then(applySecurity);
 window.palSecurity.onChange(applySecurity);
 

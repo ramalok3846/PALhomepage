@@ -8,11 +8,26 @@
   function safe(u) { return /^\/(?!\/)/.test(u || '') ? u : '/'; }
   var c = load();
   if (c.on === false && !/[?&]preview=1/.test(location.search)) { location.replace(safe(c.redirect)); return; }
-  if (c.hide && typeof c.hide === 'object') {
+  if (c.hide && typeof c.hide === 'object' && !/[?&]draft=1/.test(location.search)) {
     Object.keys(c.hide).forEach(function (id) { if (c.hide[id] && /^[\w-]+$/.test(id)) { var el = document.getElementById(id); if (el) el.hidden = true, el.style.display = 'none'; } });
   }
-  if (typeof c.manifesto === 'string' && c.manifesto.trim()) { var m = document.getElementById('tx-manifesto'); if (m) m.textContent = c.manifesto.trim().slice(0, 300); }
+  var draft = /[?&]preview=1/.test(location.search) && /[?&]draft=1/.test(location.search); // 관리자 미리보기: 임시저장본을 보여요
+  function applyTexts(cfg) {
+    if (typeof cfg.manifesto === 'string' && cfg.manifesto.trim()) { var m = document.getElementById('tx-manifesto'); if (m) m.textContent = cfg.manifesto.trim().slice(0, 300); }
+    var T = cfg.texts; if (!T || typeof T !== 'object' || !window.PalYearendLeaves) return;
+    window.PalYearendLeaves.leaves(document).forEach(function (l) {
+      var e = T[l.i]; if (!e || typeof e.t !== 'string' || e.o !== l.text) return; // 원래 글이 다르면(페이지가 바뀌었으면) 건드리지 않아요
+      window.PalYearendLeaves.setText(l.el, e.t.slice(0, 400));
+    });
+  }
+  if (!draft) applyTexts(c);
   if (!window.fetch) return;
+  if (draft) {
+    fetch('https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/yearendDraft.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d && typeof d === 'object') { if (d.hide) Object.keys(d.hide).forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = d.hide[id] ? 'none' : ''; }); applyTexts(d); }
+    }).catch(function () {});
+    return;
+  }
   fetch('https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/yearend.json', { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) {
