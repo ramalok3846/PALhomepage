@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" role="img" aria-label="PAL플레이스">
-  <!-- PAL플레이스 로고: 새 PAL 마크(A 스타일, brand/pal-mark.svg 와 같은 도형) + PAL 보라 바탕. 로고는 이 파일 하나만 바꾸면 돼요. -->
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFC"/><stop offset=".55" stop-color="#A06BFF"/><stop offset="1" stop-color="#E58BD9"/></linearGradient></defs>
-  <rect width="64" height="64" rx="14" fill="url(#g)"/>
-  <path transform="translate(7.40 4.70) scale(0.4200)" d="M22.0 38.49 L32.07 15.0 L60.59 17.68 L23.68 99.9 L75.69 115.0 L95.15 66.34 L57.23 53.93" fill="none" stroke="#fff" stroke-width="19.05" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10"/>
+  <!-- PAL플레이스 "서비스 아이콘"(위치 핀 + 별 = 장소 + 리뷰). 화면 안 로고 자리와 이 서비스의 탭 아이콘(파비콘)에만 써요.
+       PAL 전체 로고는 홈페이지 /brand/pal-logo.svg 를 그대로 따라가고(여기서 복사하지 않음), 아이콘 디자인을 바꿀 땐 이 파일 하나만 고쳐요. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFC"/><stop offset=".55" stop-color="#A06BFF"/><stop offset="1" stop-color="#E58BD9"/></linearGradient>
+    <linearGradient id="st" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8E6CFF"/><stop offset="1" stop-color="#5B3FD9"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <ellipse cx="32" cy="55" rx="11" ry="3" fill="#2A2440" opacity=".18"/>
+  <path d="M32 7C22.6 7 15.5 14 15.5 23c0 11.800 11.800 24.200 15.300 27.600a1.700 1.700 0 0 0 2.400 0C36.700 47.200 48.500 34.800 48.500 23 48.500 14 41.400 7 32 7z" fill="#fff"/>
+  <path d="M32 14.500l2.600 5.300 5.800.8-4.200 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.200-4.100 5.800-.8z" fill="url(#st)"/>
 </svg>

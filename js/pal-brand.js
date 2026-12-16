@@ -36,6 +36,7 @@
   }
   function favicon() {
     var head = document.head; if (!head || document.getElementById('pal-new-icon')) return;
+    if (head.querySelector('link[rel~="icon"][data-own-icon]')) return; // 서비스가 자기 아이콘을 파비콘으로 쓰는 페이지(예: PAL플레이스)는 그대로 둬요
     var olds = head.querySelectorAll('link[rel~="icon"]');
     for (var i = 0; i < olds.length; i++) { olds[i].rel = 'alternate icon'; }
     var l = document.createElement('link'); l.id = 'pal-new-icon'; l.rel = 'icon'; l.type = 'image/svg+xml'; l.href = '/favicon.svg';
