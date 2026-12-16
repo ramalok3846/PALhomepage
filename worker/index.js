@@ -431,6 +431,11 @@ function palRoute(input) {
     else return redirect(a, 308);
   }
   if (Object.prototype.hasOwnProperty.call(S.legacyRedirects, p)) return redirect(S.legacyRedirects[p], 308);
+  // 주소 끝의 슬래시: /reset-password/?mode=… 처럼 슬래시가 붙어 와도(메일 링크 등) 열리게, 슬래시 없는 주소로 보내요 (?뒤는 그대로)
+  if (p.length > 1 && /\/$/.test(p)) {
+    var noSlash = p.replace(/\/+$/, '');
+    if (noSlash && noSlash !== '/404' && noSlash !== '/admin' && (Object.prototype.hasOwnProperty.call(S.pages.general, noSlash) || (isMobileHost && S.pages.mobile && Object.prototype.hasOwnProperty.call(S.pages.mobile, noSlash)))) return redirect(noSlash, 308);
+  }
   // .html 로 직접 들어온 페이지 → 깨끗한 주소로
   if (/\.html$/.test(p)) {
     var clean = p.slice(0, -5);
@@ -456,6 +461,7 @@ function palRoute(input) {
   }
 }
 // </sync:router>
+function notFoundQuery(url) { const p = url.pathname || ''; return p && p !== '/404' && p !== '/' ? '?from=' + encodeURIComponent(p.slice(0, 160)) : ''; }
 
 function serveAsset(request, env, assetPath) {
   // wrangler.toml 의 html_handling = "none" 이므로 정확한 파일 경로로 요청해요.
@@ -487,7 +493,7 @@ export default {
     const r = palRoute({ url, host: request.headers.get("host") || url.hostname, method: request.method, ua: request.headers.get("user-agent") || "", chMobile: request.headers.get("sec-ch-ua-mobile") || "", env: { preview: true } });
 
     if (r.kind === "redirect") return redirectResponse(r);
-    if (r.kind === "notfound") return Response.redirect(new URL("/404", url).toString(), 302);
+    if (r.kind === "notfound") return Response.redirect(new URL("/404" + notFoundQuery(url), url).toString(), 302); // 404 화면이 "요청한 주소"를 보여 줄 수 있게 경로만 실어 보내요(? 뒤의 값은 안 실어요)
     if (r.kind === "proxy") {
       if (r.name === "putreceipt") return proxyToPutreceipt(request, r.path);
       if (r.name === "bbald_ai") return proxyToBbaldAi(request, env, r.path);
