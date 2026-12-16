@@ -108,6 +108,12 @@ m('www.ramalok.kr', '/notice', {}, { kind: 'rewrite', path: '/site/notice.html' 
   m('m.ramalok.kr', '/sso-bridge', { ua: IPHONE }, { kind: 'rewrite', path: '/site/sso-bridge.html' }, 'm 에서도 같은 파일');
   m('www.ramalok.kr', '/', { ua: IPHONE, method: 'POST' }, { kind: 'rewrite' }, 'POST 는 이동하지 않음');
   m('www.ramalok.kr', '/putreceipt/', { ua: IPHONE }, { kind: 'proxy' }, '프록시 서비스는 그대로');
+  m('www.ramalok.kr', '/palplace/', { ua: IPHONE }, { kind: 'redirect', to: 'https://m.ramalok.kr/palplace/' }, 'PAL플레이스: 폰은 m 화면으로');
+  m('www.ramalok.kr', '/palplace', { ua: IPHONE }, { kind: 'redirect', to: 'https://m.ramalok.kr/palplace' }, 'PAL플레이스: 슬래시 없는 주소도 폰은 m 으로');
+  m('www.ramalok.kr', '/palplace/', { ua: WIN }, { kind: 'pass' }, 'PAL플레이스: PC 는 www 에 그대로');
+  m('m.ramalok.kr', '/palplace/', { ua: WIN }, { kind: 'redirect', to: 'https://www.ramalok.kr/palplace/' }, 'PAL플레이스: PC 가 m 에 오면 www 로');
+  m('m.ramalok.kr', '/palplace/', { ua: IPHONE }, { kind: 'pass' }, 'PAL플레이스: 폰은 m 에 그대로');
+  m('m.ramalok.kr', '/palplace/js/app.js', { ua: IPHONE }, { kind: 'pass' }, 'PAL플레이스: m 에서도 파일은 그대로');
   m('www.ramalok.kr', '/poland-quiz/', { ua: IPHONE }, { kind: 'redirect', to: 'https://m.ramalok.kr/poland-quiz/' }, '서비스 폴더도 m 으로');
   m('ramalok.kr', '/', { ua: IPHONE }, { kind: 'redirect', to: 'https://m.ramalok.kr/' }, '루트 도메인도 m 으로');
   m('palhomepage.vercel.app', '/', { ua: IPHONE }, { kind: 'redirect', to: 'https://mpalhomepage.vercel.app/' }, 'vercel 기본 주소도 짝 주소로');
