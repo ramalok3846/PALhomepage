@@ -52,12 +52,12 @@
       <!-- 2. 성공 -->
       <div class="ax-state" id="stateSuccess" hidden>
         <div class="ax-ico2 ok"><i class="ic ic-check"></i></div>
-        <h2>이메일이 변경되었습니다</h2>
+        <h2 id="okTitle">이메일이 변경되었습니다</h2>
         <div class="ax-swap" id="emailSwap" hidden>
           <div class="row"><span class="row-label">이전 이메일</span><span class="row-value old" id="oldEmail"></span></div>
           <div class="row"><span class="row-label">새 이메일</span><span class="row-value" id="newEmail"></span></div>
         </div>
-        <p>다음 로그인부터는 새 이메일 주소를 사용해 주세요.</p>
+        <p id="okText">다음 로그인부터는 새 이메일 주소를 사용해 주세요.</p>
         <a href="/login" class="au-btn pri go">로그인하러 가기</a>
       </div>
 
@@ -104,8 +104,11 @@
                 var mode = params.get('mode');
                 var oobCode = params.get('oobCode');
 
-                // verifyBeforeUpdateEmail로 발송된 링크는 mode=verifyAndChangeEmail 로 옵니다.
-                if (mode !== 'verifyAndChangeEmail' || !oobCode) {
+                // 메일 링크의 "작업 URL"을 이 사이트의 한 주소로 정해 두면 모든 작업이 와요: 비밀번호 재설정은 /reset-password 로 넘기고,
+                // 이메일 변경(verifyAndChangeEmail) · 가입 인증(verifyEmail) · 이메일 복구(recoverEmail)는 여기서 처리해요.
+                if (oobCode && mode === 'resetPassword') { location.replace('/reset-password' + window.location.search); return; }
+                var MODES = { verifyAndChangeEmail: 1, verifyEmail: 1, recoverEmail: 1 };
+                if (!MODES[mode] || !oobCode) {
                     show('stateError');
                     document.getElementById('errorDetail').textContent =
                         '잘못된 접근입니다. 이메일로 받은 이메일 변경 확인 링크를 통해서만 이 페이지에 들어올 수 있습니다.';
@@ -120,7 +123,13 @@
                         var newEmail = data.email || '';
 
                         return window.palAuth.applyActionCode(oobCode).then(function () {
-                            if (oldEmail && newEmail && oldEmail !== newEmail) {
+                            if (mode === 'verifyEmail') {
+                                document.getElementById('okTitle').textContent = '이메일 인증이 완료되었습니다';
+                                document.getElementById('okText').textContent = (newEmail ? newEmail + ' 의 ' : '') + '인증이 끝났어요. 이제 모든 기능을 쓸 수 있어요.';
+                            } else if (mode === 'recoverEmail') {
+                                document.getElementById('okTitle').textContent = '이메일을 원래대로 되돌렸어요';
+                                document.getElementById('okText').textContent = (newEmail ? newEmail + ' 로 ' : '') + '되돌렸어요. 본인이 바꾼 게 아니라면 비밀번호도 바꿔 주세요(로그인 화면의 "비밀번호를 잊었어요").';
+                            } else if (oldEmail && newEmail && oldEmail !== newEmail) {
                                 document.getElementById('emailSwap').hidden = false;
                                 document.getElementById('oldEmail').textContent = oldEmail;
                                 document.getElementById('newEmail').textContent = newEmail;
