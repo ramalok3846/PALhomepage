@@ -57,3 +57,6 @@ PC와 모바일(m.) 홈 모두 방문자에게는 점검 화면만 보이고, �
 ### Google 로그인을 중지한 뒤에도 (Google 가입자가 이메일 로그인 쓰기)
 - Google 로그인을 꺼도, Google 로 가입했던 사람은 **메일 인증만으로** 같은 계정에 이메일 로그인을 만들 수 있어요: 가입 화면에서 같은 이메일로 가입을 누르면 "메일로 인증하고 비밀번호 정하기"가 나오고(로그인 화면의 "비밀번호를 잊었어요"도 같아요), 메일의 링크에서 비밀번호를 정하면 돼요. Google 로그인이 켜져 있을 때만 "Google 로 계속하고 비밀번호 추가"가 같이 나와요.
 - Firebase 가 Google 전용 계정의 비밀번호 재설정 링크로 이메일 로그인을 붙여 주는 동작은 실제 계정으로 꼭 한 번 확인해 주세요. 안 되면 관리자 > 계정 관리 > "새 비밀번호 직접 설정"으로 정해 주면 돼요.
+
+### Firebase 메일 링크의 "작업 URL" (Authentication > 템플릿 > 작업 URL 맞춤설정)
+작업 URL 을 `https://ramalok.kr/reset-password` 로 정해도 모든 메일 링크가 동작해요. 비밀번호 재설정(`mode=resetPassword`)은 그 화면에서, 이메일 인증(`verifyEmail`)·이메일 변경(`verifyAndChangeEmail`)·이메일 복구(`recoverEmail`)는 `/verify-email` 로 자동으로 넘어가 처리해요(?뒤의 정보 그대로). `/verify-email` 로 정해도 반대로 넘어가요. `mode` 없이 `oobCode` 만 오면 비밀번호 재설정으로 봐요.
