@@ -1,7 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PAL플레이스">
-  <!-- 로고는 이 파일 하나만 바꾸면 돼요 (나중에 새 디자인으로 교체 예정). 색은 PAL 보라. -->
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFC"/><stop offset="1" stop-color="#E58BD9"/></linearGradient></defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <path d="M32 12c-8 0-14 6-14 13.5C18 36 32 52 32 52s14-16 14-26.5C46 18 40 12 32 12z" fill="#fff"/>
-  <circle cx="32" cy="25.5" r="6" fill="#7C5CFC"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" role="img" aria-label="PAL플레이스">
+  <!-- PAL플레이스 로고: 새 PAL 마크(A 스타일, brand/pal-mark.svg 와 같은 도형) + PAL 보라 바탕. 로고는 이 파일 하나만 바꾸면 돼요. -->
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFC"/><stop offset=".55" stop-color="#A06BFF"/><stop offset="1" stop-color="#E58BD9"/></linearGradient></defs>
+  <rect width="64" height="64" rx="14" fill="url(#g)"/>
+  <path transform="translate(7.40 4.70) scale(0.4200)" d="M22.0 38.49 L32.07 15.0 L60.59 17.68 L23.68 99.9 L75.69 115.0 L95.15 66.34 L57.23 53.93" fill="none" stroke="#fff" stroke-width="19.05" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10"/>
 </svg>
