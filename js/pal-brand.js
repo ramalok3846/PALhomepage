@@ -32,15 +32,15 @@
     // 홈 상단 로고: 관리자가 예전 로고 그림을 올려 둔 칸(.mark-img)도 새 로고로 바꿔요 (홈 편집에서 올린 그림은 그대로 보관돼요)
     if (el.classList.contains('mark-img')) return !!(el.parentElement && /(^|\s)brand(\s|$)/.test(el.parentElement.className));
     var t = (el.textContent || '').trim();
-    if (el.classList.contains('ax-mark') || /(^|\s)(brand-)?mark(\s|$)/.test(el.className)) {
+    if (/(^|\s)([a-z]+-)?mark(\s|$)/.test(el.className)) { // mark · ax-mark · brand-mark · mb-mark(내 계정·요금·지원) · au-mark(로그인 팝업)
       if (t === 'P') return true;
       // PALbrowser 처럼 글자 없이 아이콘(svg)만 든 로고 칸
-      if (!t && el.children.length === 1 && el.firstElementChild.tagName.toLowerCase() === 'svg' && el.parentElement && /(^|\s)brand(\s|$)/.test(el.parentElement.className)) return true;
+      if (!t && el.children.length === 1 && el.firstElementChild.tagName.toLowerCase() === 'svg' && el.parentElement && /(^|\s)([a-z]+-)?brand(\s|$)/.test(el.parentElement.className)) return true;
     }
     return false;
   }
   function scan(scope) {
-    var list = (scope || document).querySelectorAll('.ax-mark, .mark, .brand-mark');
+    var list = (scope || document).querySelectorAll('[class*="mark"]');
     for (var i = 0; i < list.length; i++) if (isMark(list[i])) list[i].classList.add('pal-newmark');
     var olds = SID && IMGS[SID];
     if (olds) {
@@ -63,7 +63,7 @@
   }
   function css() {
     if (document.getElementById('pal-brand-css')) return;
-    var l = document.createElement('link'); l.id = 'pal-brand-css'; l.rel = 'stylesheet'; l.href = '/css/pal-brand.css?v=20261216c'; (document.head || root).appendChild(l);
+    var l = document.createElement('link'); l.id = 'pal-brand-css'; l.rel = 'stylesheet'; l.href = '/css/pal-brand.css?v=20261216d'; (document.head || root).appendChild(l);
   }
   function apply() {
     if (on) return; on = true;
