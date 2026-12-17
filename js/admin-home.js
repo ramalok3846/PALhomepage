@@ -286,6 +286,16 @@ $('#gate-form').addEventListener('submit', async (e) => {
   }
 });
 
+// PAL 통합 로그인(SSO): 통합 로그인 창(/login)에서 로그인하면 이 화면이 로그인을 이어받아요. 팝업이 막히면 이동 방식으로 열려요.
+$('#g-sso').addEventListener('click', async () => {
+  gateNote('');
+  if (!window.PalSSO) return gateNote('통합 로그인을 불러오지 못했어요. 아래 이메일이나 Google 로 로그인해 주세요.');
+  gateBusy(true);
+  try { await window.PalSSO.login({ popup: true, service: 'admin', redirect: location.href }); }
+  catch (err) { console.error(err); gateNote('통합 로그인 창을 열지 못했어요. 팝업을 허용하고 다시 눌러 주세요.'); }
+  finally { gateBusy(false); }
+});
+
 $('#g-google').addEventListener('click', async () => {
   gateNote('');
   gateBusy(true);
@@ -958,14 +968,14 @@ function buildForm() {
   ]));
 
   const favImg = h('img', { alt: '', class: 'fav-img' });
-  const paintFav = () => { favImg.src = abs(s.meta.favicon) || abs('/favicon.svg'); };
+  const paintFav = () => { favImg.src = abs(s.meta.favicon) || abs('/favicon.svg?v=20261217'); };
   paintFav();
   ed.appendChild(section('meta', '🔎', '탭 제목 · 파비콘 · 검색', [
     field('브라우저 탭 제목', () => s.meta.title, (v) => (s.meta.title = v)),
     field('검색 설명', () => s.meta.description, (v) => (s.meta.description = v), { rows: 2 }),
     h('div', { class: 'fav-row' }, favImg,
       field('파비콘 주소 (선택)', () => s.meta.favicon, (v) => (s.meta.favicon = v), {
-        url: true, ph: '/favicon.svg', onInput: paintFav, cls: 'fav-fld',
+        url: true, ph: '/favicon.svg?v=20261217', onInput: paintFav, cls: 'fav-fld',
         help: '비워 두면 사이트의 새 로고 아이콘(/favicon.svg)을 그대로 써요.'
       }))
   ]));

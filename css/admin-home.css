@@ -13,7 +13,7 @@
   --primary: #7B6CDA;
   --primary-deep: #5B3FD9;
   --tint: rgba(124, 92, 252, 0.10);
-  --grad: linear-gradient(135deg, #7B6CDA 0%, #A06BFF 50%, #E58BD9 100%);
+  --grad: linear-gradient(135deg, #6C5BD0 0%, #7B6CDA 55%, #9A8CEB 100%);
   --danger: #E5485D;
   --danger-bg: rgba(229, 72, 93, 0.10);
   --ok: #2FA37E;
@@ -627,3 +627,14 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 /* 보안 > 로그인 중지 이유 입력 */
 .sc-reason { margin: 4px 0 10px 44px; display: grid; gap: 6px; } .sc-reason textarea { width: 100%; resize: vertical; } .sc-reason small { color: var(--muted); }
 .sc-reason-row { display: flex; gap: 6px; flex-wrap: wrap; } .sc-reason-row input, .sc-reason-row select { flex: 1 1 160px; min-width: 0; } .sc-reason[hidden] { display: none; }
+
+/* ----- 2026-12 관리자 로그인 화면 다듬기 (연보라) ----- */
+.gate { background: radial-gradient(900px 520px at 12% 8%, rgba(150, 132, 240, .28), transparent 60%), radial-gradient(800px 520px at 92% 92%, rgba(190, 160, 240, .22), transparent 60%), var(--bg); }
+.gate-shell { max-width: 900px; border-radius: 30px; box-shadow: 0 30px 70px -30px rgba(108, 91, 208, .45); }
+.gate-brand { background: linear-gradient(160deg, #6C5BD0 0%, #8E80E6 58%, #B8AEF4 100%); }
+.gb-top .mark { width: 40px; height: 40px; background: #7B6CDA !important; color: #fff; border: 1px solid rgba(255, 255, 255, .35); }
+.gb-mid .lock { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: .8rem; font-weight: 700; }
+.gb-mid li::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #fff; margin-right: 11px; vertical-align: middle; }
+.btn-sso { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 50px; border-radius: 14px; font-size: .98rem; box-shadow: 0 10px 22px -12px rgba(108, 91, 208, .8); }
+.sso-hint { margin: 10px 0 0; font-size: .8rem; color: var(--muted); line-height: 1.55; }
+.gate-card .fld input { border-radius: 12px; }

@@ -44,7 +44,7 @@ export function init(ctx) {
     const links = section('미리 보기 (이 탭에서만)', note('주소 뒤에 ?brand=new 또는 ?brand=old 를 붙이면 설정과 상관없이 확인할 수 있어요.'),
       row(...[['/', '홈'], ['/test', '연말 정리'], ['/pal_browser', 'PALbrowser'], ['/doraksil', '도락실'], ['/purpletalk', 'PurpleTalk']].flatMap(([u, t]) => [h('a', { href: u + '?brand=new', target: '_blank', rel: 'noopener', class: 'btn btn-ghost btn-sm', text: t + ' 새 로고' }), h('a', { href: u + '?brand=old', target: '_blank', rel: 'noopener', class: 'btn btn-ghost btn-sm', text: '예전' })])));
     const files = section('아이콘 파일', note('새 로고 원본은 /brand/ 폴더의 SVG예요. 서비스별 아이콘은 /brand/svc/<서비스>.svg 이고, 파비콘은 /favicon.svg 예요. 파일을 바꾸려면 저장소의 해당 파일을 교체해요.'),
-      row(...[['/favicon.svg', '파비콘'], ['/brand/pal-logo.svg', '로고'], ['/brand/pal-mark.svg', '마크']].map(([u, t]) => h('a', { href: u, target: '_blank', rel: 'noopener', class: 'btn btn-ghost btn-sm', text: t + ' 열기' }))),
+      row(...[['/favicon.svg?v=20261217', '파비콘'], ['/brand/pal-logo.svg', '로고'], ['/brand/pal-mark.svg', '마크']].map(([u, t]) => h('a', { href: u, target: '_blank', rel: 'noopener', class: 'btn btn-ghost btn-sm', text: t + ' 열기' }))),
       row(...(window.PalConnected || []).filter((c) => c.image).map((c) => h('img', { src: c.image, alt: c.name, title: c.name, width: 36, height: 36, style: 'border-radius:8px' }))));
     return [box, links, files];
   }
