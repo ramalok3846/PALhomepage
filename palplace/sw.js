@@ -8,7 +8,7 @@ const SCOPE = new URL('./', self.location).pathname;
 // 이 폴더의 화면 파일
 const ASSETS = ['./', 'manifest.webmanifest', 'css/tokens.css', 'css/place.css', 'js/data.js', 'js/store.js', 'js/app.js', 'assets/logo.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 // PAL 홈페이지 공용 파일(있을 때만 저장해요. 없어도 앱은 동작해요)
-const SHARED = ['/brand/pal-logo.svg', '/brand/pal-logo-white.svg', '/favicon.svg', '/js/pal-sso.js', '/js/pal-analytics.js', '/js/pal-brand.js', '/css/pal-brand.css', '/js/view-guard.js'];
+const SHARED = ['/brand/pal-logo.svg', '/brand/pal-logo-white.svg', '/favicon.svg?v=20261217', '/js/pal-sso.js', '/js/pal-analytics.js', '/js/pal-brand.js', '/css/pal-brand.css', '/js/view-guard.js'];
 const FONT_CSS = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const clean = async (res) => (res && res.redirected ? new Response(await res.blob(), { status: 200, statusText: 'OK', headers: res.headers }) : res);

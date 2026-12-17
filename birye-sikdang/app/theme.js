@@ -88,7 +88,7 @@
     window.__birye_icon = BASE + (icon === "chef" ? "/brand-chef.svg" : "/brand-pal.svg");
     html.setAttribute("data-birye-icon", icon);
     var fav = document.querySelector('link[rel~="icon"]');
-    if (fav) fav.href = BASE + (icon === "chef" ? "/favicon-chef.svg" : "/favicon.svg");
+    if (fav) fav.href = BASE + (icon === "chef" ? "/favicon-chef.svg" : "/favicon.svg?v=20261217");
   }
   window.__birye_theme = fetch(CSS_URL).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (text) {
     var cfg = parseConfig(text);
