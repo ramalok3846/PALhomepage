@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAL 계정 찾기 · 이메일 로그인</title>
+<meta name="description" content="구글로 가입했거나 이메일로 가입한 PAL 계정을 찾고, 이메일 로그인을 설정해요.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#7B6CDA">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261217">
+<script>
+(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/css/home.css?v=20261124b">
+<link rel="stylesheet" href="/css/auth.css?v=20261217a">
+<script src="/js/pal-analytics.js" defer></script>
+</head>
+<body class="ax-body">
+<div class="ax">
+  <aside class="ax-side" aria-label="PAL 소개">
+    <a class="ax-brand" href="/" aria-label="PAL 홈"><span class="ax-mark" aria-hidden="true">P</span><span class="ax-word">PAL</span></a>
+    <div class="ax-copy">
+      <p class="ax-eyebrow">계정 찾기 · 이메일 로그인</p>
+      <h2>구글이든 이메일이든<br>같은 계정으로</h2>
+      <ul class="ax-points">
+        <li><i class="ax-ico ic-key" aria-hidden="true"></i><div><b>한 번 로그인</b><span>연결된 서비스에서 로그인이 이어져요.</span></div></li>
+        <li><i class="ax-ico ic-link" aria-hidden="true"></i><div><b>구글 또는 이메일</b><span>쓰던 방식 한 가지로 로그인해요.</span></div></li>
+        <li><i class="ax-ico ic-shield" aria-hidden="true"></i><div><b>안전하게</b><span>활동이 없으면 정해진 시간 뒤 자동으로 로그아웃돼요.</span></div></li>
+      </ul>
+    </div>
+    <p class="ax-foot"><a href="/integration">통합 안내</a> · <a href="/terms">이용약관</a> · <a href="/privacy">개인정보처리방침</a></p>
+  </aside>
+  <main class="ax-main">
+    <div class="ax-card su-card" id="g-card">
+      <h1>계정 찾기 · 이메일 로그인</h1>
+      <p class="au-sub">구글로 가입했는데 이메일로도 로그인하고 싶거나, 어떤 방법으로 가입했는지 모를 때 여기서 해결해요.</p>
+      <div class="lgg-tabs" role="tablist" aria-label="할 일 고르기">
+        <button type="button" role="tab" data-t="login" aria-selected="true">이메일 로그인</button>
+        <button type="button" role="tab" data-t="reset" aria-selected="false">비밀번호 설정</button>
+        <button type="button" role="tab" data-t="find" aria-selected="false">가입 방법 찾기</button>
+        <button type="button" role="tab" data-t="join" aria-selected="false">이메일 가입</button>
+      </div>
+      <div class="au-msg" id="g-msg" role="alert" hidden></div>
+
+      <section id="t-login" data-p="login">
+        <label class="au-fld fic fic-mail"><span>이메일</span><input id="l-email" type="email" autocomplete="username" inputmode="email" placeholder="name@example.com"></label>
+        <label class="au-fld fic fic-lock"><span>비밀번호</span><input id="l-pw" type="password" autocomplete="current-password"></label>
+        <button class="au-btn pri go" id="l-go" type="button">이메일로 로그인</button>
+        <p class="au-sub ax-small">구글로 가입한 계정은 처음에 비밀번호가 없어요. <a href="#" data-goto="reset">비밀번호 설정 링크 받기</a>로 비밀번호를 정하면 같은 계정으로 이메일 로그인이 돼요.</p>
+      </section>
+
+      <section id="t-reset" data-p="reset" hidden>
+        <p class="au-sub">가입한 이메일로 링크를 보내요. 링크에서 비밀번호를 정하면 이메일 로그인을 쓸 수 있어요. 구글로만 가입했던 계정도 같은 계정에 비밀번호가 추가돼요.</p>
+        <label class="au-fld fic fic-mail"><span>이메일</span><input id="r-email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com"></label>
+        <button class="au-btn pri go" id="r-go" type="button">설정 링크 보내기</button>
+        <p class="au-sub ax-small">메일이 안 보이면 스팸함을 확인해 주세요. 가입 여부는 보안을 위해 알려 드리지 않아요.</p>
+      </section>
+
+      <section id="t-find" data-p="find" hidden>
+        <p class="au-sub">이메일을 적으면 그 이메일로 어떤 방법이 가입돼 있는지 확인해요. 잘 모르겠다면 구글 계정으로 직접 확인할 수 있어요.</p>
+        <label class="au-fld fic fic-mail"><span>이메일</span><input id="f-email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com"></label>
+        <button class="au-btn pri" id="f-go" type="button">가입 방법 확인</button>
+        <div id="f-out" class="lgg-out" hidden></div>
+        <div class="au-or"><span>또는</span></div>
+        <button class="au-btn" id="f-google" type="button">구글 계정으로 확인하기</button>
+      </section>
+
+      <section id="t-join" data-p="join" hidden>
+        <p class="au-sub">이메일로 새로 가입해요. 이미 가입한 이메일이면 중복으로 만들지 않고 로그인·비밀번호 설정으로 안내해요.</p>
+        <label class="au-fld fic fic-mail"><span>이메일</span><input id="j-email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com"></label>
+        <button class="au-btn pri go" id="j-go" type="button">가입 이어가기</button>
+      </section>
+
+      <div class="au-links"><a id="g-back" href="/login">로그인 화면으로</a><a href="/support">도움이 필요해요</a></div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/pal-sso.js?v=20261217a"></script>
+<script src="/js/pal-services.js?v=20261129b"></script>
+<script type="module" src="/js/login-g.js?v=20261217a"></script>
+</body>
+</html>

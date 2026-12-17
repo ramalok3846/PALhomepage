@@ -234,3 +234,6 @@ function applyBlocks() {
   refreshBtns();
 }
 if (window.palSecurity) { window.palSecurity.ready.then(applyBlocks); window.palSecurity.onChange(applyBlocks); applyBlocks(); }
+
+// /login-g 에서 넘어온 이메일 미리 채우기 (pre-email)
+try { const pe = qs.get('email'); const inp = document.querySelector('#su-email'); if (pe && inp && !inp.value && EMAIL_RE.test(pe)) inp.value = pe; } catch (e) { /* 무시 */ }

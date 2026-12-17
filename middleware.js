@@ -55,6 +55,7 @@ const SITE = {
     "general": {
       "/": "/site/index.html",
       "/login": "/site/login.html",
+      "/login-g": "/site/login-g.html",
       "/logout": "/site/logout.html",
       "/signup": "/site/signup.html",
       "/reset-password": "/site/reset-password.html",
@@ -210,6 +211,7 @@ const SITE = {
     "uaRegex": "iPhone|iPod|Android.+Mobile|Windows Phone|IEMobile|BlackBerry|Opera Mini|Opera Mobi|webOS",
     "skipPaths": [
       "/login",
+      "/login-g",
       "/logout",
       "/signup",
       "/reset-password",
