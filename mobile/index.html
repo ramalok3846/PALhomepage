@@ -62,6 +62,29 @@
   /* 큰 배너: 메인 안내 카드 아래 */
   #promo:empty { display: none; } #promo { margin-top: 14px; } #promo .promo { margin: 0; } #promo .promo-vp { border-radius: 20px; box-shadow: var(--shadow); }
   #promo .promo.pos-top .promo-in { padding: 28px 22px 40px; }
+  /* 공지: 접어 두고, 눌러야 펴져요 (폰에서는 길게 늘어놓지 않아요) */
+  main .pal-int-notices { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; }
+  main .pal-int-notice.m-acc { margin: 0; padding: 0; border-radius: 14px; border-left-width: 4px; }
+  main .pal-int-notice.m-acc .pi-nh { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+  main .pal-int-notice.m-acc .pi-nh > div:first-child { flex: 1; min-width: 0; }
+  main .pal-int-notice.m-acc .pal-int-logo, main .pal-int-notice.m-acc .pi-sub, main .pal-int-notice.m-acc .pi-nh [data-pi-cd] { display: none !important; }
+  main .pal-int-notice.m-acc .pi-kicker { font-size: 11px; }
+  main .pal-int-notice.m-acc h3 { margin: 2px 0 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main .pal-int-notice.m-acc .pi-nb { display: none; margin: 0; padding: 0 14px 14px; }
+  main .pal-int-notice.m-acc.open .pi-nb { display: block; }
+  main .pal-int-notice.m-acc.open h3 { white-space: normal; }
+  main .pal-int-notice.m-acc.open .pi-sub { display: block !important; margin-top: 4px; }
+  main .pal-int-notice.m-acc.open .pi-nh [data-pi-cd] { display: flex !important; }
+  main .pal-int-notice.m-acc.open .pal-int-logo { display: block !important; }
+  main .pal-int-notice.m-acc.open .pi-nh { flex-wrap: wrap; }
+  .m-tog { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .m-tog svg { width: 14px; height: 14px; transition: transform .2s; } .open .m-tog svg { transform: rotate(180deg); }
+  /* 서비스 바로가기: 폰 홈 화면처럼 아이콘 3열 */
+  .grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .svc { min-height: 0; padding: 14px 6px 12px; align-items: center; text-align: center; gap: 8px; border-radius: 16px; }
+  .svc .ic { width: 52px; height: 52px; border-radius: 15px; }
+  .svc b { font-size: 12.5px; line-height: 1.3; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .svc span { display: none; }
   /* 상담 버튼: 아래 탭바 위로 */
   body .consult { left: 14px; bottom: calc(78px + env(safe-area-inset-bottom)); }
   body .consult-fab { width: 52px; height: 52px; padding: 0; justify-content: center; } body .consult-fab span { display: none; }
@@ -115,7 +138,7 @@
   <a href="#help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>안내</a>
 </nav>
 <script src="/js/legal-render.js?v=20261119a" defer></script>
-<script src="/js/integration-notice.js?v=20261216b" defer></script>
+<script src="/js/integration-notice.js?v=20261218m" defer></script>
 <script src="/js/view-guard.js?v=20261129d" defer></script>
 <script type="module" src="/js/firebase-init.js?v=20261214b"></script>
 <script src="/js/pal-sso.js?v=20261218b"></script>
@@ -129,6 +152,20 @@
   var $ = function (id) { return document.getElementById(id); };
   // 링크는 같은 사이트 경로 또는 https 만 허용 (관리자가 넣은 값이어도 안전하게)
   function safeUrl(u) { u = String(u || ''); return (/^\/(?!\/)/.test(u) || /^https:\/\//i.test(u)) ? u : '#'; }
+  // 공지 카드를 접어서 보여줘요 (카드는 공지 스크립트가 만들고 다시 그리기도 해서, 바뀔 때마다 한 번씩 손봐요)
+  var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  function foldNotices() {
+    Array.prototype.forEach.call(document.querySelectorAll('main .pal-int-notice:not(.m-acc)'), function (n) {
+      var head = n.querySelector('.pi-nh'); if (!head) return;
+      n.classList.add('m-acc');
+      var t = document.createElement('button'); t.type = 'button'; t.className = 'm-tog'; t.setAttribute('aria-expanded', 'false'); t.innerHTML = '<span>펼치기</span>' + CHEV;
+      head.appendChild(t);
+      function toggle() { var on = n.classList.toggle('open'); t.setAttribute('aria-expanded', String(on)); t.firstChild.textContent = on ? '접기' : '펼치기'; }
+      head.addEventListener('click', toggle);
+    });
+  }
+  new MutationObserver(foldNotices).observe(document.querySelector('main'), { childList: true, subtree: true });
+  foldNotices();
   var autoOn = true;
   function paint(items) {
     if (autoOn && window.PalHome && window.PalHome.autoServices) items = window.PalHome.autoServices(true, items.map(function (x) { return { id: x && x.id, url: x && x.url, name: x && x.name, desc: x && x.desc, image: x && x.image, icon: x && x.icon, visible: x && x.visible }; }));

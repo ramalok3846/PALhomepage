@@ -620,8 +620,10 @@
     var host = document.querySelector('#main') || document.querySelector('main');
     if (!host) return;
     var hero = host.querySelector('.hero');
-    if (noticeBox.parentNode === host && (hero ? noticeBox.previousElementSibling === hero : !noticeBox.previousElementSibling)) return;
-    var ref = hero ? hero.nextSibling : host.firstChild;
+    var promo = host.querySelector(':scope > #promo'); // 모바일 홈: 큰 배너 바로 아래에 공지를 둬요
+    var anchor = promo || hero;
+    if (noticeBox.parentNode === host && (anchor ? noticeBox.previousElementSibling === anchor : !noticeBox.previousElementSibling)) return;
+    var ref = anchor ? anchor.nextSibling : host.firstChild;
     if (ref === noticeBox) return;
     host.insertBefore(noticeBox, ref);
   }
