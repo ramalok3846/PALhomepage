@@ -326,3 +326,13 @@ body.ax-body {
 .au-admin:hover { background: var(--tint); }
 .au-admin[hidden] { display: none; }
 .au-block { border-left-color: #A99CF0; }
+
+/* /login-g 계정 찾기 · 이메일 로그인 */
+.lgg-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; margin: 4px 0 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--tint); }
+.lgg-tabs button { padding: 9px 4px; border-radius: 10px; font-size: .8rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.lgg-tabs button[aria-selected="true"] { background: var(--card); color: var(--primary-deep); box-shadow: 0 1px 3px rgba(30, 27, 58, .12); }
+.lgg-out { margin: 14px 0 4px; padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid var(--ax-focus); border-radius: 10px; background: var(--tint); font-size: .88rem; line-height: 1.6; }
+.lgg-out[hidden] { display: none; }
+.lgg-out .au-row { margin-top: 10px; }
+.ax-gl { margin-top: 10px; }
+@media (max-width: 480px) { .lgg-tabs { grid-template-columns: repeat(2, 1fr); } }

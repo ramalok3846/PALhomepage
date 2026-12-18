@@ -14,9 +14,9 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="/css/home.css?v=20261124b">
-<link rel="stylesheet" href="/css/auth.css?v=20261214b">
+<link rel="stylesheet" href="/css/auth.css?v=20261217a">
 <script type="module" src="/js/firebase-init.js?v=20261214b"></script>
-<script src="/js/pal-sso.js?v=20261214a"></script>
+<script src="/js/pal-sso.js?v=20261217a"></script>
 <script src="/js/pal-services.js?v=20261129b"></script>
 <script src="/js/pal-analytics.js" defer></script>
 </head>
@@ -39,8 +39,14 @@
     <div class="ax-card su-card" id="lo-card">
       <p class="ax-to" id="lo-to" hidden></p>
       <div id="lo-work" role="status" aria-live="polite">
-        <h1>로그아웃하는 중</h1>
+        <h1>확인하는 중</h1>
         <p class="au-sub">잠시만 기다려 주세요…</p>
+      </div>
+      <div id="lo-ask" hidden>
+        <h1>로그아웃할까요?</h1>
+        <p class="au-sub"><b id="lo-who"></b> 계정에서 로그아웃해요. 연결된 PAL 서비스에서도 함께 로그아웃돼요.</p>
+        <div class="au-row"><button class="au-btn pri" id="lo-yes" type="button">로그아웃</button><button class="au-btn" id="lo-no" type="button">취소</button></div>
+        <div class="au-links"><a id="lo-other" href="/login?prompt=login">다른 계정으로 로그인</a><a id="lo-home" href="/">PAL 홈으로</a></div>
       </div>
       <div id="lo-done" class="su-done" role="status" aria-live="polite" hidden>
         <div class="ax-check" aria-hidden="true"><i class="ic ic-check"></i></div>
@@ -49,7 +55,8 @@
         <p class="au-sub ax-small" id="lo-note">홈페이지·모바일·관리자 등 다른 주소는 몇 초 안에 따라 로그아웃돼요. 공용 기기라면 브라우저를 닫아 주세요.</p>
         <p class="au-sub ax-small" id="lo-count" hidden></p>
         <div class="au-row"><a class="au-btn pri go" id="lo-back" href="/">원래 화면으로 돌아가기</a><button class="au-btn" id="lo-stay" type="button" hidden>이 화면에 머무르기</button></div>
-        <div class="au-links"><a id="lo-login" href="/login">다시 로그인</a><a href="/">PAL 홈으로</a></div>
+        <div class="au-links"><a id="lo-login" href="/login">다시 로그인</a><a id="lo-other2" href="/login?prompt=login">다른 계정으로 로그인</a></div>
+        <p class="au-sub ax-small"><a href="/">PAL 홈으로</a></p>
       </div>
       <div id="lo-err" hidden>
         <h1>로그아웃하지 못했어요</h1>
@@ -59,7 +66,7 @@
     </div>
   </main>
 </div>
-<script src="/js/logout.js?v=20261214a"></script>
+<script src="/js/logout.js?v=20261217a"></script>
 <script src="/js/view-guard.js?v=20261129d" defer></script>
 </body>
 </html>

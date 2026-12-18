@@ -10,7 +10,7 @@
   if (S.hub !== location.origin) {
     var rq = new URLSearchParams(location.search);
     if (!rq.has('redirect')) rq.set('redirect', location.origin + '/');
-    S.logout().catch(function () {}).then(function () { location.replace(S.hub + '/logout?' + rq.toString()); });
+    location.replace(S.hub + '/logout?' + rq.toString()); // 로그아웃 확인과 처리는 허브에서 해요 (다른 주소는 로그아웃 표시를 보고 따라 로그아웃)
     return;
   }
 
@@ -41,12 +41,35 @@
   var back = $('#lo-back'); back.href = target.href; back.textContent = svc ? svc.name + '(으)로 돌아가기' : '원래 화면으로 돌아가기';
   $('#lo-login').href = '/login?redirect=' + encodeURIComponent(target.href) + (q.get('service') ? '&service=' + encodeURIComponent(q.get('service')) : '');
 
-  function show(id) { ['#lo-work', '#lo-done', '#lo-err'].forEach(function (s) { $(s).hidden = s !== id; }); }
+  // 팝업·새 탭으로 열렸으면 결과를 연 창에 알리고 닫아요 (연 창을 못 찾으면 원래 화면으로 이동)
+  var mode = q.get('mode'), popup = (mode === 'popup' || mode === 'tab');
+  var origin0 = (function () { var u = popup ? S.safeTarget(q.get('origin') || '') : null; return u ? u.origin : null; })();
+  function tell(ok) {
+    if (!popup || !window.opener || !origin0) return false;
+    try { window.opener.postMessage({ type: 'pal-sso-logout', ok: ok }, origin0); } catch (e) { return false; }
+    return true;
+  }
+  function closeSoon(msgEl, text) {
+    setTimeout(function () { try { window.close(); } catch (e) {} setTimeout(function () { if (!window.closed && msgEl) msgEl.textContent = text; }, 900); }, 500);
+  }
+  // 로그인 화면으로 (다른 계정 로그인: 계정을 다시 고르게 해요). 팝업이면 같은 창에서 이어서 로그인해요.
+  function loginHref(other) {
+    var p = new URLSearchParams(); p.set('redirect', target.href);
+    if (q.get('service')) p.set('service', q.get('service'));
+    if (popup) { p.set('mode', mode); if (q.get('origin')) p.set('origin', q.get('origin')); }
+    if (other) p.set('prompt', 'login');
+    return '/login?' + p.toString();
+  }
+  $('#lo-login').href = loginHref(false);
+  ['#lo-other', '#lo-other2'].forEach(function (id) { $(id).href = loginHref(true); });
+
+  function show(id) { ['#lo-work', '#lo-ask', '#lo-done', '#lo-err'].forEach(function (s) { $(s).hidden = s !== id; }); }
   var timer = 0;
   function done(already) {
     show('#lo-done');
     $('#lo-title').textContent = already ? '이미 로그아웃돼 있어요' : '로그아웃했어요';
     $('#lo-msg').textContent = already ? '지금은 이 기기에 로그인된 PAL 계정이 없어요.' : 'PAL 계정에서 로그아웃됐어요.';
+    if (popup && tell(true)) { $('#lo-back').hidden = true; closeSoon($('#lo-msg'), '로그아웃했어요. 창이 닫히지 않으면 이 창을 직접 닫아 주세요.'); return; }
     if (!svc) return; // 아는 서비스가 아니면 자동으로 이동하지 않아요
     var left = 5, cnt = $('#lo-count'), stay = $('#lo-stay'); cnt.hidden = false; stay.hidden = false;
     function paint() { cnt.textContent = left + '초 뒤에 ' + svc.name + '(으)로 돌아가요.'; }
@@ -54,13 +77,25 @@
     timer = setInterval(function () { left--; if (left <= 0) { clearInterval(timer); location.href = target.href; } else paint(); }, 1000);
     stay.addEventListener('click', function () { clearInterval(timer); cnt.hidden = true; stay.hidden = true; }, { once: true });
   }
-  function run() {
+  function doLogout() {
+    show('#lo-work');
+    S.logout().then(function () { try { if (window.PalAnalytics) window.PalAnalytics.event('sso-logout'); } catch (e) {} done(false); }).catch(function () { show('#lo-err'); });
+  }
+  // 처음에는 로그인돼 있는지 보고, 있으면 "로그아웃할까요?" 확인을 먼저 받아요
+  function start() {
     show('#lo-work');
     S.ready().then(function (P) {
-      var had = !!P.currentUser();
-      return S.logout().then(function () { try { if (window.PalAnalytics) window.PalAnalytics.event('sso-logout'); } catch (e) {} done(!had); });
+      var u = P.currentUser();
+      if (!u) return done(true);
+      $('#lo-who').textContent = u.email || u.displayName || '현재';
+      show('#lo-ask');
     }).catch(function () { show('#lo-err'); });
   }
-  $('#lo-retry').addEventListener('click', run);
-  run();
+  $('#lo-yes').addEventListener('click', doLogout);
+  $('#lo-no').addEventListener('click', function () {
+    if (popup && tell(false)) { closeSoon($('#lo-who'), ''); $('#lo-ask').querySelector('.au-sub').textContent = '로그아웃하지 않았어요. 이 창은 닫혀요.'; return; }
+    location.href = target.href;
+  });
+  $('#lo-retry').addEventListener('click', doLogout);
+  start();
 })();

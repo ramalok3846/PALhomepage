@@ -256,7 +256,7 @@ function show(name) {
 // ============================================================
 // 로그인 게이트 (관리자 전용: 로그인만 있고 회원가입은 없습니다)
 // ============================================================
-const gEmail = $('#g-email'), gPw = $('#g-pw'), gMsg = $('#g-msg');
+const gMsg = $('#g-msg');
 $('#host-chip').textContent = location.host || 'admin';
 
 function gateNote(text, kind) {
@@ -265,56 +265,33 @@ function gateNote(text, kind) {
   gMsg.dataset.k = kind || 'err';
 }
 function gateBusy(on) {
-  $$('#gate-form button').forEach((b) => (b.disabled = on));
+  $$('#gate-card button').forEach((b) => (b.disabled = on));
 }
-
-$('#gate-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const email = gEmail.value.trim();
-  const pw = gPw.value;
-  if (!email) return gateNote('이메일을 입력해 주세요.');
-  if (!pw) return gateNote('비밀번호를 입력해 주세요.');
+// PAL 통합 로그인(SSO): 허브(www)의 /login 에서 로그인하면 이 화면이 로그인을 이어받아요.
+//   팝업(기본) · 새 탭 · 이 창에서 이동(리다이렉트) 모두 같은 로그인 정보를 이어받고, 못 이어받으면 허브에서 직접 끌어와요(pull).
+async function ssoLogin(how) {
   gateNote('');
+  if (!window.PalSSO) return gateNote('통합 로그인을 불러오지 못했어요. 페이지를 새로고침해 주세요.');
+  const opt = { service: 'admin', redirect: location.origin + location.pathname };
+  if (how === 'go') { window.PalSSO.login(opt); return; } // 이 창에서 이동 — 돌아오면 #pal_sso 로 로그인을 이어받아요
   gateBusy(true);
   try {
-    await P.signIn(email, pw);
+    const r = await window.PalSSO.login(Object.assign({}, opt, how === 'tab' ? { tab: true } : { popup: true }));
+    if (!r && !P.currentUser()) gateNote('로그인 창이 닫혔어요. 로그인하지 않았다면 다시 눌러 주세요.', 'info');
+    else if (!P.currentUser()) gateNote('로그인은 됐지만 이 화면에 이어지지 못했어요. "로그인 상태 다시 확인"을 눌러 주세요.');
   } catch (err) {
     console.error(err);
-    gateNote(authMessage(err));
-  } finally {
-    gateBusy(false);
-  }
-});
-
-// PAL 통합 로그인(SSO): 통합 로그인 창(/login)에서 로그인하면 이 화면이 로그인을 이어받아요. 팝업이 막히면 이동 방식으로 열려요.
-$('#g-sso').addEventListener('click', async () => {
-  gateNote('');
-  if (!window.PalSSO) return gateNote('통합 로그인을 불러오지 못했어요. 아래 이메일이나 Google 로 로그인해 주세요.');
-  gateBusy(true);
-  try { await window.PalSSO.login({ popup: true, service: 'admin', redirect: location.href }); }
-  catch (err) { console.error(err); gateNote('통합 로그인 창을 열지 못했어요. 팝업을 허용하고 다시 눌러 주세요.'); }
-  finally { gateBusy(false); }
-});
-
-$('#g-google').addEventListener('click', async () => {
-  gateNote('');
-  gateBusy(true);
-  try { await P.signInWithGoogle(); }
-  catch (err) { console.error(err); gateNote(authMessage(err)); }
-  finally { gateBusy(false); }
-});
-
-$('#g-forgot').addEventListener('click', async () => {
-  const email = gEmail.value.trim();
-  if (!email) return gateNote('비밀번호를 재설정할 이메일을 먼저 입력해 주세요.');
-  gateBusy(true);
-  try {
-    await P.resetPassword(email);
-    gateNote('재설정 메일을 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.', 'ok');
-  } catch (err) {
-    console.error(err);
-    gateNote(authMessage(err));
+    gateNote(err && err.message === 'session_not_connected' ? '로그인은 됐지만 이 화면에 이어지지 못했어요. "로그인 상태 다시 확인"을 눌러 주세요.' : authMessage(err));
   } finally { gateBusy(false); }
+}
+$('#g-sso').addEventListener('click', () => ssoLogin('popup'));
+$('#g-sso-tab').addEventListener('click', () => ssoLogin('tab'));
+$('#g-sso-go').addEventListener('click', () => ssoLogin('go'));
+$('#g-pull').addEventListener('click', async () => {
+  gateNote(''); gateBusy(true);
+  try { const u = window.PalSSO && (await window.PalSSO.pull()); if (!u) gateNote('아직 PAL 로그인이 확인되지 않아요. 로그인 창에서 로그인을 끝낸 뒤 다시 눌러 주세요.', 'info'); }
+  catch (e) { gateNote('확인하지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+  finally { gateBusy(false); }
 });
 
 // ============================================================

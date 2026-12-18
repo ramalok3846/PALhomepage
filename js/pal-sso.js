@@ -68,6 +68,7 @@
     var q = new URLSearchParams();
     q.set('redirect', (o.redirect && safeTarget(o.redirect)) ? new URL(o.redirect, location.origin).href : location.href.replace(/#.*$/, ''));
     if (o.service && /^[a-z0-9_-]{1,30}$/i.test(o.service)) q.set('service', o.service);
+    if (o.mode === 'popup' || o.mode === 'tab') { q.set('mode', o.mode); q.set('origin', location.origin); }
     return HUB + '/logout?' + q.toString();
   }
 
@@ -82,32 +83,76 @@
     //   PalSSO.logout({ page: true, redirect: '돌아갈 주소', service: '서비스 id' }) → 로그아웃한 뒤 통합 로그아웃 화면(/logout)으로 가서 안내하고, 끝나면 원래 화면으로 돌아와요. (모든 서비스의 로그아웃 버튼이 이 방식을 써요)
     logout: function (o) {
       var run = function () { return ready().then(function (P) { setFlag('0'); hadUser = false; ss(NOPULL, '1'); try { localStorage.removeItem('pal_last_active'); if (onBrand) document.cookie = 'pal_active=; Domain=.ramalok.kr; Path=/; Max-Age=0'; } catch (e) {} return P.signOut(); }); };
-      if (!o || !o.page) return run();
-      return run().catch(function () {}).then(function () { location.href = logoutUrl(o); return new Promise(function () {}); }); // 이동하는 동안 아래 코드가 실행되지 않게 멈춰 둬요
+      if (!o || (!o.page && !o.popup && !o.tab)) return run();
+      // 통합 로그아웃 화면(/logout)에서 "로그아웃할까요?" 확인을 받고 로그아웃해요. 팝업·새 탭이면 끝난 뒤 결과를 이 창에 알려 줘요.
+      if (o.popup || o.tab) {
+        return new Promise(function (resolve) {
+          var url = logoutUrl(Object.assign({}, o, { mode: o.tab ? 'tab' : 'popup' }));
+          var w = o.tab ? window.open(url, '_blank') : window.open(url, 'pal-sso-out', 'width=480,height=640,menubar=no,toolbar=no');
+          if (!w) { location.href = logoutUrl(o); return resolve(null); }
+          var done = false;
+          function finish(v) { if (done) return; done = true; window.removeEventListener('message', onMsg); clearInterval(iv); resolve(v); }
+          function onMsg(e) {
+            if (e.origin !== hubOrigin0 || !e.data || e.data.type !== 'pal-sso-logout') return;
+            if (!e.data.ok) return finish(false);
+            run().catch(function () {}).then(function () { finish(true); });
+          }
+          var hubOrigin0 = new URL(HUB).origin;
+          window.addEventListener('message', onMsg);
+          var iv = setInterval(function () { if (w.closed) { // 창이 닫혔어요 — 허브에서 로그아웃됐는지 확인해 따라가요
+            ready().then(function (P) { return sync(); }).then(function () { return window.palAuth && window.palAuth.currentUser() ? false : true; }).then(finish, function () { finish(null); }); } }, 600);
+        });
+      }
+      return location.href = logoutUrl(o), new Promise(function () {});
     },
     logoutUrl: function (o) { return logoutUrl(o || {}); },
     login: function (o) {
       o = o || {};
+      if (o.tab) o.popup = true;
       var url = loginUrl(o);
       if (!o.popup) { location.href = url; return Promise.resolve(null); }
       return new Promise(function (resolve, reject) {
-        var w = window.open(url, 'pal-sso', 'width=480,height=720,menubar=no,toolbar=no');
-        if (!w) { location.href = loginUrl({ redirect: o.redirect }); return resolve(null); }
-        var hubOrigin = new URL(HUB).origin, done = false;
+        var w = o.tab ? window.open(url, '_blank') : window.open(url, 'pal-sso', 'width=480,height=720,menubar=no,toolbar=no');
+        if (!w) { location.href = loginUrl({ redirect: o.redirect, service: o.service }); return resolve(null); } // 팝업이 막히면 이 창에서 이동
+        var hubOrigin1 = new URL(HUB).origin, done = false, got = false;
         function finish(fn, v) { if (done) return; done = true; window.removeEventListener('message', onMsg); clearInterval(iv); fn(v); }
+        // 허브 로그인을 이 주소로 끌어와요 (창이 결과를 못 보냈거나 토큰이 없을 때의 대비)
+        function pullFromHub() {
+          ss(NOPULL, null); ss(TRY, null);
+          return ready().then(function (P) {
+            if (P.currentUser()) return P.currentUser();
+            if (!sameSite) return null;
+            return sync().then(function () { return P.currentUser(); });
+          });
+        }
         function onMsg(e) {
-          if (e.origin !== hubOrigin || !e.data || e.data.type !== 'pal-sso') return;
+          if (e.origin !== hubOrigin1 || !e.data || e.data.type !== 'pal-sso') return;
           if (!e.data.ok) return finish(reject, new Error(e.data.error || 'login_failed'));
+          got = true;
           ready().then(function (P) {
             var cur = P.currentUser();
-            if (cur && cur.uid === (e.data.user && e.data.user.uid)) return;
-            if (e.data.customToken) return P.signInWithCustomToken(e.data.customToken);
-          }).then(function () { finish(resolve, { user: e.data.user, idToken: e.data.idToken }); }, function (er) { finish(reject, er); });
+            if (cur && cur.uid === (e.data.user && e.data.user.uid)) return null;
+            ss(NOPULL, null);
+            if (e.data.customToken) return P.signInWithCustomToken(e.data.customToken).then(function () { window.dispatchEvent(new Event('pal-sso-signed-in')); });
+            return pullFromHub();
+          }).then(function () { return ready(); }).then(function (P) {
+            if (!P.currentUser()) throw new Error('session_not_connected');
+            finish(resolve, { user: e.data.user, idToken: e.data.idToken });
+          }, function (er) { // 토큰으로 못 들어갔으면 허브에서 한 번 더 끌어와 봐요
+            pullFromHub().then(function (u) { if (u) finish(resolve, { user: pub(u) }); else finish(reject, er); }, function () { finish(reject, er); });
+          });
         }
         window.addEventListener('message', onMsg);
-        var iv = setInterval(function () { if (w.closed) finish(resolve, null); }, 600);
+        var iv = setInterval(function () {
+          if (!w.closed || got) return;
+          // 창이 결과 없이 닫혔어요 — 그래도 허브에서 로그인이 됐을 수 있어서 확인해요
+          clearInterval(iv); got = true;
+          pullFromHub().then(function (u) { finish(resolve, u ? { user: pub(u) } : null); }, function () { finish(resolve, null); });
+        }, 600);
       });
-    }
+    },
+    // 허브(www)의 로그인을 지금 주소로 바로 끌어와요 (새 탭·리다이렉트로 로그인한 뒤 이 탭이 돌아왔을 때 등)
+    pull: function () { ss(NOPULL, null); ss(TRY, null); return sync().then(function () { return api.user(); }); }
   };
 
   // 통합 로그인 화면에서 돌아올 때 주소 뒤에 붙어 온 로그인 정보(#pal_sso=...)를 받아 로그인
