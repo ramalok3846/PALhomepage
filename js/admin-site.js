@@ -12,7 +12,7 @@ export function init(ctx) {
   const fromLocal = (v) => { const t = Date.parse(v + ':00Z'); return Number.isFinite(t) ? t - KST : 0; };
   const DEFAULT_AT = Date.UTC(2026, 11, 16, 8, 0, 0);
   let tab = 'brand';
-  const tabs = [['brand', '로고·파비콘'], ['yearend', '연말 정리 페이지'], ['redirects', '주소 이동'], ['services', '서비스 카드 연결']];
+  const tabs = [['brand', '로고·파비콘'], ['yearend', '연말 정리 페이지'], ['redirects', '주소 이동'], ['services', '서비스 카드 연결'], ['shield', '보호 설정']];
 
   const section = (title, ...kids) => h('div', { class: 'ac-card', style: 'margin-bottom:14px;padding:16px' }, h('h3', { text: title, style: 'margin:0 0 10px' }), ...kids);
   const note = (t) => h('p', { class: 'ac-note', text: t });
@@ -226,7 +226,34 @@ export function init(ctx) {
     return [section('연결된 서비스 ' + list.length + '개', note('config/site.json 의 서비스 주소를 실제로 열어 보고, 열리는 것만 카드로 넣어요. 홈 편집 > 바로가기 카드의 "자동으로 넣기"가 켜져 있으면 방문자 화면에는 자동으로 보여요. (' + (auto ? '켜짐' : '꺼짐') + ')'), tbl, row(runChecks, add), msg, row(custom, addCustom))];
   }
 
-  const VIEWS = { brand: viewBrand, yearend: viewYearend, redirects: viewRedirects, services: viewServices };
+  // ---------- 보호 설정 (오른쪽 버튼 · 개발자 도구 차단) ----------
+  // settings/shield = { devtools:{on,off:[경로…]}, rightclick:{on,mode:'all'|'media',off:[경로…]} } → js/pal-shield.js (모든 화면이 읽어요)
+  // 기본(설정 없음)은 ramalok.kr 전체에서 켜짐. 관리자 화면에 로그인한 브라우저는 개발자 도구 차단에서 항상 제외돼요.
+  async function viewShield() {
+    const cur = (await read('settings/shield')) || {};
+    const d = cur.devtools || {}, r = cur.rightclick || {};
+    const lines = (a) => (Array.isArray(a) ? a : []).join('\n');
+    const cb = (on) => { const c = h('input', { type: 'checkbox' }); c.checked = on; return c; };
+    const devOn = cb(d.on !== false), rcOn = cb(r.on !== false);
+    const mode = h('select', { 'aria-label': '오른쪽 버튼 차단 범위' }, [['all', '필요한 곳(글자 입력칸) 외 모두 차단'], ['media', '이미지·영상·그림만 차단']].map(([v, t]) => h('option', { value: v, text: t, selected: (r.mode === 'media' ? 'media' : 'all') === v })));
+    const devOff = h('textarea', { class: 'ac-in', rows: 4, placeholder: '/palmath/admin\n/pal-canva', 'aria-label': '개발자 도구 차단 제외 경로', style: 'width:100%' }); devOff.value = lines(d.off);
+    const rcOff = h('textarea', { class: 'ac-in', rows: 4, placeholder: '/pal-canva\n/palacademy', 'aria-label': '오른쪽 버튼 차단 제외 경로', style: 'width:100%' }); rcOff.value = lines(r.off);
+    const parse = (t) => t.value.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => (x.startsWith('/') ? x.replace(/[?#].*$/, '') : '')).filter(Boolean).slice(0, 100);
+    const save = btn('저장', async () => {
+      const next = { devtools: { on: devOn.checked, off: parse(devOff) }, rightclick: { on: rcOn.checked, mode: mode.value, off: parse(rcOff) }, ts: Date.now() };
+      await set(ref(db, 'settings/shield'), next); audit('site.shield', 'shield', `개발자도구 ${next.devtools.on ? '차단' : '허용'} · 오른쪽버튼 ${next.rightclick.on ? '차단' : '허용'}`);
+      toast('저장했어요. 방문자 화면에는 바로(길어도 1분 안에) 반영돼요.');
+    });
+    return [
+      section('개발자 도구 차단', h('label', { style: 'display:block' }, devOn, ' 개발자 도구(F12 · Ctrl+Shift+I/J/C · Ctrl+U 등)를 막고, 열면 경고 페이지로 이동'),
+        note('기본은 켜짐(ramalok.kr 전체). 아래에 적은 경로(와 그 아래 주소)에서는 차단하지 않아요. 한 줄에 하나, /로 시작해요. 관리자로 로그인한 브라우저는 항상 제외돼요.'), devOff),
+      section('오른쪽 마우스 버튼 차단 (도용 방지)', h('label', { style: 'display:block' }, rcOn, ' 필요 외 오른쪽 버튼 메뉴를 막고, 이미지를 끌어 저장하는 것도 막기'),
+        row(h('span', { text: '차단 범위' }), mode), note('글자 입력칸·편집 가능한 곳은 항상 허용해요(붙여넣기). 아래 경로에서는 차단하지 않아요.'), rcOff),
+      row(save)
+    ];
+  }
+
+  const VIEWS = { brand: viewBrand, yearend: viewYearend, redirects: viewRedirects, services: viewServices, shield: viewShield };
   async function load() {
     root.textContent = '';
     const bar = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px' }, ...tabs.map(([id, t]) => { const b = h('button', { type: 'button', class: 'btn btn-sm ' + (id === tab ? 'btn-primary' : 'btn-ghost'), text: t }); b.addEventListener('click', () => { tab = id; load(); }); return b; }));

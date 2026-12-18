@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#7B6CDA">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261217">
+<script src="/js/pal-shield.js?v=20261218d"></script>
 <style>
 :root { color-scheme: light dark; --bg:#F7F6FC; --ink:#1E1B3A; --muted:#5E5A7A; --line:#E4E0F4; --brand:#7B6CDA; }
 @media (prefers-color-scheme: dark) { :root { --bg:#12101F; --ink:#EDEBFA; --muted:#A9A5C4; --line:#2B2748; } }
@@ -23,9 +24,9 @@ small { display:block; margin-top:18px; color:var(--muted); font-size:.8rem; }
 <body>
 <main class="c">
   <div class="i" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M9 10l-2 2 2 2M15 10l2 2-2 2"/></svg></div>
-  <h1>개발자 도구를 닫아 주세요</h1>
-  <p>PAL은 서비스와 회원 정보를 보호하기 위해 개발자 도구 사용을 제한하고 있어요. 개발자 도구를 닫은 뒤 아래 버튼으로 돌아가 주세요.</p>
-  <a class="b" id="back" href="/">원래 화면으로 돌아가기</a>
+  <h1 id="t">경고: 개발자 도구가 감지됐어요</h1>
+  <p id="m">PAL은 서비스와 회원 정보를 보호하기 위해 개발자 도구 사용을 제한하고 있어요. 개발자 도구를 닫으면 아래 버튼이 켜져요. 켜 둔 채로 다른 화면을 열어도 이 경고로 다시 이동해요.</p>
+  <a class="b" id="back" href="/" aria-disabled="true">개발자 도구를 닫아 주세요</a>
   <small>개발·점검이 필요한 관리자는 관리자 화면에 로그인한 뒤 이용해 주세요.</small>
 </main>
 <script>
@@ -33,7 +34,13 @@ small { display:block; margin-top:18px; color:var(--muted); font-size:.8rem; }
   try {
     var f = new URLSearchParams(location.search).get('from') || '/';
     if (/^\/(?!\/)/.test(f) && f.indexOf('/devtools-blocked') !== 0) document.getElementById('back').href = f;
+    if (new URLSearchParams(location.search).get('js') === 'off') { document.getElementById('t').textContent = '자바스크립트를 켜 주세요'; document.getElementById('m').textContent = 'PAL은 자바스크립트가 꺼진 상태에서는 이용할 수 없어요. 브라우저에서 자바스크립트를 켠 뒤 다시 접속해 주세요.'; document.getElementById('back').style.display = 'none'; }
   } catch (e) {}
+  // 개발자 도구가 닫혀 있을 때만 돌아가기 버튼을 켜요 (js/pal-shield.js 가 상태를 알려 줘요)
+  var back = document.getElementById('back'), openNow = true;
+  function paint() { back.setAttribute('aria-disabled', String(openNow)); back.textContent = openNow ? '개발자 도구를 닫아 주세요' : '원래 화면으로 돌아가기'; back.style.opacity = openNow ? '.45' : '1'; back.style.pointerEvents = openNow ? 'none' : 'auto'; }
+  window.addEventListener('pal-devtools', function (e) { openNow = !!e.detail; paint(); });
+  paint(); setTimeout(function () { if (!window.__palShield) { openNow = false; paint(); } }, 800); // 감지 장치가 없는 환경(예외 계정 등)에서는 바로 돌아갈 수 있게
   history.replaceState(null, '', '/devtools-blocked');
 })();
 </script>
