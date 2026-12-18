@@ -1,0 +1,57 @@
+/* PAL 공통 디자인 (연보라 테마) — 새 서비스·페이지에서 이 파일 하나만 불러 쓰세요.
+ *   <link rel="stylesheet" href="/css/pal-theme.css">
+ * 색·간격·모서리는 아래 CSS 변수(--pal-*)로 한곳에서 관리해요. 개별 색을 코드에 직접 적지 말고 변수를 쓰세요.
+ * 다크 모드는 기기 설정을 따르고, <html data-theme="light|dark"> 로 직접 고를 수도 있어요. 사용법: docs/THEME.md */
+
+:root {
+  color-scheme: light dark;
+  /* 브랜드 색 (연보라) */
+  --pal-brand: #7B6CDA;          /* 대표 색 · 로고 · 주요 버튼 */
+  --pal-brand-hover: #6A5AC8;    /* 눌렀을 때·강조 */
+  --pal-brand-deep: #5A49BC;     /* 글자로 쓰는 진한 보라 (링크·강조 글자) */
+  --pal-brand-soft: #B0A6F4;     /* 그라데이션 끝·다크 모드 강조 */
+  --pal-tint: #F1EFFB;           /* 아주 옅은 보라 바탕 (선택됨·알림 상자) */
+  --pal-grad: linear-gradient(135deg, #6C5BD0 0%, #7B6CDA 55%, #9A8CEB 100%);
+  --pal-grad-side: linear-gradient(155deg, #6C5BD0 0%, #8E80E6 58%, #B8AEF4 100%); /* 로그인 왼쪽 패널 등 큰 면 */
+  /* 바탕·글자·선 */
+  --pal-bg: #F7F6FC;
+  --pal-card: #FFFFFF;
+  --pal-ink: #1E1B3A;
+  --pal-muted: #5E5A7A;
+  --pal-faint: #8D88AD;
+  --pal-line: #E4E0F4;
+  --pal-on-brand: #FFFFFF;       /* 보라 바탕 위 글자 */
+  /* 상태 색 */
+  --pal-ok: #067647;
+  --pal-warn: #B54708;
+  --pal-danger: #B42318;
+  /* 모서리 · 간격 · 그림자 · 글꼴 */
+  --pal-r-sm: 10px; --pal-r: 14px; --pal-r-lg: 22px; --pal-r-pill: 999px;
+  --pal-s1: 4px; --pal-s2: 8px; --pal-s3: 12px; --pal-s4: 16px; --pal-s5: 24px; --pal-s6: 40px;
+  --pal-shadow: 0 1px 2px rgba(30, 27, 58, .05), 0 10px 28px -14px rgba(108, 91, 208, .28);
+  --pal-shadow-lg: 0 1px 2px rgba(30, 27, 58, .04), 0 24px 48px -20px rgba(108, 91, 208, .32);
+  --pal-focus: 0 0 0 3px rgba(123, 108, 218, .28);
+  --pal-font: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --pal-brand: #8272E0; --pal-brand-hover: #9487EA; --pal-brand-deep: #C6BEF7; --pal-brand-soft: #B0A6F4; --pal-tint: #221E3D;
+    --pal-bg: #12101F; --pal-card: #1A1730; --pal-ink: #EDEBFA; --pal-muted: #A9A5C4; --pal-faint: #8D88AD; --pal-line: #2B2748;
+    --pal-ok: #5FD3A0; --pal-warn: #F5B461; --pal-danger: #FF8A80;
+    --pal-shadow: 0 1px 2px rgba(0, 0, 0, .4); --pal-shadow-lg: 0 16px 40px -16px rgba(0, 0, 0, .6);
+  }
+}
+:root[data-theme="dark"] {
+  --pal-brand: #8272E0; --pal-brand-hover: #9487EA; --pal-brand-deep: #C6BEF7; --pal-brand-soft: #B0A6F4; --pal-tint: #221E3D;
+  --pal-bg: #12101F; --pal-card: #1A1730; --pal-ink: #EDEBFA; --pal-muted: #A9A5C4; --pal-faint: #8D88AD; --pal-line: #2B2748;
+  --pal-ok: #5FD3A0; --pal-warn: #F5B461; --pal-danger: #FF8A80;
+  --pal-shadow: 0 1px 2px rgba(0, 0, 0, .4); --pal-shadow-lg: 0 16px 40px -16px rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
+
+/* ---------- 컴포넌트 ----------
+ * 버튼·입력·카드·모달 같은 컴포넌트(.pal-btn · .pal-card · .pal-input …)는 css/palcss1.css(쇼케이스: /palcss1)가 맡아요.
+ * 이 파일의 --pal-brand* 변수와 palcss1 의 --pal-primary 는 같은 연보라예요. 둘을 같이 불러도 클래스가 겹치지 않아요. */
+.pal-body { margin: 0; background: var(--pal-bg); color: var(--pal-ink); font-family: var(--pal-font); line-height: 1.6; }
+.pal-dots { background-image: radial-gradient(rgba(108, 91, 208, .1) 1px, transparent 1.2px); background-size: 24px 24px; } /* 로그인 화면 같은 점 격자 */

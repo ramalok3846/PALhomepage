@@ -9,7 +9,7 @@
 /* ---------- 1. 토큰 ---------- */
 :root {
   color-scheme: light dark;
-  --pal-primary: #2F5BD3; --pal-primary-deep: #2447AD; --pal-primary-soft: rgba(47,91,211,.10);
+  --pal-primary: #7B6CDA; --pal-primary-deep: #5A49BC; --pal-primary-soft: rgba(123,108,218,.12);
   --pal-secondary: #5F6672;
   --pal-success: #1F8A5B; --pal-warning: #D98A0B; --pal-danger: #D23F3F; --pal-info: #1B7FB8;
   --pal-bg: #F6F6F4; --pal-surface: #FFFFFF; --pal-surface-2: #FAFAF8;
@@ -28,7 +28,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --pal-primary: #6E93F5; --pal-primary-deep: #93B0FA; --pal-primary-soft: rgba(110,147,245,.16);
+    --pal-primary: #A99CF0; --pal-primary-deep: #C6BEF7; --pal-primary-soft: rgba(169,156,240,.18);
     --pal-secondary: #8A91A0;
     --pal-bg: #121316; --pal-surface: #1B1C21; --pal-surface-2: #212228;
     --pal-text: #ECECEF; --pal-muted: #A9ACB8; --pal-faint: #747888; --pal-line: #2E3038;
@@ -37,7 +37,7 @@
   }
 }
 :root[data-theme="dark"] {
-  --pal-primary: #6E93F5; --pal-primary-deep: #93B0FA; --pal-primary-soft: rgba(110,147,245,.16);
+  --pal-primary: #A99CF0; --pal-primary-deep: #C6BEF7; --pal-primary-soft: rgba(169,156,240,.18);
     --pal-secondary: #8A91A0;
     --pal-bg: #121316; --pal-surface: #1B1C21; --pal-surface-2: #212228;
     --pal-text: #ECECEF; --pal-muted: #A9ACB8; --pal-faint: #747888; --pal-line: #2E3038;
