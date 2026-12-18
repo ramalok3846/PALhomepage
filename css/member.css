@@ -182,3 +182,24 @@ body.mb {
 /* PAL 그라데이션 (홈페이지와 같은 색) */
 .mb-btn.pri, .mb-login { background: linear-gradient(120deg, #6C5BD0 0%, #8272E0 55%, #A395EE 100%); border-color: transparent; color: #fff; }
 .mb-btn.pri:hover:not(:disabled), .mb-login:hover { background: linear-gradient(120deg, #322C98 0%, #3552CF 55%, #2878DE 100%); border-color: transparent; }
+
+/* 폰 화면: 홈(m.)과 같은 모양 — 납작한 바탕, 둥근 카드, 아래 메뉴 */
+.mb-tab { display: none; }
+@media (max-width: 640px) {
+  body.mb { --bg: #F7F6FC; --card: #fff; --line: #E1E5EE; --text: #1B2030; --muted: #5B6376; --tint: #F1EFFB; background-image: none; padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .mb-top-in { height: 54px; padding: 0 16px; padding-top: env(safe-area-inset-top); gap: 10px; }
+  .mb-brand span { display: inline; } .mb-nav { display: none; } .mb-top-in > #mb-slot { margin-left: auto; }
+  .mb-hero { margin: 14px 16px 0; border-radius: 22px; box-shadow: 0 8px 22px rgba(27,32,48,.16); }
+  .mb-hero-in { padding: 20px 20px 18px; } .mb-hero h1 { font-size: 22px; margin: 6px 0 4px; } .mb-hero p { font-size: 13px; line-height: 1.5; }
+  .mb-wrap { padding: 14px 16px 24px; } .mb-main { gap: 12px; }
+  .mb-card { border-radius: 18px; padding: 18px 16px; box-shadow: none; }
+  .mb-side { margin: 0 -16px 2px; padding: 0 16px 4px; } .mb-side a { border-radius: 999px; padding: 7px 14px; font-size: 13px; }
+  .mb-foot { padding: 0 16px 24px; font-size: .75rem; }
+  .mb-tab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom);
+    background: color-mix(in srgb, var(--card) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
+  .mb-tab a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; font-size: 11px; color: var(--muted); }
+  .mb-tab a svg { width: 22px; height: 22px; } .mb-tab a.on { color: var(--ac); font-weight: 700; }
+}
+@media (max-width: 640px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body.mb { --bg: #0F1219; --card: #171B25; --line: #262C3A; --text: #E9ECF4; --muted: #A6AEC2; --tint: #1E2330; }
+}
