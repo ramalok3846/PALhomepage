@@ -646,7 +646,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
    ===================================================================== */
 .gate { display: block; padding: 0; min-height: 100vh; background: var(--bg); }
 .gate .gate-shell { display: none; }
-.gx { min-height: 100vh; display: grid; grid-template-columns: minmax(360px, 44%) 1fr; }
+.gx { width: 100%; max-width: none; justify-self: stretch; margin: 0; min-height: 100vh; display: grid; grid-template-columns: minmax(360px, 44%) 1fr; }
 .gx-side { position: sticky; top: 0; height: 100vh; align-self: start; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: 44px 56px; color: #fff; background: linear-gradient(155deg, #6C5BD0 0%, #8E80E6 58%, #B8AEF4 100%); }
 .gx-brand { display: inline-flex; align-items: center; gap: 12px; font-size: 1.05rem; letter-spacing: .04em; }
 .gx-mark { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: #7B6CDA; border: 1px solid rgba(255, 255, 255, .38); box-shadow: 0 8px 20px -10px rgba(30, 27, 58, .6); }
