@@ -86,6 +86,9 @@
   main .pal-int-notice.m-acc .pi-body ul, main .pal-int-notice.m-acc .pi-body ol { margin-left: 0; padding-left: 1.2em; }
   .m-tog { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
   .m-tog svg { width: 14px; height: 14px; transition: transform .2s; } .open .m-tog svg { transform: rotate(180deg); }
+  /* 맨 위 흐르는 큰 배너: 폰에서는 얇게 (여러 개가 쌓여도 화면을 덜 차지하게) */
+  .pal-int-banner.big { min-height: 48px; font-size: 14px; } .pal-int-banner.big .pi-mq-btn { height: 30px; font-size: 12px; padding: 0 10px; }
+  .pal-int-banner.big .pi-mq-ctl { width: 28px; height: 28px; } .pal-int-banner.big .pi-mq-i { font-size: 14px; }
   /* 맨 위 한 줄 안내(통합 안내 등)도 접어 두고 눌러서 펴요 */
   .pal-int-banner.m-fold:not(.open) { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; padding-right: 74px; cursor: pointer; }
   .pal-int-banner.m-fold:not(.open) > :not(.pi-lab):not(.pi-txt):not(.pi-x):not(.m-chev) { display: none !important; }
@@ -157,7 +160,7 @@
 </nav>
 <script src="/js/legal-render.js?v=20261119a" defer></script>
 <script src="/js/integration-notice.js?v=20261218m" defer></script>
-<script src="/js/view-guard.js?v=20261129d" defer></script>
+<script src="/js/view-guard.js?v=20261218b" defer></script>
 <script type="module" src="/js/firebase-init.js?v=20261214b"></script>
 <script src="/js/pal-sso.js?v=20261218b"></script>
 <script src="/js/connected-services.js?v=20261216a"></script>

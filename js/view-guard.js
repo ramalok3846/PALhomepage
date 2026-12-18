@@ -66,7 +66,7 @@
   function pill() {
     var a = document.createElement('a');
     a.href = goTo; a.textContent = phone ? '모바일 버전 보기' : 'PC 버전 보기';
-    a.setAttribute('style', css + 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:2147483000;padding:10px 18px;border-radius:999px;background:#7B6CDA;color:#fff;font-weight:600;font-size:13px;line-height:1;text-decoration:none;box-shadow:0 6px 18px rgba(6,17,46,.35)');
+    a.setAttribute('style', css + 'position:fixed;left:50%;transform:translateX(-50%);bottom:' + (document.querySelector('nav.tab,.mb-tab') ? 'calc(76px + env(safe-area-inset-bottom))' : 'max(14px,env(safe-area-inset-bottom))') + ';z-index:2147483000;padding:10px 18px;border-radius:999px;background:#7B6CDA;color:#fff;font-weight:600;font-size:13px;line-height:1;text-decoration:none;box-shadow:0 6px 18px rgba(6,17,46,.35)');
     (document.body || document.documentElement).appendChild(a);
   }
 
