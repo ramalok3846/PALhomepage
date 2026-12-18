@@ -24,7 +24,7 @@
 <script src="/js/yearend-cfg.js?v=20261216c" defer></script>
 <script src="/js/test.js?v=20261216b" defer></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
-<script src="/js/pal-shield.js?v=20261218c"></script>
+<script src="/js/pal-shield.js?v=20261218d"></script>
 </head>
 <body class="tx">
 

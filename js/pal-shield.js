@@ -55,13 +55,15 @@
     if (hit) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); return false; }
   }
   ['keydown', 'keyup', 'keypress'].forEach(function (t) { window.addEventListener(t, blockKey, true); document.addEventListener(t, blockKey, true); });
-  if (phone) return; // 폰·태블릿은 키·메뉴만 막아요
+  // 폰·태블릿 기기는 창 크기 비교를 쓰지 않아요(주소창·키보드로 크기가 달라져요). 대신 콘솔 감지는 그대로 써서,
+  // PC 개발자 도구의 '모바일 모드(기기 에뮬레이션)'로 열어도 막혀요. 진짜 폰 이용자는 개발자 도구가 없어서 영향이 없어요.
 
   // ---- 개발자 도구 감지 (디버거 없이) ----
   var consoleOpen = false, probe = new Image();
   Object.defineProperty(probe, 'id', { get: function () { consoleOpen = true; return 'pal'; } }); // 개발자 도구가 이 객체를 그리려 할 때만 불려요
   function sizeOpen() {
     var dw = window.outerWidth - window.innerWidth, dh = window.outerHeight - window.innerHeight;
+    if (phone) return false; // 모바일 화면(기기 에뮬레이션 포함)은 콘솔 감지만 써요
     return dw > 170 || dh > 270; // 오른쪽·아래에 붙은 개발자 도구 (브라우저 주소창·탭 높이는 이보다 작아요)
   }
   function isOpen() {
