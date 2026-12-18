@@ -53,6 +53,16 @@
     });
   }
 
+  // 저장된 로그인은 페이지가 열린 직후 잠깐 뒤에야 복원돼요. 그 전에 "로그인 안 됨"으로 판단하거나 로그아웃하면 로그인이 그대로 남아요.
+  function settled(P) {
+    return new Promise(function (res) {
+      var done = false, un = null;
+      function fin() { if (done) return; done = true; try { if (typeof un === 'function') un(); } catch (e) {} res(P); }
+      try { un = P.onAuthStateChanged(function () { fin(); }); if (done && typeof un === 'function') un(); } catch (e) { fin(); }
+      setTimeout(fin, 4000);
+    });
+  }
+
   function loginUrl(o) {
     var q = new URLSearchParams();
     q.set('redirect', (o.redirect && safeTarget(o.redirect)) ? new URL(o.redirect, location.origin).href : location.href);
@@ -77,12 +87,13 @@
     safeTarget: safeTarget,
     user: function () { return window.palAuth ? pub(window.palAuth.currentUser()) : null; },
     ready: ready,
+    settled: function () { return ready().then(settled); },
     onChange: function (cb) { return ready().then(function (P) { return P.onAuthStateChanged(function (u) { cb(pub(u)); }); }); },
     getIdToken: function (force) { return ready().then(function (P) { return P.getIdToken(!!force); }); },
     // 로그아웃. 기본은 이 기기(주소)에서만 조용히 로그아웃해요(다른 주소는 곧 따라 로그아웃).
     //   PalSSO.logout({ page: true, redirect: '돌아갈 주소', service: '서비스 id' }) → 로그아웃한 뒤 통합 로그아웃 화면(/logout)으로 가서 안내하고, 끝나면 원래 화면으로 돌아와요. (모든 서비스의 로그아웃 버튼이 이 방식을 써요)
     logout: function (o) {
-      var run = function () { return ready().then(function (P) { setFlag('0'); hadUser = false; ss(NOPULL, '1'); try { localStorage.removeItem('pal_last_active'); if (onBrand) document.cookie = 'pal_active=; Domain=.ramalok.kr; Path=/; Max-Age=0'; } catch (e) {} return P.signOut(); }); };
+      var run = function () { return ready().then(settled).then(function (P) { setFlag('0'); hadUser = false; ss(NOPULL, '1'); try { localStorage.removeItem('pal_last_active'); localStorage.removeItem('pal_auth_hint'); if (onBrand) document.cookie = 'pal_active=; Domain=.ramalok.kr; Path=/; Max-Age=0'; } catch (e) {} return P.signOut().then(function () { if (P.currentUser()) return P.signOut(); }); }); };
       if (!o || (!o.page && !o.popup && !o.tab)) return run();
       // 통합 로그아웃 화면(/logout)에서 "로그아웃할까요?" 확인을 받고 로그아웃해요. 팝업·새 탭이면 끝난 뒤 결과를 이 창에 알려 줘요.
       if (o.popup || o.tab) {

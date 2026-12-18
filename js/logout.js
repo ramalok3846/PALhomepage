@@ -84,7 +84,7 @@
   // 처음에는 로그인돼 있는지 보고, 있으면 "로그아웃할까요?" 확인을 먼저 받아요
   function start() {
     show('#lo-work');
-    S.ready().then(function (P) {
+    S.settled().then(function (P) { // 저장된 로그인이 복원될 때까지 기다린 뒤에 판단해요 (복원 전에 '이미 로그아웃'이라 하면 로그인이 남아요)
       var u = P.currentUser();
       if (!u) return done(true);
       $('#lo-who').textContent = u.email || u.displayName || '현재';
