@@ -18,6 +18,10 @@
       "destination": "/site/logout"
     },
     {
+      "source": "/devtools-blocked",
+      "destination": "/site/devtools-blocked"
+    },
+    {
       "source": "/signup",
       "destination": "/site/signup"
     },
@@ -285,6 +289,11 @@
     {
       "source": "/logout.html",
       "destination": "/logout",
+      "permanent": true
+    },
+    {
+      "source": "/devtools-blocked.html",
+      "destination": "/devtools-blocked",
       "permanent": true
     },
     {

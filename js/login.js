@@ -317,6 +317,11 @@ function applySecurity(sec) {
   idn.textContent = `${m % 60 === 0 ? m / 60 + '시간' : m + '분'} 동안 아무 활동이 없으면 안전을 위해 자동으로 로그아웃될 수 있어요.`;
   const n = $('#lg-note'); if (n.textContent.startsWith('지금은')) n.hidden = true;
 }
+// 개발자 도구 등으로 Google 버튼의 비활성(disabled)을 풀어도 다시 잠가요 (클릭 처리도 위에서 상태를 한 번 더 확인해요)
+try {
+  const gb = $('#lg-google');
+  new MutationObserver(() => { if (googleOff && !adminMode && !gb.disabled) gb.disabled = true; }).observe(gb, { attributes: true, attributeFilter: ['disabled'] });
+} catch (e) { /* 무시 */ }
 window.palSecurity.ready.then(applySecurity);
 window.palSecurity.onChange(applySecurity);
 

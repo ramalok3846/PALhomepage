@@ -1299,6 +1299,7 @@ async function toggleHide() {
 $('#btn-hide').addEventListener('click', toggleHide);
 
 async function enterApp(user) {
+  try { localStorage.setItem('pal_dev_ok', String(Date.now())); } catch (e) {} // 관리자는 개발자 도구 차단에서 제외 (12시간)
   avatarData = null;
   try {
     const av = await get(ref(db, 'users/' + user.uid + '/adminAvatar'));
