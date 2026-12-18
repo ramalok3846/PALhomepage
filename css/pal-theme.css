@@ -50,35 +50,8 @@
 }
 :root[data-theme="light"] { color-scheme: light; }
 
-/* ---------- 바탕 ---------- */
+/* ---------- 컴포넌트 ----------
+ * 버튼·입력·카드·모달 같은 컴포넌트(.pal-btn · .pal-card · .pal-input …)는 css/palcss1.css(쇼케이스: /palcss1)가 맡아요.
+ * 이 파일의 --pal-brand* 변수와 palcss1 의 --pal-primary 는 같은 연보라예요. 둘을 같이 불러도 클래스가 겹치지 않아요. */
 .pal-body { margin: 0; background: var(--pal-bg); color: var(--pal-ink); font-family: var(--pal-font); line-height: 1.6; }
 .pal-dots { background-image: radial-gradient(rgba(108, 91, 208, .1) 1px, transparent 1.2px); background-size: 24px 24px; } /* 로그인 화면 같은 점 격자 */
-
-/* ---------- 카드 · 알림 상자 ---------- */
-.pal-card { background: var(--pal-card); border: 1px solid var(--pal-line); border-radius: var(--pal-r-lg); box-shadow: var(--pal-shadow); padding: var(--pal-s5); }
-.pal-note { padding: var(--pal-s3) var(--pal-s4); border: 1px solid var(--pal-line); border-left: 3px solid var(--pal-brand); border-radius: var(--pal-r-sm); background: var(--pal-tint); color: var(--pal-ink); font-size: .9rem; }
-.pal-side { background: var(--pal-grad-side); color: var(--pal-on-brand); }
-
-/* ---------- 버튼 ---------- */
-.pal-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--pal-s2); min-height: 44px; padding: 0 var(--pal-s4); border: 1px solid var(--pal-line); border-radius: var(--pal-r); background: var(--pal-card); color: var(--pal-ink); font: 600 .95rem/1 var(--pal-font); cursor: pointer; text-decoration: none; transition: background .15s, border-color .15s; }
-.pal-btn:hover:not(:disabled) { background: var(--pal-tint); }
-.pal-btn:focus-visible { outline: none; box-shadow: var(--pal-focus); }
-.pal-btn:disabled, .pal-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
-.pal-btn--primary { border-color: transparent; background: var(--pal-grad); color: var(--pal-on-brand); box-shadow: 0 8px 18px -10px rgba(108, 91, 208, .8); }
-.pal-btn--primary:hover:not(:disabled) { background: var(--pal-brand-hover); }
-.pal-btn--ghost { background: transparent; }
-
-/* ---------- 입력 ---------- */
-.pal-input { width: 100%; height: 48px; padding: 0 var(--pal-s4); border: 1px solid var(--pal-line); border-radius: var(--pal-r); background: var(--pal-card); color: var(--pal-ink); font: .95rem var(--pal-font); }
-.pal-input::placeholder { color: var(--pal-faint); }
-.pal-input:focus { outline: none; border-color: var(--pal-brand); box-shadow: var(--pal-focus); }
-
-/* ---------- 글자 · 링크 · 칩 ---------- */
-.pal-muted { color: var(--pal-muted); }
-.pal-link { color: var(--pal-brand-deep); font-weight: 600; text-underline-offset: 3px; }
-.pal-chip { display: inline-block; padding: 4px 10px; border-radius: var(--pal-r-pill); background: var(--pal-tint); color: var(--pal-brand-deep); font-size: .75rem; font-weight: 800; letter-spacing: .08em; }
-.pal-ok { color: var(--pal-ok); } .pal-warn { color: var(--pal-warn); } .pal-danger { color: var(--pal-danger); }
-
-/* ---------- PAL 로고 칸 (새 로고: /brand/pal-mark-white.svg 를 보라 바탕 위에) ---------- */
-.pal-mark { width: 40px; height: 40px; border-radius: 12px; display: inline-grid; place-items: center; background: var(--pal-brand); }
-.pal-mark img, .pal-mark svg { width: 55%; height: auto; }

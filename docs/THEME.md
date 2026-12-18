@@ -24,8 +24,15 @@
 ## 모서리 · 간격 · 그림자
 `--pal-r-sm/r/r-lg/r-pill`, `--pal-s1`~`--pal-s6`(4·8·12·16·24·40px), `--pal-shadow`, `--pal-shadow-lg`, `--pal-focus`(포커스 링).
 
-## 바로 쓰는 클래스
-`.pal-body` `.pal-dots`(점 격자) `.pal-card` `.pal-note` `.pal-side`(큰 보라 면) `.pal-btn` `.pal-btn--primary` `.pal-btn--ghost` `.pal-input` `.pal-chip` `.pal-link` `.pal-muted` `.pal-mark`(로고 칸)
+## 컴포넌트는 palcss1 (기본 238개 · 변형 799개)
+버튼·입력·카드·탭·모달·토스트 같은 UI 부품은 **`css/palcss1.css`** 에 있고, 전체 목록과 예제는 **`/palcss1`** 쇼케이스에서 봐요(번호를 눌러 복사).
+기본 강조색은 PAL 연보라(`--pal-primary: #7B6CDA`, 다크 모드 `#A99CF0`)이고, 쇼케이스에서 색을 바꿔 볼 수도 있어요.
+
+```html
+<link rel="stylesheet" href="/css/pal-theme.css">   <!-- 색·간격 변수 (--pal-brand …) -->
+<link rel="stylesheet" href="/css/palcss1.css">     <!-- 버튼·입력·카드 등 부품 -->
+```
+`pal-theme.css` 는 변수와 `.pal-body`(바탕) · `.pal-dots`(점 격자)만 가지고 있어서 palcss1 과 겹치지 않아요.
 
 ## 지켜 주세요
 - 색을 코드에 직접 적지 말고 변수를 쓰세요. 나중에 디자인을 바꿀 때 이 파일 한 곳만 고치면 돼요(CLAUDE.md "예정된 디자인 변경").
