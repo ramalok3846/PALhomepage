@@ -116,8 +116,14 @@ $('#f-go').addEventListener('click', async () => {
   try { showFound(email, await P.fetchSignInMethods(email)); } catch (e) { say(errText(e)); }
   busy(b, false);
 });
+// Google 로그인이 막혀 있으면(관리자 > 보안) 이 버튼도 잠가요
+function paintGoogle() { const b = $('#f-google'), blk = window.palSecurity && window.palSecurity.block('google'); b.disabled = !!blk; b.title = blk ? blk.text : ''; }
+if (window.palSecurity) { window.palSecurity.ready.then(paintGoogle); window.palSecurity.onChange(paintGoogle); paintGoogle(); }
+new MutationObserver(() => { const blk = window.palSecurity && window.palSecurity.block('google'); if (blk && !$('#f-google').disabled) $('#f-google').disabled = true; }).observe($('#f-google'), { attributes: true, attributeFilter: ['disabled'] });
 $('#f-google').addEventListener('click', async () => {
-  const b = $('#f-google'); busy(b, true); say('');
+  const b = $('#f-google');
+  { const blk = window.palSecurity && window.palSecurity.block('google'); if (blk) return say(blk.text); }
+  busy(b, true); say('');
   try {
     const c = await P.signInWithGoogle();
     const u = (c && c.user) || P.currentUser();

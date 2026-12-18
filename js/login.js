@@ -246,7 +246,7 @@ async function stopIfBlocked(user, kind) {
 // ---------- 동작 ----------
 let busyNow = false;
 let pendingGoogle = null; // 이메일 가입 계정과 같은 이메일로 Google 로그인을 시도했을 때, 이메일 로그인 뒤에 연결할 Google 자격
-const busy = (on) => { busyNow = on; $('#lg-submit').disabled = on || (emailOff && !adminMode); $('#lg-google').disabled = on || (googleOff && !adminMode); };
+const busy = (on) => { busyNow = on; $('#lg-submit').disabled = on || (emailOff && !adminMode); $('#lg-google').disabled = on || googleOff; };
 
 $('#lg-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -271,7 +271,7 @@ $('#lg-form').addEventListener('submit', async (e) => {
   busy(false);
 });
 $('#lg-google').addEventListener('click', async () => {
-  if (busyNow || ((!loginAllowed || googleOff) && !adminMode)) return;
+  if (busyNow || googleOff || (!loginAllowed && !adminMode)) return; // Google 이 막혀 있으면 관리자 화면에서 열어도 Google 로그인은 열지 않아요 (이메일로 로그인)
   busy(true); say('');
   try { const c = await P.signInWithGoogle(); if (await stopIfBlocked((c && c.user) || P.currentUser(), 'google')) { busy(false); return; } await afterLogin((c && c.user) || P.currentUser(), 'google'); }
   catch (er) {
@@ -304,7 +304,7 @@ function applySecurity(sec) {
   const bE = S.block('email'), bG = S.block('google');
   loginAllowed = L.enabled !== false; emailOff = !!bE; googleOff = !!bG;
   const form = $('#lg-form');
-  const eo = emailOff && !adminMode, go = googleOff && !adminMode;
+  const eo = emailOff && !adminMode, go = googleOff; // 관리자 화면(service=admin)에서는 이메일 입력만 열고, 막아 둔 Google 버튼은 그대로 잠가요
   ['#lg-email', '#lg-pw'].forEach((id) => { $(id).disabled = eo; });
   $('#lg-submit').disabled = eo || busyNow; $('#lg-reset').disabled = eo;
   $('#lg-google').disabled = go || busyNow;
@@ -320,7 +320,7 @@ function applySecurity(sec) {
 // 개발자 도구 등으로 Google 버튼의 비활성(disabled)을 풀어도 다시 잠가요 (클릭 처리도 위에서 상태를 한 번 더 확인해요)
 try {
   const gb = $('#lg-google');
-  new MutationObserver(() => { if (googleOff && !adminMode && !gb.disabled) gb.disabled = true; }).observe(gb, { attributes: true, attributeFilter: ['disabled'] });
+  new MutationObserver(() => { if (googleOff && !gb.disabled) gb.disabled = true; }).observe(gb, { attributes: true, attributeFilter: ['disabled'] });
 } catch (e) { /* 무시 */ }
 window.palSecurity.ready.then(applySecurity);
 window.palSecurity.onChange(applySecurity);
