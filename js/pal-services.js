@@ -25,6 +25,14 @@
     console: { name: 'PAL 콘솔', path: '/console' },
     admin: { name: 'PAL 관리자', path: '/admin', hosts: ['admin.ramalok.kr', 'adminpalhomepage.vercel.app'] }
   };
+  // 연결된 서비스(js/connected-services.js — npm run sync 가 config/site.json 에서 만듦)는 위 목록에 없어도 자동으로 인식해요.
+  // 서비스 카드 "자동 추가"와 같은 목록이라, 새 서비스 주소를 만들면 로그인 화면에도 이름이 떠요.
+  (window.PalConnected || []).forEach(function (c) {
+    if (!c || !c.id || LIST[c.id] || !c.url || !c.name) return;
+    LIST[c.id] = { name: c.name, path: c.url.replace(/\/?$/, '/') };
+  });
+  // PAL 공식 주소(ramalok.kr · www · m · 기본 제공 vercel 주소)에서 연 팝업은 서비스 id 를 밝히면 인정해요
+  var OFFICIAL = /^((www|m)\.)?ramalok\.kr$|^((m|admin)?palhomepage)\.vercel\.app$/;
   function underPath(p, base) { p = p.replace(/\/?$/, '/'); return base === '/' ? false : p.indexOf(base.replace(/\/?$/, '/')) === 0; }
   /** claimed: 요청 쪽이 밝힌 서비스 id(없어도 됨), target: 돌아갈 주소(URL), popupOrigin: 팝업을 연 곳의 origin(문자열|null)
    *  → { id, name, verified } | null  (확인되는 서비스만 돌려줘요) */
@@ -36,7 +44,7 @@
       var byHost = hosts.indexOf(host) >= 0;
       var byPath = !popupOrigin && underPath(target.pathname, s.path);
       // 팝업은 주소 경로를 알 수 없어요: 같은 사이트(허브)에서 연 팝업이거나 그 서비스의 단독 주소에서 열었을 때만 인정
-      var byPopup = !!popupOrigin && claimed === id && (byHost || popupOrigin === hubOrigin);
+      var byPopup = !!popupOrigin && claimed === id && (byHost || popupOrigin === hubOrigin || OFFICIAL.test(host));
       if (byHost || byPath || byPopup) return { id: id, name: s.name, verified: true };
     }
     if (!popupOrigin && target.pathname === '/' && !claimed) return { id: 'home', name: LIST.home.name, verified: true };
