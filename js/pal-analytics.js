@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   // 새 PAL 로고 전체 적용(js/pal-brand.js): 정해진 시각이 되면 모든 PAL 페이지(관리자·콘솔 포함)의 로고·파비콘이 새 것으로 바뀌어요.
-  try { if (!window.__palBrand && !window.__palBrandLoad) { window.__palBrandLoad = true; var bs = document.createElement('script'); bs.src = '/js/pal-brand.js?v=20261217a'; (document.head || document.documentElement).appendChild(bs); } } catch (e) {}
+  try { if (!window.__palBrand && !window.__palBrandLoad) { window.__palBrandLoad = true; var bs = document.createElement('script'); bs.src = '/js/pal-brand.js?v=20261218a'; (document.head || document.documentElement).appendChild(bs); } } catch (e) {}
   // PAL 자체 홍보(js/pal-promo.js): 홈과 일부 서비스에서만 불러와요. 접속 기록을 끄거나(DNT) 해도 광고 동작과는 별개예요.
   try {
     var ap = location.pathname.replace(/\/index\.html$/, '/') || '/', af = ap.split('/')[1] || '';
