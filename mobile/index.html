@@ -76,7 +76,14 @@
   main .pal-int-notice.m-acc.open .pi-sub { display: block !important; margin-top: 4px; }
   main .pal-int-notice.m-acc.open .pi-nh [data-pi-cd] { display: flex !important; }
   main .pal-int-notice.m-acc.open .pal-int-logo { display: block !important; }
-  main .pal-int-notice.m-acc.open .pi-nh { flex-wrap: wrap; }
+  /* 펼친 모양: 제목(왼쪽)+접기 버튼(오른쪽) 한 줄, 카운트다운은 그 아래 한 줄 전체 */
+  main .pal-int-notice.m-acc.open .pi-nh { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; row-gap: 12px; }
+  main .pal-int-notice.m-acc.open .pi-nh > div:first-child { grid-column: 1; grid-row: 1; }
+  main .pal-int-notice.m-acc.open .m-tog { grid-column: 2; grid-row: 1; }
+  main .pal-int-notice.m-acc.open .pi-nh [data-pi-cd] { grid-column: 1 / -1; grid-row: 2; }
+  main .pal-int-notice.m-acc.open .pi-cd { width: 100%; } main .pal-int-notice.m-acc.open .pi-cd > div { flex: 1; min-width: 0; }
+  main .pal-int-notice.m-acc.open .pi-cta { align-items: center; }
+  main .pal-int-notice.m-acc .pi-body ul, main .pal-int-notice.m-acc .pi-body ol { margin-left: 0; padding-left: 1.2em; }
   .m-tog { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
   .m-tog svg { width: 14px; height: 14px; transition: transform .2s; } .open .m-tog svg { transform: rotate(180deg); }
   /* 맨 위 한 줄 안내(통합 안내 등)도 접어 두고 눌러서 펴요 */
