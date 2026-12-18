@@ -17,7 +17,7 @@
 (function (root) {
   'use strict';
   // RULES:BEGIN
-  var RULES = {"ua":"iPhone|iPod|Android.+Mobile|Windows Phone|IEMobile|BlackBerry|Opera Mini|Opera Mobi|webOS","skip":["/login","/login-g","/logout","/signup","/reset-password","/verify-email","/sso-bridge","/guardian","/console","/account","/billing"]};
+  var RULES = {"ua":"iPhone|iPod|Android.+Mobile|Windows Phone|IEMobile|BlackBerry|Opera Mini|Opera Mobi|webOS","skip":["/login","/login-g","/logout","/devtools-blocked","/signup","/reset-password","/verify-email","/sso-bridge","/guardian","/console","/account","/billing"]};
   // RULES:END
   var UA_RE = new RegExp(RULES.ua, 'i');
 
