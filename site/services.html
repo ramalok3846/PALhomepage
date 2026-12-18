@@ -31,6 +31,20 @@
   .lead { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
   .find { width: 100%; max-width: 420px; height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 15px; }
   .find:focus { outline: 2px solid var(--acc); outline-offset: 1px; }
+  .bar { display: flex; align-items: center; gap: 10px; }
+  .bar .find { flex: 1; max-width: 420px; }
+  .vw { flex: none; display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+  .vw button { width: 38px; height: 34px; border: 0; border-radius: 999px; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+  .vw button[aria-pressed="true"] { background: var(--tint); color: var(--acc); }
+  .vw svg { width: 20px; height: 20px; }
+  /* 그리드: 작은 정사각형 카드 */
+  .grid.sq { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .grid.sq .svc { flex-direction: column; justify-content: center; text-align: center; gap: 10px; aspect-ratio: 1 / 1; padding: 12px 10px; }
+  .grid.sq .ic { width: 56px; height: 56px; border-radius: 16px; font-size: 28px; }
+  .grid.sq .tx { flex: none; width: 100%; justify-items: center; }
+  .grid.sq .tx b { font-size: 14px; line-height: 1.3; word-break: keep-all; }
+  .grid.sq .tx small { font-size: 11.5px; -webkit-line-clamp: 2; }
+  .grid.sq .go { display: none; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 18px; }
   .svc { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; min-width: 0; }
   .svc:hover { border-color: var(--acc); }
@@ -46,6 +60,7 @@
   @media (max-width: 640px) {
     header { padding: 10px 16px; } .nav { display: none; }
     main { padding: 18px 16px calc(84px + env(safe-area-inset-bottom)); }
+    .grid.sq { grid-template-columns: repeat(2, 1fr); }
     h1 { font-size: 22px; } .grid { grid-template-columns: 1fr; gap: 8px; }
     nav.tab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom);
       background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
@@ -67,7 +82,13 @@
 <main>
   <h1>서비스</h1>
   <p class="lead">PAL의 모든 서비스를 한 곳에서 열어 보세요.</p>
-  <input class="find" id="find" type="search" placeholder="서비스 검색" aria-label="서비스 검색" autocomplete="off">
+  <div class="bar">
+    <input class="find" id="find" type="search" placeholder="서비스 검색" aria-label="서비스 검색" autocomplete="off">
+    <div class="vw" role="group" aria-label="보기 방식">
+      <button type="button" id="vGrid" aria-pressed="false" aria-label="그리드로 보기" title="그리드"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+      <button type="button" id="vList" aria-pressed="true" aria-label="가로 목록으로 보기" title="가로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
   <div class="grid" id="grid" aria-live="polite"></div>
   <p class="none" id="none" hidden>찾는 서비스가 없어요.</p>
 </main>
@@ -112,6 +133,16 @@
     items = d.services.items.filter(function (it) { return it && it.visible !== false && it.name; });
     return items.length > 0;
   }
+  function view(v) {
+    var sq = v === 'grid';
+    $('grid').classList.toggle('sq', sq);
+    $('vGrid').setAttribute('aria-pressed', String(sq)); $('vList').setAttribute('aria-pressed', String(!sq));
+    try { localStorage.setItem('pal_svc_view', v); } catch (e) {}
+  }
+  $('vGrid').addEventListener('click', function () { view('grid'); });
+  $('vList').addEventListener('click', function () { view('list'); });
+  var sv = 'list'; try { sv = localStorage.getItem('pal_svc_view') === 'grid' ? 'grid' : 'list'; } catch (e) {}
+  view(sv);
   $('find').addEventListener('input', paint);
   j(DB).then(function (d) { if (d && typeof d === 'object' && take(d)) return paint(); return j('/js/home-default.json').then(function (x) { take(x); paint(); }); });
 })();
