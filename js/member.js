@@ -86,6 +86,18 @@
     var nav = h('nav', { class: 'mb-nav', 'aria-label': '마이페이지' }, NAV.map(function (n) { return h('a', { href: n[0], 'aria-current': n[3] === key ? 'page' : null }, Mb.ic(n[1]), n[2]); }));
     top.appendChild(h('div', { class: 'mb-top-in' }, brand, nav, h('div', { id: 'mb-slot' })));
     paintTop();
+    // 폰: 홈과 같은 아래 메뉴 (마이페이지 = 내 계정 설정)
+    if (!document.getElementById('mb-tab')) {
+      var on = key === 'support' ? '/support' : '/account';
+      var S = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+      var T = [['/', '홈', '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
+        ['/services', '서비스', '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'],
+        ['/support', '문의', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'],
+        ['/#help', '안내', '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'],
+        ['/account', '마이', '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>']];
+      var tab = h('nav', { class: 'mb-tab', id: 'mb-tab', 'aria-label': '하단 메뉴' }, T.map(function (t) { var a = h('a', { href: t[0], class: t[0] === on ? 'on' : null }); a.innerHTML = S(t[2]) + t[1]; return a; }));
+      document.body.appendChild(tab);
+    }
   };
   /** 제목 띠 */
   Mb.hero = function (kick, title, text, extra) {
