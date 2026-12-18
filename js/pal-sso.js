@@ -103,7 +103,9 @@
             ready().then(function (P) { return sync(); }).then(function () { return window.palAuth && window.palAuth.currentUser() ? false : true; }).then(finish, function () { finish(null); }); } }, 600);
         });
       }
-      return location.href = logoutUrl(o), new Promise(function () {});
+      // 이 주소(m.·admin. 등)에서 먼저 로그아웃해 두고 통합 로그아웃 화면으로 가요 — 허브에서 확인·로그아웃을 마치면 모든 주소가 같이 로그아웃돼요
+      var nav = function () { location.href = logoutUrl(o); return new Promise(function () {}); };
+      return isHub ? nav() : run().catch(function () {}).then(nav); // 허브(www)는 /logout 에서 확인을 받고 로그아웃해요
     },
     logoutUrl: function (o) { return logoutUrl(o || {}); },
     login: function (o) {
@@ -256,6 +258,9 @@
   ready().then(function (P) {
     var first = true;
     P.onAuthStateChanged(function (u) {
+      // 다른 곳(홈·m·관리자)에서 로그아웃해서 표시가 0 인데 이 화면에는 예전 로그인이 남아 있으면, 표시를 1 로 덮어쓰지 말고 로그아웃해요
+      // (덮어쓰면 로그아웃이 취소되고 오히려 이쪽 로그인이 허브를 다시 로그인시켜서 "로그아웃해도 계속 로그인"이 돼요)
+      if (u && first && sameSite && getFlag() === '0' && !/[#&]pal_sso=/.test(location.hash || '')) { hadUser = false; first = false; P.signOut().catch(function () {}); return; }
       if (u) { hadUser = true; setFlag('1'); ss(NOPULL, null); ss(TRY, null); }
       else if (hadUser) {
         ss(NOPULL, '1'); // 직접·자동 로그아웃한 탭은 허브에서 다시 끌어오지 않아요
