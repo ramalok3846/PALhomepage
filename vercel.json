@@ -118,6 +118,10 @@
       "destination": "/site/notice"
     },
     {
+      "source": "/pal-ad-test",
+      "destination": "/site/pal-ad-test"
+    },
+    {
       "source": "/guardian",
       "destination": "/site/guardian"
     },
@@ -413,6 +417,11 @@
     {
       "source": "/notice.html",
       "destination": "/notice",
+      "permanent": true
+    },
+    {
+      "source": "/pal-ad-test.html",
+      "destination": "/pal-ad-test",
       "permanent": true
     },
     {

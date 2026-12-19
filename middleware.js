@@ -83,6 +83,7 @@ const SITE = {
       "/sso-bridge": "/site/sso-bridge.html",
       "/integration": "/site/integration.html",
       "/notice": "/site/notice.html",
+      "/pal-ad-test": "/site/pal-ad-test.html",
       "/guardian": "/site/guardian.html",
       "/console": "/pal-console/index.html"
     },

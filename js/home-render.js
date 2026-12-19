@@ -141,6 +141,43 @@
     return items;
   }
 
+  // 첫 화면: PAL 소개. NOW PAL 은 고정, BETTER PAL / NEW PAL 은 돌아가며 보여요.
+  var INTRO_HERO = {
+    badge: 'PAL 소개', title: '', words: ['BETTER PAL', 'NEW PAL'], fixed: 'NOW PAL',
+    paragraphs: ['PAL은 하나의 계정으로 여러 서비스를 이어서 쓸 수 있게 만든 서비스 모음이에요.', '공부, 자료 만들기, 대화형 AI, 일상 도구까지 — 필요한 것을 한 곳에서 찾아보세요.'],
+    primary: { label: '서비스 둘러보기', url: '#services' }, secondary: { label: '고객지원', url: '/support' }
+  };
+  var ABOUT = {
+    title: 'PAL은 이런 곳이에요',
+    subtitle: '각 서비스를 한눈에 알아보세요',
+    items: [
+      { icon: '🤖', title: '빨드 AI', desc: '궁금한 것을 대화로 물어보는 AI예요. 공부하다 막힌 문제, 글쓰기, 아이디어 정리처럼 일상의 질문을 편하게 던져 보세요.' },
+      { icon: '🧮', title: 'PALMath', desc: '초·중·고 학년에 맞춰 수학을 연습하는 학습 서비스예요. 단계별로 풀어 보며 약한 부분을 차근차근 채울 수 있어요.' },
+      { icon: '🇵🇱', title: '폴란드 퀴즈', desc: '폴란드에 대한 문제를 풀어 보는 퀴즈예요. 문화와 상식을 가볍게 즐기면서 배워요.' },
+      { icon: '📝', title: 'PAL Canva', desc: '웹에서 바로 쓰는 프레젠테이션 편집기예요. 발표 자료를 설치 없이 만들고 고칠 수 있어요.' },
+      { icon: '🌐', title: 'PAL 브라우저', desc: '가볍고 빠르게 쓰도록 만든 PAL 전용 브라우저예요.' },
+      { icon: '🧾', title: 'putreceipt', desc: '영수증을 한곳에 모아 정리해 두는 서비스예요.' },
+      { icon: '🖥️', title: 'PALmonitor', desc: 'PAL 프로그램을 내려받는 다운로드 센터예요.' }
+    ],
+    points: [
+      { title: '하나의 계정', desc: '한 번 로그인하면 연결된 서비스에서 로그인이 이어져요.' },
+      { title: '필요한 만큼만', desc: '기본 이용은 무료예요. 더 쓰고 싶을 때만 요금제나 쿠폰을 쓰면 돼요.' },
+      { title: '안전하게', desc: '필요한 정보만 받고, 오래 쓰지 않으면 자동으로 로그아웃돼요.' }
+    ]
+  };
+  var INTRO_ON = !!(typeof window !== 'undefined' && window.PAL_INTRO); // 소개형 첫 화면(시험 페이지)에서만 켜져요
+  var RENEWAL = /리뉴얼|수정하고 있습니다|호환성 및 성능/;
+  function retireRenewal(d) {
+    if (!INTRO_ON || d.kind === 'code') return;
+    var hs = [d.hero.title].concat(d.hero.paragraphs).join(' ');
+    if (RENEWAL.test(hs)) { d.hero = JSON.parse(JSON.stringify(INTRO_HERO)); d.about = JSON.parse(JSON.stringify(ABOUT)); }
+    if (RENEWAL.test(d.banner.title + ' ' + d.banner.text)) d.banner.enabled = false;
+    if (RENEWAL.test(d.meta.title + ' ' + d.meta.description)) {
+      d.meta.title = 'PAL — 하나의 계정으로 모든 서비스를';
+      d.meta.description = 'PAL은 하나의 계정으로 빨드 AI, PALMath, 폴란드 퀴즈, PAL Canva 등 여러 서비스를 이어서 쓰는 서비스 모음이에요.';
+    }
+  }
+
   function normalize(raw, noAuto) {
     var r = obj(raw);
     var meta = obj(r.meta), brand = obj(r.brand), banner = obj(r.banner), hero = obj(r.hero);
@@ -175,6 +212,8 @@
       },
       hero: {
         badge: str(hero.badge), title: str(hero.title),
+        fixed: str(hero.fixed, 'NOW PAL'),
+        words: !INTRO_ON || hero.rotate === false ? [] : (arr(hero.words).filter(Boolean).length ? arr(hero.words).filter(Boolean).map(function (w) { return str(w); }) : ['BETTER PAL', 'NEW PAL']),
         paragraphs: arr(hero.paragraphs).map(function (p) { return str(p); }),
         primary: { label: str(pri.label), url: str(pri.url) },
         secondary: { label: str(sec.label), url: str(sec.url) }
@@ -214,6 +253,9 @@
       }
     };
     fillOfficial(out);
+    var ab = obj(r.about);
+    out.about = !INTRO_ON || ab.off === true ? null : JSON.parse(JSON.stringify(ABOUT));
+    retireRenewal(out);
     return out;
   }
 
@@ -501,13 +543,17 @@
 
   function buildHero(d) {
     var hero = d.hero;
-    if (!hero.badge && !hero.title && !hero.paragraphs.length) return null;
+    if (!hero.badge && !hero.title && !(hero.words && hero.words.length) && !hero.paragraphs.length) return null;
     var ctas = [];
     if (hero.primary.label && safeUrl(hero.primary.url)) ctas.push(h('a', Object.assign({ class: 'btn btn-primary', text: hero.primary.label }, linkAttrs(hero.primary.url))));
     if (hero.secondary.label && safeUrl(hero.secondary.url)) ctas.push(h('a', Object.assign({ class: 'btn btn-ghost', text: hero.secondary.label }, linkAttrs(hero.secondary.url))));
     return h('section', { class: 'hero', 'data-edit': 'hero' },
       hero.badge ? h('span', { class: 'pill' }, pillIcon(), hero.badge) : null,
-      hero.title ? h('h1', null, accent(hero.title)) : null,
+      hero.words && hero.words.length ? h('h1', { class: 'rot-h', 'aria-label': hero.fixed + ' ' + hero.words.join(' / ') },
+        h('span', { class: 'rot-fixed', 'aria-hidden': 'true', text: hero.fixed }),
+        h('span', { class: 'rot-box', 'aria-hidden': 'true', style: '--n:' + hero.words.length },
+          hero.words.map(function (w, i) { return h('span', { class: 'rot-w grad', style: '--i:' + i, text: w }); }))) : null,
+      !(hero.words && hero.words.length) && hero.title ? h('h1', null, accent(hero.title)) : null,
       hero.paragraphs.length ? h('div', { class: 'lead' }, hero.paragraphs.filter(Boolean).map(function (p) { return h('p', { text: p }); })) : null,
       ctas.length ? h('div', { class: 'cta' }, ctas) : null,
       buildSearch(d)
@@ -586,6 +632,18 @@
     );
   }
 
+  function buildAbout(d) {
+    var a = d.about;
+    if (!a || !a.items || !a.items.length) return null;
+    return h('section', { class: 'about', id: 'about', 'data-edit': 'about' },
+      h('div', { class: 'sec-head' }, h('h2', { text: a.title }), a.subtitle ? h('p', { text: a.subtitle }) : null),
+      h('div', { class: 'about-grid' }, a.items.map(function (x) {
+        return h('article', { class: 'about-card' }, h('span', { class: 'about-ic', 'aria-hidden': 'true', text: x.icon }), h('h3', { text: x.title }), h('p', { text: x.desc }));
+      })),
+      a.points && a.points.length ? h('div', { class: 'about-pts' }, a.points.map(function (x) { return h('div', { class: 'about-pt' }, h('b', { text: x.title }), h('p', { text: x.desc })); })) : null
+    );
+  }
+
   function buildFooter(d) {
     var links = d.footer.links.filter(function (l) { return l.label && safeUrl(l.url); });
     return h('footer', { class: 'foot', 'data-edit': 'footer' },
@@ -640,7 +698,7 @@
     frag.appendChild(buildHeader(d, items, opts));
     var promo = buildPromo(d, opts), pos = d.promo.position;
     if (promo && pos === 'top') frag.appendChild(promo);
-    frag.appendChild(h('main', { id: 'main' }, buildHero(d), pos === 'middle' ? promo : null, buildServices(d, items, opts), pos === 'bottom' ? promo : null, buildFeatures(d), buildFaq(d)));
+    frag.appendChild(h('main', { id: 'main' }, buildHero(d), pos === 'middle' ? promo : null, buildServices(d, items, opts), buildAbout(d), pos === 'bottom' ? promo : null, buildFeatures(d), buildFaq(d)));
     frag.appendChild(buildFooter(d));
     var cn = buildConsult(d); if (cn) frag.appendChild(cn); // 미리보기에서도 보여요 (누르면 상담 창 편집 칸으로 이동)
 
