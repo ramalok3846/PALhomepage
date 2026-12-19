@@ -385,7 +385,7 @@
           h('span', { class: 'brand-name', text: d.brand.name })
         ),
         h('div', { class: 'top-r' },
-          visibleItems.length ? h('nav', { 'aria-label': '주요 메뉴' }, h('a', { class: 'nav-link', href: opts && opts.preview ? '#services' : '/services', text: '서비스' })) : null,
+          visibleItems.length ? h('nav', { 'aria-label': '주요 메뉴' }, h('a', { class: 'nav-link', href: '#services', text: d.services.title || '서비스' })) : null,
           buildThemeSwitch(d),
           buildAuthSlot(d)
         )
@@ -563,15 +563,6 @@
   function buildServices(d, items, opts) {
     if (!items.length) return null;
     var s = d.services;
-    // 홈에는 서비스 목록을 펼치지 않아요 — '서비스'를 눌러 /services 에서 봐요. (관리자 미리보기는 카드 편집을 위해 그대로 보여 줘요)
-    if (!(opts && opts.preview)) {
-      return h('section', { class: 'services', id: 'services', 'data-edit': 'services' },
-        h('div', { class: 'grid' },
-          h('a', { class: 'svc', href: '/services' },
-            h('span', { class: 'ico', 'aria-hidden': 'true', text: '▦' }),
-            h('span', { class: 'txt' }, h('b', { text: '서비스' }), h('small', { text: 'PAL의 모든 서비스를 한 곳에서 열어요' })),
-            h('span', { class: 'go', 'aria-hidden': 'true', text: '›' }))));
-    }
     var grid = h('div', { class: 'grid' });
     items.forEach(function (it, n) {
       var tipId = it.detail ? 'svc-tip-' + n : null;
