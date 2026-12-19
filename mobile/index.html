@@ -62,6 +62,46 @@
   /* 큰 배너: 메인 안내 카드 아래 */
   #promo:empty { display: none; } #promo { margin-top: 14px; } #promo .promo { margin: 0; } #promo .promo-vp { border-radius: 20px; box-shadow: var(--shadow); }
   #promo .promo.pos-top .promo-in { padding: 28px 22px 40px; }
+  /* 공지: 접어 두고, 눌러야 펴져요 (폰에서는 길게 늘어놓지 않아요) */
+  main .pal-int-notices { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; }
+  main .pal-int-notice.m-acc { margin: 0; padding: 0; border-radius: 14px; }
+  main .pal-int-notice.m-acc .pi-nh { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+  main .pal-int-notice.m-acc .pi-nh > div:first-child { flex: 1; min-width: 0; }
+  main .pal-int-notice.m-acc .pal-int-logo, main .pal-int-notice.m-acc .pi-sub, main .pal-int-notice.m-acc .pi-nh [data-pi-cd] { display: none !important; }
+  main .pal-int-notice.m-acc .pi-kicker { font-size: 11px; }
+  main .pal-int-notice.m-acc h3 { margin: 2px 0 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main .pal-int-notice.m-acc .pi-nb { display: none; margin: 0; padding: 0 14px 14px; }
+  main .pal-int-notice.m-acc.open .pi-nb { display: block; }
+  main .pal-int-notice.m-acc.open h3 { white-space: normal; }
+  main .pal-int-notice.m-acc.open .pi-sub { display: block !important; margin-top: 4px; }
+  main .pal-int-notice.m-acc.open .pi-nh [data-pi-cd] { display: flex !important; }
+  main .pal-int-notice.m-acc.open .pal-int-logo { display: block !important; }
+  /* 펼친 모양: 제목(왼쪽)+접기 버튼(오른쪽) 한 줄, 카운트다운은 그 아래 한 줄 전체 */
+  main .pal-int-notice.m-acc.open .pi-nh { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; row-gap: 12px; }
+  main .pal-int-notice.m-acc.open .pi-nh > div:first-child { grid-column: 1; grid-row: 1; }
+  main .pal-int-notice.m-acc.open .m-tog { grid-column: 2; grid-row: 1; }
+  main .pal-int-notice.m-acc.open .pi-nh [data-pi-cd] { grid-column: 1 / -1; grid-row: 2; }
+  main .pal-int-notice.m-acc.open .pi-cd { width: 100%; } main .pal-int-notice.m-acc.open .pi-cd > div { flex: 1; min-width: 0; }
+  main .pal-int-notice.m-acc.open .pi-cta { align-items: center; }
+  main .pal-int-notice.m-acc .pi-body ul, main .pal-int-notice.m-acc .pi-body ol { margin-left: 0; padding-left: 1.2em; }
+  .m-tog { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .m-tog svg { width: 14px; height: 14px; transition: transform .2s; } .open .m-tog svg { transform: rotate(180deg); }
+  /* 맨 위 흐르는 큰 배너: 폰에서는 얇게 (여러 개가 쌓여도 화면을 덜 차지하게) */
+  .pal-int-banner.big { min-height: 48px; font-size: 14px; } .pal-int-banner.big .pi-mq-btn { height: 30px; font-size: 12px; padding: 0 10px; }
+  .pal-int-banner.big .pi-mq-ctl { width: 28px; height: 28px; } .pal-int-banner.big .pi-mq-i { font-size: 14px; }
+  /* 맨 위 한 줄 안내(통합 안내 등)도 접어 두고 눌러서 펴요 */
+  .pal-int-banner.m-fold:not(.open) { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; padding-right: 74px; cursor: pointer; }
+  .pal-int-banner.m-fold:not(.open) > :not(.pi-lab):not(.pi-txt):not(.pi-x):not(.m-chev) { display: none !important; }
+  .pal-int-banner.m-fold:not(.open) .pi-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .pal-int-banner.m-fold.open { cursor: pointer; }
+  .pal-int-banner .m-chev { position: absolute; right: 38px; top: 50%; margin-top: -9px; width: 18px; height: 18px; opacity: .85; transition: transform .2s; }
+  .pal-int-banner.open .m-chev { transform: rotate(180deg); }
+  /* 서비스: 홈에는 목록을 펼치지 않고 '서비스' 페이지로 가는 카드만 둬요 */
+  .svc-all { display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+  .svc-all .ic { width: 46px; height: 46px; border-radius: 14px; background: var(--grad); color: #fff; }
+  .svc-all .tx { flex: 1; min-width: 0; display: grid; gap: 2px; } .svc-all b { font-size: 15px; } .svc-all small { font-size: 12.5px; color: var(--muted); }
+  .svc-all .go { color: var(--muted); font-size: 22px; } .svc-all:active { transform: scale(.99); }
+  nav.tab { grid-template-columns: repeat(5, 1fr) !important; }
   /* 상담 버튼: 아래 탭바 위로 */
   body .consult { left: 14px; bottom: calc(78px + env(safe-area-inset-bottom)); }
   body .consult-fab { width: 52px; height: 52px; padding: 0; justify-content: center; } body .consult-fab span { display: none; }
@@ -88,11 +128,14 @@
   <section class="hero">
     <small>PAL 통합 서비스</small>
     <h1 id="hTitle">필요한 서비스를<br>한 곳에서 바로 열어요</h1>
-    <p id="hDesc">아래 바로가기에서 원하는 서비스를 선택하세요.</p>
+    <p id="hDesc">아래 '서비스'에서 원하는 서비스를 선택하세요.</p>
   </section>
   <div id="promo"></div>
-  <h2 id="svc">서비스 바로가기</h2>
-  <div class="grid" id="grid"></div>
+  <a class="svc-all" href="/services" id="svc">
+    <span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+    <span class="tx"><b>서비스</b><small>PAL의 모든 서비스를 한 곳에서 열어요</small></span>
+    <span class="go" aria-hidden="true">›</span>
+  </a>
   <h2 id="help">안내</h2>
   <div class="list">
     <a href="/account" id="myAcc" hidden>내 계정</a>
@@ -110,17 +153,18 @@
 </footer>
 <nav class="tab" aria-label="하단 메뉴">
   <a href="/" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
-  <a href="#svc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>서비스</a>
+  <a href="/services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>서비스</a>
   <a href="/support" id="tabAsk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>문의</a>
   <a href="#help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>안내</a>
+  <a href="/account" id="tabMy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>마이</a>
 </nav>
 <script src="/js/legal-render.js?v=20261119a" defer></script>
-<script src="/js/integration-notice.js?v=20261216b" defer></script>
-<script src="/js/view-guard.js?v=20261129d" defer></script>
+<script src="/js/integration-notice.js?v=20261218m" defer></script>
+<script src="/js/view-guard.js?v=20261218b" defer></script>
 <script type="module" src="/js/firebase-init.js?v=20261214b"></script>
 <script src="/js/pal-sso.js?v=20261218b"></script>
 <script src="/js/connected-services.js?v=20261216a"></script>
-<script src="/js/home-render.js?v=20261216c"></script>
+<script src="/js/home-render.js?v=20261219a"></script>
 <script src="/js/home-extras.js?v=20261129a"></script>
 <script>
 (function () {
@@ -129,21 +173,29 @@
   var $ = function (id) { return document.getElementById(id); };
   // 링크는 같은 사이트 경로 또는 https 만 허용 (관리자가 넣은 값이어도 안전하게)
   function safeUrl(u) { u = String(u || ''); return (/^\/(?!\/)/.test(u) || /^https:\/\//i.test(u)) ? u : '#'; }
-  var autoOn = true;
-  function paint(items) {
-    if (autoOn && window.PalHome && window.PalHome.autoServices) items = window.PalHome.autoServices(true, items.map(function (x) { return { id: x && x.id, url: x && x.url, name: x && x.name, desc: x && x.desc, image: x && x.image, icon: x && x.icon, visible: x && x.visible }; }));
-    var g = $('grid'); g.textContent = '';
-    items.forEach(function (it) {
-      if (!it || it.visible === false || !it.name) return;
-      var a = document.createElement('a'); a.className = 'svc'; a.href = safeUrl(it.id === 'palbrowser' && (!it.url || it.url === '#') ? '/pal_browser' : it.url);
-      if (/^https:/i.test(a.href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
-      var ic = document.createElement('div'); ic.className = 'ic';
-      if (it.image && /^(\/|https:)/.test(it.image)) { var im = document.createElement('img'); im.src = it.image; im.alt = ''; im.loading = 'lazy'; ic.appendChild(im); } else ic.textContent = it.icon || '✨';
-      var b = document.createElement('b'); b.textContent = it.name;
-      var s = document.createElement('span'); s.textContent = it.desc || '';
-      a.appendChild(ic); a.appendChild(b); a.appendChild(s); g.appendChild(a);
+  // 공지 카드를 접어서 보여줘요 (카드는 공지 스크립트가 만들고 다시 그리기도 해서, 바뀔 때마다 한 번씩 손봐요)
+  var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  function foldNotices() {
+    Array.prototype.forEach.call(document.querySelectorAll('main .pal-int-notice:not(.m-acc)'), function (n) {
+      var head = n.querySelector('.pi-nh'); if (!head) return;
+      n.classList.add('m-acc');
+      var t = document.createElement('button'); t.type = 'button'; t.className = 'm-tog'; t.setAttribute('aria-expanded', 'false'); t.innerHTML = '<span>펼치기</span>' + CHEV;
+      head.appendChild(t);
+      function toggle() { var on = n.classList.toggle('open'); t.setAttribute('aria-expanded', String(on)); t.firstChild.textContent = on ? '접기' : '펼치기'; }
+      head.addEventListener('click', toggle);
     });
   }
+  function foldBanners() {
+    Array.prototype.forEach.call(document.querySelectorAll('.pal-int-banner:not(.big):not(.m-fold)'), function (b) {
+      b.classList.add('m-fold');
+      var c = document.createElement('span'); c.className = 'm-chev'; c.innerHTML = CHEV; b.appendChild(c);
+      b.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; b.classList.toggle('open'); });
+    });
+  }
+  function foldAll() { foldNotices(); foldBanners(); }
+  new MutationObserver(foldAll).observe(document.body, { childList: true, subtree: true });
+  foldAll();
+  // (홈에는 서비스 목록을 그리지 않아요 — 서비스 페이지 /services 에서 보여요)
   function j(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
   // 서비스 목록: 관리자가 게시한 홈페이지(settings/home)를 그대로 따라가요. 없으면 기본 목록.
   // 큰 배너 · 상담 버튼: PC 홈과 같은 설정(관리자 '큰 배너' · '상담 창')을 따라가요
@@ -161,14 +213,11 @@
   $('tabAsk').addEventListener('click', function (e) {
     if (document.querySelector('.consult-fab') && window.PalHomeExtras) { e.preventDefault(); window.PalHomeExtras.openConsult(); }
   });
-  j('/js/home-default.json').then(function (d) { if (gotLive) return; if (d && d.services) paint(d.services.items || []); if (d) widgets(d); });
+  j('/js/home-default.json').then(function (d) { if (gotLive) return; if (d) widgets(d); });
   j(DB + 'home.json').then(function (d) {
     if (!d || typeof d !== 'object') return;
     gotLive = true;
     widgets(d);
-    var items = d.services && d.services.items;
-    autoOn = !(d.services && d.services.auto === false);
-    if (Array.isArray(items) && items.length) paint(items);
     if (d.hero && d.hero.title) { $('hTitle').textContent = String(d.hero.title).replace(/\*\*/g, '').slice(0, 80); }
     if (d.hero && d.hero.paragraphs && d.hero.paragraphs[0]) { $('hDesc').textContent = String(d.hero.paragraphs[0]).replace(/\*\*/g, '').slice(0, 140); }
   });

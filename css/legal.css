@@ -29,3 +29,5 @@
 .lg-foot a { color: var(--primary-deep); font-weight: 700; }
 @media (max-width: 560px) { .lg-card { padding: 26px 20px 22px; border-radius: 22px; } .lg-table { display: block; overflow-x: auto; } }
 @media print { .bg, .lg-top, .lg-foot { display: none !important; } .lg-card { box-shadow: none; border: 0; background: #fff; } }
+
+.lg-card li, .lg-card p, .lg-card dd { overflow-wrap: anywhere; }

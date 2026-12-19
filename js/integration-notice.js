@@ -370,7 +370,7 @@
       '.pal-int-dlg .pi-hide{margin-left:auto;border:0;background:none;color:var(--pi-mut);font-size:12.5px;cursor:pointer;text-decoration:underline;padding:4px}',
       /* 공지 카드 */
       '.pal-int-notices{display:grid;gap:12px;padding:0 0}',
-      '.pal-int-notice{margin:18px auto;max-width:1080px;border:1px solid var(--pi-line);border-left:4px solid var(--pi-ac);border-radius:10px;background:var(--pi-card);color:var(--pi-ink);padding:18px 20px}',
+      '.pal-int-notice{margin:18px auto;max-width:1080px;border:1px solid var(--pi-line);border-radius:10px;background:var(--pi-card);color:var(--pi-ink);padding:18px 20px}',
       '.pal-int-notice .pi-nh{display:flex;gap:14px 20px;align-items:flex-start;flex-wrap:wrap;justify-content:space-between}',
       '.pal-int-notice .pi-kicker{font-size:12px;font-weight:700;color:var(--pi-mut)}',
       '.pal-int-notice h3{margin:4px 0 2px;font-size:18px;line-height:1.35}',
@@ -379,6 +379,8 @@
       '.pal-int-notice .pi-cta{margin-top:12px;display:flex;gap:14px;flex-wrap:wrap}',
       '.pal-int-notice .pi-cta a{font-weight:700;font-size:14px;color:var(--pi-ac);text-decoration:underline;text-underline-offset:3px}',
       '@media (prefers-color-scheme:dark){.pal-int-notice .pi-cta a{color:var(--pi-ink)}}',
+      '.pi-hide-today{margin-left:auto;border:0;background:none;color:var(--pi-mut);font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:4px 0}',
+      '.pal-int-banner .pi-hide-today{margin-left:0;color:inherit;opacity:.85;white-space:nowrap}',
       '@media (max-width:560px){.pal-int-banner{padding:9px 38px 9px 12px;font-size:12.5px}.pi-cd>div{min-width:54px}.pi-cd b{font-size:22px}.pal-int-notice{margin:12px 10px}.pal-int-dlg .pi-head,.pal-int-dlg .pi-cdw,.pal-int-dlg .pi-bodywrap,.pal-int-dlg .pi-foot{padding-left:18px;padding-right:18px}}'
     ].join('\n');
     document.head.appendChild(s);
@@ -500,6 +502,7 @@
     if (st.target) { b.appendChild(el('span', 'pi-sep', '|')); b.appendChild(el('span', null, kst(st.target.at))); }
     if (cfg.banner.showCountdown && cfg.countdown.enabled) { b.appendChild(el('span', 'pi-sep', '|')); b.appendChild(cdChip(cfg)); }
     if (cfg.banner.showLink) { var a = linkEl(cfg.link, ''); if (a) b.appendChild(a); }
+    if (opts.live) b.appendChild(hideBtn(cfg, b));
     if (cfg.banner.dismissible && !opts.preview) {
       var x = el('button', 'pi-x'); x.innerHTML = X_SVG; x.type = 'button'; x.setAttribute('aria-label', '배너 닫기');
       x.addEventListener('click', function () { try { sessionStorage.setItem('pal_int_bx_' + cfg.id, String(cfg.version)); } catch (e) {} b.remove(); });
@@ -507,8 +510,8 @@
     }
     return b;
   }
-  function notice(cfg) {
-    css();
+  function notice(cfg, opts) {
+    opts = opts || {}; css();
     var n = wrapTheme(cfg, el('section', 'pal-int-notice')); n.setAttribute('aria-label', cfg.kicker || '공지');
     var h = el('div', 'pi-nh'); var l = el('div');
     var lg = logo(cfg, 'pal-int-logo'); if (lg) { lg.style.display = 'block'; lg.style.marginBottom = '8px'; l.appendChild(lg); }
@@ -520,7 +523,7 @@
     var st = state(cfg);
     if (cfg.notice.showTimeline && st.ms.length) b.appendChild(timeline(cfg, st));
     var a = linkEl(cfg.link, ''), a2 = linkEl(cfg.link2, '');
-    if (a || a2) { var c = el('div', 'pi-cta'); if (a) c.appendChild(a); if (a2) c.appendChild(a2); b.appendChild(c); }
+    if (a || a2 || opts.live) { var c = el('div', 'pi-cta'); if (a) c.appendChild(a); if (a2) c.appendChild(a2); if (opts.live) c.appendChild(hideBtn(cfg, n)); b.appendChild(c); }
     n.appendChild(b); return n;
   }
   function popup(cfg, opts) {
@@ -608,6 +611,16 @@
     if (f === 'once') return rec.v !== cfg.version || !rec.seen;
     return rec.v !== cfg.version || !rec.t || now - rec.t > 86400e3;
   }
+  // '오늘 하루 보지 않기': 공지(카드·배너)마다 따로, 내용(version)이 바뀌면 다시 보여요
+  var HIDEKEY = 'pal_int_hide1';
+  function hideRec() { var a = {}; try { a = JSON.parse(localStorage.getItem(HIDEKEY) || '{}') || {}; } catch (e) {} return a; }
+  function hiddenToday(cfg) { var r = hideRec()[cfg.id]; return !!(r && r.v === cfg.version && Date.now() < r.until); }
+  function hideToday(cfg) { var a = hideRec(); a[cfg.id] = { v: cfg.version, until: Date.now() + 86400e3 }; try { localStorage.setItem(HIDEKEY, JSON.stringify(a)); } catch (e) {} }
+  function hideBtn(cfg, node) {
+    var b = el('button', 'pi-hide-today', '오늘 하루 보지 않기'); b.type = 'button';
+    b.addEventListener('click', function (e) { e.stopPropagation(); hideToday(cfg); node.remove(); });
+    return b;
+  }
   function remember(cfg, how) {
     var all = popRec(), rec = all[cfg.id] || {};
     if (rec.v !== cfg.version) rec = { v: cfg.version };
@@ -620,8 +633,10 @@
     var host = document.querySelector('#main') || document.querySelector('main');
     if (!host) return;
     var hero = host.querySelector('.hero');
-    if (noticeBox.parentNode === host && (hero ? noticeBox.previousElementSibling === hero : !noticeBox.previousElementSibling)) return;
-    var ref = hero ? hero.nextSibling : host.firstChild;
+    var promo = host.querySelector(':scope > #promo'); // 모바일 홈: 큰 배너 바로 아래에 공지를 둬요
+    var anchor = promo || hero;
+    if (noticeBox.parentNode === host && (anchor ? noticeBox.previousElementSibling === anchor : !noticeBox.previousElementSibling)) return;
+    var ref = anchor ? anchor.nextSibling : host.firstChild;
     if (ref === noticeBox) return;
     host.insertBefore(noticeBox, ref);
   }
@@ -632,18 +647,18 @@
   }
   function mount(list, firstTime) {
     clear(); cur = list;
-    var shown = list.filter(function (it) { return visible(it.cfg); });
+    var shown = list.filter(function (it) { return visible(it.cfg) && !hiddenToday(it.cfg); });
     var bn = shown.filter(function (it) {
       var bx = ''; try { bx = sessionStorage.getItem('pal_int_bx_' + it.id); } catch (e) {}
       return it.cfg.banner.enabled && bx !== String(it.cfg.version);
     });
     if (bn.length) {
-      bannerBox = el('div', 'pal-int-banners'); bn.forEach(function (it) { bannerBox.appendChild(banner(it.cfg)); });
+      bannerBox = el('div', 'pal-int-banners'); bn.forEach(function (it) { bannerBox.appendChild(banner(it.cfg, { live: true })); });
       document.body.insertBefore(bannerBox, document.body.firstChild);
     }
     var nt = shown.filter(function (it) { return it.cfg.notice.enabled; });
     if (nt.length) {
-      noticeBox = el('div', 'pal-int-notices'); nt.forEach(function (it) { noticeBox.appendChild(notice(it.cfg)); }); place();
+      noticeBox = el('div', 'pal-int-notices'); nt.forEach(function (it) { noticeBox.appendChild(notice(it.cfg, { live: true })); }); place();
       var app = document.getElementById('app');
       if (app && !obs && g.MutationObserver) { obs = new MutationObserver(function () { place(); }); obs.observe(app, { childList: true }); }
     }
