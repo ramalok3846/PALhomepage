@@ -150,9 +150,10 @@
       { title: '안전하게', desc: '필요한 정보만 받고, 오래 쓰지 않으면 자동으로 로그아웃돼요.' }
     ]
   };
+  var INTRO_ON = !!(typeof window !== 'undefined' && window.PAL_INTRO); // 소개형 첫 화면(시험 페이지)에서만 켜져요
   var RENEWAL = /리뉴얼|수정하고 있습니다|호환성 및 성능/;
   function retireRenewal(d) {
-    if (d.kind === 'code') return;
+    if (!INTRO_ON || d.kind === 'code') return;
     var hs = [d.hero.title].concat(d.hero.paragraphs).join(' ');
     if (RENEWAL.test(hs)) { d.hero = JSON.parse(JSON.stringify(INTRO_HERO)); d.about = JSON.parse(JSON.stringify(ABOUT)); }
     if (RENEWAL.test(d.banner.title + ' ' + d.banner.text)) d.banner.enabled = false;
@@ -197,7 +198,7 @@
       hero: {
         badge: str(hero.badge), title: str(hero.title),
         fixed: str(hero.fixed, 'NOW PAL'),
-        words: hero.rotate === false ? [] : (arr(hero.words).filter(Boolean).length ? arr(hero.words).filter(Boolean).map(function (w) { return str(w); }) : ['BETTER PAL', 'NEW PAL']),
+        words: !INTRO_ON || hero.rotate === false ? [] : (arr(hero.words).filter(Boolean).length ? arr(hero.words).filter(Boolean).map(function (w) { return str(w); }) : ['BETTER PAL', 'NEW PAL']),
         paragraphs: arr(hero.paragraphs).map(function (p) { return str(p); }),
         primary: { label: str(pri.label), url: str(pri.url) },
         secondary: { label: str(sec.label), url: str(sec.url) }
@@ -237,7 +238,7 @@
     };
     fillOfficial(out);
     var ab = obj(r.about);
-    out.about = ab.off === true ? null : JSON.parse(JSON.stringify(ABOUT));
+    out.about = !INTRO_ON || ab.off === true ? null : JSON.parse(JSON.stringify(ABOUT));
     retireRenewal(out);
     return out;
   }

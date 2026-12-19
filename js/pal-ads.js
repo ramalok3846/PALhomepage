@@ -28,7 +28,7 @@
   var CHAT_PATH = 'api/chat'; // 빨드 AI 가 대화 한 번을 보내는 주소: fetch("api/chat") — 상대 주소라서 앞 슬래시 없이 비교해요
 
   var path = location.pathname.replace(/\/index\.html$/, '/');
-  var kind = /^\/bbald_ai(\/|$)/.test(path) ? 'bbald' : (path === '/' || path === '') ? 'web' : '';
+  var kind = /^\/bbald_ai(\/|$)/.test(path) ? 'bbald' : (path === '/' || path === '' || path === '/pal-ad-test') ? 'web' : '';
   if (!kind || window.PAL_NO_ADS) return;
   if (kind === 'web' && /^m\./.test(location.hostname)) return; // 모바일 홈에는 넣지 않아요
   if (/^admin\./.test(location.hostname)) return;
