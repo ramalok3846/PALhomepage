@@ -106,3 +106,33 @@ body.ld { padding-bottom: 0; }
 .ld main { max-width: none; padding: 0; }
 .ld main.lg-wrap { max-width: 880px; padding: 36px 20px 80px; }
 @media (max-width: 720px) { .ld main.lg-wrap { padding: 20px 14px 40px; } }
+
+/* 서비스 목록 · 고객지원 같은 일반 페이지 */
+.ld .ld-page { max-width: 1080px; margin: 0 auto; padding: 40px 20px 90px; }
+.ld .ld-h1 { font-size: clamp(2rem, 1.2rem + 3vw, 3rem); font-weight: 800; letter-spacing: -.03em; margin: 16px 0 8px; }
+.ld .ld-page .lead { color: var(--muted); margin-bottom: 22px; }
+.ld .bar { display: flex; align-items: center; gap: 10px; }
+.ld .find { flex: 1; max-width: 440px; height: 46px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: 15px; }
+.ld .find:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+.ld .vw { flex: none; display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+.ld .vw button { width: 40px; height: 36px; border-radius: 999px; color: var(--muted); display: grid; place-items: center; }
+.ld .vw button[aria-pressed="true"] { background: var(--tint); color: var(--primary-deep); }
+.ld .vw svg { width: 20px; height: 20px; }
+.ld .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin-top: 24px; }
+.ld .grid.sq { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.ld .svc { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); min-width: 0; transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .25s; }
+.ld .svc:hover { transform: translateY(-2px); border-color: var(--primary); }
+.ld .svc .ic { flex: none; width: 50px; height: 50px; border-radius: 15px; background: var(--tint); color: var(--primary-deep); display: grid; place-items: center; font-weight: 800; font-size: 1.2rem; overflow: hidden; -webkit-mask: none; mask: none; vertical-align: baseline; }
+.ld .svc .ic img { width: 100%; height: 100%; object-fit: cover; }
+.ld .svc .tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ld .svc .tx b { font-size: 1rem; font-weight: 800; }
+.ld .svc .tx small { font-size: .84rem; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ld .svc .go { color: var(--muted); font-size: 1.3rem; }
+.ld .grid.sq .svc { flex-direction: column; justify-content: center; text-align: center; aspect-ratio: 1 / 1; padding: 14px 10px; }
+.ld .grid.sq .tx { flex: none; width: 100%; justify-items: center; }
+.ld .grid.sq .tx b { font-size: .92rem; word-break: keep-all; }
+.ld .grid.sq .go { display: none; }
+.ld .none { margin: 44px 0; text-align: center; color: var(--muted); }
+@media (max-width: 720px) { .ld .ld-page { padding: 24px 16px 40px; } .ld .grid { grid-template-columns: 1fr; gap: 10px; } .ld .grid.sq { grid-template-columns: repeat(2, 1fr); } }
+.ld main.mb-wrap { max-width: 1120px; margin: 0 auto; padding: 26px 20px 80px; }
+@media (max-width: 720px) { .ld main.mb-wrap { padding: 16px 14px 40px; } }

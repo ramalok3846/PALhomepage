@@ -87,6 +87,15 @@
   document.addEventListener('click', closeDD);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeDD(); closeSheet(); } });
 
+  // ── 맨 위 공지 배너 (닫으면 이 탭에서는 다시 안 떠요) ──
+  var bn = $('.banner[data-bk]');
+  if (bn) {
+    var bk = bn.getAttribute('data-bk');
+    try { if (sessionStorage.getItem(bk)) bn.remove(); } catch (e) {}
+    var bx = $('.banner-x', bn);
+    if (bx) bx.addEventListener('click', function () { try { sessionStorage.setItem(bk, '1'); } catch (e) {} bn.remove(); });
+  }
+
   // ── 내려가며 나타나기 ──
   var items = all('.rv');
   if ('IntersectionObserver' in window) {
