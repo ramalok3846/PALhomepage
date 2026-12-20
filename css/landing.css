@@ -166,3 +166,10 @@ html { scroll-behavior: smooth; }
   .ld .lg-table td[data-label]::before { content: attr(data-label); display: block; font-size: .74rem; font-weight: 800; color: var(--muted); margin-bottom: 2px; }
   .ld .lg-table td:first-child[data-label]::before { display: none; }
 }
+
+/* 로그인 · 가입 · 비밀번호 같은 계정 화면: 왼쪽 소개 패널 대신 위쪽 메뉴, 카드는 가운데 */
+.ld .ax { display: block; min-height: 0; }
+.ld .ax-side { display: none; }
+.ld .ax-main { min-height: calc(100vh - 190px); padding: 44px 20px 72px; }
+.ld .ax-card.su-card { border-radius: 28px; box-shadow: var(--shadow); }
+@media (max-width: 720px) { .ld .ax-main { min-height: 0; padding: 22px 14px 40px; } .ld .ax-card.su-card { padding: 28px 20px 24px; } }
