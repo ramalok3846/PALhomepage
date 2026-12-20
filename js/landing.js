@@ -43,14 +43,14 @@
   var path = location.pathname.replace(/\/+$/, '') || '/';
   function cur(it) { return path === it.h.replace(/\/+$/, '') ? ' aria-current="page"' : ''; }
   function row(it) { return '<a href="' + it.h + '"' + cur(it) + '>' + icon(it) + '<span class="tx"><b>' + esc(it.n) + '</b><small>' + esc(it.d) + '</small></span></a>'; }
-  function tile(it) { return '<a class="tl" href="' + it.h + '">' + icon(it) + '<b>' + esc(it.n) + '</b><small>' + esc(it.d) + '</small></a>'; }
-  function dd(label, items) { return '<div class="ld-dd"><button type="button" aria-haspopup="true" aria-expanded="false">' + label + '</button><div class="ld-menu">' + items.map(row).join('') + '</div></div>'; }
+  function dd(label, items, more) { return '<div class="ld-dd"><button type="button" aria-haspopup="true" aria-expanded="false">' + label + '</button><div class="ld-menu">' + items.map(row).join('') + (more || '') + '</div></div>'; }
+  var ALL = '<a class="ld-all" href="/services"><span>전체 서비스 보기</span>' + svg('arrow') + '</a>';
 
   // ── 위쪽 메뉴 ──
   var nav = $('[data-ld-nav]');
   if (nav) {
     var about = nav.getAttribute('data-about') || '#about', aboutLabel = nav.getAttribute('data-about-label') || 'PAL 소개';
-    nav.innerHTML = '<a href="' + esc(about) + '">' + esc(aboutLabel) + '</a>' + dd('서비스', SERVICES) + dd('이용 규칙', RULES.slice(0, 3)) + '<a href="/support">고객지원</a>';
+    nav.innerHTML = '<a href="' + esc(about) + '">' + esc(aboutLabel) + '</a>' + dd('서비스', SERVICES, ALL) + dd('이용 규칙', RULES.slice(0, 3)) + '<a href="/support">고객지원</a>';
   }
 
   // ── 폰 아래 독 + 시트 ──
@@ -62,20 +62,15 @@
   }
   var dock = document.createElement('nav');
   dock.className = 'ld-dock'; dock.setAttribute('aria-label', '하단 바로가기');
-  dock.innerHTML = tab('home', '홈', 'home', { href: homeHref }) + tab('svc', '서비스', 'grid', { id: 'ldSvc' }) + tab('ask', '문의', 'chat', { href: '/support' }) + tab('rule', '규칙', 'doc', { id: 'ldRule' });
+  dock.innerHTML = tab('home', '홈', 'home', { href: homeHref }) + tab('svc', '서비스', 'grid', { href: '/services' }) + tab('ask', '문의', 'chat', { href: '/support' }) + tab('rule', '규칙', 'doc', { id: 'ldRule' });
   var bg = document.createElement('div'); bg.className = 'ld-sheet-bg'; bg.id = 'ldBg';
   var sheet = document.createElement('div'); sheet.className = 'ld-sheet'; sheet.id = 'ldSheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', '바로가기');
-  sheet.innerHTML = '<i class="grab" aria-hidden="true"></i><h3 id="ldT">서비스 바로가기</h3><div class="ld-tiles" id="ldS">' + SERVICES.map(tile).join('') + '</div><div class="ld-list" id="ldR" hidden>' + RULES.map(row).join('') + '</div>';
+  sheet.innerHTML = '<i class="grab" aria-hidden="true"></i><h3 id="ldT">이용 규칙</h3><div class="ld-list" id="ldR">' + RULES.map(row).join('') + '</div>';
   document.body.appendChild(bg); document.body.appendChild(sheet); document.body.appendChild(dock);
 
-  function openSheet(which) {
-    $('#ldS').hidden = which !== 'svc'; $('#ldR').hidden = which !== 'rule';
-    $('#ldT').textContent = which === 'svc' ? '서비스 바로가기' : '이용 규칙';
-    document.body.classList.add('sheet-open');
-  }
+  function openSheet() { document.body.classList.add('sheet-open'); }
   function closeSheet() { document.body.classList.remove('sheet-open'); }
-  $('#ldSvc').addEventListener('click', function () { openSheet('svc'); });
-  $('#ldRule').addEventListener('click', function () { openSheet('rule'); });
+  $('#ldRule').addEventListener('click', function () { openSheet(); });
   bg.addEventListener('click', closeSheet);
   sheet.addEventListener('click', function (e) { if (e.target.closest('a')) closeSheet(); });
 

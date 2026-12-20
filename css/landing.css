@@ -16,6 +16,8 @@ body.ld { padding-bottom: 0; }
 .ic-box { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--tint); color: var(--primary-deep); }
 .ic-box .ldi { width: 18px; height: 18px; }
 .ldi { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ld-menu a.ld-all { justify-content: space-between; margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; padding-top: 12px; color: var(--primary-deep); }
+.ld-menu .ld-all .ldi { width: 16px; height: 16px; }
 .ld-menu .tx b, .ld-sheet .tx b { display: block; font-weight: 800; }
 
 .ld-hero { position: relative; min-height: min(86vh, 760px); display: grid; place-items: center; text-align: center; padding: 72px 20px 56px; overflow: hidden; }
