@@ -15,17 +15,23 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="/css/home.css?v=20261104d">
 <link rel="stylesheet" href="/css/legal.css?v=20261218a">
+<link rel="stylesheet" href="/css/widgets.css?v=20261129c">
+<link rel="stylesheet" href="/css/auth.css?v=20261128b">
+<link rel="stylesheet" href="/css/landing.css?v=20261220b">
 <script src="/js/pal-analytics.js" defer></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 <script src="/js/pal-shield.js?v=20261218d"></script>
 </head>
-<body class="su-body">
+<body class="su-body ld" data-ld-tab="rule" data-ld-home="/">
 <!-- 이 문서는 PAL 통합 서비스 기본 양식입니다. 운영자 정보(상호·연락처 등)와 실제 운영 방식이 이 내용과 맞는지 운영자가 검토한 뒤 사용하세요. -->
 <div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
-<header class="lg-top">
+<header class="top"><div class="top-in">
   <a class="brand" href="/" aria-label="PAL 홈"><span class="mark" aria-hidden="true">P</span><span class="brand-name">PAL</span></a>
-  <nav class="lg-nav" aria-label="약관 및 정책"><a href="/terms" aria-current="page">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">요금·환불 정책</a><a href="/support">고객지원</a></nav>
-</header>
+  <div class="top-r">
+    <nav class="ld-nav" aria-label="주요 메뉴" data-ld-nav data-about="/" data-about-label="홈"></nav>
+    <div class="auth-slot"><button type="button" class="auth-btn" data-auth="login">로그인</button></div>
+  </div>
+</div></header>
 <main class="lg-wrap">
   <article class="lg-card">
     <span class="lg-tag">Terms of Service</span>
@@ -51,8 +57,15 @@
     <section class="lg-sec" id="s16"><h2>부칙</h2><p>이 약관은 2026-11-04부터 적용합니다. 다만 만 14세 미만 아동의 가입(법정대리인 동의)에 관한 개정 내용과 PAL·LAGO 통합 운영에 관한 개정 내용은 한국 시간 2026-12-31 0시부터 적용합니다.</p><div class="lg-note">운영자 정보: 서비스 운영자 PAL. 상호(성명): (표시 준비 중) · 대표자: (표시 준비 중) · 주소: (표시 준비 중) · 이메일·전화: (표시 준비 중) · 사업자등록번호·통신판매업 신고번호: (표시 준비 중). 문의는 <a href="/support">고객지원</a>으로 해 주세요.</div></section>
   </article>
 </main>
-<footer class="lg-foot">© <span class="yr">2026</span> PAL. All rights reserved. · <a href="/support">문의하기</a> · <a href="/">홈으로</a></footer>
+<footer class="ld-foot"><nav aria-label="약관 및 정책"><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a></nav><p>© <span class="yr">2026</span> PAL. All rights reserved.</p></footer>
 <script>document.querySelectorAll('.yr').forEach(function(e){e.textContent=new Date().getFullYear()});</script>
+<script src="/js/consent.js?v=20261124b"></script>
+<script src="/js/age-gate.js?v=20261124a"></script>
+<script src="/js/site-hosts.js?v=20261105a"></script>
+<script src="/js/pal-sso.js?v=20261105a"></script>
+<script src="/js/pal-gpay.js?v=20261105a"></script>
+<script src="/js/landing.js?v=20261220b"></script>
+<script src="/js/home-auth.js?v=20261129d"></script>
 <script src="/js/legal-render.js?v=20261119a"></script>
 <script src="/js/legal-live.js?v=20261119a" data-doc="terms"></script>
 <script src="/js/view-guard.js?v=20261218b" defer></script>

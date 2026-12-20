@@ -1,39 +1,103 @@
-// PAL 소개 첫 화면(시험): 내려가며 나타나기 · 서비스/규칙 메뉴 · 폰 바로가기 시트
+// PAL 소개 첫 화면 · 이용약관/개인정보/환불 페이지 공용 껍데기
+//  - 위쪽 메뉴(서비스·이용 규칙 드롭다운), 폰 아래 바로가기 독(dock)과 시트를 한 곳의 목록에서 만들어요.
+//  - 서비스 목록은 저장소에 실제로 있는 사이트 주소(config/site.json 의 pages·slashDirs·proxies)로 바로 연결돼요.
+//  - 이모지는 쓰지 않고 SVG·서비스 아이콘 파일만 써요.
 (function () {
   'use strict';
-  var $ = function (s) { return document.querySelector(s); };
-  var all = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var all = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  // 내려가며 나타나기
+  // ── 아이콘 (SVG 선 아이콘) ──
+  var P = {
+    home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+    doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+    receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    arrow: '<path d="M9 6l6 6-6 6"/>'
+  };
+  function svg(n, cls) { return '<svg class="' + (cls || 'ldi') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>'; }
+
+  // ── 서비스 목록: 저장소의 실제 사이트로 연결 (아이콘은 /brand/svc, 없으면 SVG) ──
+  var SERVICES = [
+    { n: '빨드 AI', d: '궁금한 것을 대화로 물어보기', h: '/bbald_ai', img: '/css/bbald-icon.png' },
+    { n: 'PALMath', d: '초·중·고 맞춤 수학 학습', h: '/palmath/', img: '/brand/svc/palmath.svg' },
+    { n: '폴란드 퀴즈', d: '폴란드 상식 퀴즈', h: '/poland-quiz', img: '/brand/svc/poland-quiz.svg' },
+    { n: 'PAL Canva', d: '프레젠테이션 편집기', h: '/pal-canva', img: '/brand/svc/pal-canva.svg' },
+    { n: 'PAL 브라우저', d: '가볍고 빠른 전용 브라우저', h: '/pal_browser', ic: 'globe' },
+    { n: 'putreceipt', d: '영수증 모아 보기', h: '/putreceipt', ic: 'receipt' },
+    { n: 'PALmonitor', d: '다운로드 센터', h: '/pal_monitor', img: '/brand/svc/pal_monitor.svg' }
+  ];
+  var RULES = [
+    { n: '이용약관', d: '서비스 이용 규칙', h: '/terms', ic: 'doc' },
+    { n: '개인정보처리방침', d: '정보를 어떻게 다루는지', h: '/privacy', ic: 'lock' },
+    { n: '요금·환불 정책', d: '결제와 환불 기준', h: '/refund', ic: 'card' },
+    { n: '고객지원', d: '문의와 도움말', h: '/support', ic: 'help' }
+  ];
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function icon(it) { return it.img ? '<img class="ic-img" src="' + it.img + '" alt="" width="40" height="40" decoding="async">' : '<span class="ic-box">' + svg(it.ic) + '</span>'; }
+  var path = location.pathname.replace(/\/+$/, '') || '/';
+  function cur(it) { return path === it.h.replace(/\/+$/, '') ? ' aria-current="page"' : ''; }
+  function row(it) { return '<a href="' + it.h + '"' + cur(it) + '>' + icon(it) + '<span class="tx"><b>' + esc(it.n) + '</b><small>' + esc(it.d) + '</small></span></a>'; }
+  function tile(it) { return '<a class="tl" href="' + it.h + '">' + icon(it) + '<b>' + esc(it.n) + '</b><small>' + esc(it.d) + '</small></a>'; }
+  function dd(label, items) { return '<div class="ld-dd"><button type="button" aria-haspopup="true" aria-expanded="false">' + label + '</button><div class="ld-menu">' + items.map(row).join('') + '</div></div>'; }
+
+  // ── 위쪽 메뉴 ──
+  var nav = $('[data-ld-nav]');
+  if (nav) {
+    var about = nav.getAttribute('data-about') || '#about', aboutLabel = nav.getAttribute('data-about-label') || 'PAL 소개';
+    nav.innerHTML = '<a href="' + esc(about) + '">' + esc(aboutLabel) + '</a>' + dd('서비스', SERVICES) + dd('이용 규칙', RULES.slice(0, 3)) + '<a href="/support">고객지원</a>';
+  }
+
+  // ── 폰 아래 독 + 시트 ──
+  var tabNow = document.body.getAttribute('data-ld-tab') || 'home', homeHref = document.body.getAttribute('data-ld-home') || '#top';
+  function tab(id, label, ic, attrs) {
+    var on = tabNow === id ? ' class="on" aria-current="page"' : '';
+    var inner = svg(ic) + '<span>' + label + '</span>';
+    return attrs.href ? '<a href="' + attrs.href + '"' + on + '>' + inner + '</a>' : '<button type="button" id="' + attrs.id + '"' + on + '>' + inner + '</button>';
+  }
+  var dock = document.createElement('nav');
+  dock.className = 'ld-dock'; dock.setAttribute('aria-label', '하단 바로가기');
+  dock.innerHTML = tab('home', '홈', 'home', { href: homeHref }) + tab('svc', '서비스', 'grid', { id: 'ldSvc' }) + tab('ask', '문의', 'chat', { href: '/support' }) + tab('rule', '규칙', 'doc', { id: 'ldRule' });
+  var bg = document.createElement('div'); bg.className = 'ld-sheet-bg'; bg.id = 'ldBg';
+  var sheet = document.createElement('div'); sheet.className = 'ld-sheet'; sheet.id = 'ldSheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', '바로가기');
+  sheet.innerHTML = '<i class="grab" aria-hidden="true"></i><h3 id="ldT">서비스 바로가기</h3><div class="ld-tiles" id="ldS">' + SERVICES.map(tile).join('') + '</div><div class="ld-list" id="ldR" hidden>' + RULES.map(row).join('') + '</div>';
+  document.body.appendChild(bg); document.body.appendChild(sheet); document.body.appendChild(dock);
+
+  function openSheet(which) {
+    $('#ldS').hidden = which !== 'svc'; $('#ldR').hidden = which !== 'rule';
+    $('#ldT').textContent = which === 'svc' ? '서비스 바로가기' : '이용 규칙';
+    document.body.classList.add('sheet-open');
+  }
+  function closeSheet() { document.body.classList.remove('sheet-open'); }
+  $('#ldSvc').addEventListener('click', function () { openSheet('svc'); });
+  $('#ldRule').addEventListener('click', function () { openSheet('rule'); });
+  bg.addEventListener('click', closeSheet);
+  sheet.addEventListener('click', function (e) { if (e.target.closest('a')) closeSheet(); });
+
+  // ── 컴퓨터: 위쪽 드롭다운 ──
+  function closeDD() { all('.ld-dd').forEach(function (x) { x.classList.remove('open'); $('button', x).setAttribute('aria-expanded', 'false'); }); }
+  all('.ld-dd > button').forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var d = b.parentNode, was = d.classList.contains('open');
+      closeDD();
+      if (!was) { d.classList.add('open'); b.setAttribute('aria-expanded', 'true'); }
+    });
+  });
+  document.addEventListener('click', closeDD);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeDD(); closeSheet(); } });
+
+  // ── 내려가며 나타나기 ──
   var items = all('.rv');
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.15 });
     items.forEach(function (el) { io.observe(el); });
   } else items.forEach(function (el) { el.classList.add('in'); });
-
-  // 컴퓨터: 위쪽 드롭다운
-  all('.ld-dd > button').forEach(function (b) {
-    b.addEventListener('click', function (e) {
-      e.stopPropagation();
-      var dd = b.parentNode, open = dd.classList.contains('open');
-      all('.ld-dd').forEach(function (x) { x.classList.remove('open'); x.firstChild.setAttribute('aria-expanded', 'false'); });
-      if (!open) { dd.classList.add('open'); b.setAttribute('aria-expanded', 'true'); }
-    });
-  });
-  document.addEventListener('click', function () { all('.ld-dd').forEach(function (x) { x.classList.remove('open'); }); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { all('.ld-dd').forEach(function (x) { x.classList.remove('open'); }); close(); } });
-
-  // 폰: 아래 바로가기 시트
-  function open(which) {
-    $('#ldS').hidden = which !== 'svc'; $('#ldR').hidden = which !== 'rule';
-    $('#ldT').textContent = which === 'svc' ? '서비스 바로가기' : '이용 규칙';
-    document.body.classList.add('sheet-open');
-  }
-  function close() { document.body.classList.remove('sheet-open'); }
-  $('#ldSvc').addEventListener('click', function () { open('svc'); });
-  $('#ldRule').addEventListener('click', function () { open('rule'); });
-  $('#ldBg').addEventListener('click', close);
-  $('#ldSheet').addEventListener('click', function (e) { if (e.target.closest('a')) close(); });
 
   var y = String(new Date().getFullYear());
   all('.yr').forEach(function (el) { el.textContent = y; });
