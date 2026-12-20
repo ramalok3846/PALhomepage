@@ -1,45 +1,45 @@
 {
- "updatedAt": "2026-12-19T23:51:09.705Z",
- "total": 8022,
- "reviewed": 7851,
+ "updatedAt": "2026-12-20T09:15:03.491Z",
+ "total": 8402,
+ "reviewed": 8231,
  "quarantined": 42,
  "byLevel": {
   "elementary": {
-   "vocab": 1134,
-   "grammar": 1555,
-   "reading": 686
+   "vocab": 1311,
+   "grammar": 1662,
+   "reading": 718
   },
   "middle": {
    "vocab": 1148,
    "grammar": 1190,
-   "reading": 635
+   "reading": 667
   },
   "high": {
    "vocab": 191,
    "grammar": 847,
-   "reading": 636
+   "reading": 668
   }
  },
  "byTopic": {
-  "elementary|v-cloze": 1134,
+  "elementary|v-cloze": 1311,
   "elementary|g-basic": 18,
   "elementary|g-be": 108,
   "elementary|g-have": 108,
-  "elementary|g-pron": 526,
+  "elementary|g-pron": 540,
   "elementary|g-art": 108,
-  "elementary|g-prep": 91,
-  "elementary|g-modal": 41,
-  "elementary|g-do": 78,
-  "elementary|g-conj": 79,
-  "elementary|g-wh": 78,
-  "elementary|g-tense": 77,
-  "elementary|g-plural": 78,
-  "elementary|g-compare": 78,
-  "elementary|g-pos": 87,
-  "elementary|r-story": 176,
-  "elementary|r-dialog": 170,
-  "elementary|r-info": 222,
-  "elementary|r-essay": 118,
+  "elementary|g-prep": 105,
+  "elementary|g-modal": 43,
+  "elementary|g-do": 92,
+  "elementary|g-conj": 93,
+  "elementary|g-wh": 92,
+  "elementary|g-tense": 91,
+  "elementary|g-plural": 87,
+  "elementary|g-compare": 85,
+  "elementary|g-pos": 92,
+  "elementary|r-story": 184,
+  "elementary|r-dialog": 172,
+  "elementary|r-info": 241,
+  "elementary|r-essay": 121,
   "middle|v-cloze": 1148,
   "middle|g-basic": 18,
   "middle|g-be": 108,
@@ -55,10 +55,10 @@
   "middle|g-plural": 36,
   "middle|g-compare": 33,
   "middle|g-pos": 72,
-  "middle|r-info": 217,
-  "middle|r-story": 148,
-  "middle|r-dialog": 140,
-  "middle|r-essay": 130,
+  "middle|r-info": 236,
+  "middle|r-story": 153,
+  "middle|r-dialog": 142,
+  "middle|r-essay": 136,
   "high|v-cloze": 191,
   "high|g-basic": 18,
   "high|g-be": 105,
@@ -67,10 +67,10 @@
   "high|g-art": 105,
   "high|g-prep": 10,
   "high|g-pos": 75,
-  "high|r-essay": 197,
-  "high|r-info": 204,
+  "high|r-essay": 213,
+  "high|r-info": 219,
   "high|r-story": 132,
-  "high|r-dialog": 103
+  "high|r-dialog": 104
  },
  "days": {
   "2026-12-11": 218,
@@ -81,7 +81,7 @@
   "2026-12-16": 1255,
   "2026-12-17": 1472,
   "2026-12-18": 1138,
-  "2026-12-19": 787,
-  "2026-12-20": 264
+  "2026-12-19": 937,
+  "2026-12-20": 494
  }
 }
