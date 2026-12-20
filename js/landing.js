@@ -18,6 +18,7 @@
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
     receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     arrow: '<path d="M9 6l6 6-6 6"/>'
   };
   function svg(n, cls) { return '<svg class="' + (cls || 'ldi') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>'; }
@@ -46,6 +47,12 @@
   function dd(label, items, more) { return '<div class="ld-dd"><button type="button" aria-haspopup="true" aria-expanded="false">' + label + '</button><div class="ld-menu">' + items.map(row).join('') + (more || '') + '</div></div>'; }
   var ALL = '<a class="ld-all" href="/services"><span>전체 서비스 보기</span>' + svg('arrow') + '</a>';
 
+  // 폰 '규칙' 시트: 문의 · 마이 + 이용 규칙 (고객지원 = 문의)
+  var MORE = [
+    { n: '문의', d: '문의와 도움말', h: '/support', ic: 'chat' },
+    { n: '마이', d: '내 계정 · 요금제 · 크레딧', h: '/account', ic: 'user' }
+  ].concat(RULES.slice(0, 3));
+
   // ── 위쪽 메뉴 ──
   var nav = $('[data-ld-nav]');
   if (nav) {
@@ -62,16 +69,40 @@
   }
   var dock = document.createElement('nav');
   dock.className = 'ld-dock'; dock.setAttribute('aria-label', '하단 바로가기');
-  dock.innerHTML = tab('home', '홈', 'home', { href: homeHref }) + tab('svc', '서비스', 'grid', { href: '/services' }) + tab('ask', '문의', 'chat', { href: '/support' }) + tab('rule', '규칙', 'doc', { id: 'ldRule' });
+  dock.innerHTML = tab('home', '홈', 'home', { href: homeHref }) + tab('svc', '서비스', 'grid', { href: '/services' }) + tab('rule', '규칙', 'doc', { id: 'ldRule' });
   var bg = document.createElement('div'); bg.className = 'ld-sheet-bg'; bg.id = 'ldBg';
   var sheet = document.createElement('div'); sheet.className = 'ld-sheet'; sheet.id = 'ldSheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', '바로가기');
-  sheet.innerHTML = '<i class="grab" aria-hidden="true"></i><h3 id="ldT">이용 규칙</h3><div class="ld-list" id="ldR">' + RULES.map(row).join('') + '</div>';
+  sheet.innerHTML = '<i class="grab" aria-hidden="true"></i><h3 id="ldT">메뉴</h3><div class="ld-list" id="ldR">' + MORE.map(row).join('') + '</div>';
   document.body.appendChild(bg); document.body.appendChild(sheet); document.body.appendChild(dock);
 
   function openSheet() { document.body.classList.add('sheet-open'); }
   function closeSheet() { document.body.classList.remove('sheet-open'); }
   $('#ldRule').addEventListener('click', function () { openSheet(); });
   bg.addEventListener('click', closeSheet);
+
+  // 규칙 탭은 아래로 스크롤하면 나타나요 (스크롤할 수 없는 짧은 화면·규칙 계열 화면에서는 처음부터 보여요)
+  var moreTab = $('#ldRule'), moreOn = false, tick = 0;
+  function syncMore() {
+    tick = 0;
+    var short = document.documentElement.scrollHeight <= window.innerHeight + 90;
+    var on = tabNow === 'rule' || short || window.scrollY > 90;
+    if (on !== moreOn) { moreOn = on; dock.classList.toggle('more', on); moreTab.tabIndex = on ? 0 : -1; }
+  }
+  window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(syncMore); }, { passive: true });
+  window.addEventListener('resize', syncMore);
+  window.addEventListener('load', syncMore);
+  syncMore();
+
+  // 표는 폰에서 옆으로 잘리지 않게 칸마다 제목을 달아 쌓아 보여요 (본문이 나중에 바뀌어도 다시 달아요)
+  function labelTables() {
+    all('.lg-table').forEach(function (t) {
+      var heads = all('thead th', t).map(function (th) { return th.textContent.trim(); });
+      all('tbody tr', t).forEach(function (tr) { all('td', tr).forEach(function (td, i) { if (heads[i] && td.getAttribute('data-label') !== heads[i]) td.setAttribute('data-label', heads[i]); }); });
+    });
+  }
+  labelTables();
+  var lc = $('.lg-card');
+  if (lc && window.MutationObserver) new MutationObserver(labelTables).observe(lc, { childList: true, subtree: true });
   sheet.addEventListener('click', function (e) { if (e.target.closest('a')) closeSheet(); });
 
   // ── 컴퓨터: 위쪽 드롭다운 ──
