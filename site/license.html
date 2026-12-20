@@ -1,317 +1,43 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PAL - 저작권 안내</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261217">
-    <link rel="apple-touch-icon" href="/favicon-192.png">
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            border-radius: 0px !important;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            box-shadow: none !important;
-            text-shadow: none !important;
-        }
-
-        body {
-            background-color: #f8f7ff;
-            color: #1e1b2e;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            min-height: 100vh;
-        }
-
-        .navbar {
-            background-color: #ffffff;
-            border-bottom: 1px solid #e9e2fc;
-            padding: 20px 40px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .logo {
-            font-size: 18px;
-            font-weight: 800;
-            color: #1e1b2e;
-            letter-spacing: -0.5px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .logo-accent {
-            background-color: #7c3aed;
-            color: #ffffff;
-            font-size: 12px;
-            font-weight: 700;
-            padding: 4px 8px;
-            letter-spacing: 0px;
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 24px;
-            font-size: 14px;
-            font-weight: 500;
-            color: #6b6280;
-        }
-
-        .nav-links a {
-            color: #6b6280;
-            text-decoration: none;
-            transition: color 0.15s;
-        }
-
-        .nav-links a:hover,
-        .nav-links a.active {
-            color: #7c3aed;
-        }
-
-        .main-container {
-            max-width: 800px;
-            margin: 60px auto;
-            padding: 0 24px;
-            width: 100%;
-        }
-
-        .hero {
-            text-align: center;
-            margin-bottom: 48px;
-        }
-
-        .tag {
-            display: inline-block;
-            background-color: #f3e8ff;
-            color: #7c3aed;
-            border: 1px solid #ddc9fb;
-            font-size: 12px;
-            font-weight: 700;
-            padding: 4px 12px;
-            letter-spacing: 0.5px;
-            margin-bottom: 16px;
-            text-transform: uppercase;
-        }
-
-        .hero h1 {
-            font-size: 32px;
-            font-weight: 800;
-            color: #1e1b2e;
-            letter-spacing: -0.8px;
-            margin-bottom: 12px;
-        }
-
-        .hero p {
-            font-size: 16px;
-            color: #6b6280;
-            line-height: 1.6;
-        }
-
-        .license-badges {
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 32px;
-        }
-
-        .license-badge {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background-color: #ffffff;
-            border: 1px solid #e9e2fc;
-            padding: 8px 14px;
-            font-size: 12px;
-            font-weight: 700;
-            color: #3f3854;
-        }
-
-        .license-badge svg {
-            width: 15px;
-            height: 15px;
-            flex-shrink: 0;
-        }
-
-        .license-badge.copyright svg { color: #7c3aed; }
-        .license-badge.noncommercial svg { color: #dc2626; }
-        .license-badge.opensource svg { color: #059669; }
-        .license-badge.nd svg { color: #d97706; }
-
-        .oss-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            font-size: 11px;
-            font-weight: 700;
-            padding: 2px 8px;
-            background-color: #ecfdf5;
-            color: #047857;
-            border: 1px solid #a7f3d0;
-        }
-
-        .oss-badge svg {
-            width: 12px;
-            height: 12px;
-        }
-
-        .info-box {
-            background-color: #ffffff;
-            border: 1px solid #e9e2fc;
-            padding: 32px;
-            margin-bottom: 20px;
-        }
-
-        .info-box h2 {
-            font-size: 16px;
-            font-weight: 700;
-            color: #1e1b2e;
-            margin-bottom: 16px;
-            padding-bottom: 16px;
-            border-bottom: 2px solid #7c3aed;
-        }
-
-        .info-box p,
-        .info-box li {
-            font-size: 14px;
-            line-height: 1.8;
-            color: #3f3854;
-        }
-
-        .info-box ul {
-            list-style: none;
-            margin-top: 6px;
-        }
-
-        .info-box ul li {
-            padding-left: 18px;
-            position: relative;
-            margin-bottom: 4px;
-        }
-
-        .info-box ul li::before {
-            content: "-";
-            position: absolute;
-            left: 0;
-            color: #7c3aed;
-            font-weight: 700;
-        }
-
-        .oss-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 12px;
-        }
-
-        .oss-table th {
-            text-align: left;
-            font-size: 12px;
-            font-weight: 700;
-            color: #7c3aed;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-            padding: 10px 0;
-            border-bottom: 1px solid #e9e2fc;
-        }
-
-        .oss-table td {
-            font-size: 13px;
-            color: #3f3854;
-            padding: 12px 0;
-            border-bottom: 1px solid #f1eefb;
-            vertical-align: top;
-        }
-
-        .oss-table td:first-child {
-            font-weight: 700;
-            color: #1e1b2e;
-            white-space: nowrap;
-            padding-right: 16px;
-        }
-
-        .note-box {
-            background-color: #fdf5e9;
-            border: 1px solid #f5deb0;
-            color: #8a5a0f;
-            padding: 16px 20px;
-            font-size: 13px;
-            line-height: 1.6;
-            margin-bottom: 32px;
-        }
-
-        .back-link {
-            display: block;
-            text-align: center;
-            margin-top: 32px;
-            font-size: 14px;
-            color: #7c3aed;
-            text-decoration: none;
-            font-weight: 600;
-        }
-
-        .back-link:hover {
-            text-decoration: underline;
-        }
-
-        .footer {
-            background-color: #ffffff;
-            border-top: 1px solid #e9e2fc;
-            padding: 24px 40px;
-            text-align: center;
-            font-size: 13px;
-            color: #9891ab;
-        }
-
-        .footer a {
-            color: #9891ab;
-        }
-    
-        /* 폰: 메뉴가 세로로 깨지지 않게 줄바꿈 + 가로 스크롤 */
-        @media (max-width: 640px) {
-            .navbar { padding: 12px 16px; flex-wrap: wrap; gap: 10px 12px; }
-            .nav-links { width: 100%; gap: 16px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; padding-bottom: 2px; }
-            .nav-links::-webkit-scrollbar { display: none; }
-            .nav-links a { flex: none; }
-        }
-    </style>
-    <script type="module" src="/js/firebase-init.js?v=20261214b"></script>
-<script src="/js/pal-sso.js?v=20261218b"></script>
-    <script src="/js/auth-widget.js?v=20261214a" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>저작권 안내 — PAL</title>
+<meta name="description" content="PAL 프로그램의 저작권 및 사용된 오픈소스 소프트웨어에 대한 안내입니다.">
+<meta name="theme-color" content="#F6F7FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1219" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261217">
+<link rel="apple-touch-icon" href="/favicon-192.png">
+<script>
+(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/css/home.css?v=20261219c">
+<link rel="stylesheet" href="/css/legal.css?v=20261218a">
+<link rel="stylesheet" href="/css/widgets.css?v=20261129c">
+<link rel="stylesheet" href="/css/auth.css?v=20261128b">
+<link rel="stylesheet" href="/css/landing.css?v=20261221d">
 <script src="/js/pal-analytics.js" defer></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 <script src="/js/pal-shield.js?v=20261218d"></script>
 </head>
-<body>
-
-    <nav class="navbar">
-        <div class="logo">
-            <span>PAL SYSTEM</span>
-            <span class="logo-accent">OFFICIAL</span>
-        </div>
-        <div class="nav-links">
-            <a href="/pal_monitor">다운로드</a>
-            <a href="/pal_monitor/guide">사용설명서</a>
-            <a href="/pal_monitor/changelog">버전 기록</a>
-            <a href="/terms">이용약관</a>
-            <a href="/support">고객지원</a>
-            <a href="/license" class="active">저작권 안내</a>
-        </div>
-    </nav>
-
-    <main class="main-container">
-
-        <div class="hero">
-            <span class="tag">Copyright &amp; Licenses</span>
-            <h1>저작권 안내</h1>
-            <p>PAL 프로그램의 저작권 및 사용된 오픈소스 소프트웨어에 대한 안내입니다.</p>
-        </div>
-
-        <div class="license-badges">
+<body class="su-body ld" data-ld-tab="none" data-ld-home="/">
+<div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+<header class="top"><div class="top-in">
+  <a class="brand" href="/" aria-label="PAL 홈"><span class="mark" aria-hidden="true">P</span><span class="brand-name">PAL</span></a>
+  <div class="top-r">
+    <nav class="ld-nav" aria-label="주요 메뉴" data-ld-nav data-about="/" data-about-label="홈"></nav>
+    <div class="auth-slot"><button type="button" class="auth-btn" data-auth="login">로그인</button></div>
+  </div>
+</div></header>
+<main class="lg-wrap">
+  <article class="lg-card">
+    <span class="lg-tag">Copyright &amp; Licenses</span>
+    <h1>저작권 안내</h1>
+    <p class="lg-lead">PAL 프로그램의 저작권 및 사용된 오픈소스 소프트웨어에 대한 안내입니다.</p>
+    <div class="lc-badges">
             <span class="license-badge copyright">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M14.83 9a4 4 0 1 0 0 6"/></svg>
                 © 2026 PAL. All Rights Reserved.
@@ -329,15 +55,8 @@
                 OSS · 일부 오픈소스 포함
             </span>
         </div>
-
-        <div class="note-box">
-            본 페이지는 안내를 위한 것이며, 실제 오픈소스 라이선스 전문은 각 프로젝트의
-            공식 저장소를 통해 확인하시는 것을 권장합니다. 사용 중인 오픈소스 구성은
-            프로그램 업데이트에 따라 변경될 수 있습니다.
-        </div>
-
-        <div class="info-box">
-            <h2>PAL 자체 저작권</h2>
+    <div class="lg-note">본 페이지는 안내를 위한 것이며, 실제 오픈소스 라이선스 전문은 각 프로젝트의 공식 저장소를 통해 확인하시는 것을 권장합니다. 사용 중인 오픈소스 구성은 프로그램 업데이트에 따라 변경될 수 있습니다.</div>
+    <section class="lg-sec"><h2>PAL 자체 저작권</h2>
             <p>
                 PAL(PC판 메인/보조 프로그램, 안드로이드판 PALmonitor
                 메인/보조 앱)의 소스 코드 및 배포 산출물(exe, apk)에 대한 저작권은 본
@@ -348,18 +67,14 @@
                 <li>소스 코드 또는 실행 파일을 변형하여 원 제작자를 표시하지 않고 배포하는
                     행위를 금지합니다.</li>
                 <li>본 프로그램은 개인/비영리 목적의 무료 이용을 전제로 제공됩니다.</li>
-            </ul>
-        </div>
-
-        <div class="info-box">
-            <h2>사용된 오픈소스 소프트웨어</h2>
+            </ul></section>
+    <section class="lg-sec"><h2>사용된 오픈소스 소프트웨어</h2>
             <p>PAL은 아래와 같은 오픈소스 라이브러리/도구의 도움을 받아 제작되었습니다.</p>
-            <table class="oss-table">
-                <tr>
-                    <th>구성 요소</th>
+            <table class="lg-table">
+                <thead><tr><th>구성 요소</th>
                     <th>용도</th>
                     <th>라이선스</th>
-                </tr>
+                </tr></thead><tbody>
                 <tr>
                     <td>Python</td>
                     <td>PC판(메인/보조) 실행 환경</td>
@@ -390,28 +105,27 @@
                     <td>안드로이드 앱 빌드 시스템</td>
                     <td><span class="oss-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>Apache 2.0</span></td>
                 </tr>
-            </table>
-        </div>
-
-        <div class="info-box">
-            <h2>오픈소스 고지</h2>
+            </tbody></table></section>
+    <section class="lg-sec"><h2>오픈소스 고지</h2>
             <p>
                 위 오픈소스 소프트웨어는 각 프로젝트의 라이선스 조건에 따라 자유롭게
                 사용·수정·재배포가 허용되는 소프트웨어이며, PAL은 해당 조건을 준수하여
                 이를 활용하고 있습니다. 각 라이선스의 원문은 해당 프로젝트의 공식
                 사이트 또는 저장소에서 확인하실 수 있습니다. 오픈소스 라이선스와
-                관련하여 문의사항이 있으시면 <a href="/support" style="color:#7c3aed;font-weight:600;">고객지원 페이지</a>를
+                관련하여 문의사항이 있으시면 <a href="/support">고객지원 페이지</a>를
                 통해 연락해 주세요.
-            </p>
-        </div>
-
-        <a href="/pal_monitor" class="back-link">← 다운로드 페이지로 돌아가기</a>
-
-    </main>
-
-    <footer class="footer">
-        © 2026 PAL. All rights reserved. · <a href="/terms">이용약관</a> · <a href="/support">고객지원</a>
-    </footer>
-
+            </p></section>
+    <p class="lc-back"><a href="/pal_monitor">← 다운로드 페이지로 돌아가기</a></p>
+  </article>
+</main>
+<footer class="ld-foot"><nav aria-label="약관 및 정책"><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a></nav><p>© <span class="yr">2026</span> PAL. All rights reserved.</p></footer>
+<script src="/js/consent.js?v=20261124b"></script>
+<script src="/js/age-gate.js?v=20261124a"></script>
+<script src="/js/site-hosts.js?v=20261105a"></script>
+<script src="/js/pal-sso.js?v=20261105a"></script>
+<script src="/js/pal-gpay.js?v=20261105a"></script>
+<script src="/js/landing.js?v=20261221d"></script>
+<script src="/js/home-auth.js?v=20261129d"></script>
+<script src="/js/view-guard.js?v=20261218b" defer></script>
 </body>
 </html>
