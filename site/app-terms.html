@@ -15,17 +15,23 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="/css/home.css?v=20261104d">
 <link rel="stylesheet" href="/css/legal.css?v=20261218a">
+<link rel="stylesheet" href="/css/widgets.css?v=20261129c">
+<link rel="stylesheet" href="/css/auth.css?v=20261128b">
+<link rel="stylesheet" href="/css/landing.css?v=20261220f">
 <script src="/js/pal-analytics.js" defer></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 <script src="/js/pal-shield.js?v=20261218d"></script>
 </head>
-<body class="su-body">
+<body class="su-body ld" data-ld-tab="rule" data-ld-home="/">
 <!-- 이 문서는 PAL 앱(PAL edu 패런츠 · PALAttend 출결) 다운로드용 기본 양식입니다. 운영자가 실제 운영 방식과 맞는지 검토(필요하면 법률 전문가 확인)한 뒤 사용하세요. 이 문서는 PAL 이용약관 · 개인정보처리방침을 대체하지 않고 함께 적용돼요. 이전 문구: 운영자 정보(상호·연락처 등)와 실제 운영 방식이 이 내용과 맞는지 운영자가 검토한 뒤 사용하세요. -->
 <div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
-<header class="lg-top">
+<header class="top"><div class="top-in">
   <a class="brand" href="/" aria-label="PAL 홈"><span class="mark" aria-hidden="true">P</span><span class="brand-name">PAL</span></a>
-  <nav class="lg-nav" aria-label="약관 및 정책"><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">요금·환불 정책</a><a href="/app-terms" aria-current="page">앱 이용 약관</a><a href="/support">고객지원</a></nav>
-</header>
+  <div class="top-r">
+    <nav class="ld-nav" aria-label="주요 메뉴" data-ld-nav data-about="/" data-about-label="홈"></nav>
+    <div class="auth-slot"><button type="button" class="auth-btn" data-auth="login">로그인</button></div>
+  </div>
+</div></header>
 <main class="lg-wrap">
   <article class="lg-card">
     <span class="lg-tag">App Terms</span>
@@ -46,8 +52,15 @@
     <section class="lg-sec" id="s10"><h2>약관의 변경과 문의</h2><p>이 약관을 바꾸면 시행일 전에 이 페이지와 앱 받기 창에 알립니다. 바뀐 약관에 동의하지 않으면 앱 사용을 멈추고 앱을 지울 수 있습니다. 문의는 <a href="/support">고객지원</a>으로 해 주세요.</p><div class="lg-note">운영자 정보: 서비스 운영자 PAL. 상호(성명) · 대표자 · 주소 · 연락처 · 사업자등록번호는 <a href="/terms">PAL 이용약관</a> 부칙의 운영자 정보를 따릅니다.</div></section>
   </article>
 </main>
-<footer class="lg-foot">© <span class="yr">2026</span> PAL. All rights reserved. · <a href="/terms">이용약관</a> · <a href="/privacy">개인정보처리방침</a> · <a href="/support">문의하기</a> · <a href="/">홈으로</a></footer>
+<footer class="ld-foot"><nav aria-label="약관 및 정책"><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a></nav><p>© <span class="yr">2026</span> PAL. All rights reserved.</p></footer>
 <script>document.querySelectorAll('.yr').forEach(function(e){e.textContent=new Date().getFullYear()});</script>
+<script src="/js/consent.js?v=20261124b"></script>
+<script src="/js/age-gate.js?v=20261124a"></script>
+<script src="/js/site-hosts.js?v=20261105a"></script>
+<script src="/js/pal-sso.js?v=20261105a"></script>
+<script src="/js/pal-gpay.js?v=20261105a"></script>
+<script src="/js/landing.js?v=20261220f"></script>
+<script src="/js/home-auth.js?v=20261129d"></script>
 <script src="/js/view-guard.js?v=20261218b" defer></script>
 </body>
 </html>
