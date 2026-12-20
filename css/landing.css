@@ -152,3 +152,22 @@ html { scroll-behavior: smooth; }
 .ld .ax-main { min-height: calc(100vh - 190px); padding: 44px 20px 72px; }
 .ld .ax-card.su-card { border-radius: 28px; box-shadow: var(--shadow); }
 @media (max-width: 720px) { .ld .ax-main { min-height: 0; padding: 22px 14px 40px; } .ld .ax-card.su-card { padding: 28px 20px 24px; } }
+
+/* 공지 · 통합 안내: 위쪽 공통 메뉴 아래에 목차 바만 따로 붙어요 */
+.ld .ig-top { top: 64px; z-index: 19; }
+.ld .ig-top-in { height: 48px; }
+.ld .ig-lago { margin-left: 0; }
+.ld .ig-x { display: none; }
+.ld .ig-top:not(:has(.ig-nav a)) { display: none; }
+
+/* 컴퓨터 화면: 위쪽 메뉴와 본문의 왼쪽 선을 맞춰요 */
+@media (min-width: 721px) {
+  .ld-sec { max-width: 1160px; }
+  .ld-sec.alt > .in { max-width: 1120px; }
+  .ld .ld-page { max-width: 1160px; }
+  .ld main.mb-wrap { max-width: 1160px; }
+  .ld .mb-hero-in { max-width: 1160px; }
+  .ld .ld-hero { min-height: min(80vh, 720px); }
+  .ld-cols { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+}
+@media (max-width: 720px) { .ld .ig-top { top: 58px; } }
