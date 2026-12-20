@@ -2,63 +2,108 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PAL — 홈페이지 리뉴얼 안내</title>
-<meta name="description" content="PAL 홈페이지는 호환성 및 성능 최적화를 위해 리뉴얼 작업 중입니다.">
-<meta name="theme-color" content="#F7F6FC" media="(prefers-color-scheme: light)">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PAL — 하나의 계정으로 모든 서비스를</title>
+<meta name="description" content="PAL은 하나의 계정으로 빨드 AI, PALMath, 폴란드 퀴즈, PAL Canva 등 여러 서비스를 이어서 쓰는 서비스 모음이에요.">
+<meta name="theme-color" content="#F6F7FA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1219" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261217">
 <link rel="canonical" href="https://www.ramalok.kr/">
 <link rel="alternate" media="only screen and (max-width: 640px)" href="https://m.ramalok.kr/">
 <script>
-/* 첫 화면 깜빡임 방지: 방문자가 고른 테마(또는 관리자가 정한 기본 테마)를 CSS보다 먼저 적용합니다. */
-(function(){try{var d=document.documentElement,c=JSON.parse(localStorage.getItem("pal_home_cache_v1")||"null"),t=(c&&c.data&&c.data.theme)||{},T=["system","light","dark"],al=Array.isArray(t.allowed)?T.filter(function(x){return t.allowed.indexOf(x)>-1}):T;if(!al.length)al=T;var df=al.indexOf(t.mode)>-1?t.mode:al[0],sw=t.allowSwitch!==false&&al.length>1,s=localStorage.getItem("pal_theme"),m=sw&&al.indexOf(s)>-1?s:df;if(m==="light"||m==="dark")d.setAttribute("data-theme",m)}catch(e){}})();
+(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/home.css?v=20261214b">
+<link rel="stylesheet" href="/css/home.css?v=20261219c">
 <link rel="stylesheet" href="/css/widgets.css?v=20261129c">
-<link rel="stylesheet" href="/css/auth.css?v=20261217a">
+<link rel="stylesheet" href="/css/auth.css?v=20261128b">
+<link rel="stylesheet" href="/css/landing.css?v=20261220e">
 <script src="/js/pal-brand.js?v=20261218a" defer></script>
 <script src="/js/pal-analytics.js" defer></script>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7070361980549579" crossorigin="anonymous"></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 <script src="/js/pal-shield.js?v=20261218d"></script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7070361980549579" crossorigin="anonymous"></script>
 </head>
-<body>
-<!-- 아래 #app 안의 내용은 js/home-default.json 기본값을 미리 그려 둔 "기본 화면"입니다.
-     JS가 꺼져 있거나 서버를 읽지 못해도 이 화면이 보이고, 관리자가 게시한 내용이 있으면 js/home.js가 교체합니다.
-     내용은 관리자 페이지(admin.ramalok.kr)에서 바꾸세요. -->
-<div id="app" data-h="1352373323">
-<!--prerender:start-->
-<a class="skip" href="#main">본문 바로가기</a><div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div><div class="banner" role="region" aria-label="공지" data-edit="banner" data-bk="pal_banner_x_2487106689"><div class="banner-in"><span class="banner-ic" aria-hidden="true">🔧</span><p><strong>PAL 홈페이지 리뉴얼 작업 안내</strong><span class="sep">—</span>호환성 및 성능 최적화를 위해 홈페이지를 수정 중입니다. 현재는 홈페이지에 연결 및 업로드된 프로그램(서비스)만 이용하실 수 있습니다.</p></div><button class="banner-x" type="button" aria-label="공지 닫기">×</button></div><header class="top"><div class="top-in"><a class="brand" href="/" data-edit="brand" aria-label="PAL 홈"><span class="mark" aria-hidden="true">P</span><span class="brand-name">PAL</span></a><div class="top-r"><nav aria-label="주요 메뉴"><a class="nav-link" href="#services">바로가기</a></nav><div class="theme-sw" role="group" aria-label="화면 테마" data-edit="theme"><button type="button" data-mode="system" aria-pressed="true" aria-label="테마: 시스템" title="기기 설정 따라가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"></path></svg></button><button type="button" data-mode="light" aria-pressed="false" aria-label="테마: 라이트" title="라이트 모드"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg></button><button type="button" data-mode="dark" aria-pressed="false" aria-label="테마: 다크" title="다크 모드"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></button></div><div class="auth-slot" data-edit="auth"><button type="button" class="auth-btn" data-auth="login">로그인</button></div></div></div></header>
-<main id="main">
-<section class="hero" data-edit="hero"><span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true" class="pill-ic"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"></path></svg>긴급 안내</span><h1>홈페이지를 수정하고 있습니다</h1><div class="lead"><p>더 빠르고 안정적인 이용 경험을 위해 홈페이지 리뉴얼 및 호환성 최적화 작업을 진행 중입니다.</p><p>작업이 마무리될 때까지는 아래 바로가기를 통해 각 프로그램(서비스)에 바로 접속하실 수 있습니다. 이용에 불편을 드려 죄송합니다.</p></div></section>
-<section class="promo pos-middle h-m" data-edit="promo" aria-roledescription="carousel" aria-label="배너" data-auto="5"><div class="promo-vp"><div class="promo-track" style="transform: translateX(0%);"><a class="promo-slide ink-light al-left" role="group" aria-roledescription="slide" aria-label="1 / 2" href="/bbald_ai" style="--pc1: #6C5BD0; --pc2: #A395EE; --pa: 120deg;"><div class="promo-in"><div class="promo-body"><span class="promo-tag">정식 오픈</span><h2 class="promo-title">빨드 AI가 정식 오픈했어요</h2><p class="promo-text">궁금한 건 무엇이든 빨드에게 물어보세요.</p><span class="promo-btn">빨드 AI 바로가기</span></div></div></a><a class="promo-slide ink-light al-left" role="group" aria-roledescription="slide" aria-label="2 / 2" href="/integration" aria-hidden="true" inert="" style="--pc1: #151A33; --pc2: #6C5BD0; --pa: 120deg;"><div class="promo-in"><div class="promo-body"><span class="promo-tag">통합 안내</span><h2 class="promo-title">PAL과 LAGO AI가 하나로</h2><p class="promo-text">하나의 계정으로 두 서비스를 함께 이용할 수 있어요.</p><span class="promo-btn">자세히 보기</span></div></div></a></div></div><button type="button" class="promo-nav prev" aria-label="이전 배너">‹</button><button type="button" class="promo-nav next" aria-label="다음 배너">›</button><div class="promo-dots" role="group" aria-label="배너 선택"><button type="button" data-i="0" aria-label="1번 배너: 빨드 AI가 정식 오픈했어요" aria-current="true"></button><button type="button" data-i="1" aria-label="2번 배너: PAL과 LAGO AI가 하나로"></button></div></section>
-<section class="services" id="services" data-edit="services"><div class="sec-head"><h2>바로가기</h2></div><div class="grid"><a class="svc" data-edit="service:0" href="/pal_monitor" style="--i: 0;"><span class="ico" aria-hidden="true">🖥️</span><span class="txt"><b>PALmonitor</b><small>다운로드 센터</small></span><span class="go" aria-hidden="true">›</span></a><a class="svc" data-edit="service:1" href="/pal_browser" style="--i: 1;"><span class="ico" aria-hidden="true">🌐</span><span class="txt"><b>PAL 브라우저</b><small>가볍고 빠른 PAL 전용 브라우저</small></span><span class="go" aria-hidden="true">›</span></a><a class="svc" data-edit="service:2" href="/putreceipt" style="--i: 2;"><span class="ico" aria-hidden="true">🧾</span><span class="txt"><b>putreceipt</b><small>영수증모아 바로가기</small></span><span class="go" aria-hidden="true">›</span></a><a class="svc" data-edit="service:3" href="/bbald_ai" style="--i: 3;"><span class="ico ico-img" aria-hidden="true"><img src="/css/bbald-icon.png" alt="" decoding="async"></span><span class="txt"><b>빨드 AI</b><small>빨드와 대화하기</small></span><span class="go" aria-hidden="true">›</span></a><a class="svc" data-edit="service:4" href="/poland-quiz" style="--i: 4;"><span class="ico ico-img" aria-hidden="true"><img src="/poland-quiz/icon-512.png" alt="" decoding="async"></span><span class="txt"><b>폴란드 퀴즈</b><small>폴란드 퀴즈 풀기</small></span><span class="go" aria-hidden="true">›</span></a><a class="svc" data-edit="service:5" href="/pal-canva" style="--i: 5;"><span class="ico" aria-hidden="true">📝</span><span class="txt"><b>PAL Canva</b><small>PAL의 프레젠테이션 편집기 바로가기</small></span><span class="go" aria-hidden="true">›</span></a><a class="svc" data-edit="service:6" href="/palmath/" style="--i: 6;"><span class="ico" aria-hidden="true">🧮</span><span class="txt"><b>PALMath</b><small>초·중·고 맞춤 수학 학습</small></span><span class="go" aria-hidden="true">›</span></a></div></section>
-<section class="features" data-edit="features"><div class="sec-head"><h2>PAL 통합 계정</h2><p>가입 한 번으로 모든 서비스에서</p></div><div class="feat-grid"><div class="feat"><span class="feat-ic feat-no" aria-hidden="true">01</span><b>한 번 로그인, 모든 서비스</b><p>한 번 로그인하면 연결된 서비스에서 로그인이 이어져요.</p></div><div class="feat"><span class="feat-ic feat-no" aria-hidden="true">02</span><b>안전한 자동 로그아웃</b><p>오래 쓰지 않으면 자동으로 로그아웃돼서 공용 기기에서도 안심이에요.</p></div><div class="feat"><span class="feat-ic feat-no" aria-hidden="true">03</span><b>요금제 · 크레딧 · 쿠폰</b><p>필요한 만큼만 쓰고, 쿠폰으로 혜택을 받아요. Google Pay로 간편 결제.</p></div><div class="feat"><span class="feat-ic feat-no" aria-hidden="true">04</span><b>상담 창으로 바로 문의</b><p>궁금한 점은 화면 왼쪽 아래 상담 창에 남겨 주세요.</p></div></div></section>
-<section class="faq" id="faq" data-edit="faq"><div class="sec-head"><h2>자주 묻는 질문</h2></div><div class="faq-list"><details class="faq-i"><summary>PAL 통합 계정은 무료인가요?</summary><p>가입과 기본 이용은 무료예요. 일부 서비스의 추가 기능은 요금제나 크레딧이 필요할 수 있어요.</p></details><details class="faq-i"><summary>로그인이 자꾸 풀려요.</summary><p>안전을 위해 일정 시간 동안 활동이 없으면 자동으로 로그아웃돼요. 다시 로그인하면 바로 이어서 쓸 수 있어요.</p></details><details class="faq-i"><summary>쿠폰은 어떻게 쓰나요?</summary><p>로그인한 뒤 오른쪽 위 이름을 눌러 "내 요금제 · 크레딧"에서 쿠폰 번호를 등록하세요.</p></details><details class="faq-i"><summary>환불할 수 있나요?</summary><p>결제 후 7일 이내에 쓰지 않았다면 전액 환불돼요. 자세한 기준은 요금·환불 정책에서 확인하세요.</p></details><details class="faq-i"><summary>제 개인정보는 어떻게 보호되나요?</summary><p>필요한 최소한만 수집하고 탈퇴하면 지체 없이 지워요. 자세한 내용은 개인정보처리방침을 확인하세요.</p></details><details class="faq-i"><summary>PAL모니터는 어디서 받나요?</summary><p>서비스 목록의 PAL모니터에서 로그인 후 내려받을 수 있어요.</p></details><details class="faq-i"><summary>PAL과 LAGO AI 통합은 어떻게 되나요?</summary><p>PAL과 LAGO AI는 같은 계정 정보를 사용하도록 통합돼요. 일정과 달라지는 점은 통합 안내 페이지(/integration)에서 확인하세요.</p></details><details class="faq-i"><summary>LAGO AI에서 쓰던 계정으로 PAL에 로그인할 수 있나요?</summary><p>네. 같은 구글 계정이나 이메일로 로그인하면 돼요. 처음 접속하는 서비스에서 약관 동의를 한 번 받아요.</p></details><details class="faq-i"><summary>통합 로그인은 어떤 방식으로 하나요?</summary><p>구글 또는 이메일 중 한 가지로 로그인해요. 한 번 로그인하면 PAL과 LAGO AI에서 로그인이 이어져요.</p></details></div></section>
+<body class="ld" id="top" data-ld-tab="home" data-ld-home="#top">
+<div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+<div class="banner" role="region" aria-label="공지" data-bk="pal_banner_x_integration_1231"><div class="banner-in"><p><strong>PAL·LAGO 통합 안내</strong><span class="sep">—</span>2026년 12월 31일 0시부터 PAL과 LAGO AI가 하나의 서비스로 통합돼요.</p><a class="banner-link" href="/integration">자세히 보기</a></div><button type="button" class="banner-x" aria-label="공지 닫기">×</button></div>
+<header class="top"><div class="top-in">
+  <a class="brand" href="/" aria-label="PAL 홈"><span class="mark" aria-hidden="true">P</span><span class="brand-name">PAL</span></a>
+  <div class="top-r">
+    <nav class="ld-nav" aria-label="주요 메뉴" data-ld-nav data-about="#about" data-about-label="PAL 소개"></nav>
+    <div class="auth-slot"><button type="button" class="auth-btn" data-auth="login">로그인</button></div>
+  </div>
+</div></header>
+<main>
+<section class="ld-hero">
+  <div>
+    <span class="pill">PAL 소개</span>
+    <h1 class="rot-h" aria-label="NOW PAL, BETTER PAL, NEW PAL"><span class="rot-fixed" aria-hidden="true">NOW PAL</span><span class="rot-box" aria-hidden="true" style="--n:2"><span class="rot-w grad" style="--i:0">BETTER PAL</span><span class="rot-w grad" style="--i:1">NEW PAL</span></span></h1>
+    <div class="lead"><p>PAL은 하나의 계정으로 여러 서비스를 이어서 쓸 수 있게 만든 서비스 모음이에요.</p></div>
+    <div class="cta"><a class="btn btn-primary" href="#about">PAL 알아보기</a><button type="button" class="btn btn-ghost" data-auth="login">무료로 시작하기</button></div>
+  </div>
+  <div class="ld-scroll" aria-hidden="true">SCROLL<i></i></div>
+</section>
+
+<section class="ld-sec" id="about">
+  <span class="ld-k rv">01 · PAL이란</span>
+  <h2 class="rv d1">공부하고, 만들고, 물어보는 일을<br>한 곳에서 이어서 해요.</h2>
+  <p class="big rv d2">PAL은 학습, 자료 만들기, 대화형 AI, 일상 도구를 만드는 팀이에요. 서비스마다 따로 가입하고 따로 로그인할 필요 없이, PAL 계정 하나로 모두 이어서 쓸 수 있어요.</p>
+  <p class="big rv d2">처음 오셨다면 위쪽 메뉴의 <b>서비스</b>에서 필요한 곳으로 바로 가거나, 아래로 내려가며 PAL이 어떤 곳인지 먼저 둘러보세요.</p>
+</section>
+
+<section class="ld-sec alt" id="what"><div class="in">
+  <span class="ld-k rv">02 · PAL이 하는 일</span>
+  <h2 class="rv d1">필요한 순간마다 쓰는<br>네 가지 도구</h2>
+  <div class="ld-cols">
+    <article class="ld-card rv"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg></span><h3>배우기</h3><p><a href="/palmath/">PALMath</a>는 초·중·고 학년에 맞춰 수학을 연습해요. <a href="/poland-quiz">폴란드 퀴즈</a>로는 문화와 상식을 가볍게 즐기며 배워요.</p></article>
+    <article class="ld-card rv d1"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></span><h3>만들기</h3><p><a href="/pal-canva">PAL Canva</a>는 웹에서 바로 쓰는 프레젠테이션 편집기예요. 발표 자료를 설치 없이 만들고 고칠 수 있어요.</p></article>
+    <article class="ld-card rv d2"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><h3>물어보기</h3><p><a href="/bbald_ai">빨드 AI</a>에게 궁금한 것을 대화로 물어보세요. 막힌 문제, 글쓰기, 아이디어 정리까지 도와줘요.</p></article>
+    <article class="ld-card rv d2"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 14h18"/></svg></span><h3>일상 도구</h3><p>가볍고 빠른 <a href="/pal_browser">PAL 브라우저</a>, 영수증을 모으는 <a href="/putreceipt">putreceipt</a>, 프로그램을 내려받는 <a href="/pal_monitor">PALmonitor</a>가 있어요.</p></article>
+  </div>
+</div></section>
+
+<section class="ld-sec" id="account">
+  <span class="ld-k rv">03 · PAL 계정</span>
+  <h2 class="rv d1">한 번 로그인하면<br>모든 서비스에서 이어져요.</h2>
+  <p class="big rv d2">구글 또는 이메일로 가입하면 PAL의 서비스에서 로그인이 이어져요. 내 요금제, 크레딧, 쿠폰도 계정 하나에서 한꺼번에 볼 수 있어요.</p>
+  <div class="ld-cols">
+    <article class="ld-card rv"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><h3>하나의 계정</h3><p>서비스마다 새로 가입하지 않아도 돼요.</p></article>
+    <article class="ld-card rv d1"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/><path d="M14 6v12" stroke-dasharray="2 3"/></svg></span><h3>필요한 만큼만</h3><p>기본 이용은 무료예요. 더 쓰고 싶을 때만 요금제나 쿠폰을 쓰면 돼요.</p></article>
+    <article class="ld-card rv d2"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>안전하게</h3><p>꼭 필요한 정보만 받고, 오래 쓰지 않으면 자동으로 로그아웃돼요.</p></article>
+  </div>
+</section>
+
+<section class="ld-sec alt" id="start"><div class="in">
+  <span class="ld-k rv">04 · 시작하기</span>
+  <h2 class="rv d1">시작은 세 걸음이면 돼요.</h2>
+  <div class="ld-steps">
+    <div class="ld-step rv"><div><b>PAL 계정 만들기</b><p>오른쪽 위 로그인에서 구글 또는 이메일로 가입해요.</p></div></div>
+    <div class="ld-step rv d1"><div><b>서비스 고르기</b><p>위쪽 메뉴(폰은 아래 독)의 서비스에서 필요한 곳을 골라요.</p></div></div>
+    <div class="ld-step rv d2"><div><b>이어서 쓰기</b><p>다른 서비스로 옮겨 가도 로그인이 그대로 이어져요.</p></div></div>
+  </div>
+</div></section>
+
+<section class="ld-sec" id="faq">
+  <span class="ld-k rv">05 · 자주 묻는 질문</span>
+  <h2 class="rv d1">궁금한 점이 있나요?</h2>
+  <div class="ld-faq rv d2"><details class="faq-i"><summary>PAL 계정은 무료인가요?</summary><p>가입과 기본 이용은 무료예요. 일부 서비스의 추가 기능은 요금제나 크레딧이 필요할 수 있어요.</p></details><details class="faq-i"><summary>로그인이 자꾸 풀려요.</summary><p>안전을 위해 일정 시간 활동이 없으면 자동으로 로그아웃돼요. 다시 로그인하면 바로 이어서 쓸 수 있어요.</p></details><details class="faq-i"><summary>개인정보는 어떻게 보호되나요?</summary><p>필요한 최소한만 수집하고, 탈퇴하면 지체 없이 지워요. 자세한 내용은 개인정보처리방침에서 확인하세요.</p></details><details class="faq-i"><summary>환불할 수 있나요?</summary><p>결제 후 7일 이내에 쓰지 않았다면 전액 환불돼요. 자세한 기준은 환불 정책을 확인하세요.</p></details><details class="faq-i"><summary>PAL과 LAGO AI는 어떤 관계인가요?</summary><p>두 서비스는 같은 계정 정보를 쓰도록 통합돼요. 자세한 일정은 통합 안내 페이지에서 볼 수 있어요.</p></details></div>
+</section>
+
+<section class="ld-cta rv"><h2>지금 PAL을 만나 보세요</h2><div class="cta"><button type="button" class="btn btn-primary" data-auth="login">로그인 · 가입하기</button><a class="btn btn-ghost" href="/support">문의하기</a></div></section>
 </main>
+<footer class="ld-foot"><nav aria-label="약관 및 정책"><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a></nav><p>© <span class="yr">2026</span> PAL. All rights reserved.</p></footer>
 
-<footer class="foot" data-edit="footer"><nav class="foot-links" aria-label="약관 및 정책"><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a></nav><p>© <span class="yr">2026</span> PAL. All rights reserved.</p></footer><div class="consult" data-edit="consult"><button type="button" class="consult-fab" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg><span>상담</span></button></div>
-
-<!--prerender:end-->
-</div>
-<noscript><p style="text-align:center;padding:24px;font-family:sans-serif">이 페이지는 JavaScript가 필요합니다.</p></noscript>
-<script src="/js/connected-services.js?v=20261216a"></script>
-<script src="/js/home-render.js?v=20261219a"></script>
-<script src="/js/home.js?v=20261214b"></script>
-<script src="/js/home-extras.js?v=20261105a"></script>
 <script src="/js/consent.js?v=20261124b"></script>
 <script src="/js/age-gate.js?v=20261124a"></script>
 <script src="/js/site-hosts.js?v=20261105a"></script>
-<script src="/js/pal-sso.js?v=20261218b"></script>
+<script src="/js/pal-sso.js?v=20261105a"></script>
 <script src="/js/pal-gpay.js?v=20261105a"></script>
-<script src="/js/home-auth.js?v=20261214a"></script>
-<script src="/js/gate.js?v=20261105a" data-hotspot></script>
+<script src="/js/landing.js?v=20261220e"></script>
+<script src="/js/home-auth.js?v=20261129d"></script>
 <script src="/js/legal-render.js?v=20261119a" defer></script>
-<script src="/js/integration-notice.js?v=20261218m" defer></script>
-<script src="/js/view-guard.js?v=20261218b" defer></script>
+<script src="/js/view-guard.js?v=20261129d" defer></script>
 <script src="/js/pal-ads.js?v=20261208a" defer></script>
 </body>
 </html>

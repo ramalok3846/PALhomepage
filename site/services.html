@@ -5,82 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>서비스 — PAL</title>
 <meta name="description" content="PAL의 모든 서비스를 한 곳에서 찾아 바로 열어 보세요.">
-<meta name="theme-color" content="#F7F6FC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#F6F7FA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1219" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261217">
-<style>
-  /* 색은 홈(css/home.css)과 같은 값이에요 */
-  :root { color-scheme: light dark; --bg:#F7F6FC; --card:#FFFFFF; --ink:#1B2030; --muted:#5B6376; --line:#E1E5EE; --acc:#6D5CD0; --tint:#F1EFFB;
-    --grad: linear-gradient(120deg, #6C5BD0 0%, #8272E0 55%, #A395EE 100%);
-    --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0F1219; --card:#171B25; --ink:#E9ECF4; --muted:#A6AEC2; --line:#262C3A; --acc:#B0A6F4; --tint:#1E2330; } }
-  :root[data-theme="dark"] { --bg:#0F1219; --card:#171B25; --ink:#E9ECF4; --muted:#A6AEC2; --line:#262C3A; --acc:#B0A6F4; --tint:#1E2330; color-scheme: dark; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); }
-  body { min-height: 100vh; }
-  a { color: inherit; text-decoration: none; }
-  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 10px 20px; padding-top: max(10px, env(safe-area-inset-top));
-    background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; }
-  .mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 800; background: var(--grad); }
-  .sp { flex: 1; }
-  .nav a { padding: 8px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--muted); }
-  .nav a.on { color: var(--acc); background: var(--tint); }
-  main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; }
-  h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; }
-  .lead { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
-  .find { width: 100%; max-width: 420px; height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 15px; }
-  .find:focus { outline: 2px solid var(--acc); outline-offset: 1px; }
-  .bar { display: flex; align-items: center; gap: 10px; }
-  .bar .find { flex: 1; max-width: 420px; }
-  .vw { flex: none; display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
-  .vw button { width: 38px; height: 34px; border: 0; border-radius: 999px; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
-  .vw button[aria-pressed="true"] { background: var(--tint); color: var(--acc); }
-  .vw svg { width: 20px; height: 20px; }
-  /* 그리드: 작은 정사각형 카드 */
-  .grid.sq { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-  .grid.sq .svc { flex-direction: column; justify-content: center; text-align: center; gap: 10px; aspect-ratio: 1 / 1; padding: 12px 10px; }
-  .grid.sq .ic { width: 56px; height: 56px; border-radius: 16px; font-size: 28px; }
-  .grid.sq .tx { flex: none; width: 100%; justify-items: center; }
-  .grid.sq .tx b { font-size: 14px; line-height: 1.3; word-break: keep-all; }
-  .grid.sq .tx small { font-size: 11.5px; -webkit-line-clamp: 2; }
-  .grid.sq .go { display: none; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 18px; }
-  .svc { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; min-width: 0; }
-  .svc:hover { border-color: var(--acc); }
-  .svc:active { transform: scale(.99); }
-  .ic { flex: none; width: 48px; height: 48px; border-radius: 14px; background: var(--bg); display: grid; place-items: center; font-size: 24px; overflow: hidden; }
-  .ic img { width: 100%; height: 100%; object-fit: cover; }
-  .tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
-  .tx b { font-size: 15px; } .tx small { font-size: 12.5px; color: var(--muted); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .go { color: var(--muted); font-size: 20px; }
-  .none { margin: 40px 0; text-align: center; color: var(--muted); }
-  [hidden] { display: none !important; }
-  nav.tab { display: none; }
-  @media (max-width: 640px) {
-    header { padding: 10px 16px; } .nav { display: none; }
-    main { padding: 18px 16px calc(84px + env(safe-area-inset-bottom)); }
-    .grid.sq { grid-template-columns: repeat(2, 1fr); }
-    h1 { font-size: 22px; } .grid { grid-template-columns: 1fr; gap: 8px; }
-    nav.tab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom);
-      background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
-    nav.tab a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; font-size: 11px; color: var(--muted); }
-    nav.tab a svg { width: 22px; height: 22px; } nav.tab a.on { color: var(--acc); font-weight: 700; }
-  }
-</style>
+<script>
+(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/css/home.css?v=20261219c">
+<link rel="stylesheet" href="/css/widgets.css?v=20261129c">
+<link rel="stylesheet" href="/css/auth.css?v=20261128b">
+<link rel="stylesheet" href="/css/landing.css?v=20261220e">
 <script src="/js/pal-brand.js?v=20261218a" defer></script>
 <script src="/js/pal-analytics.js" defer></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 <script src="/js/pal-shield.js?v=20261218d"></script>
 </head>
-<body>
-<header>
-  <a class="brand" href="/" aria-label="PAL 홈"><span class="mark" aria-hidden="true">P</span>PAL</a>
-  <nav class="nav" aria-label="주요 메뉴"><a href="/">홈</a><a href="/services" class="on" aria-current="page">서비스</a><a href="/support">고객지원</a><a href="/account">마이페이지</a></nav>
-  <span class="sp"></span>
-</header>
-<main>
-  <h1>서비스</h1>
+<body class="ld" data-ld-tab="svc" data-ld-home="/">
+<div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+<header class="top"><div class="top-in">
+  <a class="brand" href="/" aria-label="PAL 홈"><span class="mark" aria-hidden="true">P</span><span class="brand-name">PAL</span></a>
+  <div class="top-r">
+    <nav class="ld-nav" aria-label="주요 메뉴" data-ld-nav data-about="/" data-about-label="홈"></nav>
+    <div class="auth-slot"><button type="button" class="auth-btn" data-auth="login">로그인</button></div>
+  </div>
+</div></header>
+<main class="ld-page">
+  <span class="pill">Services</span>
+  <h1 class="ld-h1">서비스</h1>
   <p class="lead">PAL의 모든 서비스를 한 곳에서 열어 보세요.</p>
   <div class="bar">
     <input class="find" id="find" type="search" placeholder="서비스 검색" aria-label="서비스 검색" autocomplete="off">
@@ -92,13 +45,14 @@
   <div class="grid" id="grid" aria-live="polite"></div>
   <p class="none" id="none" hidden>찾는 서비스가 없어요.</p>
 </main>
-<nav class="tab" aria-label="하단 메뉴">
-  <a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
-  <a href="/services" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>서비스</a>
-  <a href="/support"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>문의</a>
-  <a href="/#help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>안내</a>
-  <a href="/account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>마이</a>
-</nav>
+<footer class="ld-foot"><nav aria-label="약관 및 정책"><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a></nav><p>© <span class="yr">2026</span> PAL. All rights reserved.</p></footer>
+<script src="/js/consent.js?v=20261124b"></script>
+<script src="/js/age-gate.js?v=20261124a"></script>
+<script src="/js/site-hosts.js?v=20261105a"></script>
+<script src="/js/pal-sso.js?v=20261105a"></script>
+<script src="/js/pal-gpay.js?v=20261105a"></script>
+<script src="/js/landing.js?v=20261220e"></script>
+<script src="/js/home-auth.js?v=20261129d"></script>
 <script src="/js/connected-services.js?v=20261216a"></script>
 <script src="/js/home-render.js?v=20261219a"></script>
 <script>
@@ -118,7 +72,7 @@
       a.href = safeUrl(it.id === 'palbrowser' && (!it.url || it.url === '#') ? '/pal_browser' : it.url);
       if (/^https:/i.test(a.href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
       var ic = document.createElement('span'); ic.className = 'ic'; ic.setAttribute('aria-hidden', 'true');
-      if (it.image && /^(\/|https:)/.test(it.image)) { var im = document.createElement('img'); im.src = it.image; im.alt = ''; im.loading = 'lazy'; ic.appendChild(im); } else ic.textContent = it.icon || String(it.name).charAt(0);
+      if (it.image && /^(\/|https:)/.test(it.image)) { var im = document.createElement('img'); im.src = it.image; im.alt = ''; im.loading = 'lazy'; ic.appendChild(im); } else ic.textContent = String(it.name).charAt(0);
       var tx = document.createElement('span'); tx.className = 'tx';
       var b = document.createElement('b'); b.textContent = it.name; tx.appendChild(b);
       if (it.desc) { var s = document.createElement('small'); s.textContent = it.desc; tx.appendChild(s); }
@@ -147,6 +101,7 @@
   j(DB).then(function (d) { if (d && typeof d === 'object' && take(d)) return paint(); return j('/js/home-default.json').then(function (x) { take(x); paint(); }); });
 })();
 </script>
+
 <script src="/js/view-guard.js?v=20261218b" defer></script>
 </body>
 </html>
