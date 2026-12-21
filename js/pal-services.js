@@ -7,6 +7,7 @@
     home: { name: 'PAL 홈페이지', path: '/' },
     palmath: { name: 'PALMath (맞춤 수학 학습)', path: '/palmath/', hosts: ['math.ramalok.kr'] },
     'edu-palbank': { name: 'PALEnglish · PALEnglishBank (맞춤 영어 학습)', path: '/edu-palbank/' },
+    palscience: { name: 'PALScience (맞춤 과학 학습)', path: '/palscience/' },
     palacademy: { name: 'PAL 아카데미 (학원 관리)', path: '/palacademy/' },
     paledubook: { name: 'PAL Edu Book (교재 스캔 · 정리)', path: '/paledubook/' },
     pal_monitor: { name: 'PAL 모니터', path: '/pal_monitor/' },

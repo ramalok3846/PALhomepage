@@ -52,6 +52,13 @@ window.PalConnected = [
   "image": "/brand/svc/palmath.svg"
  },
  {
+  "id": "palscience",
+  "name": "PALScience",
+  "desc": "맞춤 과학 학습",
+  "url": "/palscience/",
+  "image": "/brand/svc/palscience.svg"
+ },
+ {
   "id": "edu-palbank",
   "name": "edu-Palbank",
   "desc": "",
