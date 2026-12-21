@@ -8,6 +8,7 @@ import { analyticsModule, DEFAULT_APPS } from './v-analytics.js';
 import { dataModule } from './v-data.js';
 import { keysModule } from './v-keys.js';
 import { adsModule } from './v-ads.js';
+import { mailModule } from './v-mail.js';
 
 const P = window.palAuth;
 const db = rtdb.getDatabase(app);
@@ -24,6 +25,7 @@ const NAV = [
   { id: 'realtime', t: '실시간', ic: 'bolt' },
   { id: 'apps', t: '앱 연결', ic: 'plug' },
   { id: 'ads', t: '광고', ic: 'chart' },
+  { id: 'mail', t: '메일', ic: 'log' },
   { h: '빌드' },
   { id: 'auth', t: 'Authentication', ic: 'users' },
   { id: 'rtdb', t: 'Realtime Database', ic: 'db' },
@@ -101,7 +103,7 @@ async function render(force) {
   ctx.force = !!force;
   $$('.nav-i').forEach((b) => b.setAttribute('aria-current', b.dataset.id === route ? 'page' : 'false'));
   const root = $('#main'); root.textContent = ''; root.scrollTop = 0;
-  const views = { overview: modules.a.overview, analytics: modules.a.analytics, realtime: modules.a.realtime, apps: modules.a.apps, ads: modules.ad.ads, auth: modules.d.auth, rtdb: modules.d.rtdb, firestore: modules.d.firestore, storage: modules.d.storage, keys: modules.k.keys, audit: modules.k.audit, settings: modules.k.settings };
+  const views = { overview: modules.a.overview, analytics: modules.a.analytics, realtime: modules.a.realtime, apps: modules.a.apps, ads: modules.ad.ads, mail: modules.m.mail, auth: modules.d.auth, rtdb: modules.d.rtdb, firestore: modules.d.firestore, storage: modules.d.storage, keys: modules.k.keys, audit: modules.k.audit, settings: modules.k.settings };
   const fn = views[route] || views.overview;
   root.appendChild(h('div', { class: 'spinner', style: 'margin:60px auto' }));
   const holder = h('div');
@@ -123,7 +125,7 @@ async function start(user) {
   $('#proj-id').textContent = (app.options || {}).projectId || 'pal-inte-db';
   if (!started) {
     started = true; buildNav();
-    modules = { a: analyticsModule(ctx), d: dataModule(ctx), k: keysModule(ctx) }; modules.ad = adsModule(ctx, modules.a);
+    modules = { a: analyticsModule(ctx), d: dataModule(ctx), k: keysModule(ctx) }; modules.ad = adsModule(ctx, modules.a); modules.m = mailModule(ctx);
   }
   show('view-app'); await loadApps();
   route = (location.hash.replace(/^#\/?/, '') || 'overview').split('/')[0];

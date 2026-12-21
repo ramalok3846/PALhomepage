@@ -38,7 +38,7 @@
   }
   function normMsg(m) {
     m = m && typeof m === 'object' ? m : {};
-    return { cat: CATS[m.cat] ? m.cat : 'notice', title: str(m.title, 80), subject: str(m.subject, 150), heading: str(m.heading, 150), body: str(m.body, 6000), button: str(m.button, 30), url: str(m.url, 300) };
+    return { cat: CATS[m.cat] ? m.cat : 'notice', mode: m.mode === 'html' || m.mode === 'raw' ? m.mode : 'text', html: str(m.html, 40000), title: str(m.title, 80), subject: str(m.subject, 150), heading: str(m.heading, 150), body: str(m.body, 6000), button: str(m.button, 30), url: str(m.url, 300) };
   }
   // **굵게**, [글자](주소), 빈 줄로 문단 나누기
   function inline(s, color) {
@@ -46,6 +46,19 @@
       u = abs(u.replace(/&amp;/g, '&'));
       return u ? '<a href="' + esc(u) + '" style="color:' + color + ';text-decoration:underline">' + t + '</a>' : t;
     }).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+  }
+  // 직접 쓴 HTML 정리: 실행되는 것(스크립트·프레임·폼·이벤트 속성·javascript: 주소)과 외부 스타일 불러오기를 지워요.
+  // (메일 프로그램도 같은 것을 막고, 받은 메일함·미리보기는 스크립트가 막힌 상자 안에서만 보여줘요)
+  function cleanHtml(src) {
+    var t = String(src == null ? '' : src).slice(0, 40000);
+    t = t.replace(/<!--[\s\S]*?-->/g, '');
+    t = t.replace(/<\s*(script|iframe|object|embed|form|input|button|textarea|select|meta|base|link|applet|frame|frameset|svg|math)\b[\s\S]*?(<\s*\/\s*\1\s*>|$)/gi, '');
+    t = t.replace(/<\s*\/?\s*(script|iframe|object|embed|form|input|button|textarea|select|meta|base|link|applet|frame|frameset|svg|math|html|head|body)\b[^>]*>/gi, '');
+    t = t.replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    t = t.replace(/\s(href|src|action|formaction|xlink:href|background|poster)\s*=\s*("|')?\s*(javascript|vbscript|data):[^"'>\s]*\2?/gi, '');
+    t = t.replace(/@import[^;]*;?/gi, '').replace(/expression\s*\(/gi, '').replace(/url\(\s*['"]?\s*(javascript|vbscript|data):[^)]*\)/gi, '');
+    t = t.replace(/(href|src)\s*=\s*"(\/(?!\/)[^"]*)"/gi, function (m, a, u) { return a + '="' + SITE + u + '"'; });
+    return t;
   }
   function plain(s) { return String(s || '').replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, function (m, t, u) { return t + ' (' + (abs(u) || '') + ')'; }); }
 
@@ -55,6 +68,13 @@
     var subject = fill(M.subject || '[' + L.brand + '] {title}', vars).replace(/[\r\n]+/g, ' ').trim() || L.brand;
     var heading = fill(M.heading, vars), body = fill(M.body, vars);
     var paras = body.split(/\n{2,}/).map(function (p) { return p.trim(); }).filter(Boolean);
+    var custom = M.mode !== 'text' ? cleanHtml(fill(M.html, vars)) : '';
+    var foot = '<div style="padding:18px 28px;background:#f7f8fb;border-top:1px solid #e4e6ee;font-size:12px;line-height:1.7;color:#7a8196;font-family:sans-serif">' + (L.footer ? esc(L.footer) + '<br>' : '') + esc(cat.why) +
+      '<br><a href="' + SITE + '/account#notify" style="color:#7a8196">수신 설정 바꾸기</a> · <a href="' + SITE + '/privacy" style="color:#7a8196">개인정보처리방침</a></div>';
+    if (M.mode === 'raw') {
+      var htmlRaw = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(subject) + '</title></head><body style="margin:0">' + custom + foot + '</body></html>';
+      return { subject: subject, html: htmlRaw, text: plain(custom.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|h\d|li|tr)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n')).trim() + '\n\n— ' + L.footer + '\n' + cat.why + '\n수신 설정: ' + SITE + '/account#notify' };
+    }
     var btnUrl = abs(M.url);
     var c = L.color;
     var html = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(subject) + '</title></head>' +
@@ -64,14 +84,15 @@
       '<tr><td style="background:' + c + ';padding:22px 28px;color:#fff;font-size:18px;font-weight:800">' +
       (L.logo ? '<img src="' + esc(L.logo) + '" alt="" height="28" style="vertical-align:middle;margin-right:8px;border-radius:6px">' : '') + esc(L.brand) +
       (L.headerText ? '<span style="font-weight:500;font-size:13px;opacity:.85;margin-left:10px">' + esc(L.headerText) + '</span>' : '') + '</td></tr>' +
-      '<tr><td style="padding:30px 28px 8px">' + (heading ? '<h1 style="margin:0 0 16px;font-size:22px;line-height:1.4;font-weight:800">' + inline(heading, c) + '</h1>' : '') +
-      paras.map(function (p) { return '<p style="margin:0 0 14px;font-size:15px;line-height:1.8;color:#2c3347">' + inline(p, c).replace(/\n/g, '<br>') + '</p>'; }).join('') + '</td></tr>' +
+      '<tr><td style="padding:30px 28px 8px">' + (M.mode === 'html' ? custom : '') + (M.mode === 'html' ? '' : heading ? '<h1 style="margin:0 0 16px;font-size:22px;line-height:1.4;font-weight:800">' + inline(heading, c) + '</h1>' : '') +
+      (M.mode === 'html' ? [] : paras).map(function (p) { return '<p style="margin:0 0 14px;font-size:15px;line-height:1.8;color:#2c3347">' + inline(p, c).replace(/\n/g, '<br>') + '</p>'; }).join('') + '</td></tr>' +
       (M.button && btnUrl ? '<tr><td style="padding:6px 28px 22px"><a href="' + esc(btnUrl) + '" style="display:inline-block;background:' + c + ';color:#fff;text-decoration:none;font-weight:800;font-size:15px;padding:13px 26px;border-radius:999px">' + esc(M.button) + '</a></td></tr>' : '') +
       (L.signature ? '<tr><td style="padding:0 28px 26px;font-size:14px;color:#5b6378">' + esc(L.signature) + '</td></tr>' : '') +
       '<tr><td style="padding:18px 28px;background:#f7f8fb;border-top:1px solid #e4e6ee;font-size:12px;line-height:1.7;color:#7a8196">' + (L.footer ? esc(L.footer) + '<br>' : '') + esc(cat.why) +
       '<br><a href="' + SITE + '/account#notify" style="color:#7a8196">수신 설정 바꾸기</a> · <a href="' + SITE + '/privacy" style="color:#7a8196">개인정보처리방침</a></td></tr>' +
       '</table></td></tr></table></body></html>';
-    var text = [plain(heading), ''].concat(paras.map(plain)).concat(M.button && btnUrl ? ['', M.button + ': ' + btnUrl] : []).concat(L.signature ? ['', L.signature] : [])
+    var customText = M.mode === 'html' ? custom.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|h\d|li|tr)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim() : '';
+    var text = (M.mode === 'html' ? [customText] : [plain(heading), ''].concat(paras.map(plain))).concat(M.button && btnUrl ? ['', M.button + ': ' + btnUrl] : []).concat(L.signature ? ['', L.signature] : [])
       .concat(['', '— ' + L.footer, cat.why, '수신 설정: ' + SITE + '/account#notify']).join('\n');
     return { subject: subject, html: html, text: text };
   }

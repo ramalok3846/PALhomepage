@@ -247,7 +247,7 @@ function notifyCard(u, d, rerender) {
       sw(u, d, 'nEvent', '이벤트 · 혜택 (선택)', '쿠폰, 이벤트, 기념일 혜택 소식이에요. 아래 "소식 · 공지 이메일 수신"에도 동의해야 받아요.'),
       sw(u, d, 'nTips', '새 기능 · 사용 팁 (선택)', '새로 나온 서비스와 쓰는 방법이에요. 아래 "소식 · 공지 이메일 수신"에도 동의해야 받아요.')),
     row('알림 받을 이메일', h('div', null, mail, mm, h('small', { text: '비워 두면 로그인한 이메일(' + (u.email || '-') + ')로 보내요.' })), sv),
-    h('div', { class: 'mb-acts', style: 'margin-top:6px' }, off));
+    h('div', { class: 'mb-acts', style: 'margin-top:6px' }, off, h('a', { class: 'mb-btn', href: '/mail', text: '받은 메일 보기' })));
 }
 
 function dangerCard(u) {

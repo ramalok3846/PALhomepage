@@ -196,6 +196,7 @@ const SITE = {
       "/palcss1": "/site/palcss1.html",
       "/test": "/site/test.html",
       "/account": "/site/account.html",
+      "/mail": "/site/mail.html",
       "/billing": "/site/billing.html",
       "/license": "/site/license.html",
       "/404": "/404.html",
@@ -350,6 +351,7 @@ const SITE = {
       "/guardian",
       "/console",
       "/account",
+      "/mail",
       "/billing"
     ]
   }
