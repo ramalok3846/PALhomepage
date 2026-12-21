@@ -3,6 +3,20 @@
 PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지는 `pal_browser/`, 서버 쪽 다운로드 발급은 `lib/download-core.js` 예요.
 이 문서는 **새 버전을 내는 방법**과 **설치된 앱이 서버와 주고받는 것**을 정리해요.
 
+## 로그인 (PAL 로그인 필수 · 기기 연결)
+앱(Windows · Android)과 설치 프로그램은 **PAL 로그인이 있어야** 열려요. 방식은 TV 앱 로그인처럼 "기기 연결"이에요.
+1. 앱이 `POST /api/pal-browser {action:'link-start'}` 로 연결 코드(8자)와 비밀값을 받아 화면에 코드를 보여 주고, 브라우저로 `/pal_browser/link?code=…` 를 열어요.
+2. 사용자가 그 페이지에서 PAL SSO 로그인(`/login`)을 하면 코드가 앱 화면의 것과 같은지 확인하고 **"이 기기 연결"** 을 눌러요 (`link-approve`).
+3. 앱이 몇 초마다 `link-poll` 로 물어보고, 승인되면 1회용 커스텀 토큰을 받아 Firebase 로그인(refresh 토큰)으로 바꿔요. Windows 는 이 계정에서만 풀 수 있게 DPAPI 로, Android 는 Keystore(AES-GCM)로 암호화해 보관해요. 비밀번호는 앱이 보지 못하고, Google·2단계 인증도 브라우저에서 그대로 돼요.
+4. 앱은 열 때마다 `session` 으로 계정 상태(비활성·만 14세 미만 동의 여부)와 요금제를 확인해요. 확인하지 못하면(오프라인 포함) 열지 않아요.
+- 코드는 10분·1회용이고 비밀값은 해시로만 저장돼요. 서버 코드: `lib/pal-browser-core.js` (Vercel `api/pal-browser.js` · Worker 공용), 테스트는 `scripts/worker-api-test.mjs` 12번 구역.
+- **Firebase 규칙 변경 없음**: 데이터는 `palBrowser/*`(links · users · feed · config)에 서버(관리자 SDK)만 읽고 써요. `database.rules.all.json` 의 기본 거부(`$other`) 규칙이 클라이언트 접근을 막아요.
+
+## 이용내역 · 무결성 기록과 관리자 화면
+- 앱은 로그인한 계정과 함께 **이용약관 제10조에 적은 항목만** 보내요: 앱 버전 · 실행/로그인/업데이트/복구 시각 · 무결성 검사 결과(파일이 달라짐 · 알 수 없는 파일 · 런처 없이 실행 시도 · 오래된 목록) · 아이콘 변경. 방문 주소·페이지 내용·AI 대화·비밀번호는 보내지 않아요. 로그인 전에 생긴 일(예: 런처가 막은 변조)은 기기에 잠깐 모아 두었다가 다음 로그인 뒤에 보내요. 한 계정은 한 시간에 40건까지만 받아요.
+- **관리자 화면** `/pal_browser/admin` (최고관리자 전용, 서버가 다시 확인): **무결성 경고** · **이용자 → 계정별 내역**(요금제 · 실행/업데이트/경고 기록 · 계정 이용 제한/해제) · **앱 아이콘 정책**(기본 아이콘 지정 · 이용자가 고를 수 있는 목록 · 잠금 · 공지). 앱 설정 > 계정에서도 관리자 계정이면 "관리자 페이지"로 열려요.
+- 탈퇴 시 `palBrowser/users/{uid}`(이용자 요약)와 `palBrowser/events/{uid}`(계정별 이벤트)가 지워져요. 무결성 경고 모음(`palBrowser/alerts`)은 uid 로만 남고 계정이 사라지면 어느 사람과도 연결되지 않아요. **개인정보처리방침(/privacy)에 이 수집 항목을 적어야 해요** — 법적 문구는 운영자가 확인해 주세요.
+
 ## 서버에 있는 것
 | 무엇 | 어디 | 공개 여부 |
 |---|---|---|
@@ -28,7 +42,7 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
    - 버전은 `version.txt`, 약관 버전은 `terms-version.txt`, 변경 내용은 `release-notes.txt`, 사용 중지할 버전은 `revoked.txt`(한 줄에 하나).
    - 서명 개인키 `keys\release-private.xml` 이 필요해요. **밖으로 내보내지 말고, 안전한 곳에 백업**하세요. 잃으면 새 키를 만들어 앱을 다시 배포해야 해요.
 2. 이 저장소에 `pal_browser/release.json`, `pal_browser/release.sig` 를 넣고 main 에 올려요 (사이트가 바로 보여 줘요).
-3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v2.1.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
+3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v3.0.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
 4. Actions > **palbrowser-release** 를 태그와 함께 실행해요. 서명된 목록과 해시가 다르면 올리지 않고, 올리기 전에 기존 파일을 `releases/backup/` 으로 복사해요.
 - `/api/download?status=pal_browser` 로 세 파일의 "준비됨" 상태를 볼 수 있어요.
 
@@ -39,6 +53,20 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
 ## 로고 · 앱 아이콘
 - 로고 4종(기본 · 브라우저 창 · 스파크 · 나이트): `tools\make-logos.ps1` 이 `icons\` 에 `.ico` · `.svg` · `.png` 로 만들어요(빌드 때 자동 실행). 앱 파일 아이콘 · 설치 프로그램 · 런처 · 안드로이드 아이콘 · `brand/svc/pal_browser.svg` 모두 PAL 마크로 만든 같은 모양이에요.
 - 앱은 4종을 exe 안에 넣어 두고, 설정 › 앱 아이콘에서 고르거나 서명된 목록의 `logo`(서버 기본값, 소스 폴더의 `logo.txt`)를 따라요. **열 때마다** 지금 아이콘이 맞는지 확인하고 바뀌었으면 바로가기 아이콘을 고친 뒤 앱을 한 번 다시 시작해요. 기본값을 바꾸려면 `logo.txt` 를 고치고 새 버전을 서명해서 올려요.
+
+## 앱 링크 (로그인 후 앱으로 자동 복귀)
+연결 페이지(`/pal_browser/link`)가 끝나면 `palbrowser://signed-in` 을 열어요. 브라우저가 "PALbrowser를 열까요?"를 한 번 묻고(허용하면 앱이 앞으로 나와 바로 로그인돼요), 안 뜨면 페이지의 **[PALbrowser 열기]** 버튼을 눌러요.
+- Windows: 설치할 때와 앱이 열릴 때마다 `HKCU\Software\Classes\palbrowser` 를 런처로 등록해요(제거하면 삭제). 앱이 켜져 있으면 런처가 그 창을 앞으로 가져오고, 꺼져 있으면 앱을 열어요. 시작한 로그인은 기기에 암호화해 보관해서 앱을 닫았다 열어도 이어져요(10분).
+- Android: 앱의 `palbrowser://` 링크 설정(intent-filter)으로 열려요. `/login` 화면 자체는 건드리지 않고 연결 페이지에서만 처리해요.
+- 코드 확인은 일부러 남겨 둬요: 앱에 보이는 코드와 같을 때만 "이 기기 연결"을 눌러야 남의 요청에 속지 않아요.
+
+## 앱 아이콘 정책 (관리자)
+- Windows 는 4종(내장)과 서명된 목록의 추가 아이콘(`icons-extra\*.ico` → `release.json` 의 `icons`, 해시 확인 후 사용), Android 는 4종(런처 별칭 `IconPal/Window/Spark/Night`)이에요.
+- 서버 설정(`palBrowser/config`): `logoDefault`(기본) · `logoAllowed[]`(비우면 전부) · `logoLocked`(이용자 선택 금지). 앱은 열 때마다·30분마다 읽고, 바뀌었으면 Windows 는 바로가기(바탕화면·시작·작업 표시줄 고정) 아이콘을 고친 뒤 앱을 한 번 다시 시작해요. Android 는 앱을 닫지 않고 홈 화면 아이콘을 전환해요(런처에 따라 몇 초 걸려요).
+- 우선순위: 잠금이면 관리자 기본 → 아니면 이용자가 고른 것(허용 목록 안일 때) → 관리자 기본 → 서명된 목록의 `logo` → 기본.
+
+## 버전 번호 규칙 (대 · 중 · 소)
+`대.중.소` — **대**: 구조가 바뀌거나 쓰는 방식이 달라질 때(로그인 필수, 런처 분리 …) · **중**: 새 기능 · **소**: 고침·다듬기. 새 버전을 낼 때마다 `version.txt` · `android/version-code.txt`(정수, 계속 증가) · `changelog.json` 맨 위 항목(`level`: major/minor/patch)을 같이 올려요. 이미 설치된 앱 위에 새 설치 파일을 실행하면 같은 폴더에 덮어써서 업데이트처럼 바뀌고, 설정·북마크·API 키는 그대로예요. Android 는 **같은 서명 키 + 더 큰 versionCode** 일 때만 덮어써서 설치돼요(키가 다르면 설치가 거절돼요).
 
 ## 약관이 바뀌면
 `terms-version.txt`(앱) · `lib/download-core.js` 의 `CONSENT_VERSION` · `pal_browser/download-page.js` 의 `CONSENT_V` 를 **같은 값**으로 올려요. 다운로드는 다시 동의해야 받을 수 있고, 설치된 앱은 새 약관에 동의할 때까지 쓸 수 없게 안내해요.

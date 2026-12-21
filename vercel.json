@@ -118,6 +118,14 @@
       "destination": "/pal_browser/changelog"
     },
     {
+      "source": "/pal_browser/link",
+      "destination": "/pal_browser/link"
+    },
+    {
+      "source": "/pal_browser/admin",
+      "destination": "/pal_browser/admin"
+    },
+    {
       "source": "/sso-bridge",
       "destination": "/site/sso-bridge"
     },
@@ -429,6 +437,16 @@
     {
       "source": "/pal_browser/changelog.html",
       "destination": "/pal_browser/changelog",
+      "permanent": true
+    },
+    {
+      "source": "/pal_browser/link.html",
+      "destination": "/pal_browser/link",
+      "permanent": true
+    },
+    {
+      "source": "/pal_browser/admin.html",
+      "destination": "/pal_browser/admin",
       "permanent": true
     },
     {

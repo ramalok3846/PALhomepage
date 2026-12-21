@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>기기 연결 — PALbrowser</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261217">
+<link rel="stylesheet" href="/pal_browser/style.css?v=20261222a">
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script src="/pal_browser/icons.js?v=20261201b" defer></script>
+<script src="/pal_browser/link.js?v=20261221a" defer></script>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="/pal_browser"><span class="mark logo"><img src="/brand/svc/pal_browser.svg" alt="" width="30" height="30"></span>PALbrowser</a>
+  <nav class="nav-links"><a href="/pal_browser">소개</a><a href="/pal_browser/download">다운로드</a><a href="/pal_browser/changelog">업데이트 내역</a></nav>
+</header><main class="auth-card">
+  <div class="gate" id="box">
+    <div class="ico"><i data-i="lock"></i></div>
+    <div class="gt"><b id="title">PALbrowser 기기 연결</b><span id="text">확인하는 중…</span></div>
+  </div>
+  <div class="note" id="codeBox" hidden><i data-i="shield"></i><span>앱(설치 프로그램)에 보이는 연결 코드<br><b class="code" id="codeShow"></b><br>앱 화면의 코드와 <b>같을 때만</b> 연결하세요. 내가 시작하지 않은 연결이면 "취소"를 누르세요.</span></div>
+  <form id="manual" class="gate" hidden><div class="gt"><b>연결 코드 입력</b><span>앱이나 설치 프로그램 화면에 보이는 8자리 코드를 입력하세요.</span></div><input id="codeInput" maxlength="9" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH" style="padding:10px 14px;border:1px solid var(--line);border-radius:10px;font-size:16px;letter-spacing:2px;text-transform:uppercase"><button type="submit" class="btn primary">확인</button></form>
+  <div class="row-actions"><button type="button" class="btn primary" id="go" hidden>PAL SSO 로그인</button><button type="button" class="btn primary" id="approve" hidden>이 기기 연결</button><button type="button" class="btn" id="cancel" hidden>취소</button><a class="btn primary" id="openApp" href="palbrowser://signed-in" hidden>PALbrowser 열기</a></div>
+  <div class="note"><i data-i="info"></i><span>연결하면 이 PAL 계정으로 PALbrowser 앱이 로그인돼요. 비밀번호는 앱이 보지 못하고, 연결 코드는 10분 안에 한 번만 쓸 수 있어요. 앱의 설정에서 언제든 연결을 해제할 수 있어요.</span></div>
+</main>
+</body>
+</html>

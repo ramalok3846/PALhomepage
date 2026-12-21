@@ -419,7 +419,7 @@ setAt('users/M2/consent', null);
   setAt('users/DL1/downloadConsent/pal_browser', { v: '2000-01-01', at: 1 });
   d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'));
   ok(d.status === 403, '다운로드: 옛 버전 동의는 인정되지 않음');
-  setAt('users/DL1/downloadConsent/pal_browser', { v: '2026-12-21', at: Date.now() });
+  setAt('users/DL1/downloadConsent/pal_browser', { v: '2026-12-22', at: Date.now() });
   d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'));
   ok(d.status === 200 && d.body.ttl === 60 && /X-Goog-Signature=/.test(d.body.url) && /attachment/.test(decodeURIComponent(d.body.url)) && d.body.expiresAt > Date.now(), '다운로드: 동의 후 기본 60초 서명 링크 발급');
   ok(/X-Goog-Expires=60&/.test(d.body.url), '다운로드: 링크 유효시간이 서명에 60초로 들어감');
@@ -867,6 +867,68 @@ setAt('users/M2/consent', null);
   ok(r.status === 400, '통합: 본인 계정을 합쳐 없앨 수 없음');
   r = await api('/api/admin-accounts', OWNER, { action: 'merge', keep: 'M3', from: 'O2', choices: {}, confirm: 'MERGE' });
   ok(r.status === 200, '통합: 다른 최고관리자는 (나머지 최고관리자가 남으면) 합칠 수 있음');
+}
+
+// ---- 12) PALbrowser 앱 API (/api/pal-browser): 기기 연결 로그인 · 세션 · 이벤트 · 관리자 ----
+{
+  ['PB1', 'PB2', 'PB3', 'PBE'].forEach((u) => addUser(u, {})); setAt('admins/PBE', true); setAt('adminRoles/PBE', { grade: 'editor' }); // 앞 테스트에서 일부 계정을 지웠으니 이 구역 전용 회원을 새로 만들어요
+  const pb = (body, token) => api('/api/pal-browser', token, body);
+  let r = await pb({ action: 'link-start' });
+  ok(r.status === 200 && /^[A-Z2-9]{8}$/.test(r.body.code) && r.body.secret.length >= 30 && r.body.verifyUrl.endsWith('/pal_browser/link?code=' + r.body.code), '앱 연결: 코드(8자)와 비밀값을 만들어 줌');
+  const code = r.body.code, secret = r.body.secret;
+  ok(tree.palBrowser.links[code].h && !JSON.stringify(tree.palBrowser.links[code]).includes(secret), '앱 연결: 비밀값은 해시로만 저장');
+  r = await pb({ action: 'link-poll', code, secret }); ok(r.status === 200 && r.body.status === 'pending', '앱 연결: 승인 전에는 pending');
+  r = await pb({ action: 'link-approve', code }); ok(r.status === 401, '앱 연결: 로그인 없이 승인 불가');
+  r = await pb({ action: 'link-approve', code: 'ZZZZZZZZ' }, mintIdToken('PB1')); ok(r.status === 404, '앱 연결: 없는 코드는 404');
+  r = await pb({ action: 'link-poll', code, secret: 'wrong-secret' }); ok(r.status === 403 && r.body.error === 'bad_secret', '앱 연결: 비밀값이 다르면 거절(코드만 알아서는 못 받음)');
+  r = await pb({ action: 'link-approve', code }, mintIdToken('PB1')); ok(r.status === 200, '앱 연결: 로그인한 사람이 승인');
+  r = await pb({ action: 'link-approve', code }, mintIdToken('PB2')); ok(r.status === 409, '앱 연결: 이미 승인된 코드는 다시 승인 불가');
+  r = await pb({ action: 'link-poll', code, secret }); ok(r.status === 200 && r.body.status === 'approved' && r.body.customToken.split('.').length === 3, '앱 연결: 앱이 커스텀 토큰을 받음');
+  r = await pb({ action: 'link-poll', code, secret }); ok(r.body.status === 'expired', '앱 연결: 토큰은 한 번만 받을 수 있음');
+  r = await pb({ action: 'link-start' }); setAt('palBrowser/links/' + r.body.code + '/t', Date.now() - 11 * 60e3);
+  r = await pb({ action: 'link-approve', code: r.body.code }, mintIdToken('PB1')); ok(r.status === 404, '앱 연결: 10분 지난 코드는 승인 불가');
+  users.get('PB2').disabled = true; r = await pb({ action: 'link-start' }); r = await pb({ action: 'link-approve', code: r.body.code }, mintIdToken('PB2')); ok(r.status === 401, '앱 연결: 비활성 계정은 승인 불가'); users.get('PB2').disabled = false;
+
+  r = await pb({ action: 'session' }); ok(r.status === 401, '세션: 로그인 필요');
+  setAt('billing/PB1', { plan: 'pro', planUntil: Date.now() + 864e5 });
+  r = await pb({ action: 'session' }, mintIdToken('PB1')); ok(r.status === 200 && r.body.uid === 'PB1' && r.body.plan === 'pro' && r.body.planName === '프로' && r.body.admin === false, '세션: 계정·요금제 확인(일반 회원은 관리자 아님)');
+  r = await pb({ action: 'session' }, mintIdToken('OWN')); ok(r.body.admin === true, '세션: 최고관리자는 admin=true');
+  r = await pb({ action: 'session' }, mintIdToken('PBE')); ok(r.body.admin === false, '세션: 편집 등급 관리자는 admin=false');
+
+  r = await pb({ action: 'event', type: 'nope', version: '2.0.0' }, mintIdToken('PB1')); ok(r.status === 400, '이벤트: 목록에 없는 종류 거절');
+  r = await pb({ action: 'event', type: 'tamper', version: '2.0.0', detail: { file: 'PALbrowser.exe', ['bad key']: 'x', note: 'y'.repeat(500) } }, mintIdToken('PB1'));
+  const evs = Object.values((tree.palBrowser.events || {}).PB1 || {}); const alerts = Object.values(tree.palBrowser.alerts || {});
+  ok(r.status === 200 && evs.length === 1 && evs[0].detail.file === 'PALbrowser.exe' && !('bad key' in evs[0].detail) && evs[0].detail.note.length === 120, '이벤트: 계정별 기록(키 이름·길이 정리)');
+  ok(alerts.length === 1 && alerts[0].uid === 'PB1' && alerts[0].type === 'tamper', '이벤트: 무결성 경고는 경고 목록에도 모음');
+  ok(tree.palBrowser.users.PB1.n.tamper === 1 && tree.palBrowser.users.PB1.version === '2.0.0', '이벤트: 이용자 요약(횟수·버전) 갱신');
+  let last; for (let i = 0; i < 45; i++) last = await pb({ action: 'event', type: 'launch', version: '2.0.0' }, mintIdToken('PB1'));
+  ok(last.status === 429, '이벤트: 한 시간 40건을 넘으면 429');
+  await pb({ action: 'event', type: 'launch', version: '2.0.0' }, mintIdToken('PB3'));
+
+  r = await pb({ action: 'config' }); ok(r.status === 200 && r.body.logos.length === 4 && r.body.logoDefault === '', '설정: 로그인 없이 읽기(기본 로고 없음)');
+  r = await pb({ action: 'admin-config-set', logoDefault: 'night' }, mintIdToken('PB1')); ok(r.status === 403 && r.body.error === 'not_admin', '관리자: 일반 회원 거절');
+  r = await pb({ action: 'admin-config-set', logoDefault: 'night' }, mintIdToken('PBE')); ok(r.status === 403, '관리자: 편집 등급 거절(최고관리자만)');
+  r = await pb({ action: 'admin-config-set', logoDefault: 'Bad Id!' }, mintIdToken('OWN')); ok(r.status === 400, '관리자: 목록에 없는 로고 거절');
+  r = await pb({ action: 'admin-config-set', logoDefault: 'night', notice: '점검 안내' }, mintIdToken('OWN')); ok(r.status === 200 && r.body.logoDefault === 'night', '관리자: 기본 로고 설정');
+  r = await pb({ action: 'config' }); ok(r.body.logoDefault === 'night' && r.body.notice === '점검 안내', '설정: 앱이 바뀐 기본 로고를 읽음');
+  r = await pb({ action: 'admin-users' }, mintIdToken('OWN')); ok(r.status === 200 && r.body.users.some((u) => u.uid === 'PB1' && u.email === 'pb1@x.com' && u.n.tamper === 1) && r.body.users.some((u) => u.uid === 'PB3'), '관리자: 이용자 목록(이메일·이벤트 횟수)');
+  r = await pb({ action: 'admin-events', type: 'alerts' }, mintIdToken('OWN')); ok(r.status === 200 && r.body.events.length === 1 && r.body.events[0].type === 'tamper' && r.body.events[0].email === 'pb1@x.com', '관리자: 무결성 경고만 모아 보기');
+  r = await pb({ action: 'admin-events', uid: 'PB3' }, mintIdToken('OWN')); ok(r.body.events.length === 1 && r.body.events[0].type === 'launch', '관리자: 이용자별 이벤트');
+  r = await pb({ action: 'admin-events' }, mintIdToken('PBE')); ok(r.status === 403, '관리자: 이벤트 조회도 최고관리자만');
+  ok(Object.values(tree.auditLog || {}).some((a) => a.action === 'palBrowser.config'), '관리자: 설정 변경은 감사 기록에 남음');
+  // 앱 아이콘 정책: 기본값 · 고를 수 있는 목록 · 잠금
+  r = await pb({ action: 'admin-config-set', logoAllowed: ['pal', 'night', 'Bad Id!'] }, mintIdToken('OWN')); ok(r.status === 400, '정책: 안전하지 않은 로고 이름이 든 허용 목록 거절');
+  r = await pb({ action: 'admin-config-set', logoAllowed: ['pal', 'night'], logoLocked: false }, mintIdToken('OWN'));
+  ok(r.status === 200 && r.body.logoAllowed.join() === 'pal,night' && r.body.logoLocked === false, '정책: 고를 수 있는 목록 저장');
+  r = await pb({ action: 'config' }); ok(r.body.logoAllowed.join() === 'pal,night' && r.body.logoDefault === 'night', '정책: 앱이 목록·기본값을 읽음');
+  r = await pb({ action: 'admin-config-set', logoLocked: true }, mintIdToken('OWN')); r = await pb({ action: 'config' }); ok(r.body.logoLocked === true, '정책: 잠금(이용자가 못 바꿈)');
+  r = await pb({ action: 'admin-config-set', logoLocked: true }, mintIdToken('PBE')); ok(r.status === 403, '정책: 편집 등급은 바꿀 수 없음');
+  // 계정별 내역
+  r = await pb({ action: 'admin-user', uid: 'PB1' }, mintIdToken('OWN'));
+  ok(r.status === 200 && r.body.user.email === 'pb1@x.com' && r.body.user.planName === '프로' && r.body.user.disabled === false && r.body.events.some((e) => e.type === 'tamper') && r.body.user.n.tamper === 1, '관리자: 계정별 상세(요금제·이벤트·횟수)');
+  r = await pb({ action: 'admin-user', uid: 'NOPE-X' }, mintIdToken('OWN')); ok(r.status === 404, '관리자: 없는 계정 404');
+  r = await pb({ action: 'admin-user', uid: 'PB1' }, mintIdToken('PBE')); ok(r.status === 403, '관리자: 계정별 상세도 최고관리자만');
+  r = await pb({ action: 'admin-events', uid: '../x' }, mintIdToken('OWN')); ok(r.status === 400, '관리자: 이상한 uid 거절');
 }
 console.log(fail ? `\n${fail}건 실패` : '\nWorker API 테스트 모두 통과');
 process.exit(fail ? 1 : 0);

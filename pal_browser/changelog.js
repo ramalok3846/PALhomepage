@@ -10,6 +10,7 @@
       var card = el('article', 'cl-item' + (i === 0 ? ' latest' : ''));
       var head = el('div', 'cl-head');
       head.appendChild(el('span', 'cl-ver', 'v' + it.version));
+      var lv = { major: '대', minor: '중', patch: '소' }[it.level]; if (lv) head.appendChild(el('span', 'cl-tag lv-' + it.level, lv + ' 업데이트'));
       if (i === 0) head.appendChild(el('span', 'cl-tag', '최신'));
       if (mine && mine === it.version) head.appendChild(el('span', 'cl-tag mine', '내가 쓰는 버전'));
       head.appendChild(el('span', 'cl-date', it.date));
