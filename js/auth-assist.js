@@ -53,7 +53,7 @@
     lab.appendChild(cb); lab.appendChild(document.createTextNode(' 이 기기에서 이메일 기억하기'));
     email.closest('.au-fld').after(lab);
     if (saved && !email.value) email.value = saved;
-    if (submit) submit.addEventListener('click', function () { try { if (cb.checked && /^[^\s@]+@[^\s@]+$/.test(email.value.trim())) localStorage.setItem(KEY, email.value.trim()); else localStorage.removeItem(KEY); } catch (e) {} }, true);
+    if (submit) submit.addEventListener('click', function () { try { if (cb.checked && /^[^\s@]+(@[^\s@]+)?$/.test(email.value.trim())) localStorage.setItem(KEY, email.value.trim()); else localStorage.removeItem(KEY); } catch (e) {} }, true);
     cb.addEventListener('change', function () { if (!cb.checked) { try { localStorage.removeItem(KEY); } catch (e) {} } });
   }
   function init() {

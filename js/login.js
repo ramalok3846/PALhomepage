@@ -33,6 +33,15 @@ const q = (() => {
   return new URLSearchParams(raw);
 })();
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ID_RE = /^[a-z][a-z0-9_]{3,19}$/;
+const ID_ERR = {
+  invalid_credentials: '아이디 또는 비밀번호가 맞지 않아요.',
+  no_password_login: '이 아이디의 계정은 아직 이메일 비밀번호 로그인이 없어요. 아래 "계정 찾기 · 로그인 방법 통합"에서 비밀번호를 정하거나, Google 로 로그인해 주세요.',
+  too_many_attempts: '시도가 너무 많아요. 10분쯤 뒤에 다시 해 주세요.',
+  user_disabled: '사용이 중지된 계정이에요. 문의해 주세요.',
+  guardian_consent_required: '법정대리인의 동의가 아직 없어요. 보호자가 메일의 링크로 동의하면 로그인할 수 있어요.',
+  server_error: '아이디 로그인을 처리하지 못했어요. 잠시 후 다시 해 주세요. (이메일로는 로그인할 수 있어요)'
+};
 
 const popupMode = q.get('mode') === 'popup' || q.get('mode') === 'tab'; // 팝업 · 새 탭 (결과를 연 창에 전달하고 닫음. 연 창을 못 찾으면 원래 화면으로 이동)
 const target = window.PalSSO.safeTarget(q.get('redirect') || '/') || new URL('/', location.origin);
@@ -252,12 +261,19 @@ $('#lg-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if ((!loginAllowed || emailOff) && !adminMode) return say(window.palSecurity.block('email').text);
   const email = $('#lg-email').value.trim(), pw = $('#lg-pw').value;
-  if (!EMAIL_RE.test(email)) return say('이메일 형식이 올바르지 않아요.');
+  const asId = !email.includes('@'); // '@' 가 없으면 아이디로 로그인해요
+  if (asId ? !ID_RE.test(email.toLowerCase()) : !EMAIL_RE.test(email)) return say(asId ? '아이디는 영문 소문자로 시작하는 4~20자(소문자·숫자·밑줄)예요. 이메일이라면 @ 까지 써 주세요.' : '이메일 형식이 올바르지 않아요.');
   if (!pw) return say('비밀번호를 입력해 주세요.');
   if (busyNow) return;
   busy(true); say('');
   try {
-    const c = await P.signIn(email, pw);
+    let c;
+    if (asId) { // 아이디 로그인: 서버가 아이디 → 이메일을 찾아 비밀번호를 확인하고, 커스텀 토큰을 줘요
+      const r = await fetch('/api/id', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'login', id: email.toLowerCase(), password: pw }), cache: 'no-store' });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.customToken) { const code = j.error || 'server_error'; busy(false); return say(ID_ERR[code] || ID_ERR.server_error); }
+      c = await P.signInWithCustomToken(j.customToken);
+    } else c = await P.signIn(email, pw);
     // Google 로 로그인하려다 "이 이메일은 이메일 가입 계정"이라고 막혔던 경우: 이메일로 로그인한 지금 그 Google 로그인도 같은 계정에 연결해요
     if (pendingGoogle) { try { await P.linkCredential(pendingGoogle); } catch (le) { console.warn('Google 연결 실패', le && le.code); } pendingGoogle = null; }
     if (await stopIfBlocked((c && c.user) || P.currentUser(), 'email')) { busy(false); return; }
@@ -288,7 +304,7 @@ $('#lg-google').addEventListener('click', async () => {
 });
 $('#lg-reset').addEventListener('click', async () => {
   const email = $('#lg-email').value.trim();
-  if (!EMAIL_RE.test(email)) return say('위 칸에 가입한 이메일을 먼저 적어 주세요.');
+  if (!EMAIL_RE.test(email)) return say('비밀번호 재설정은 이메일이 필요해요. 위 칸에 가입한 이메일을 적어 주세요. (아이디로는 재설정 메일을 보낼 수 없어요)');
   try { await P.resetPassword(email); } catch (er) { /* 가입 여부를 알려주지 않으려고 항상 같은 안내 */ }
   say('비밀번호 재설정 메일을 보냈어요. (가입된 이메일이라면 곧 도착해요) Google 로 가입했던 이메일이라면, 메일의 링크에서 비밀번호를 정하면 같은 계정으로 이메일 로그인이 돼요.', true);
 });

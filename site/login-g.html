@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PAL 계정 찾기 · 이메일 로그인</title>
+<title>PAL 계정 찾기 · 로그인 방법 통합</title>
 <meta name="description" content="구글로 가입했거나 이메일로 가입한 PAL 계정을 찾고, 이메일 로그인을 설정해요.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#7B6CDA">
@@ -45,20 +45,36 @@
   </aside>
   <main class="ax-main">
     <div class="ax-card su-card" id="g-card">
-      <h1>계정 찾기 · 이메일 로그인</h1>
-      <p class="au-sub">구글로 가입했는데 이메일로도 로그인하고 싶거나, 어떤 방법으로 가입했는지 모를 때 여기서 해결해요.</p>
+      <h1>계정 찾기 · 로그인 방법 통합</h1>
+      <p class="au-sub">구글·이메일·아이디로 로그인하는 방법을 한 계정으로 합치고, 헷갈릴 때 하나씩 안내해 드려요. 가장 가까운 상황을 골라 주세요.</p>
       <div class="lgg-tabs" role="tablist" aria-label="할 일 고르기">
-        <button type="button" role="tab" data-t="login" aria-selected="true">이메일 로그인</button>
+        <button type="button" role="tab" data-t="start" aria-selected="true">처음 안내</button>
+        <button type="button" role="tab" data-t="login" aria-selected="false">로그인</button>
         <button type="button" role="tab" data-t="reset" aria-selected="false">비밀번호 설정</button>
         <button type="button" role="tab" data-t="find" aria-selected="false">가입 방법 찾기</button>
-        <button type="button" role="tab" data-t="join" aria-selected="false">이메일 가입</button>
+        <button type="button" role="tab" data-t="join" aria-selected="false">가입</button>
+        <button type="button" role="tab" data-t="merge" aria-selected="false">로그인 방법 통합</button>
       </div>
       <div class="au-msg" id="g-msg" role="alert" hidden></div>
 
-      <section id="t-login" data-p="login">
-        <label class="au-fld fic fic-mail"><span>이메일</span><input id="l-email" type="email" autocomplete="username" inputmode="email" placeholder="name@example.com"></label>
+      <section id="t-start" data-p="start">
+        <div class="lgg-cards">
+          <button type="button" class="lgg-card" data-goto="login"><b>로그인할래요</b><span>이메일 또는 아이디와 비밀번호로 들어가요.</span></button>
+          <button type="button" class="lgg-card" data-goto="reset"><b>비밀번호를 정하고 싶어요</b><span>구글로만 가입했거나 잊어버렸을 때, 메일로 링크를 받아요.</span></button>
+          <button type="button" class="lgg-card" data-goto="find"><b>어떻게 가입했는지 모르겠어요</b><span>이메일로 가입 방법을 확인하거나 구글 계정으로 찾아요.</span></button>
+          <button type="button" class="lgg-card" data-goto="join"><b>처음이에요</b><span>이메일로 새로 가입해요. 이미 있는 이메일이면 안내해 드려요.</span></button>
+          <button type="button" class="lgg-card pri" data-goto="merge"><b>로그인 방법을 하나로 합치고 싶어요</b><span>구글 · 이메일 · 아이디를 한 계정에 연결해요. (먼저 로그인해야 해요)</span></button>
+        </div>
+      </section>
+
+      <section id="t-merge" data-p="merge" hidden>
+        <div id="m-out"></div>
+      </section>
+
+      <section id="t-login" data-p="login" hidden>
+        <label class="au-fld fic fic-mail"><span>이메일 또는 아이디</span><input id="l-email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="name@example.com 또는 아이디"></label>
         <label class="au-fld fic fic-lock"><span>비밀번호</span><input id="l-pw" type="password" autocomplete="current-password"></label>
-        <button class="au-btn pri go" id="l-go" type="button">이메일로 로그인</button>
+        <button class="au-btn pri go" id="l-go" type="button">로그인</button>
         <p class="au-sub ax-small">구글로 가입한 계정은 처음에 비밀번호가 없어요. <a href="#" data-goto="reset">비밀번호 설정 링크 받기</a>로 비밀번호를 정하면 같은 계정으로 이메일 로그인이 돼요.</p>
       </section>
 
@@ -94,7 +110,8 @@
 <script src="/js/pal-sso.js?v=20261218b"></script>
 <script src="/js/connected-services.js?v=20261218a"></script>
 <script src="/js/pal-services.js?v=20261218a"></script>
-<script src="/js/auth-assist.js?v=20261225a" defer></script>
-<script type="module" src="/js/login-g.js?v=20261218a"></script>
+<script src="/js/pal-id.js?v=20261225a"></script>
+<script src="/js/auth-assist.js?v=20261225b" defer></script>
+<script type="module" src="/js/login-g.js?v=20261225a"></script>
 </body>
 </html>

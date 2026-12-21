@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node scripts/dev-server.mjs 8765",
     "sync": "node scripts/sync.mjs",
-    "check": "node scripts/sync.mjs --check && node scripts/check.mjs && node purpletalk/tools/check-modules.mjs && node scripts/route-test.mjs && node scripts/middleware-test.mjs && node scripts/worker-test.mjs && node scripts/worker-api-test.mjs && node scripts/sso-test.mjs && node scripts/integration-test.mjs && node scripts/minor-test.mjs && node scripts/view-guard-test.mjs && node scripts/build-legal-static.mjs --check",
+    "check": "node scripts/sync.mjs --check && node scripts/check.mjs && node purpletalk/tools/check-modules.mjs && node scripts/route-test.mjs && node scripts/middleware-test.mjs && node scripts/worker-test.mjs && node scripts/worker-api-test.mjs && node scripts/sso-test.mjs && node scripts/id-test.mjs && node scripts/integration-test.mjs && node scripts/minor-test.mjs && node scripts/view-guard-test.mjs && node scripts/build-legal-static.mjs --check",
     "test:palmath-bank": "node palmath/tests/bank.test.js",
     "palmath:bank": "bash palmath/tools/bank-run.sh",
     "palmath:grow": "bash palmath/tools/bank-auto.sh",

@@ -36,10 +36,11 @@ function go(t) {
   say('');
   tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   document.querySelectorAll('section[data-p]').forEach((s) => { s.hidden = s.dataset.p !== t; });
+  if (t === 'merge') drawMerge();
 }
 tabs.forEach((b) => b.addEventListener('click', () => go(b.dataset.t)));
-document.querySelectorAll('[data-goto]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const em = $('#l-email').value.trim(); if (em) $('#r-email').value = em; go(a.dataset.goto); }));
-if (new URLSearchParams(location.hash.slice(1)).get('t')) go(new URLSearchParams(location.hash.slice(1)).get('t'));
+document.querySelectorAll('[data-goto]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const em = $('#l-email').value.trim(); if (em.includes('@')) $('#r-email').value = em; go(a.dataset.goto); }));
+
 
 const ERR = {
   'auth/invalid-email': '이메일 형식이 올바르지 않아요.',
@@ -59,17 +60,26 @@ const errText = (e) => ERR[e && e.code] || ('문제가 생겼어요. 잠시 후 
 const busy = (b, on) => { b.disabled = on; };
 const mk = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 
-// 1) 이메일 로그인
+// 1) 로그인 (이메일 또는 아이디)
+const ID_ERR = { invalid_credentials: '아이디 또는 비밀번호가 맞지 않아요.', no_password_login: '이 아이디의 계정은 아직 이메일 비밀번호 로그인이 없어요. "비밀번호 설정"에서 메일로 링크를 받아 비밀번호를 정해 주세요.', too_many_attempts: '시도가 너무 많아요. 10분쯤 뒤에 다시 해 주세요.', user_disabled: '사용이 중지된 계정이에요. 고객지원에 문의해 주세요.', guardian_consent_required: '법정대리인의 동의가 아직 없어요. 보호자가 메일의 링크로 동의하면 로그인할 수 있어요.', server_error: '아이디 로그인을 처리하지 못했어요. 잠시 후 다시 해 주세요.' };
 $('#l-go').addEventListener('click', async () => {
-  const email = $('#l-email').value.trim(), pw = $('#l-pw').value, b = $('#l-go');
-  if (!EMAIL_RE.test(email)) return say('이메일 형식이 올바르지 않아요.');
+  const v = $('#l-email').value.trim(), pw = $('#l-pw').value, b = $('#l-go');
+  const asId = !v.includes('@');
+  if (asId ? !(window.PalId && window.PalId.RE.test(v.toLowerCase())) : !EMAIL_RE.test(v)) return say(asId ? '아이디는 영문 소문자로 시작하는 4~20자예요. 이메일이라면 @ 까지 써 주세요.' : '이메일 형식이 올바르지 않아요.');
   if (!pw) return say('비밀번호를 입력해 주세요.');
   busy(b, true); say('');
-  try { await P.signIn(email, pw); say('로그인됐어요. 이어서 이동해요…', true); toLogin(); return; }
-  catch (e) {
+  try {
+    if (asId) {
+      const r = await fetch('/api/id', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'login', id: v.toLowerCase(), password: pw }), cache: 'no-store' });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.customToken) { say(ID_ERR[j.error] || ID_ERR.server_error); busy(b, false); return; }
+      await P.signInWithCustomToken(j.customToken);
+    } else await P.signIn(v, pw);
+    say('로그인됐어요. 이어서 이동해요…', true); toLogin(); return;
+  } catch (e) {
     const bad = e && ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(e.code);
     say(errText(e) + (bad ? ' 구글로 가입한 계정이면 아직 비밀번호가 없을 수 있어요. 위 "비밀번호 설정" 탭에서 링크를 받아 비밀번호를 정해 주세요.' : ''));
-    if (bad) { $('#r-email').value = email; }
+    if (bad && v.includes('@')) { $('#r-email').value = v; }
   }
   busy(b, false);
 });
@@ -154,3 +164,64 @@ $('#j-go').addEventListener('click', async () => {
   const p = new URLSearchParams(ctxQs.replace(/^\?/, '')); p.set('email', email);
   location.href = '/signup?' + p.toString(); // 가입 화면에서도 이미 있는 이메일이면 로그인·비밀번호 설정으로 안내해요
 });
+
+// 5) 로그인 방법 통합: 로그인한 뒤 구글 · 이메일(비밀번호) · 아이디를 한 계정에 하나씩 연결해요
+let me = null;
+P.onAuthStateChanged((u) => {
+  me = u;
+  const first = !window.__lggInit; window.__lggInit = true;
+  if (first) { const t = new URLSearchParams(location.hash.slice(1)).get('t'); go(t && document.querySelector('section[data-p="' + t + '"]') ? t : (u ? 'merge' : 'start')); }
+  else if (!$('#t-merge').hidden) drawMerge();
+});
+const providersOf = (u) => (u && u.providerData ? u.providerData.map((p) => p.providerId) : []);
+const mergeErr = (e) => ({
+  'auth/credential-already-in-use': '이 Google 계정은 이미 다른 PAL 계정에 연결돼 있어요. 그 계정으로 로그인하거나, 고객지원에 계정 합치기를 요청해 주세요.',
+  'auth/email-already-in-use': '이미 다른 계정이 쓰는 이메일이에요.',
+  'auth/provider-already-linked': '이미 연결돼 있어요.',
+  'auth/weak-password': '비밀번호가 너무 약해요. 6자 이상으로 해 주세요.',
+  'auth/requires-recent-login': '보안을 위해 다시 로그인한 뒤 해 주세요. (로그아웃했다가 다시 로그인하면 돼요)',
+  'auth/popup-closed-by-user': '구글 창이 닫혔어요.', 'auth/popup-blocked': '팝업이 차단됐어요. 팝업을 허용하고 다시 눌러 주세요.'
+}[e && e.code] || errText(e));
+async function drawMerge() {
+  const out = $('#m-out'); out.textContent = '';
+  if (!me) {
+    out.append(mk('p', '로그인 방법을 합치려면 먼저 지금 쓰는 방법으로 로그인해야 해요. 로그인한 뒤 이 화면으로 돌아오면 구글 · 이메일 · 아이디를 하나씩 연결할 수 있어요.', 'au-sub'));
+    const row = mk('div', '', 'au-row');
+    const a = mk('button', '로그인하러 가기', 'au-btn pri'); a.type = 'button'; a.onclick = () => go('login');
+    const g = mk('button', '구글로 로그인', 'au-btn'); g.type = 'button'; g.onclick = async () => { const blk = window.palSecurity && window.palSecurity.block('google'); if (blk) return say(blk.text); try { await P.signInWithGoogle(); } catch (e) { say(mergeErr(e)); } };
+    row.append(a, g); out.append(row); return;
+  }
+  const ids = providersOf(me), hasG = ids.includes('google.com'), hasPw = ids.includes('password');
+  let myId = ''; try { const j = window.PalId ? await window.PalId.get() : {}; myId = j.ok ? j.id : ''; } catch (e) { /* 아이디는 선택 */ }
+  const count = [hasG, hasPw, !!myId].filter(Boolean).length;
+  out.append(mk('p', `${me.email || me.displayName || '내 계정'} 계정이에요. 연결된 로그인 방법 ${count}/3`, 'au-sub'));
+  const list = mk('div', '', 'lgg-m');
+  const item = (title, on, desc, actFn) => { const it = mk('div', '', 'it'); const b = mk('b', title); const st = mk('span', on ? '연결됨' : '아직 없어요', 'pill' + (on ? ' ok' : '')); it.append(b, st, mk('small', desc)); if (actFn) { const act = mk('div', '', 'act'); actFn(act); it.append(act); } return it; };
+  // 구글
+  list.append(item('Google 로그인', hasG, hasG ? '구글 계정으로 한 번에 로그인할 수 있어요.' : '구글 계정을 이 계정에 연결하면 구글로도 같은 계정에 로그인돼요.', hasG ? null : (act) => {
+    const b = mk('button', 'Google 계정 연결하기', 'au-btn'); b.type = 'button';
+    const blk = window.palSecurity && window.palSecurity.block('google'); if (blk) { b.disabled = true; b.title = blk.text; act.append(mk('small', blk.text)); }
+    b.onclick = async () => { busy(b, true); say(''); try { await P.linkGoogle(me.email || undefined); say('구글 로그인을 연결했어요.', true); } catch (e) { say(mergeErr(e)); } await drawMerge(); }; act.append(b);
+  }));
+  // 이메일 비밀번호
+  list.append(item('이메일 · 비밀번호 로그인', hasPw, hasPw ? `${me.email} 과 비밀번호로 로그인할 수 있어요.` : '비밀번호를 정하면 이메일(과 아이디)로 로그인할 수 있어요. 구글이 막혀도 쓸 수 있어요.', hasPw ? null : (act) => {
+    if (!me.email) { act.append(mk('small', '이 계정에는 이메일이 없어서 비밀번호 로그인을 만들 수 없어요.')); return; }
+    const pw = document.createElement('input'); pw.type = 'password'; pw.className = ''; pw.placeholder = '새 비밀번호 (6자 이상)'; pw.autocomplete = 'new-password'; pw.style.cssText = 'height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)';
+    const b = mk('button', '비밀번호 정하기', 'au-btn'); b.type = 'button';
+    b.onclick = async () => { if (pw.value.length < 6) return say('비밀번호는 6자 이상으로 해 주세요.'); busy(b, true); say(''); try { await P.linkPassword(pw.value); say('이메일 비밀번호 로그인을 연결했어요.', true); } catch (e) { say(mergeErr(e)); } await drawMerge(); };
+    act.append(pw, b);
+  }));
+  // 아이디
+  list.append(item('아이디 로그인', !!myId, myId ? `아이디 "${myId}" 와 비밀번호로 로그인할 수 있어요.` + (hasPw ? '' : ' (이메일 비밀번호 로그인을 먼저 연결해야 아이디로 로그인돼요)') : '이메일 대신 짧은 아이디로 로그인해요. 영문 소문자로 시작하는 4~20자.', (act) => {
+    const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 20; inp.value = myId; inp.placeholder = '아이디'; inp.autocapitalize = 'none'; inp.spellcheck = false; inp.style.cssText = 'height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)';
+    const hint = mk('div', '', 'aa-note idh'); if (window.PalId) window.PalId.hint(inp, hint);
+    const b = mk('button', myId ? '아이디 바꾸기' : '아이디 만들기', 'au-btn'); b.type = 'button';
+    b.onclick = async () => { const v = window.PalId.norm(inp.value); if (!window.PalId.RE.test(v)) return say(window.PalId.MSG.format); busy(b, true); say(''); const j = await window.PalId.set(v).catch(() => ({})); if (j.ok) say('아이디를 저장했어요.', true); else say(window.PalId.err(j)); await drawMerge(); };
+    act.append(inp, hint, b);
+  }));
+  out.append(list);
+  // 이메일 인증
+  if (me.email && !me.emailVerified) { const row = mk('div', '', 'au-row'); const b = mk('button', '이메일 인증 메일 보내기', 'au-btn'); b.type = 'button'; b.onclick = async () => { busy(b, true); try { await P.sendVerificationEmail(); say('인증 메일을 보냈어요. 메일의 링크를 눌러 주세요.', true); } catch (e) { say(errText(e)); } busy(b, false); }; row.append(b); out.append(mk('p', '이메일이 아직 인증되지 않았어요. 인증하면 계정을 더 안전하게 지킬 수 있어요.', 'au-sub ax-small'), row); }
+  const done = mk('div', '', 'au-row'); const c = mk('button', '다 됐어요, 계속하기', 'au-btn pri go'); c.type = 'button'; c.onclick = toLogin; const lo = mk('button', '다른 계정으로 로그인', 'au-btn'); lo.type = 'button'; lo.onclick = async () => { try { await P.signOut(); } catch (e) {} go('login'); };
+  done.append(c, lo); out.append(done);
+}

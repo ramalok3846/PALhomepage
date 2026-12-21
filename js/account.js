@@ -27,6 +27,28 @@ async function load(u) {
   return { profile: profile || {}, consent: consent || null, minor: minor || (consent && consent.minor === true ? { status: 'pending' } : null) };
 }
 
+// 아이디: 이메일 대신 아이디로 로그인할 수 있게 해요 (아이디 + 비밀번호). 이메일·비밀번호 로그인이 있는 계정만 아이디로 로그인돼요.
+function idRow(u) {
+  const hasPw = providers(u).includes('password');
+  const val = h('span', { text: '불러오는 중…' }), msg = msgBox();
+  const btn = h('button', { type: 'button', class: 'mb-btn sm', text: '만들기' }), del = h('button', { type: 'button', class: 'mb-btn sm', text: '지우기', hidden: true });
+  let cur = '';
+  const paint = (id) => { cur = id || ''; val.textContent = cur || '아직 없어요'; btn.textContent = cur ? '바꾸기' : '만들기'; del.hidden = !cur; };
+  if (window.PalId) window.PalId.get().then((j) => paint(j.ok ? j.id : '')).catch(() => { val.textContent = '불러오지 못했어요'; });
+  btn.addEventListener('click', async () => {
+    const inp = h('input', { type: 'text', maxlength: 20, autocapitalize: 'none', spellcheck: 'false', value: cur, 'aria-label': '아이디', placeholder: '영문 소문자로 시작 4~20자' });
+    const out = h('div', { class: 'aa-note idh' }); window.PalId.hint(inp, out);
+    const body = h('div', null, h('label', { class: 'mb-f' }, h('span', { text: '새 아이디' }), inp, out), h('p', { class: 'sub', text: hasPw ? '이 아이디와 비밀번호로 로그인할 수 있어요.' : '이 계정은 이메일·비밀번호 로그인이 아직 없어요. 아이디로 로그인하려면 "계정 찾기 · 로그인 방법 통합"에서 비밀번호를 먼저 정해 주세요.' }));
+    if (!(await Mb.dialog({ title: cur ? '아이디 바꾸기' : '아이디 만들기', body, ok: '저장', validate: () => (window.PalId.RE.test(window.PalId.norm(inp.value)) ? '' : window.PalId.MSG.format) }))) return;
+    await guard(btn, async () => { const j = await window.PalId.set(window.PalId.norm(inp.value)); if (!j.ok) throw new Error(window.PalId.err(j)); paint(j.id); Mb.toast('아이디를 저장했어요.'); });
+  });
+  del.addEventListener('click', async () => {
+    if (!(await Mb.dialog({ title: '아이디를 지울까요?', body: h('p', { text: '지우면 아이디로 로그인할 수 없고, 이메일이나 Google 로 로그인해요. 나중에 다시 만들 수 있어요.' }), ok: '지우기' }))) return;
+    await guard(del, async () => { const j = await window.PalId.remove(); if (!j.ok) throw new Error(window.PalId.err(j)); paint(''); Mb.toast('아이디를 지웠어요.'); });
+  });
+  return row('아이디', h('div', null, val, msg), h('div', { style: 'display:flex;gap:6px' }, btn, del));
+}
+
 // ---------- 한눈에: 내 계정 요약 · 완성도 · 바로가기 ----------
 function overviewCard(u, d) {
   const ids = providers(u), meta = u.metadata || {};
@@ -49,7 +71,7 @@ function overviewCard(u, d) {
     h('button', { type: 'button', class: 'mb-btn danger', onclick: () => { if (window.PalSSO) window.PalSSO.logout({ page: true, service: 'account' }); } }, ic('lock'), '로그아웃'));
   return card('overview', 'info', '내 계정 한눈에', '가입 정보와 계정 설정 상태를 모아 봤어요.',
     row('이름', u.displayName || '(이름 없음)'), row('이메일', u.email || '-', u.email ? h('span', { class: 'mb-pill ' + (u.emailVerified ? 'ok' : 'warn'), text: u.emailVerified ? '인증됨' : '인증 전' }) : null),
-    row('로그인 방법', ids.length ? ids.map((x) => L[x] || x).join(' · ') : '-'), row('가입한 날', when(meta.creationTime)), row('마지막 로그인', when(meta.lastSignInTime)),
+    row('로그인 방법', ids.length ? ids.map((x) => L[x] || x).join(' · ') : '-', h('a', { class: 'mb-btn sm', href: '/login-g#t=merge', text: '통합·연결' })), idRow(u), row('가입한 날', when(meta.creationTime)), row('마지막 로그인', when(meta.lastSignInTime)),
     h('div', { class: 'mb-prog', role: 'img', 'aria-label': `계정 완성도 ${pct}%` }, h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })), h('b', { text: `계정 완성도 ${pct}%` })),
     list, act);
 }

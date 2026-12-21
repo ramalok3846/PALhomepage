@@ -369,3 +369,17 @@ body.ax-body {
 .aa-meter[data-s="2"] .bar i { background: #B54708; } .aa-meter[data-s="3"] .bar i { background: #7B6CDA; } .aa-meter[data-s="4"] .bar i { background: #067647; }
 .aa-meter small { display: block; margin-top: 4px; font-size: .78rem; color: var(--muted); }
 .aa-remember { display: flex; align-items: center; gap: 6px; margin: -4px 0 10px; font-size: .84rem; color: var(--muted); cursor: pointer; }
+.aa-note.idh[data-ok="1"] { color: var(--ax-ok, #067647); } .aa-note.idh[data-ok="0"] { color: var(--ax-danger, #B42318); }
+
+/* /login-g 안내 카드 · 통합 목록 */
+.lgg-tabs { grid-template-columns: repeat(3, 1fr); }
+.lgg-cards { display: grid; gap: 10px; margin-top: 4px; }
+.lgg-card { display: grid; gap: 3px; text-align: left; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer; }
+.lgg-card b { font-size: .98rem; color: var(--text); } .lgg-card span { font-size: .84rem; color: var(--muted); line-height: 1.5; }
+.lgg-card:hover { background: var(--tint); } .lgg-card.pri { border-color: var(--ax-focus); }
+.lgg-m { display: grid; gap: 10px; margin: 10px 0; }
+.lgg-m .it { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.lgg-m .it b { font-size: .95rem; } .lgg-m .it small { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+.lgg-m .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 800; background: var(--tint); color: var(--primary-deep); }
+.lgg-m .pill.ok { background: #E7F6EE; color: #067647; }
+.lgg-m .act { grid-column: 1 / -1; display: grid; gap: 8px; }

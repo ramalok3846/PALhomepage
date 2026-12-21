@@ -55,13 +55,13 @@
         <button class="au-btn" id="lg-google" type="button"></button>
         <div id="lg-block-google" class="au-block" hidden></div>
         <div class="au-or"><span>또는 이메일로</span></div>
-        <label class="au-fld fic fic-mail"><span>이메일</span><input id="lg-email" type="email" autocomplete="username" inputmode="email" placeholder="name@example.com" required></label>
+        <label class="au-fld fic fic-mail"><span>이메일 또는 아이디</span><input id="lg-email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="name@example.com 또는 아이디" required></label>
         <label class="au-fld fic fic-lock"><span>비밀번호</span><input id="lg-pw" type="password" autocomplete="current-password" required></label>
         <div class="au-msg" id="lg-msg" role="alert"></div>
         <button class="au-btn pri go" id="lg-submit" type="submit">로그인</button>
         <div id="lg-block-email" class="au-block" hidden></div>
         <div class="au-links"><a id="lg-signup" href="/signup">회원가입</a><button id="lg-reset" type="button">비밀번호를 잊었어요</button></div>
-        <p class="au-sub ax-small ax-gl"><a id="lg-gl" href="/login-g">구글·이메일 계정이 헷갈리세요? 계정 찾기 · 이메일 로그인 설정</a></p>
+        <p class="au-sub ax-small ax-gl"><a id="lg-gl" href="/login-g">구글·이메일·아이디가 헷갈리세요? 계정 찾기 · 로그인 방법 통합</a></p>
         <p class="au-sub ax-small" id="lg-idle-note">활동이 없으면 안전을 위해 자동으로 로그아웃될 수 있어요.</p>
       </form>
 
@@ -111,8 +111,8 @@
 <script src="/js/connected-services.js?v=20261218a"></script>
 <script src="/js/pal-services.js?v=20261218a"></script>
 <script src="/js/auth-ui.js?v=20261124b" defer></script>
-<script src="/js/auth-assist.js?v=20261225a" defer></script>
-<script type="module" src="/js/login.js?v=20261218b"></script>
+<script src="/js/auth-assist.js?v=20261225b" defer></script>
+<script type="module" src="/js/login.js?v=20261225a"></script>
 <script src="/js/view-guard.js?v=20261218b" defer></script>
 </body>
 </html>

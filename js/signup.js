@@ -150,6 +150,7 @@ $('#su-form').addEventListener('submit', async (e) => {
   if (!window.PalConsent.requiredOk(state)) return say('필수 약관에 모두 동의해 주세요.');
   if (!gate.valid()) return say('생년월일(만 14세 미만이면 보호자 정보)을 확인해 주세요.');
   if (!EMAIL_RE.test(email)) return say('이메일 형식이 올바르지 않아요.');
+  { const w = window.PalId ? window.PalId.norm(($('#su-id') || {}).value) : ''; if (w && !window.PalId.RE.test(w)) return say(window.PalId.MSG.format); }
   if (pw.length < 6) return say('비밀번호는 6자 이상으로 해 주세요.');
   if (pw !== pw2) return say('비밀번호 두 칸이 달라요.');
   busy(true); say('');
@@ -168,6 +169,8 @@ $('#su-form').addEventListener('submit', async (e) => {
       return;
     }
     let warn = '';
+    const wantId = window.PalId ? window.PalId.norm(($('#su-id') || {}).value) : '';
+    if (wantId) { try { const ij = await window.PalId.set(wantId); if (!ij.ok) warn += ' (아이디는 만들지 못했어요: ' + window.PalId.err(ij) + ' 내 계정에서 다시 만들 수 있어요.)'; } catch (err) { warn += ' (아이디는 만들지 못했어요. 내 계정에서 다시 만들 수 있어요.)'; } }
     try { await saveConsent(cred.user.uid, 'email', av); } catch (err) { warn = ' (동의 기록은 다음 로그인 때 다시 확인해요)'; }
     let mailed = true;
     try { await P.sendVerificationEmail(); } catch (err) { mailed = false; }
@@ -237,3 +240,6 @@ if (window.palSecurity) { window.palSecurity.ready.then(applyBlocks); window.pal
 
 // /login-g 에서 넘어온 이메일 미리 채우기 (pre-email)
 try { const pe = qs.get('email'); const inp = document.querySelector('#su-email'); if (pe && inp && !inp.value && EMAIL_RE.test(pe)) inp.value = pe; } catch (e) { /* 무시 */ }
+
+// 아이디 입력칸: 쓸 수 있는지 바로 알려 줘요
+try { const si = document.querySelector('#su-id'), so = document.querySelector('#su-id-msg'); if (si && so && window.PalId) window.PalId.hint(si, so); } catch (e) { /* 무시 */ }
