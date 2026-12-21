@@ -10,7 +10,8 @@
   function call(body, auth) {
     return (auth ? token() : Promise.resolve(null)).then(function (t) {
       var h = { 'content-type': 'application/json' }; if (t) h.authorization = 'Bearer ' + t;
-      return fetch('/api/id', { method: 'POST', headers: h, body: JSON.stringify(body), cache: 'no-store' });
+      body = Object.assign({}, body, { action: 'id_' + body.action });
+      return fetch('/api/account', { method: 'POST', headers: h, body: JSON.stringify(body), cache: 'no-store' });
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); });
   }
   var timer = 0;

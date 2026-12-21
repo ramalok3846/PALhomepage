@@ -78,5 +78,13 @@ try {
 // 6) 서비스 폴더에 index.html
 for (const d of ['poland-quiz', 'pal-canva', 'pal_monitor', 'doraksil', 'birye-sikdang', 'jjedu-ms-canva', 'mobile']) if (!exists(d + '/index.html')) err(`${d}/index.html 이 없어요`);
 
+
+// Vercel 무료(Hobby) 플랜은 서버 함수를 12개까지만 배포해요. 넘으면 배포가 통째로 실패하니(2026-12 api/id.js 사례) 미리 막아요.
+// 폴더 이름이 _ 로 시작하는 파일(공용 코드)은 함수로 세지 않아요. 새 기능은 기존 함수(예: /api/account 의 action)에 합치세요.
+{
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.name.startsWith('_') ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : /\.(js|mjs|ts)$/.test(e.name) ? [path.join(d, e.name)] : []));
+  const fns = walk(path.join(root, 'api'));
+  if (fns.length > 12) err(`api/ 서버 함수가 ${fns.length}개예요 (Vercel 무료 플랜 한도 12개). 새 기능은 기존 함수에 합쳐 주세요: ${fns.map((f) => path.relative(root, f)).join(', ')}`);
+}
 console.log(errors ? `\n${errors}개 오류, ${warns}개 경고` : `\n점검 통과 (경고 ${warns}개)`);
 process.exit(errors ? 1 : 0);

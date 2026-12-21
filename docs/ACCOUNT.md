@@ -63,7 +63,7 @@ PC와 모바일(m.) 홈 모두 방문자에게는 점검 화면만 보이고, �
 
 ## 아이디 로그인 (2026-12)
 - 이메일과 별개로 **아이디**(영문 소문자로 시작, 소문자·숫자·밑줄 4~20자)를 만들면 `아이디 + 비밀번호`로 로그인해요. 이메일·비밀번호 로그인이 있는 계정만 아이디로 로그인돼요.
-- 서버 `POST /api/id` (`lib/id-core.js`, Vercel `api/id.js` · Worker `/api/id` 공용): `check`(쓸 수 있나) · `get/set/remove`(내 아이디, 로그인 필요) · `login`(아이디 → 이메일 → 비밀번호 확인 → 커스텀 토큰).
+- 서버 `POST /api/account` 의 `action: 'id_…'` (`lib/id-core.js` · `lib/account-id-dispatch.js`, Vercel·Worker 공용 — Vercel 무료 플랜 함수 12개 제한 때문에 `/api/account` 함수 하나에 합쳤어요): `id_check`(쓸 수 있나) · `id_get/id_set/id_remove`(내 아이디, 로그인 필요) · `id_login`(아이디 → 이메일 → 비밀번호 확인 → 커스텀 토큰).
 - 저장: `usernames/{아이디} = uid`, `users/{uid}/username`. **클라이언트는 읽고 쓸 수 없어요**(규칙에 없음 = 거부) — 서버(서비스 계정)만 써요.
 - 보호: 없는 아이디와 틀린 비밀번호는 같은 오류, 같은 IP·아이디로 10분에 8번 넘게 틀리면 잠시 막음, 비활성·만 14세 미만 동의 대기 계정은 막음. 예약 아이디(admin, pal 등)는 쓸 수 없어요.
 - 화면: 가입(`/signup` 아이디 칸) · 로그인(`/login` 이메일 또는 아이디) · 내 계정(`/account` 아이디 만들기·바꾸기·지우기) · 로그인 방법 통합(`/login-g` 안내 마법사). 테스트: `scripts/id-test.mjs`.
