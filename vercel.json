@@ -114,6 +114,10 @@
       "destination": "/pal_browser/app-auth"
     },
     {
+      "source": "/pal_browser/changelog",
+      "destination": "/pal_browser/changelog"
+    },
+    {
       "source": "/sso-bridge",
       "destination": "/site/sso-bridge"
     },
@@ -420,6 +424,11 @@
     {
       "source": "/pal_browser/app-auth.html",
       "destination": "/pal_browser/app-auth",
+      "permanent": true
+    },
+    {
+      "source": "/pal_browser/changelog.html",
+      "destination": "/pal_browser/changelog",
       "permanent": true
     },
     {

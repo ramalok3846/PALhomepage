@@ -28,9 +28,17 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
    - 버전은 `version.txt`, 약관 버전은 `terms-version.txt`, 변경 내용은 `release-notes.txt`, 사용 중지할 버전은 `revoked.txt`(한 줄에 하나).
    - 서명 개인키 `keys\release-private.xml` 이 필요해요. **밖으로 내보내지 말고, 안전한 곳에 백업**하세요. 잃으면 새 키를 만들어 앱을 다시 배포해야 해요.
 2. 이 저장소에 `pal_browser/release.json`, `pal_browser/release.sig` 를 넣고 main 에 올려요 (사이트가 바로 보여 줘요).
-3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v2.0.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
+3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v2.1.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
 4. Actions > **palbrowser-release** 를 태그와 함께 실행해요. 서명된 목록과 해시가 다르면 올리지 않고, 올리기 전에 기존 파일을 `releases/backup/` 으로 복사해요.
 - `/api/download?status=pal_browser` 로 세 파일의 "준비됨" 상태를 볼 수 있어요.
+
+## 업데이트 내역 페이지
+- `/pal_browser/changelog` 가 `pal_browser/changelog.json`(최신이 위)을 읽어 보여줘요. 새 버전을 낼 때 PALbrowser 소스 폴더의 `changelog.json` 맨 위에 항목(`version` · `date` · `title` · `notes`)을 추가하고 이 저장소 `pal_browser/changelog.json` 으로 복사해요. 앱의 설정 › 보안·업데이트 › "업데이트 내역" 이 `?v=<설치된 버전>` 으로 열어서 "내가 쓰는 버전"을 표시해요.
+- `release-notes.txt`(앱 업데이트 창·다운로드 페이지의 "이번 버전 변경 내용")는 최신 항목의 `notes` 와 같게 맞춰요.
+
+## 로고 · 앱 아이콘
+- 로고 4종(기본 · 브라우저 창 · 스파크 · 나이트): `tools\make-logos.ps1` 이 `icons\` 에 `.ico` · `.svg` · `.png` 로 만들어요(빌드 때 자동 실행). 앱 파일 아이콘 · 설치 프로그램 · 런처 · 안드로이드 아이콘 · `brand/svc/pal_browser.svg` 모두 PAL 마크로 만든 같은 모양이에요.
+- 앱은 4종을 exe 안에 넣어 두고, 설정 › 앱 아이콘에서 고르거나 서명된 목록의 `logo`(서버 기본값, 소스 폴더의 `logo.txt`)를 따라요. **열 때마다** 지금 아이콘이 맞는지 확인하고 바뀌었으면 바로가기 아이콘을 고친 뒤 앱을 한 번 다시 시작해요. 기본값을 바꾸려면 `logo.txt` 를 고치고 새 버전을 서명해서 올려요.
 
 ## 약관이 바뀌면
 `terms-version.txt`(앱) · `lib/download-core.js` 의 `CONSENT_VERSION` · `pal_browser/download-page.js` 의 `CONSENT_V` 를 **같은 값**으로 올려요. 다운로드는 다시 동의해야 받을 수 있고, 설치된 앱은 새 약관에 동의할 때까지 쓸 수 없게 안내해요.
