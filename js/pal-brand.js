@@ -12,7 +12,7 @@
   var AT = Date.UTC(2026, 11, 16, 8, 0, 0); // 2026-12-16 17:00 KST
   var root = document.documentElement, on = false;
   // 서비스 주소 → 서비스 아이콘 이름 (brand/svc/<이름>.svg · <이름>-180.png). 서비스가 아닌 페이지는 PAL 공통 아이콘이에요.
-  var SVC = ['pal_monitor', 'pal-canva', 'purpletalk', 'palmath', 'birye-sikdang', 'doraksil', 'poland-quiz', 'palacademy', 'palparents', 'paledubook', 'edu-palbank', 'korail-lcd', 'dronegame', '3dpill'];
+  var SVC = ['pal_browser', 'pal_monitor', 'pal-canva', 'purpletalk', 'palmath', 'birye-sikdang', 'doraksil', 'poland-quiz', 'palacademy', 'palparents', 'paledubook', 'edu-palbank', 'korail-lcd', 'dronegame', '3dpill'];
   function svcId() { var p = location.pathname; for (var i = 0; i < SVC.length; i++) if (p === '/' + SVC[i] || p.indexOf('/' + SVC[i] + '/') === 0) return SVC[i]; return ''; }
   var SID = svcId();
   // 서비스 안에서 예전 로고 그림으로 쓰이던 파일 (그림 주소가 이걸로 끝나면 새 아이콘으로 바꿔요)

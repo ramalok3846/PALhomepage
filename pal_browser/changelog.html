@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PALbrowser 업데이트 내역 — PAL</title>
+<meta name="description" content="PALbrowser 최신 업데이트와 이전 버전의 수정 사항">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261217">
+<link rel="apple-touch-icon" href="/favicon-192.png">
+<link rel="stylesheet" href="/pal_browser/style.css?v=20261222c">
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script src="/pal_browser/icons.js?v=20261201b" defer></script>
+<script src="/pal_browser/account.js?v=20261201b" defer></script>
+<script src="/pal_browser/changelog.js?v=20261221a" defer></script>
+<script src="/js/pal-analytics.js" defer></script>
+<noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="/pal_browser"><span class="mark logo"><img src="/brand/svc/pal_browser.svg" alt="" width="30" height="30"></span>PALbrowser</a>
+  <nav class="nav-links"><a href="/pal_browser">소개</a><a href="/pal_browser/download">다운로드</a><a href="/pal_browser/update">업데이트</a><a href="/pal_browser/terms">PALbrowser 약관</a><a href="/terms">통합 이용약관</a></nav>
+  <div class="account" id="account">
+    <span data-account-name hidden></span>
+    <button type="button" class="btn small primary" data-account-login>PAL SSO 로그인</button>
+    <button type="button" class="btn small" data-account-logout hidden>로그아웃</button>
+  </div>
+</header>
+<main>
+  <div class="dl-head"><h1>업데이트 내역</h1><p>최신 업데이트와 이전 버전의 수정 사항을 볼 수 있어요.</p></div>
+  <div class="note" id="clMine" hidden><i data-i="info"></i><span id="clMineText"></span></div>
+  <section id="clList" class="cl-list" aria-live="polite"><p class="small">불러오는 중…</p></section>
+  <div class="note"><i data-i="shield"></i><span>각 버전의 파일 해시는 서명된 서버 목록(<a href="/pal_browser/release.json">release.json</a>)에서 확인할 수 있어요. 새 버전은 <a href="/pal_browser/download">다운로드</a> 페이지에서 받거나 앱의 설정 › 보안·업데이트에서 업데이트해요.</span></div>
+</main>
+<footer class="site">
+  <div><a href="/pal_browser">소개</a> <a href="/pal_browser/download">다운로드</a> <a href="/pal_browser/update">업데이트</a> <a href="/pal_browser/terms">PALbrowser 이용약관</a> <a href="/terms">PAL 통합 이용약관</a> <a href="/privacy">개인정보처리방침</a></div>
+  <div>© 2026 PAL. All rights reserved.</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>관리자 — PALbrowser</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261217">
+<link rel="stylesheet" href="/pal_browser/style.css?v=20261222c">
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script src="/pal_browser/icons.js?v=20261201b" defer></script>
+<script src="/pal_browser/admin.js?v=20261221a" defer></script>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="/pal_browser"><span class="mark logo"><img src="/brand/svc/pal_browser.svg" alt="" width="30" height="30"></span>PALbrowser</a>
+  <nav class="nav-links"><a href="/pal_browser">소개</a><a href="/pal_browser/download">다운로드</a><a href="/pal_browser/update">업데이트</a></nav>
+</header><main>
+  <div class="dl-head"><h1>PALbrowser 관리자</h1><p>이용내역 · 계정별 내역 · 무결성 경고 · 앱 아이콘 정책 (최고관리자 전용)</p></div>
+  <div class="gate" id="box"><div class="ico"><i data-i="lock"></i></div><div class="gt"><b id="title">확인하는 중…</b><span id="text"></span></div><button type="button" class="btn primary" id="go" hidden>PAL SSO 로그인</button></div>
+  <div id="panel" hidden>
+    <div class="tabs" id="tabs"><button type="button" class="btn small primary" data-t="alerts">무결성 경고</button><button type="button" class="btn small" data-t="users">이용자 · 계정별 내역</button><button type="button" class="btn small" data-t="update">업데이트</button><button type="button" class="btn small" data-t="logo">앱 아이콘 정책</button></div>
+    <section id="view" class="cl-list"></section>
+  </div>
+  <div class="note"><i data-i="info"></i><span>이 화면의 내용은 이용약관·개인정보처리방침에 적은 항목(계정, 앱 버전, 무결성 검사 결과, 실행 기록)만 담고 있어요. 개인정보는 필요한 만큼만 보고, 내려받거나 밖으로 옮기지 마세요.</span></div>
+</main>
+</body>
+</html>

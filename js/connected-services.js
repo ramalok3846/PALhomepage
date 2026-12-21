@@ -119,7 +119,7 @@ window.PalConnected = [
   "name": "PALbrowser",
   "desc": "AI가 함께하는 가벼운 브라우저",
   "url": "/pal_browser",
-  "image": ""
+  "image": "/brand/svc/pal_browser.svg"
  },
  {
   "id": "putreceipt",
