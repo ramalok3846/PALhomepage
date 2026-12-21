@@ -31,7 +31,8 @@
   const L = PAL.curriculum.LEVELS, st = PAL.store, B = PAL.bank, root = $('#root');
   const TN = ['', '기본', '표준', '심화', '최상', '킬러'], KN = { choice: '객관식', short: '단답형', multi: '정답 多', essay: '서술형' };
   const kindOf = (it) => (it.style === 'multi' ? 'multi' : it.kind);
-  const F = { level: '', grade: '', sem: '', ch: '', concept: '', tier: '', kind: '', rate: '', ver: '', sort: 'order' };
+  const F = { level: '', grade: '', sem: '', ch: '', concept: '', tier: '', kind: '', cat: '', dedupe: '', rate: '', ver: '', sort: 'order' };
+  const CN = { 1: '기본 계산', 2: '문장형(독해)', 3: '서술형', 4: '창의·사고' };
   const LV = Object.keys(L); let list = [], live = null, quar = null; const have = new Set();
     /** 고른 학교급·학년의 조각만 받아 와요(전체를 고르면 모두) + 서버가 방금 올린 새 문제(실시간 피드) − 격리된 문제 */
   let loadKey = null, loadN = [0, 0];
@@ -43,9 +44,11 @@
       const lvs = level ? [level] : LV, jobs = [];
       lvs.forEach((lv) => { const n = L[lv].grades; for (let g = 1; g <= n; g++) if (!grade || String(g) === String(grade)) jobs.push([lv, g]); });
       const parts = []; loadN = [0, jobs.length];
+      const donated = await B.loadDonated('../data/'); // 기부로 들어와 독립 검증을 통과한 문제(고정 문제)
+      const dn = donated.filter((y) => (!level || y.info.level === level) && (!grade || String(y.info.grade) === String(grade)));
       const rebuild = () => {
         const ids = new Set(), out = [];
-        parts.concat([live.filter((y) => (!level || y.info.level === level) && (!grade || String(y.info.grade) === String(grade)))]).forEach((arr) => arr.forEach((y) => { if (!ids.has(y.id) && !quar.has(y.id)) { ids.add(y.id); out.push(y); } }));
+        parts.concat([dn, live.filter((y) => (!level || y.info.level === level) && (!grade || String(y.info.grade) === String(grade)))]).forEach((arr) => arr.forEach((y) => { if (!ids.has(y.id) && !quar.has(y.id)) { ids.add(y.id); out.push(y); } }));
         list = out;
       };
       // 첫 조각이 오면 바로 보여 주고, 나머지는 하나씩 받아 오는 대로 합쳐요(전체를 고르면 12조각 — 한꺼번에 기다리지 않아요)
@@ -69,7 +72,7 @@
   const items = new Map();
   const loadBasket = () => { items.clear(); ((lsGet(BK, {}) || {}).items || []).forEach((it) => { if (it && it.id && it.info) items.set(it.id, it); }); };
   loadBasket();
-  const snap = (x) => ({ id: x.id, info: x.info, ck: x.ck, seed: x.seed, tier: x.tier, kind: x.kind, style: x.style, ci: x.ci, lvl: x.lvl });
+  const snap = (x) => ({ id: x.id, info: x.info, ck: x.ck, seed: x.seed, tier: x.tier, kind: x.kind, style: x.style, ci: x.ci, lvl: x.lvl, cat: x.cat, sg: x.sg, st: x.st });
   const persist = () => lsSet(BK, { v: 1, t: Date.now(), items: Array.from(items.values()).slice(-300) });
   const basket = {
     get size() { return items.size; }, has: (id) => items.has(id), list: () => Array.from(items.values()),
@@ -91,7 +94,8 @@
   const rate = (x) => B.pct(stat[x.id]);
 
   function filtered() {
-    let r = list.filter((x) => (!F.level || x.info.level === F.level) && (!F.grade || String(x.info.grade) === F.grade) && (!F.sem || String(x.info.semester) === F.sem) && (!F.ch || x.ck === F.ch) && (F.concept === '' || String(x.ci) === F.concept) && (!F.tier || String(x.tier) === F.tier) && (!F.kind || kindOf(x) === F.kind) && (!F.ver || String(x.lvl) === F.ver));
+    let r = list.filter((x) => (!F.level || x.info.level === F.level) && (!F.grade || String(x.info.grade) === F.grade) && (!F.sem || String(x.info.semester) === F.sem) && (!F.ch || x.ck === F.ch) && (F.concept === '' || String(x.ci) === F.concept) && (!F.tier || String(x.tier) === F.tier) && (!F.kind || kindOf(x) === F.kind) && (!F.cat || String(x.cat) === F.cat) && (!F.ver || String(x.lvl) === F.ver));
+    if (F.dedupe) { const seen = new Set(); r = r.filter((x) => { if (!x.sg) return true; const k = x.ck + '|' + kindOf(x) + '|' + x.sg; if (seen.has(k)) return false; seen.add(k); return true; }); } // 숫자만 다른 같은 틀은 하나만
     if (F.rate) r = r.filter((x) => { const p = rate(x); return p !== null && (F.rate === 'low' ? p < 40 : F.rate === 'mid' ? p >= 40 && p < 75 : p >= 75); });
     if (F.sort === 'low') r = r.slice().sort((a, b) => (rate(a) ?? 101) - (rate(b) ?? 101));
     else if (F.sort === 'tier') r = r.slice().sort((a, b) => a.tier - b.tier);
@@ -115,7 +119,7 @@
 
   /** 지금 고른 조건(개념까지)으로 PALMathBank 문제를 뽑아 시험을 만들어요 */
   function makeExam(n, mode) {
-    const all = filtered(), seen = B.seenSet(); if (!all.length) return PM.toast('조건에 맞는 문제가 없어요');
+    const all = filtered().filter((x) => !x.st), seen = B.seenSet(); if (!all.length) return PM.toast('조건에 맞는 문제가 없어요(기부 문제는 아직 시험 만들기에 쓸 수 없어요)');
     const fresh = all.filter((x) => !seen[x.id]), src = (fresh.length >= n ? fresh : all).slice();
     for (let i = src.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [src[i], src[j]] = [src[j], src[i]]; }
     const pick = src.slice(0, Math.min(n, src.length)), pi = [], idx = {};
@@ -223,12 +227,12 @@
     PM.mount(root,
       el('div', { class: 'kicker' }, 'SMART PALMATHBANK'), el('h1', {}, 'PALMathBank'), PM.bankBadge(),
       el('p', { class: 'lead' }, `Python(sympy)로 따로 다시 풀어 정답이 일치한 문제 ${list.filter((x) => x.lvl === 2).length.toLocaleString()}개와 서술형 ${list.filter((x) => x.lvl === 1).length}개가 들어 있어요. 이용 기록을 바탕으로 새 문제가 자동으로 계속 늘어나고, 문제마다 풀어 본 사람들의 정답률이 쌓여요.`),
-      el('div', { class: 'card' }, el('div', { class: 'setgrid' }, sel('level', '학교급', levels), sel('grade', '학년', grades), sel('sem', '학기', [['', '전체'], ['1', '1학기'], ['2', '2학기']]), sel('ch', '단원', [['', '전체']].concat(chapters())), sel('concept', '개념', [['', '전체']].concat(concepts())), sel('tier', '난이도', [['', '전체']].concat([1, 2, 3, 4, 5].map((n) => [String(n), TN[n]]))), sel('kind', '유형', [['', '전체'], ['choice', '객관식'], ['short', '단답형'], ['multi', '정답 多'], ['essay', '서술형']]), sel('rate', '정답률', [['', '전체'], ['low', '40% 미만'], ['mid', '40~75%'], ['high', '75% 이상']]), sel('ver', '검증', [['', '전체'], ['2', '독립 풀이 일치'], ['1', '서술형 구조']]), sel('sort', '정렬', [['order', '기본'], ['low', '정답률 낮은 순'], ['tier', '난이도 순']]))),
+      el('div', { class: 'card' }, el('div', { class: 'setgrid' }, sel('level', '학교급', levels), sel('grade', '학년', grades), sel('sem', '학기', [['', '전체'], ['1', '1학기'], ['2', '2학기']]), sel('ch', '단원', [['', '전체']].concat(chapters())), sel('concept', '개념', [['', '전체']].concat(concepts())), sel('tier', '난이도', [['', '전체']].concat([1, 2, 3, 4, 5].map((n) => [String(n), TN[n]]))), sel('kind', '유형', [['', '전체'], ['choice', '객관식'], ['short', '단답형'], ['multi', '정답 多'], ['essay', '서술형']]), sel('cat', '문제 성격', [['', '전체'], ['1', '기본 계산'], ['2', '문장형(독해)'], ['3', '서술형'], ['4', '창의·사고']]), sel('dedupe', '비슷한 문제', [['', '모두 보기'], ['1', '같은 틀은 하나만']]), sel('rate', '정답률', [['', '전체'], ['low', '40% 미만'], ['mid', '40~75%'], ['high', '75% 이상']]), sel('ver', '검증', [['', '전체'], ['2', '독립 풀이 일치'], ['1', '서술형 구조']]), sel('sort', '정렬', [['order', '기본'], ['low', '정답률 낮은 순'], ['tier', '난이도 순']]))),
       el('div', { class: 'row', style: 'margin:10px 2px;gap:8px;flex-wrap:wrap' }, el('b', {}, rec ? '나에게 맞는 추천 문제' : `${r.length.toLocaleString()}문제`), loadN[0] < loadN[1] ? el('span', { class: 'muted', style: 'font-size:.8rem' }, `불러오는 중 ${loadN[0]}/${loadN[1]}`) : null, el('span', { class: 'grow' }),
         el('button', { class: 'btn btn-primary btn-sm', title: '담은 문제를 보고, 빼고, 풀어요', onclick: () => { mode = 'basket'; bpage = 0; draw(); } }, `담은 문제 보기 (${basket.size})`),
         r.length ? el('button', { class: 'btn btn-ghost btn-sm', title: '지금 보이는 쪽의 문제를 모두 담아요', onclick: () => addMany(r.slice(page * PER, page * PER + PER), '이 쪽') }, '이 쪽 모두 담기') : null,
         r.length ? el('button', { class: 'btn btn-ghost btn-sm', title: `지금 고른 조건의 문제를 담아요(바구니는 최대 ${CAP}개)`, onclick: () => addMany(r, '조건에 맞는') }, '조건 전체 담기') : null,
-        el('button', { class: 'btn btn-ghost btn-sm', title: '학교급·학년·학기·단원·개념·난이도·유형·정답률 필터를 모두 지워요', onclick: () => { Object.assign(F, { level: '', grade: '', sem: '', ch: '', concept: '', tier: '', kind: '', rate: '', ver: '' }); rec = null; page = 0; draw(); } }, '필터 초기화'),
+        el('button', { class: 'btn btn-ghost btn-sm', title: '학교급·학년·학기·단원·개념·난이도·유형·정답률 필터를 모두 지워요', onclick: () => { Object.assign(F, { level: '', grade: '', sem: '', ch: '', concept: '', tier: '', kind: '', cat: '', dedupe: '', rate: '', ver: '' }); rec = null; page = 0; draw(); } }, '필터 초기화'),
         rec ? el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { rec = null; page = 0; draw(); } }, '전체 보기') : null,
         el('button', { class: 'btn btn-primary btn-sm', onclick: () => { const wr = st.get().wrong.map((w) => w.q && w.q.bankId).filter(Boolean); rec = B.recommend(list, st.get().progress, wr, 10); page = 0; if (!rec.length) { rec = null; PM.toast('추천할 새 문제가 없어요'); } draw(); } }, icon('repeat', 16), rec ? '다시 추천받기' : '나에게 맞는 문제 10개'),
         el('button', { class: 'btn btn-ghost btn-sm', title: '지금 고른 조건에서 아직 안 푼 문제를 무작위로 10개 뽑아요', onclick: () => { const seen = B.seenSet(), all = filtered(), pool = all.filter((x) => !seen[x.id]); const src = pool.length >= 10 ? pool : all, pick = []; const used = new Set(); while (pick.length < Math.min(10, src.length)) { const k = Math.floor(Math.random() * src.length); if (!used.has(k)) { used.add(k); pick.push(src[k]); } } rec = pick; page = 0; if (!rec.length) { rec = null; PM.toast('조건에 맞는 문제가 없어요'); } draw(); } }, icon('grid', 16), '무작위 10문제')), mine(),

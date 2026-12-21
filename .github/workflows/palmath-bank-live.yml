@@ -8,7 +8,7 @@
 name: palmath-bank-live
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '17 2,14 * * *'   # 하루 2번(한국 11:17 · 23:17) — 같은 문제가 더미처럼 쏟아지지 않게 천천히, 대신 다양하게
   workflow_dispatch:
 permissions:
   contents: read
