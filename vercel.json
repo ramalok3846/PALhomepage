@@ -58,6 +58,10 @@
       "destination": "/site/services"
     },
     {
+      "source": "/home-new",
+      "destination": "/site/home-new"
+    },
+    {
       "source": "/palcss1",
       "destination": "/site/palcss1"
     },
@@ -351,6 +355,11 @@
     {
       "source": "/services.html",
       "destination": "/services",
+      "permanent": true
+    },
+    {
+      "source": "/home-new.html",
+      "destination": "/home-new",
       "permanent": true
     },
     {

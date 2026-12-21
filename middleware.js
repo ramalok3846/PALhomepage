@@ -67,6 +67,7 @@ const SITE = {
       "/refund": "/site/refund.html",
       "/support": "/site/support.html",
       "/services": "/site/services.html",
+      "/home-new": "/site/home-new.html",
       "/palcss1": "/site/palcss1.html",
       "/test": "/site/test.html",
       "/account": "/site/account.html",
@@ -92,7 +93,8 @@ const SITE = {
       "/admin": "/admin/index.html"
     },
     "mobile": {
-      "/": "/mobile/index.html"
+      "/": "/mobile/index.html",
+      "/home-new": "/mobile/home-new.html"
     }
   },
   "aliases": {
