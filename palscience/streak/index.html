@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기록 — PALScience</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<script src="../js/icons.js"></script><script src="../js/content.js"></script><script src="../js/store.js"></script><script src="../js/engine.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261129d" defer></script>
+<script src="../js/app.js"></script>
+<noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+</head>
+<body>
+<main class="wrap page">
+  <h1>학습 기록</h1><p class="lead">꾸준함이 실력이에요. 나의 공부 흔적을 한눈에 봐요.</p>
+  <section class="grid g4 sec" id="top"></section>
+  <section class="sec grid g2">
+    <div class="card"><h3>이번 주 푼 문제</h3><div id="week" style="margin-top:12px"></div></div>
+    <div class="card"><h3>학습 달력 <span class="muted" style="font-weight:500;font-size:.8rem">(최근 17주)</span></h3><div class="heat" id="heat" style="margin-top:10px"></div></div>
+  </section>
+  <section class="sec"><h2>배지</h2><div class="badges" id="badges"></div></section>
+  <section class="sec card"><h3>단원별 숙련도</h3><div id="mast"></div></section>
+  <p class="faint" style="font-size:.8rem;margin-top:24px;text-align:center" id="sync"></p>
+</main>
+<script>
+(async () => {
+  const { $, el } = PM;
+  const u = await PM.boot({ active: 'streak/' });
+  if (!u) return;
+  const st = PAL.store, d = st.get(), C = PAL.content;
+  const lv = st.levelOf(d.xp), tot = Object.values(d.streak.days).reduce((a, x) => a + x.n, 0), cor = Object.values(d.streak.days).reduce((a, x) => a + x.c, 0);
+  const live = d.streak.last === st.dayKey() || d.streak.last === st.dayKey(st.addDays(new Date(), -1));
+  $('#top').innerHTML = `<div class="card stat"><b>${live ? d.streak.cur : 0}일</b><span>연속 학습 (최고 ${d.streak.best || 0}일)</span></div>
+    <div class="card stat"><b>Lv.${lv}</b><span>${d.xp} XP</span></div>
+    <div class="card stat"><b>${tot}문제</b><span>누적 푼 문제</span></div>
+    <div class="card stat"><b>${tot ? Math.round((cor / tot) * 100) : 0}%</b><span>전체 정답률</span></div>`;
+  const wk = st.weekStats(), mx = Math.max(5, ...wk.map((x) => x.n));
+  $('#week').replaceChildren(el('div', { style: 'display:flex;align-items:flex-end;gap:10px;height:140px' }, wk.map((x) => el('div', { style: 'flex:1;text-align:center' }, el('div', { style: `height:${Math.round((x.n / mx) * 100)}px;background:linear-gradient(var(--primary-light),var(--primary));border-radius:8px 8px 3px 3px;min-height:3px` }), el('div', { class: 'muted', style: 'font-size:.74rem;margin-top:4px' }, x.label + ' ' + x.n)))));
+  const cells = []; const start = st.addDays(new Date(), -(17 * 7 - 1)); start.setDate(start.getDate() - start.getDay());
+  for (let i = 0; i < 17 * 7 + 7; i++) { const day = st.addDays(start, i); if (day > new Date()) break; const v = d.streak.days[st.dayKey(day)]; const n = v ? v.n : 0; cells.push(`<i class="${n === 0 ? '' : n < 4 ? 'l1' : n < 10 ? 'l2' : 'l3'}" title="${st.dayKey(day)}: ${n}문제"></i>`); }
+  $('#heat').innerHTML = cells.join('');
+  $('#badges').replaceChildren(...st.badges().map((b) => el('div', { class: 'badge' + (b.ok ? '' : ' off') }, el('div', { class: 'e', html: PM.icon(b.icon, 30) }), el('b', {}, b.name), el('span', {}, b.desc))));
+  const prog = Object.values(d.progress).filter((p) => p.unit && p.total).sort((a, b) => b.last - a.last).slice(0, 10);
+  $('#mast').replaceChildren(...(prog.length ? prog.map((p) => { const m = st.mastery(p.unit.id); return el('div', { class: 'list-row' }, el('div', { class: 'grow' }, el('div', { style: 'font-weight:700' }, p.unit.title), el('div', { class: 'muted', style: 'font-size:.78rem' }, `${C.LEVELS[p.unit.level].name} · ${C.TYPES[p.unit.type]} · 최고 ${m.best}점 · ${m.stage}/5단계`)), el('div', { class: 'bar', style: 'width:110px' }, el('i', { style: `width:${m.pct}%` }))); }) : [el('div', { class: 'empty' }, '아직 푼 단원이 없어요.')]));
+  const sync = () => ($('#sync').textContent = PM.user ? ({ saved: 'PAL 계정에 안전하게 저장돼요', saving: '저장 중…', offline: '오프라인 — 이 기기에 먼저 저장했어요', idle: '' }[st.status()] || '') : '게스트 기록은 이 기기에만 저장돼요. 로그인하면 계정에 이어서 저장돼요.');
+  sync(); st.onChange(sync);
+})();
+</script>
+</body>
+</html>
