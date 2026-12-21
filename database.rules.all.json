@@ -462,6 +462,10 @@
           ".validate": "!newData.exists() || (newData.hasChildren(['md','agreed','at']) && newData.child('md').isString() && newData.child('md').val().matches(/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/) && newData.child('agreed').val() === true && newData.child('at').isNumber())",
           "$other": { ".validate": "$other === 'md' || $other === 'agreed' || $other === 'at' || $other === 'v'" }
         },
+        "prefs": {
+          ".validate": "!newData.exists() || newData.hasChildren()",
+          "$k": { ".validate": "newData.isBoolean() || (newData.isString() && newData.val().length <= 120)" }
+        },
         "$other": { ".validate": false }
       }
     },

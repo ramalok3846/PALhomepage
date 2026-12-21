@@ -197,3 +197,4 @@ html { scroll-behavior: smooth; }
   .ld .ld-cols, .ld .ld-steps { margin-top: 28px; }
   .ld .ld-cta { padding-block: 48px; }
 }
+.pal-calm *, .pal-calm *::before, .pal-calm *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; scroll-behavior: auto !important; }

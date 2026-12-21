@@ -200,6 +200,8 @@
     if (window.PalLanding) go(); else loadJs('/js/landing-render.js?v=20261222d', go);
   }
 
+  try { if (localStorage.getItem('pal_motion') === 'off') document.documentElement.classList.add('pal-calm'); } catch (e) {}
+
   var y = String(new Date().getFullYear());
   all('.yr').forEach(function (el) { el.textContent = y; });
 })();

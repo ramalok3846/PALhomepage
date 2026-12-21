@@ -9,7 +9,7 @@ const db = getDatabase(app);
 const root = document.getElementById('mb-root');
 document.getElementById('mb-yr').textContent = new Date().getFullYear();
 Mb.shell('account');
-document.getElementById('mb-hero').replaceWith(Mb.hero('MY ACCOUNT', '내 계정', '프로필과 로그인 정보, 개인정보 동의를 한곳에서 관리해요.'));
+document.getElementById('mb-hero').replaceWith(Mb.hero('MY ACCOUNT', '내 계정', '프로필, 환경 설정, 알림, 로그인·보안, 개인정보 동의를 한곳에서 관리해요.'));
 const P = () => window.palAuth;
 const BIRTH_V = '2026-11';
 
@@ -193,6 +193,94 @@ function consentCard(u, d) {
     h('div', { class: 'mb-acts', style: 'margin-top:14px' }, h('a', { class: 'mb-btn sm', href: '/terms', text: '이용약관' }), h('a', { class: 'mb-btn sm', href: '/privacy', text: '개인정보처리방침' })));
 }
 
+// ---------- 환경 설정 · 알림 · 소개 · 내 정보 (profiles/{uid}/prefs 에 저장) ----------
+// 저장 값은 짧은 글자·켜기/끄기뿐이에요. 본인만 읽고 쓸 수 있어요(규칙: profiles/$uid/prefs).
+const PREF_DEF = { theme: 'system', motion: 'on', start: 'home', bio: '', interests: '', nSvc: true, nSec: true, nBill: true, nEvent: false, nTips: false, nDigest: 'off', showBio: true, lang: 'ko' };
+const prefsOf = (d) => Object.assign({}, PREF_DEF, (d.profile && d.profile.prefs) || {});
+function savePref(u, k, v) { return update(ref(db, `profiles/${u.uid}/prefs`), { [k]: v }); }
+
+function applyLocal(k, v) {
+  try {
+    if (k === 'theme') {
+      if (v === 'light' || v === 'dark') { localStorage.setItem('pal_theme', v); document.documentElement.setAttribute('data-theme', v); }
+      else { localStorage.removeItem('pal_theme'); document.documentElement.removeAttribute('data-theme'); }
+    }
+    if (k === 'motion') { if (v === 'off') localStorage.setItem('pal_motion', 'off'); else localStorage.removeItem('pal_motion'); document.documentElement.classList.toggle('pal-calm', v === 'off'); }
+  } catch (e) {}
+}
+const sw = (u, d, key, title, small) => {
+  const pr = prefsOf(d), cb = h('input', { type: 'checkbox', checked: pr[key] === true });
+  cb.addEventListener('change', () => guard(cb, async () => { await savePref(u, key, cb.checked); d.profile.prefs = Object.assign({}, d.profile.prefs, { [key]: cb.checked }); Mb.toast('저장했어요.'); }).catch(() => { cb.checked = !cb.checked; }));
+  return h('label', { class: 'mb-sw', style: 'margin:0 0 14px' }, cb, h('i'), h('span', null, h('b', { text: title }), small ? h('small', { text: small }) : null));
+};
+const sel = (u, d, key, label, opts, help) => {
+  const pr = prefsOf(d), s = h('select', { 'aria-label': label }, opts.map(([v, t]) => h('option', { value: v, text: t })));
+  s.value = pr[key];
+  s.addEventListener('change', () => guard(s, async () => { await savePref(u, key, s.value); d.profile.prefs = Object.assign({}, d.profile.prefs, { [key]: s.value }); applyLocal(key, s.value); Mb.toast('저장했어요.'); }));
+  return row(label, h('div', null, s, help ? h('small', { text: help }) : null));
+};
+
+function aboutCard(u, d, rerender) {
+  const pr = prefsOf(d), m = msgBox();
+  const bio = h('textarea', { rows: 3, maxlength: 120, placeholder: '나를 한 줄로 소개해 보세요. (120자)', 'aria-label': '소개' });
+  bio.value = pr.bio || '';
+  const it = h('input', { type: 'text', maxlength: 80, placeholder: '예: 수학, 발표 자료, 퀴즈', 'aria-label': '관심 분야', value: pr.interests || '' });
+  const save = h('button', { type: 'button', class: 'mb-btn pri sm', text: '저장' });
+  save.addEventListener('click', () => guard(save, async () => {
+    await update(ref(db, `profiles/${u.uid}/prefs`), { bio: bio.value.trim().slice(0, 120), interests: it.value.trim().slice(0, 80) });
+    d.profile.prefs = Object.assign({}, d.profile.prefs, { bio: bio.value.trim(), interests: it.value.trim() }); m.say('저장했어요.', true);
+  }));
+  return card('about', 'user', '소개 · 관심 분야', '나를 알려 주는 짧은 소개예요. 내가 정한 만큼만 쓰이고, 비워 둬도 괜찮아요.',
+    row('한 줄 소개', bio), row('관심 분야', h('div', null, it, h('small', { text: '쉼표로 나눠 적어요. 서비스 추천 문구에 참고해요.' }))),
+    sw(u, d, 'showBio', '소개를 프로필에 보이기', '끄면 소개와 관심 분야는 나만 볼 수 있어요.'),
+    m, h('div', { class: 'mb-acts' }, save));
+}
+
+function settingsCard(u, d) {
+  return card('settings', 'info', '화면 · 환경 설정', '이 기기에서 PAL을 쓸 때의 기본 모양이에요. 저장하면 계정에 남아요.',
+    sel(u, d, 'theme', '화면 모드', [['system', '기기 설정 따라가기'], ['light', '라이트'], ['dark', '다크']], '바꾸면 바로 적용돼요.'),
+    sel(u, d, 'motion', '움직임', [['on', '기본 (부드러운 전환)'], ['off', '줄이기']], '화면 전환·나타나기 효과를 줄여요.'));
+}
+
+function notifyCard(u, d) {
+  const locked = Mb.minorRestricted(d.minor);
+  return card('notify', 'mail', '알림 설정', '받을 메일을 직접 골라요. 로그인·결제 같은 꼭 필요한 안내는 끌 수 없는 항목이에요.',
+    h('div', { class: 'mb-gift', style: 'grid-template-columns:auto 1fr;margin-bottom:14px' }, h('div', { class: 'gi' }, ic('lock')), h('div', null, h('b', { text: '필수 안내' }), h('small', { text: '약관 변경, 보안 문제(비밀번호 변경·의심스러운 로그인), 탈퇴 처리 안내는 항상 보내요.' }))),
+    sw(u, d, 'nSvc', '서비스 공지 · 점검 안내', '점검, 장애, 서비스 통합 같은 이용에 영향이 있는 소식이에요.'),
+    sw(u, d, 'nSec', '새 로그인 알림', '처음 보는 기기에서 로그인하면 알려 줘요.'),
+    sw(u, d, 'nBill', '결제 · 영수증 · 크레딧', '결제 완료, 환불, 크레딧 소진·만료 안내예요.'),
+    locked ? h('div', { class: 'mb-msg info', text: '만 14세 미만 회원은 이벤트·소식 메일을 받을 수 없어요.' }) : h('div', null,
+      sw(u, d, 'nEvent', '이벤트 · 혜택 (선택)', '쿠폰, 이벤트, 기념일 혜택 소식이에요.'),
+      sw(u, d, 'nTips', '새 기능 · 사용 팁 (선택)', '새로 나온 서비스와 쓰는 방법을 알려 드려요.'),
+      sel(u, d, 'nDigest', '소식 모아 받기', [['off', '바로 받기'], ['week', '주 1회 모아서'], ['month', '월 1회 모아서']], '선택 소식 메일을 한꺼번에 받아요.')));
+}
+
+function activityCard(u, d) {
+  const md = u.metadata || {}, t = (x) => (x ? Mb.fmtDate(Date.parse(x)) : '-');
+  const ids = providers(u);
+  const dl = h('button', { type: 'button', class: 'mb-btn', text: '내 정보 내려받기 (JSON)' });
+  dl.prepend(ic('send'));
+  dl.addEventListener('click', () => guard(dl, async () => {
+    const out = { exportedAt: new Date().toISOString(), uid: u.uid, email: u.email || '', displayName: u.displayName || '', emailVerified: !!u.emailVerified, providers: ids, createdAt: md.creationTime || '', lastSignIn: md.lastSignInTime || '',
+      profile: Object.assign({}, d.profile, { photo: d.profile.photo ? '(저장된 사진 있음)' : undefined }), consent: d.consent || null };
+    const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+    const a = h('a', { href: URL.createObjectURL(blob), download: 'pal-my-data.json' }); document.body.appendChild(a); a.click(); a.remove();
+    Mb.toast('내 정보를 내려받았어요.');
+  }));
+  const back = h('button', { type: 'button', class: 'mb-btn', text: '설정 모두 기본으로' });
+  back.addEventListener('click', async () => {
+    if (!(await Mb.dialog({ title: '설정을 기본으로 되돌릴까요?', text: '화면 · 알림 · 소개 설정이 처음 값으로 돌아가요. 프로필 사진과 동의 내역은 그대로예요.', ok: '되돌리기' }))) return;
+    await guard(back, async () => { await remove(ref(db, `profiles/${u.uid}/prefs`)); applyLocal('theme', 'system'); applyLocal('motion', 'on'); Mb.toast('기본 설정으로 되돌렸어요.'); render(window.palAuth.currentUser()); });
+  });
+  return card('activity', 'clock', '내 활동 · 내 정보', '가입과 로그인 기록, 그리고 내가 맡겨 둔 정보를 확인해요.',
+    row('가입일', Mb.fmtDate(md.creationTime ? Date.parse(md.creationTime) : 0)),
+    row('마지막 로그인', t(md.lastSignInTime)),
+    row('로그인 방식', (ids.length ? ids.map((i) => ({ password: '이메일 · 비밀번호', 'google.com': 'Google' }[i] || i)) : ['이메일 · 비밀번호']).join(' · ')),
+    row('이메일 인증', u.emailVerified ? h('span', { class: 'mb-pill ok' }, ic('check'), '인증됨') : h('span', { class: 'mb-pill warn', text: '인증 전' })),
+    row('저장된 정보', h('div', null, '이름 · 이메일 · 프로필 사진 · 생일(선택) · 동의 기록 · 설정', h('small', { text: '결제 정보는 이곳에 저장되지 않아요. 요금제와 결제는 내 요금제 · 크레딧에서 봐요.' }))),
+    h('div', { class: 'mb-acts', style: 'margin-top:14px' }, dl, back, h('a', { class: 'mb-btn', href: '/billing', text: '내 요금제 · 크레딧' }), h('a', { class: 'mb-btn', href: '/support', text: '문의하기' })));
+}
+
 function dangerCard(u) {
   // 재인증 방식: Google 이 연결된 계정은 Google 로그인 창(가입한 같은 계정만 통과), 비밀번호만 있는 계정은 비밀번호. 최종 확인은 서버(/api/account)가 한 번 더 해요.
   const ids = providers(u), useGoogle = ids.includes('google.com'), usePw = !useGoogle && (ids.includes('password') || !ids.length);
@@ -231,10 +319,11 @@ async function render(u) {
   root.replaceChildren(h('div', { class: 'mb-spin', role: 'status' }));
   const d = await load(u);
   if (my !== seq) return;
+  { const pr = prefsOf(d); applyLocal('theme', pr.theme); applyLocal('motion', pr.motion); }
   const re = () => { render(window.palAuth.currentUser()); };
-  const SIDE = [['profile', 'user', '프로필'], ['security', 'shield', '보안'], ['privacy', 'gift', '개인정보 · 혜택'], ['consents', 'check', '동의 내역'], ['danger', 'trash', '회원 탈퇴']];
+  const SIDE = [['profile', 'user', '프로필'], ['about', 'user', '소개 · 관심'], ['settings', 'info', '환경 설정'], ['notify', 'mail', '알림 설정'], ['security', 'shield', '보안'], ['privacy', 'gift', '개인정보 · 혜택'], ['consents', 'check', '동의 내역'], ['activity', 'clock', '내 활동 · 정보'], ['danger', 'trash', '회원 탈퇴']];
   const side = h('nav', { class: 'mb-side', 'aria-label': '계정 메뉴' }, SIDE.map((s, i) => h('a', { href: '#' + s[0], class: (i === 0 ? 'on ' : '') + (s[0] === 'danger' ? 'danger' : ''), 'data-k': s[0] }, ic(s[1]), s[2])));
-  const main = h('div', { class: 'mb-main' }, profileCard(u, d, re), securityCard(u, re), privacyCard(u, d, re), consentCard(u, d), dangerCard(u));
+  const main = h('div', { class: 'mb-main' }, profileCard(u, d, re), aboutCard(u, d, re), settingsCard(u, d), notifyCard(u, d), securityCard(u, re), privacyCard(u, d, re), consentCard(u, d), activityCard(u, d), dangerCard(u));
   root.replaceChildren(h('div', { class: 'mb-cols' }, side, main));
   if (window.IntersectionObserver) {
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) side.querySelectorAll('a').forEach((a) => a.classList.toggle('on', a.dataset.k === e.target.id)); }), { rootMargin: '-25% 0px -65% 0px' });
