@@ -1,0 +1,77 @@
+# PALbrowser 배포 파일(설치 파일 · APK · 업데이트 패키지)을 Firebase Storage releases/ 에 올려요. (손으로 한 번 실행: Actions > palbrowser-release > Run workflow)
+#   1) 빌드한 파일 3개를 이 저장소의 "비공개" GitHub Release 자산으로 올려요 (저장소 폴더에 넣지 않아요 — 사이트가 모든 파일을 공개로 내보내기 때문)
+#        gh release create palbrowser-v0.5.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip
+#   2) 이 워크플로에 그 태그를 넣어 실행해요. 서명된 목록(pal_browser/release.json)과 해시가 다르면 올리지 않아요.
+#   3) 올리기 전에 기존 파일은 releases/backup/ 으로 복사해 둬요. (되돌리기용)
+name: palbrowser-release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'GitHub Release 태그 (예: palbrowser-v0.5.0)'
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: palbrowser-release
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 릴리스 파일 받기 (비공개 릴리스 자산)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p in
+          gh release download "$TAG" --dir in
+          ls -l in
+      - name: 서명된 목록(pal_browser/release.json)과 해시 대조
+        run: |
+          set -e
+          check() {
+            want=$(jq -r "$2" pal_browser/release.json)
+            got=$(sha256sum "in/$1" | cut -d' ' -f1)
+            if [ "$want" != "$got" ]; then echo "해시가 목록과 달라요: $1 (목록 $want / 파일 $got)"; exit 1; fi
+            echo "일치: $1"
+          }
+          check PALbrowserSetup.exe '.installer.sha256'
+          check PALbrowserSetup.apk '.android.apk.sha256'
+          check PALbrowser-update.zip '.package.sha256'
+          mkdir -p site-out
+          cp in/PALbrowserSetup.exe in/PALbrowserSetup.apk in/PALbrowser-update.zip site-out/
+      - name: 서비스 계정 키 만들기 · 기존 파일 백업
+        env:
+          CE: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          PK: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+          PID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+        run: |
+          set -e
+          if [ -z "$CE" ] || [ -z "$PK" ] || [ -z "$PID" ] || [ -z "$BUCKET" ]; then echo "Secrets(FIREBASE_*)가 없어요."; exit 1; fi
+          node -e 'const fs=require("fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/sa.json",JSON.stringify({type:"service_account",project_id:process.env.PID,client_email:process.env.CE,private_key:process.env.PK.replace(/\\n/g,"\n")}))'
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet
+          stamp=$(date -u +%Y%m%d%H%M%S)
+          for f in PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip; do
+            if gcloud storage ls "gs://$BUCKET/releases/$f" > /dev/null 2>&1; then
+              gcloud storage cp "gs://$BUCKET/releases/$f" "gs://$BUCKET/releases/backup/$f.$stamp" --quiet
+              echo "백업: releases/backup/$f.$stamp"
+            else
+              echo "기존 파일 없음: $f"
+            fi
+          done
+      - name: Firebase Storage releases/ 에 올리기 → /api/download 가 이 파일을 내려줘요
+        uses: google-github-actions/upload-cloud-storage@v2
+        with:
+          path: site-out
+          parent: false
+          destination: ${{ secrets.FIREBASE_STORAGE_BUCKET }}/releases
+          process_gcloudignore: false
+      - name: 올라간 파일 확인
+        env:
+          BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+        run: gcloud storage ls -l "gs://$BUCKET/releases/PALbrowserSetup.exe" "gs://$BUCKET/releases/PALbrowserSetup.apk" "gs://$BUCKET/releases/PALbrowser-update.zip"

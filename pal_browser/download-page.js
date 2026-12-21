@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var CONSENT_V = '2026-12-01';
+  var CONSENT_V = '2026-12-21';
   var DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var icon = function (n) { return window.PalbIcon ? window.PalbIcon(n) : ''; };

@@ -179,3 +179,8 @@ footer.site a { margin: 0 7px; white-space: nowrap; color: var(--sub); }
 @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } .flow { grid-template-columns: 1fr; } .nav { padding: 10px 16px; gap: 12px; } .nav-links { order: 3; width: 100%; gap: 14px; } .cta { padding: 24px; } }
 @media (max-width: 520px) { .dlg footer { flex-wrap: wrap; } .dlg footer .hint { flex-basis: 100%; } .dlg footer .btn { flex: 1; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* PAL 로그인 연결 창 (app-auth.html) · 변경 내용 목록 */
+.auth-card { max-width: 520px; margin: 12vh auto 0; display: grid; gap: 14px; }
+#relNotes { margin: 6px 0 0 18px; }
+#relNotes li { margin: 2px 0; }

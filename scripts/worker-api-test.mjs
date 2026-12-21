@@ -419,7 +419,7 @@ setAt('users/M2/consent', null);
   setAt('users/DL1/downloadConsent/pal_browser', { v: '2000-01-01', at: 1 });
   d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'));
   ok(d.status === 403, '다운로드: 옛 버전 동의는 인정되지 않음');
-  setAt('users/DL1/downloadConsent/pal_browser', { v: '2026-12-01', at: Date.now() });
+  setAt('users/DL1/downloadConsent/pal_browser', { v: '2026-12-21', at: Date.now() });
   d = await get('?file=PALbrowserSetup.exe', mintIdToken('DL1'));
   ok(d.status === 200 && d.body.ttl === 60 && /X-Goog-Signature=/.test(d.body.url) && /attachment/.test(decodeURIComponent(d.body.url)) && d.body.expiresAt > Date.now(), '다운로드: 동의 후 기본 60초 서명 링크 발급');
   ok(/X-Goog-Expires=60&/.test(d.body.url), '다운로드: 링크 유효시간이 서명에 60초로 들어감');

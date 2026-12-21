@@ -12,6 +12,7 @@
 <script src="/js/pal-sso.js?v=20261218b"></script>
 <script src="/pal_browser/icons.js?v=20261201b" defer></script>
 <script src="/pal_browser/account.js?v=20261201b" defer></script>
+<script src="/pal_browser/release-info.js?v=20261221a" defer></script>
 <script src="/js/pal-analytics.js" defer></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 <script src="/js/pal-shield.js?v=20261218d"></script>
@@ -29,7 +30,7 @@
 <main>
   <section class="hero">
     <div>
-      <span class="eyebrow"><i data-i="spark"></i> 초기 버전 0.4.0 · Windows · Android</span>
+      <span class="eyebrow"><i data-i="spark"></i> 초기 버전 <span data-rel="version">0.5.0</span> · Windows · Android</span>
       <h1>보던 화면 옆에서<br><em>바로 도와주는</em> 브라우저</h1>
       <p class="lead">PALbrowser는 AI 패널이 화면에 함께 있는 가벼운 브라우저예요. 지금 보고 있는 페이지를 요약하고, 설명하고, 번역하고, 문제가 있는 곳을 짚어 줘요.</p>
       <div class="actions">
@@ -86,7 +87,8 @@
     <details class="faq"><summary>Windows에서 경고 화면이 떠요</summary><p>아직 코드 서명이 없어 SmartScreen 경고가 뜰 수 있어요. 내려받은 파일의 SHA-256 값이 다운로드 페이지의 값과 같은지 확인한 뒤 실행해 주세요.</p></details>
     <details class="faq"><summary>Android에서 설치가 막혀요</summary><p>"출처를 알 수 없는 앱" 설치를 허용해야 할 수 있어요. 설정에서 사용 중인 브라우저(또는 파일 앱)의 설치 허용을 켠 뒤 다시 열어 주세요.</p></details>
     <details class="faq"><summary>iPhone이나 Mac용은 없나요?</summary><p>아직 Windows와 Android만 지원해요.</p></details>
-    <details class="faq"><summary>왜 로그인해야 받을 수 있나요?</summary><p>정식 배포 파일만 안전하게 전달하고, 링크가 외부에 퍼져 무단으로 쓰이는 것을 막기 위해서예요.</p></details>
+    <details class="faq"><summary>업데이트와 파일 확인은 어떻게 되나요?</summary><p>설치한 PALbrowser는 실행할 때마다 서명된 서버 목록과 파일의 SHA-256을 비교하고, 같을 때만 열려요. 새 버전이 있으면 설정에 따라 자동으로 받거나 알려 주고, 파일이 손상됐으면 서버에서 다시 받아 확인한 뒤 교체해요. 업데이트·복구 파일도 PAL 로그인 후에만 받을 수 있어요.</p></details>
+  <details class="faq"><summary>왜 로그인해야 받을 수 있나요?</summary><p>정식 배포 파일만 안전하게 전달하고, 링크가 외부에 퍼져 무단으로 쓰이는 것을 막기 위해서예요.</p></details>
   </section>
 
   <section class="cta">
