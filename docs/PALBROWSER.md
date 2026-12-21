@@ -19,7 +19,8 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
 - 손상되면 서버에서 `PALbrowser-update.zip` 을 받아(로그인 필요) 서명된 목록의 해시와 맞는지 확인하고, 새 파일이 모두 확인된 뒤에만 이전 파일을 지워요.
 - 업데이트 방식(자동 / 알림만 / 사용 안 함)은 앱 설정에서 골라요. 어느 쪽이든 무결성 검사는 꺼지지 않아요.
 - 업데이트·복구 파일은 로그인 토큰이 필요해요. 앱 설정 › 보안·업데이트 › "PAL 로그인 연결"이 `/pal_browser/app-auth` 를 열어 로그인 갱신 토큰을 받아 Windows 계정 암호화(DPAPI)로 보관해요. 약관 동의 기록이 없거나 버전이 다르면 서버가 403(`consent_required`)으로 막아요.
-- Android 앱은 시작할 때(12시간에 한 번) 같은 서명된 목록으로 새 버전만 확인해서 알려 줘요. 설치는 시스템 설치 창을 거쳐요.
+- **업데이트 후 첫 실행**에서는 설치할 때처럼 이용약관을 다시 확인·동의해야 써요(Windows 는 앱이, Android 는 연결 확인 + 약관 화면이 다시 나와요).
+- Android 앱은 **열 때마다** ① 서명 인증서가 PAL 공식 인증서와 같은지, ② 서버의 서명된 목록을 받아 서명·되돌리기 확인, ③ 설치된 버전이 목록의 버전이면 APK 파일 SHA-256 비교를 해요. 하나라도 어긋나거나 인터넷으로 확인하지 못하면 실행하지 않아요(사용 중에는 30분마다 다시 확인, 이때 인터넷만 끊긴 경우는 막지 않아요). 설치는 시스템 설치 창을 거쳐요.
 
 ## 새 버전 내는 방법 (한 번에)
 1. 빌드: `.\build-release.ps1` (PALbrowser 소스 폴더). `release\` 에 아래가 만들어져요.
@@ -27,7 +28,7 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
    - 버전은 `version.txt`, 약관 버전은 `terms-version.txt`, 변경 내용은 `release-notes.txt`, 사용 중지할 버전은 `revoked.txt`(한 줄에 하나).
    - 서명 개인키 `keys\release-private.xml` 이 필요해요. **밖으로 내보내지 말고, 안전한 곳에 백업**하세요. 잃으면 새 키를 만들어 앱을 다시 배포해야 해요.
 2. 이 저장소에 `pal_browser/release.json`, `pal_browser/release.sig` 를 넣고 main 에 올려요 (사이트가 바로 보여 줘요).
-3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v0.5.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
+3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v2.0.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
 4. Actions > **palbrowser-release** 를 태그와 함께 실행해요. 서명된 목록과 해시가 다르면 올리지 않고, 올리기 전에 기존 파일을 `releases/backup/` 으로 복사해요.
 - `/api/download?status=pal_browser` 로 세 파일의 "준비됨" 상태를 볼 수 있어요.
 
