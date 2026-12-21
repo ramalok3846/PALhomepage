@@ -20,6 +20,16 @@ export function init(ctx) {
     if (d.error === 'mail_not_configured') return '메일 서비스가 아직 연결되지 않았어요. (환경변수 ' + (d.missing || []).join(', ') + ' 필요)';
     return (e && e.message) || '실패했어요';
   };
+  // 작업을 끝날 때까지 이어서 보내요 (한 번에 60명씩 · 화면을 닫아도 아래 "이어 보내기"로 계속할 수 있어요)
+  async function drive(jobId, total) {
+    const out = $('#mail-prog'); let r;
+    do {
+      r = await api('run', { jobId });
+      if (out) out.textContent = `보내는 중… ${r.next}/${total}명 (성공 ${r.sent} · 실패 ${r.failed})`;
+    } while (!r.done);
+    if (out) out.textContent = `끝났어요. ${r.sent}명에게 보냈어요` + (r.failed ? ` (실패 ${r.failed}명)` : '') + '.';
+    toast(`${r.sent}명에게 보냈어요` + (r.failed ? ` (실패 ${r.failed}명)` : ''), r.failed ? 'err' : undefined); loadLog();
+  }
   const base = (c) => Object.assign({ cat: c, title: '' }, M.DEFAULT_TEMPLATES[c], (tpls && tpls[c]) || {});
   const fld = (label, get_, set_, o = {}) => {
     const i = o.rows ? h('textarea', { rows: o.rows }) : h('input', { type: 'text', maxlength: o.max || 300, placeholder: o.ph || '' });
@@ -75,6 +85,7 @@ export function init(ctx) {
     who.textContent = hints[cur];
     const btn = (text, cls, fn) => { const b = h('button', { type: 'button', class: 'btn ' + cls + ' btn-sm', text }); b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { toast(err(e), 'err'); } finally { b.disabled = false; } }); return b; };
     const countOut = h('p', { class: 'ac-note' });
+    const prog = h('p', { class: 'ac-note', id: 'mail-prog' });
     const bar = h('div', { class: 'ai-row' },
       btn('템플릿으로 저장', 'btn-ghost', async () => {
         try { await set(ref(db, 'settings/mail/templates/' + cur), M.normMsg(msg)); tpls[cur] = M.normMsg(msg); toast('이 종류의 기본 문구로 저장했어요.'); }
@@ -91,8 +102,8 @@ export function init(ctx) {
         if (!c.eligible) return toast('받을 회원이 없어요.', 'err');
         if (!c.configured) return toast('메일 서비스가 아직 연결되지 않았어요.', 'err');
         if (!(await askConfirm({ title: c.eligible + '명에게 보낼까요?', message: `"${M.CATS[cur].label}" 메일을 알림 설정에 맞는 회원 ${c.eligible}명에게 보내요. 보낸 뒤에는 되돌릴 수 없어요. 먼저 "나에게 테스트 보내기"로 확인했나요?`, okText: '보내기' }))) return;
-        const r = await api('send', { message: Object.assign({}, msg, { cat: cur }), confirm: '보내기' });
-        toast(`${r.sent}명에게 보냈어요` + (r.failed ? ` (실패 ${r.failed}명)` : ''), r.failed ? 'err' : undefined); loadLog();
+        const j = await api('send', { message: Object.assign({}, msg, { cat: cur }), confirm: '보내기' });
+        await drive(j.jobId, j.total);
       }));
     root.appendChild(h('section', { class: 'bl-card' }, h('h3', { text: '메일 쓰기' }),
       h('div', { class: 'bl-form' },
@@ -105,12 +116,25 @@ export function init(ctx) {
       h('div', { class: 'bl-form' },
         fld('버튼 글자 (비우면 버튼 없음)', () => msg.button, (v) => (msg.button = v), { max: 30 }),
         fld('버튼 주소', () => msg.url, (v) => (msg.url = v), { ph: '/notice 또는 https://…' })),
-      h('div', { class: 'ac-note', text: '아래는 실제 메일과 같은 모양의 미리보기예요.' }), pv, bar, countOut));
-    paintPreview();
+      h('div', { class: 'ac-note', text: '아래는 실제 메일과 같은 모양의 미리보기예요.' }), pv, bar, countOut, prog, h('div', { id: 'mail-resume' })));
+    paintPreview(); loadResume();
 
     // 4. 기록
     root.appendChild(h('section', { class: 'bl-card' }, h('h3', { text: '보낸 기록' }), h('div', { id: 'mail-log' }, h('p', { class: 'ac-note', text: '불러오는 중…' }))));
     loadLog();
+  }
+
+  async function loadResume() {
+    const box = $('#mail-resume'); if (!box) return;
+    try {
+      const v = (await get(query(ref(db, 'mailJobs'), limitToLast(5)))).val() || {};
+      Object.keys(v).filter((k) => v[k].status === 'running').forEach((k) => {
+        const j = v[k], b = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '이어 보내기' });
+        b.addEventListener('click', async () => { b.disabled = true; try { await drive(k, j.total); } catch (e) { toast(err(e), 'err'); } finally { b.disabled = false; } });
+        box.appendChild(h('p', { class: 'ac-note', text: `끝나지 않은 발송: ${j.subject} · ${j.next}/${j.total}명 보냄` }));
+        box.appendChild(b);
+      });
+    } catch (e) {}
   }
 
   async function loadLog() {
