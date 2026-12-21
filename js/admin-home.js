@@ -867,7 +867,7 @@ function buildLanding(ed) {
 
   ed.appendChild(h('div', { class: 'card', 'data-sec': 'lp-top' }, h('div', { class: 'card-body' },
     toggle('편집한 첫 화면 사용 (끄면 기본 화면)', () => L.on, (v) => (L.on = v)),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '처음 기본값으로 되돌리기', onclick: () => { if (confirm('첫 화면 편집 내용을 모두 지우고 기본값으로 되돌릴까요? (게시 전까지는 되돌릴 수 있어요)')) { s.landing = null; touch(); buildForm(); } } }))));
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '리셋 (기본 화면으로 되돌리기)', onclick: () => { if (confirm('첫 화면 편집 내용을 모두 지우고 기본값으로 되돌릴까요? (게시 전까지는 되돌릴 수 있어요)')) { s.landing = window.PalLanding.clone(window.PalLanding.DEFAULT); touch(); buildForm(); } } }))));
 
   ed.appendChild(section('lp-banner', '', '상단 공지 배너', [
     toggle('배너 표시', () => L.banner.on, (v) => (L.banner.on = v)),
@@ -1156,6 +1156,7 @@ function buildForm() {
 
   // 코드 페이지: 코드 + 탭 제목/파비콘만 보여줘요. 시안 편집 중에는 공개 설정(테마·관리자 진입·로그인)을 숨겨요(공개할 때 지금 공개 중인 설정을 이어받아요).
   const hideIds = [];
+  if (s.kind !== 'code') hideIds.push('banner', 'brand', 'hero', 'promo', 'services', 'search', 'features', 'faq', 'footer'); // 새 첫 화면에서는 쓰지 않는 예전 칸
   if (s.kind === 'code') hideIds.push('banner', 'brand', 'hero', 'promo', 'services', 'search', 'features', 'faq', 'consult', 'footer');
   if (activePage !== 'live') hideIds.push('theme', 'gate', 'auth');
   hideIds.forEach((id) => { const el = ed.querySelector(`:scope > details[data-sec="${id}"]`); if (el) el.remove(); });
@@ -1390,6 +1391,7 @@ async function fetchDefault() {
 
 function loadState(data, opts = {}) {
   state = clean(data);
+  if (!state.landing && state.kind !== 'code' && window.PalLanding) state.landing = window.PalLanding.clone(window.PalLanding.DEFAULT);
   applySiteBranding(state, !opts.dirty && !!opts.published);
   openItems.clear();
   buildForm();
