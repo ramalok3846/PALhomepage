@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAL Science — 과학 문제은행</title>
+<meta name="description" content="기부된 과학 문제 중 계산으로 정답이 확인된 문제만 담는 문제은행. 문제를 기부하고 검증 결과를 확인하세요.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/palmath/css/app.css">
+<link rel="stylesheet" href="/palmath/vendor/katex/katex.min.css">
+<script defer src="/palmath/vendor/katex/katex.min.js"></script>
+<script defer src="/palmath/vendor/katex/auto-render.min.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script type="module" src="/palmath/js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261120b" defer></script>
+<script src="/paledu/js/suite.js"></script>
+<noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+</head>
+<body>
+<main class="wrap page" id="root"></main>
+<script>
+(async () => {
+  const { el, toast } = PalEdu, root = document.getElementById('root');
+  PalEdu.header('/palscience/');
+  const LV = { elementary: '초등학교', middle: '중학교', high: '고등학교' };
+  let all = [];
+  try { const r = await fetch('/palscience/data/bank-donated.ndjson'); if (r.ok) all = (await r.text()).split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); } catch (e) { /* 아직 문제가 없어요 */ }
+  let q0 = []; try { q0 = new Set(((await (await fetch('/palscience/data/bank-quarantine.json')).json()).ids) || []); } catch (e) { q0 = new Set(); }
+  all = all.filter((x) => !q0.has(x.id));
+  const F = { level: '', cat: '', dedupe: '' }; let page = 0; const PER = 10;
+  const num = (s) => { s = String(s).trim().replace(/[,\s]/g, '').replace(/[−–]/g, '-'); const m = /^(-?\d+)\/(\d+)$/.exec(s); return m ? Number(m[1]) / Number(m[2]) : Number(s.replace(/[^\d.\-]/g, '')); };
+  const same = (d, r) => { if (d.kind === 'choice') return Number(r) === d.correct; const a = d.answer; const t = a.k === 'frac' ? a.n / a.d : a.v; const u = num(r); return Number.isFinite(u) && Math.abs(u - t) < Math.max(1e-6, Math.abs(t) * 1e-9); };
+  function filtered() {
+    let r = all.filter((x) => (!F.level || x.info[0] === F.level) && (!F.cat || String((x.cat || '1')[0]) === F.cat));
+    if (F.dedupe) { const seen = new Set(); r = r.filter((x) => { const k = x.info.join('|') + '|' + (x.cat || '').slice(1); if (seen.has(k)) return false; seen.add(k); return true; }); }
+    return r;
+  }
+  function card(d, i) {
+    const name = 'q' + i; let inp = null;
+    const body = el('div', {}, el('div', { class: 'ctext', html: d.stem }));
+    if (d.kind === 'choice') { inp = el('div', { class: 'choices' }, d.choices.map((c, k) => el('label', { class: 'choice' }, el('input', { type: 'radio', name, value: k }), el('span', { class: 'ctext', html: c })))); }
+    else { inp = el('input', { type: 'text', placeholder: '정답', 'aria-label': '정답' }); }
+    const fb = el('div', { class: 'feedback', hidden: true });
+    const btn = el('button', { class: 'btn btn-primary btn-sm', onclick: () => {
+      const r = d.kind === 'choice' ? (document.querySelector(`input[name="${name}"]:checked`) || {}).value : inp.value;
+      if (r === undefined || r === '') return toast('답을 먼저 골라 주세요');
+      const ok = same(d, r); fb.hidden = false; fb.innerHTML = (ok ? '<b>정답이에요!</b> ' : '<b>아쉬워요.</b> 정답: ' + d.answerText + ' ') + (d.solution || []).join(' '); renderMathInElement && renderMathInElement(fb, { delimiters: [{ left: '$', right: '$', display: false }] });
+    } }, '정답 확인');
+    return el('article', { class: 'card', style: 'margin:10px 0' }, el('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;margin-bottom:6px' }, el('span', { class: 'pill' }, (LV[d.info[0]] || '') + ' ' + d.info[1] + '학년'), el('span', { class: 'pill' }, d.info[4]), d.credit ? el('span', { class: 'muted', style: 'font-size:.8rem' }, '기부: ' + d.credit) : null), body, inp, el('div', { class: 'row', style: 'margin-top:8px' }, btn), fb);
+  }
+  function draw() {
+    const r = filtered(), pages = Math.max(1, Math.ceil(r.length / PER)); page = Math.min(page, pages - 1);
+    const sel = (key, label, opts) => el('label', { class: 'fld' }, el('span', { class: 'faint', style: 'font-size:.78rem' }, label), el('select', { onchange: (e) => { F[key] = e.target.value; page = 0; draw(); } }, opts.map(([v, t]) => el('option', { value: v, selected: F[key] === v }, t))));
+    root.replaceChildren(el('div', { class: 'kicker' }, 'PAL SCIENCE'), el('h1', {}, 'PAL Science 문제은행'),
+      el('p', { class: 'lead' }, '기부된 과학 문제 중 계산으로 정답이 독립 확인된 문제만 담아요. 지금은 시작 단계라 문제가 많지 않아요 — 문제를 기부해 주세요.'),
+      el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin:8px 0' }, el('a', { class: 'btn btn-primary btn-sm', href: '/paledu/donate/?subject=science' }, '문제 기부하기'), el('a', { class: 'btn btn-ghost btn-sm', href: PalEdu.academyUrl() }, '단체·학급 관리 (PAL 아카데미)'), el('a', { class: 'btn btn-ghost btn-sm', href: '/paledu/' }, 'PAL Edu 홈')),
+      el('div', { class: 'card' }, el('div', { class: 'setgrid' }, sel('level', '학교급', [['', '전체']].concat(Object.entries(LV))), sel('cat', '문제 성격', [['', '전체'], ['1', '기본 계산'], ['2', '문장형(독해)'], ['3', '서술형'], ['4', '창의·사고']]), sel('dedupe', '비슷한 문제', [['', '모두 보기'], ['1', '같은 틀은 하나만']]))),
+      el('p', { class: 'muted', style: 'margin:8px 2px' }, `${r.length.toLocaleString()}문제`),
+      r.length ? r.slice(page * PER, page * PER + PER).map((d, i) => card(d, page * PER + i)) : el('div', { class: 'card empty' }, '아직 문제가 없어요. 첫 문제를 기부해 보세요!'),
+      pages > 1 ? el('div', { class: 'row', style: 'justify-content:center;margin:14px 0;gap:10px' }, el('button', { class: 'btn btn-ghost btn-sm', disabled: page === 0, onclick: () => { page--; draw(); scrollTo(0, 0); } }, '이전'), el('span', { class: 'muted' }, `${page + 1} / ${pages}`), el('button', { class: 'btn btn-ghost btn-sm', disabled: page >= pages - 1, onclick: () => { page++; draw(); scrollTo(0, 0); } }, '다음')) : null);
+    const t = setInterval(() => { if (typeof renderMathInElement === 'function') { clearInterval(t); renderMathInElement(root, { delimiters: [{ left: '$', right: '$', display: false }] }); } }, 40); setTimeout(() => clearInterval(t), 4000);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

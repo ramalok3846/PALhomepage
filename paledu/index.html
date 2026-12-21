@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAL Edu — 과목별 문제은행</title>
+<meta name="description" content="수학·영어·과학 문제은행과 PAL Edu Book, PAL 아카데미를 한곳에서. 검증된 문제만, 같은 틀 반복 없이 다양하게.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/palmath/css/app.css">
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script type="module" src="/palmath/js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261120b" defer></script>
+<script src="/paledu/js/suite.js"></script>
+<noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+</head>
+<body>
+<main class="wrap page" id="root"></main>
+<script>
+(() => {
+  const { el, SUBJECTS } = PalEdu;
+  PalEdu.header('/paledu/');
+  const card = (title, desc, href, btn, tag) => el('div', { class: 'card', style: 'display:flex;flex-direction:column;gap:6px' }, el('div', { class: 'row', style: 'gap:8px;align-items:center' }, el('h3', { style: 'margin:0' }, title), tag ? el('span', { class: 'pill' }, tag) : null), el('p', { class: 'muted', style: 'margin:0;flex:1' }, desc), el('a', { class: 'btn btn-primary btn-sm', href, style: 'align-self:flex-start' }, btn));
+  document.getElementById('root').append(
+    el('div', { class: 'kicker' }, 'PAL EDU'),
+    el('h1', {}, '과목별 문제은행, 한곳에서'),
+    el('p', { class: 'lead' }, '정답을 따로 한 번 더 확인한 문제만 담고, 숫자만 바꾼 같은 틀이 쏟아지지 않도록 서술형·문장형·창의·사고 문제를 고르게 섞어요. 문제를 기부하면 검증소가 확인한 결과를 알려 드려요.'),
+    el('section', { class: 'sec grid g3' },
+      card('PALMath 수학', '초·중·고 전 단원. 독립 검증(sympy), 성격·틀 필터, 시험지·OMR.', '/palmath/bank/', '수학 문제은행', '검증형'),
+      card('PALEnglish 영어', '어휘·문법·독해. 원문 기반 + 검수 후 공개(오류 가능성을 숨기지 않아요).', '/palenglish/', '영어 열기', '검수형'),
+      card('PAL Science 과학', '기부된 문제 중 계산으로 확인된 것만 담아요. 아직 시작 단계예요.', '/palscience/', '과학 열기', '새 서비스')),
+    el('section', { class: 'sec grid g3' },
+      card('PAL Edu Book', '교재를 스캔해 글로 정리해요. 정리한 문제는 기부 형식으로 내보내 문제은행에 보낼 수 있어요.', '/paledubook/', '에듀북 열기'),
+      card('PAL 아카데미', '학원·학교의 학급·학생·과제·성적 관리. 과목 서비스의 "단체" 기능은 모두 여기로 이어져요.', PalEdu.academyUrl(), '아카데미 열기', '단체 관리'),
+      card('문제 기부', '교재·문제를 기부하면 읽어서 검증소에 보관하고, 검증 결과(통과·확인 대기·반려와 이유)를 보여 드려요.', '/paledu/donate/', '기부하러 가기')),
+    el('p', { class: 'faint', style: 'text-align:center;margin-top:28px;font-size:.82rem' }, '같은 PAL 계정으로 모든 서비스에 이어서 로그인돼요.'));
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# PALMath 문제 기부 검증소 — 하루 한 번, 기부된 문제(RTDB palmath/problemdon)를 독립 검증(Python/sympy)하고
+# PAL Edu 문제 기부 검증소(수학·영어·과학) — 하루 한 번, 기부된 문제(RTDB palmath·palenglish·palscience 의 problemdon)를 독립 검증(Python/sympy)하고
 #   · 결과(통과·사람 확인 대기·반려와 이유)를 기부자에게 보이도록 RTDB 에 적고
 #   · 통과한 문제만 data/bank-donated.ndjson 에 덧붙여 main 에 커밋해요(작성자는 계정 주인 — CLAUDE.md 참고).
 #   필요한 설정: Actions 비밀값 FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY (이미 bank-live·grow 가 쓰는 것과 같아요).
@@ -36,10 +36,11 @@ jobs:
         run: node palmath/tools/donation-verify.mjs
       - name: 통과한 문제가 있으면 main 에 커밋
         run: |
-          if git diff --quiet -- palmath/data && [ -z "$(git ls-files --others --exclude-standard palmath/data)" ]; then echo "새로 통과한 기부 문제가 없어요"; exit 0; fi
+          D="palmath/data palscience/data edu-palbank/english/data"
+          if git diff --quiet -- $D && [ -z "$(git ls-files --others --exclude-standard $D)" ]; then echo "새로 통과한 기부 문제가 없어요"; exit 0; fi
           git config user.name ramalok3846
           git config user.email happynuri486@naver.com
-          git add palmath/data
+          git add $D
           git commit -m "[Update] 기부 문제 추가 (독립 검증 통과분)" -m "Co-authored-by: Claude <noreply@anthropic.com>"
           git pull --rebase origin main
           git push origin HEAD:main

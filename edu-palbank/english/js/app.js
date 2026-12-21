@@ -55,10 +55,13 @@
 
   /* ---------- 라우팅·인증 ---------- */
   const NAV = [['home/', '학습', 'book'], ['bank/', '문제은행', 'file'], ['words/', '단어장', 'layers'], ['review/', '복습·오답', 'repeat'], ['streak/', '기록', 'chart']];
+  /** 단체(학급·학생·과제)는 PAL 아카데미가 맡아요 · 문제 기부는 PAL Edu 공통 기부함(검증소가 확인해 결과를 알려 줘요) */
+  const hubUrl = () => (g.PalSSO && g.PalSSO.hub) || g.location.origin;
+  const EXT = [[() => hubUrl() + '/palacademy/', '단체(아카데미)'], [() => '/paledu/donate/?subject=english', '문제 기부']];
 
   function renderNav(active) {
     const user = PM.user;
-    const links = NAV.map(([p, t]) => `<a href="${BASE + p}" class="${active === p ? 'on' : ''}">${t}</a>`).join('');
+    const links = NAV.map(([p, t]) => `<a href="${BASE + p}" class="${active === p ? 'on' : ''}">${t}</a>`).join('') + EXT.map(([f, t]) => `<a href="${f()}">${t}</a>`).join('');
     const who = user
       ? `<span class="chip" title="${esc(user.email || '')}">${user.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : icon('user', 16)} ${esc(user.displayName || (user.email || '').split('@')[0] || '회원')}</span><button class="btn btn-ghost btn-sm" id="navLogout">로그아웃</button>`
       : `<button class="btn btn-primary btn-sm" id="navLogin">PAL 로그인</button>`;

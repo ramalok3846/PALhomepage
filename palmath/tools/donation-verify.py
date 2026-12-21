@@ -117,7 +117,7 @@ def solve_stem(stem):
     return None
 
 
-def verify(it):
+def verify(it, mode='calc'):
     stem = (it.get('stem') or '').strip(); choices = [c for c in (it.get('choices') or []) if str(c).strip()]; ans = str(it.get('answer') or '').strip()
     blob = stem + ' ' + ' '.join(map(str, choices)) + ' ' + ans + ' ' + str(it.get('solution') or '')
     if URL.search(blob):
@@ -142,6 +142,8 @@ def verify(it):
                     corr = i
         if corr is None or not (0 <= corr < len(choices)):
             return {'status': 'rejected', 'reason': '정답이 보기 안에 없어요(정답은 보기 번호나 보기와 같은 값으로 적어 주세요).'}
+    if mode == 'review':  # 영어처럼 정답을 식으로 증명할 수 없는 과목: 구조·중복·개인정보 검사만 하고 사람(Claude) 검수로 넘겨요
+        return {'status': 'review', 'kind': kind, 'reason': '구조 검사를 통과했어요(보기·정답 위치 정상, 개인정보·링크 없음). 정답은 식으로 증명할 수 없는 과목이라 사람·Claude 검수를 통과해야 문제은행에 들어가요.'}
     res = None
     try:
         res = solve_stem(stem)
@@ -181,12 +183,15 @@ def verify(it):
     return {'status': 'verified', 'kind': kind, 'correct': corr, 'value': str(val), 'reason': '독립 계산(sympy)으로 정답이 확인됐어요.'}
 
 
+MODE = sys.argv[3] if len(sys.argv) > 3 else 'calc'
+
+
 def main():
     items = json.load(open(sys.argv[1], encoding='utf-8'))
     out = []
     for it in items:
         try:
-            out.append(verify(it))
+            out.append(verify(it, MODE))
         except Exception as e:  # 검증기 오류는 통과로 처리하지 않고 사람 확인으로 넘겨요
             out.append({'status': 'review', 'reason': '자동 검증 중 오류가 있어 사람이 확인해야 해요.'})
     json.dump(out, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False)
