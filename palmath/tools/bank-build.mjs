@@ -17,6 +17,9 @@ const V = new Map(JSON.parse(fs.readFileSync(ver, 'utf8')).map((r) => [r.id, r])
 const infos = [], idx = new Map(), entries = [], seenFp = new Set(); let total = 0, dropped = 0, kept = 0, added = 0, stale = 0;
 const bucket = (x, e) => `${x[0]}|${x[1]}|${x[2]}|${x[4]}#${e[2] <= 3 ? 'B' : e[2]}#${e[4] === 'multi' ? 'multi' : e[3]}`; const bc = {};
 const infoIdx = (arr) => { const key = arr.join('|'); if (!idx.has(key)) { idx.set(key, infos.length); infos.push(arr); } return idx.get(key); };
+const SIG = require('./bank-sig.js'), SIGCAP = Number(process.env.SIGCAP || 8); // 같은 틀(숫자만 다른) 문제는 칸마다 SIGCAP 개까지만 — 더미처럼 쏟아지지 않게
+const sc = {}, kk = (e) => (e[4] === 'multi' ? 'multi' : e[3]);
+const sigKey = (x, e) => [x[0], x[1], x[2], x[4], kk(e), SIG.sigOfPacked(e[8])].join('|');
 const regen = (info, o) => { try { return PAL.engine.make1(info, o); } catch (e) { return null; } };
 
 if (opt.merge !== undefined) {
@@ -28,10 +31,10 @@ if (opt.merge !== undefined) {
       if (!q || PAL.bank.fp(q) !== e[5]) { stale++; continue; } // 엔진이 바뀌어 다른 문제가 된 것은 뺀다
     }
     if (seenFp.has(e[5]) || quarantine.has(e[5])) continue; seenFp.add(e[5]);
-    entries.push([infoIdx(x), e[1], e[2], e[3], e[4], e[5], e[6], e[7]]); kept++; const bk = bucket(x, e); bc[bk] = (bc[bk] || 0) + 1;
+    entries.push([infoIdx(x), e[1], e[2], e[3], e[4], e[5], e[6], e[7]].concat(e[8] ? [e[8]] : [])); kept++; if (e[8]) { const sk = sigKey(x, e); sc[sk] = (sc[sk] || 0) + 1; } const bk = bucket(x, e); bc[bk] = (bc[bk] || 0) + 1;
   }
 }
-const issues = [];
+let sigDup = 0; const issues = [];
 for (const line of fs.readFileSync(cand, 'utf8').split('\n')) {
   if (!line.trim()) continue; total++;
   const c = JSON.parse(line), r = V.get(c.id);
@@ -46,8 +49,10 @@ for (const line of fs.readFileSync(cand, 'utf8').split('\n')) {
   if (!q2 || q2.stem !== c.q.stem || q2.answerText !== c.q.answerText) { dropped++; continue; }
   const bfp = PAL.bank.fp(q2);
   if (seenFp.has(bfp) || quarantine.has(bfp)) { dropped++; continue; } seenFp.add(bfp);
-  const lvl = r.status === 'verified' ? 2 : 1;
-  entries.push([infoIdx([c.info.level, c.info.grade, c.info.semester, c.info.revision, c.info.chapter]), c.o.seed, c.o.tier, c.o.kind, c.o.style, bfp, c.q.ci, lvl]); added++; bc[bk] = (bc[bk] || 0) + 1;
+  const lvl = r.status === 'verified' ? 2 : 1, packed = SIG.pack(q2), skx = sigKey(cinfo, [0, 0, 0, c.o.kind, c.o.style, 0, 0, 0, packed]);
+  if ((sc[skx] || 0) >= SIGCAP) { dropped++; sigDup++; seenFp.delete(bfp); continue; } // 이 틀은 이 칸에 이미 충분해요 → 다른 틀·성격에 자리를 남겨요
+  sc[skx] = (sc[skx] || 0) + 1;
+  entries.push([infoIdx([c.info.level, c.info.grade, c.info.semester, c.info.revision, c.info.chapter]), c.o.seed, c.o.tier, c.o.kind, c.o.style, bfp, c.q.ci, lvl, packed]); added++; bc[bk] = (bc[bk] || 0) + 1;
 }
 io.writeBank({ infos, entries });
 const data = { built: new Date().toISOString().slice(0, 10) };

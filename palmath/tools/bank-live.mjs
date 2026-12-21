@@ -9,7 +9,7 @@ import fs from 'node:fs'; import path from 'node:path';
 const require = createRequire(import.meta.url);
 const jsDir = path.join(path.dirname(new URL(import.meta.url).pathname), '../js');
 ['core', 'figures', 'engine', 'curriculum', 'topics-elem1', 'topics-elem2', 'topics-mid', 'topics-high1', 'topics-high2', 'bank'].forEach((f) => require(path.join(jsDir, f + '.js')));
-const io = require('./bank-io.js'); const PAL = globalThis.PAL;
+const io = require('./bank-io.js'), SIG = require('./bank-sig.js'); const PAL = globalThis.PAL;
 const DB = process.env.FIREBASE_DATABASE_URL || 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app';
 const [cmd, arg] = process.argv.slice(2); const opt = {}; process.argv.slice(2).forEach((x, i, a) => { if (x.startsWith('--')) opt[x.slice(2)] = a[i + 1]; });
 const MAXLIVE = Number(process.env.MAXLIVE || 4000);
@@ -34,7 +34,7 @@ if (cmd === 'pull') {
     let q = null; try { q = PAL.engine.make1(info, { seed: v[5], tier: v[6], kind: v[7], style: v[8] }); } catch (e) { q = null; }
     if (!q || PAL.bank.fp(q) !== id) { bad++; continue; }
     const k = v.slice(0, 5).join('|'); if (!idx.has(k)) { idx.set(k, bank.infos.length); bank.infos.push(v.slice(0, 5)); }
-    bank.entries.push([idx.get(k), v[5], v[6], v[7], v[8], id, v[9], v[10]]); have.add(id); add++;
+    bank.entries.push([idx.get(k), v[5], v[6], v[7], v[8], id, v[9], v[10], SIG.pack(q)]); have.add(id); add++;
   }
   io.writeBank(bank);
   if (opt.list) fs.writeFileSync(opt.list, JSON.stringify(pulled));
