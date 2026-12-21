@@ -923,6 +923,12 @@ setAt('users/M2/consent', null);
   r = await pb({ action: 'config' }); ok(r.body.logoAllowed.join() === 'pal,night' && r.body.logoDefault === 'night', '정책: 앱이 목록·기본값을 읽음');
   r = await pb({ action: 'admin-config-set', logoLocked: true }, mintIdToken('OWN')); r = await pb({ action: 'config' }); ok(r.body.logoLocked === true, '정책: 잠금(이용자가 못 바꿈)');
   r = await pb({ action: 'admin-config-set', logoLocked: true }, mintIdToken('PBE')); ok(r.status === 403, '정책: 편집 등급은 바꿀 수 없음');
+  // 자동 변경(시간별·일별·요일별·주별·월별)
+  r = await pb({ action: 'admin-config-set', logoMode: 'hourly' }, mintIdToken('OWN')); ok(r.status === 400 && r.body.error === 'invalid_mode', '자동 변경: 모르는 방식 거절');
+  r = await pb({ action: 'admin-config-set', logoMode: 'weekday' }, mintIdToken('PBE')); ok(r.status === 403, '자동 변경: 편집 등급은 바꿀 수 없음');
+  r = await pb({ action: 'admin-config-set', logoMode: 'weekday' }, mintIdToken('OWN')); ok(r.status === 200 && r.body.logoMode === 'weekday', '자동 변경: 요일별 저장');
+  r = await pb({ action: 'config' }); ok(r.body.logoMode === 'weekday' && r.body.logoAllowed.join() === 'pal,night', '자동 변경: 앱이 방식과 순환 목록을 읽음');
+  for (const m of ['fixed', 'hour', 'day', 'week', 'month']) { r = await pb({ action: 'admin-config-set', logoMode: m }, mintIdToken('OWN')); ok(r.status === 200 && r.body.logoMode === m, '자동 변경: ' + m + ' 방식 저장'); }
   // 계정별 내역
   r = await pb({ action: 'admin-user', uid: 'PB1' }, mintIdToken('OWN'));
   ok(r.status === 200 && r.body.user.email === 'pb1@x.com' && r.body.user.planName === '프로' && r.body.user.disabled === false && r.body.events.some((e) => e.type === 'tamper') && r.body.user.n.tamper === 1, '관리자: 계정별 상세(요금제·이벤트·횟수)');

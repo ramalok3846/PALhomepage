@@ -217,3 +217,8 @@ table.adm tr.click:hover td { background: #f6f4ff; }
 .cl-tag.lv-major { background: #FDE7EA; color: #B42318; }
 .cl-tag.lv-minor { background: #E8F0FF; color: #1D4ED8; }
 .cl-tag.lv-patch { background: #E7F6EF; color: #067647; }
+
+.upd-card { background: var(--card); border: 2px solid #7B6CDA; border-radius: 16px; padding: 20px 22px; margin: 16px 0 26px; box-shadow: 0 10px 28px -16px rgba(108, 91, 208, .35); }
+.upd-card .bad { color: #B42318; } .upd-card .ok { color: #067647; }
+
+#updChecks table.adm td:first-child, #updChecks table.adm td:nth-child(2) { white-space: nowrap; }

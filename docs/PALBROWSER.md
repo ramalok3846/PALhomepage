@@ -42,7 +42,7 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
    - 버전은 `version.txt`, 약관 버전은 `terms-version.txt`, 변경 내용은 `release-notes.txt`, 사용 중지할 버전은 `revoked.txt`(한 줄에 하나).
    - 서명 개인키 `keys\release-private.xml` 이 필요해요. **밖으로 내보내지 말고, 안전한 곳에 백업**하세요. 잃으면 새 키를 만들어 앱을 다시 배포해야 해요.
 2. 이 저장소에 `pal_browser/release.json`, `pal_browser/release.sig` 를 넣고 main 에 올려요 (사이트가 바로 보여 줘요).
-3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v3.0.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
+3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v3.1.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
 4. Actions > **palbrowser-release** 를 태그와 함께 실행해요. 서명된 목록과 해시가 다르면 올리지 않고, 올리기 전에 기존 파일을 `releases/backup/` 으로 복사해요.
 - `/api/download?status=pal_browser` 로 세 파일의 "준비됨" 상태를 볼 수 있어요.
 
@@ -54,6 +54,19 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
 - 로고 4종(기본 · 브라우저 창 · 스파크 · 나이트): `tools\make-logos.ps1` 이 `icons\` 에 `.ico` · `.svg` · `.png` 로 만들어요(빌드 때 자동 실행). 앱 파일 아이콘 · 설치 프로그램 · 런처 · 안드로이드 아이콘 · `brand/svc/pal_browser.svg` 모두 PAL 마크로 만든 같은 모양이에요.
 - 앱은 4종을 exe 안에 넣어 두고, 설정 › 앱 아이콘에서 고르거나 서명된 목록의 `logo`(서버 기본값, 소스 폴더의 `logo.txt`)를 따라요. **열 때마다** 지금 아이콘이 맞는지 확인하고 바뀌었으면 바로가기 아이콘을 고친 뒤 앱을 한 번 다시 시작해요. 기본값을 바꾸려면 `logo.txt` 를 고치고 새 버전을 서명해서 올려요.
 
+## 점검 주기 (앱을 켜 둔 동안에도 계속)
+| 무엇을 | Windows | Android |
+|---|---|---|
+| 파일 무결성 · 알 수 없는 파일 (런처와 앱이 각각) | 2분마다 + 열 때 | 열 때, 10분마다 (서명 인증서 · APK 해시) |
+| 서명된 서버 목록 (새 버전 · 사용 중지 · 약관 버전 · 되돌리기 방지) | 10분마다 | 10분마다 |
+| 계정 상태 · 요금제 · 쌓인 이용 기록 전송 | 5분마다 — 제한되면 바로 닫힘, 로그인이 만료되면 다시 연결 | 5분마다 |
+| 앱 설정 (아이콘 정책 · 자동 변경 · 공지) | 10분마다 | 10분마다 |
+| 런처가 살아 있는지 | 15초마다 (꺼지면 확인된 런처로 앱 재시작) | — |
+| 앱을 닫아 둔 동안 | — (앱이 꺼지면 점검도 멈춰요) | 15분마다 백그라운드 작업(JobScheduler, 재부팅 후에도 유지): 아이콘 정책 · 자동 변경 · 계정 · 무결성 · 새 버전 → 알림 |
+- 자동 업데이트(방식 "자동"): 새 버전을 알게 되고 PC를 3분 넘게 쓰지 않을 때 적용해요. 창을 최소화해 둔 동안 새 버전이 나오면 Windows 알림(트레이 풍선)으로 알려 줘요.
+- Android 는 **알림 권한(Android 13+)** 과 **배터리 최적화 제외**를 처음 한 번 묻고, 설정에서 다시 요청 · **알림 테스트** · **백그라운드 점검 지금 실행** 으로 확인할 수 있어요. (배터리 최적화 제외는 Play 스토어 정책 항목이라 스토어에 올릴 때는 다시 검토해야 해요.)
+- 어디서나 같은 "업데이트" 화면: 앱 설정 › 업데이트 · 점검 · Android 메뉴 › 업데이트 · 관리자 › 업데이트 · 웹 /pal_browser/update.
+
 ## 앱 링크 (로그인 후 앱으로 자동 복귀)
 연결 페이지(`/pal_browser/link`)가 끝나면 `palbrowser://signed-in` 을 열어요. 브라우저가 "PALbrowser를 열까요?"를 한 번 묻고(허용하면 앱이 앞으로 나와 바로 로그인돼요), 안 뜨면 페이지의 **[PALbrowser 열기]** 버튼을 눌러요.
 - Windows: 설치할 때와 앱이 열릴 때마다 `HKCU\Software\Classes\palbrowser` 를 런처로 등록해요(제거하면 삭제). 앱이 켜져 있으면 런처가 그 창을 앞으로 가져오고, 꺼져 있으면 앱을 열어요. 시작한 로그인은 기기에 암호화해 보관해서 앱을 닫았다 열어도 이어져요(10분).
@@ -63,7 +76,13 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
 ## 앱 아이콘 정책 (관리자)
 - Windows 는 4종(내장)과 서명된 목록의 추가 아이콘(`icons-extra\*.ico` → `release.json` 의 `icons`, 해시 확인 후 사용), Android 는 4종(런처 별칭 `IconPal/Window/Spark/Night`)이에요.
 - 서버 설정(`palBrowser/config`): `logoDefault`(기본) · `logoAllowed[]`(비우면 전부) · `logoLocked`(이용자 선택 금지). 앱은 열 때마다·30분마다 읽고, 바뀌었으면 Windows 는 바로가기(바탕화면·시작·작업 표시줄 고정) 아이콘을 고친 뒤 앱을 한 번 다시 시작해요. Android 는 앱을 닫지 않고 홈 화면 아이콘을 전환해요(런처에 따라 몇 초 걸려요).
-- 우선순위: 잠금이면 관리자 기본 → 아니면 이용자가 고른 것(허용 목록 안일 때) → 관리자 기본 → 서명된 목록의 `logo` → 기본.
+- 우선순위: 잠금이면 관리자 설정 → 아니면 이용자가 고른 것(고정 아이콘 또는 자동 변경) → 관리자 설정 → 서명된 목록의 `logo` → 기본.
+- **자동 변경** (`logoMode`): 시간별 · 일별 · 요일별 · 주별 · 월별. 순환하는 아이콘은 `logoAllowed`(비우면 전부)를 앱의 아이콘 순서대로 놓고 시계로 정해요 — 시간별: 시각(시간 단위)마다 한 칸 · 일별: 그해 며칠째 · 요일별: 월=1번째…일=7번째 · 주별: 그해 몇째 주(월요일 시작) · 월별: 몇 월. 자동 변경은 앱을 다시 시작하지 않고 바로가기·작업 표시줄 아이콘만 바꿔요. Windows 와 Android 가 같은 규칙을 써요. 이용자는 설정에서 직접 자동 변경을 켤 수 있고(잠금이면 관리자 설정만), 관리자 화면에서 방식 · 순환 목록 · 잠금을 배포해요.
+- 마크 크기: 아이콘 높이의 약 64%(Android 적응형은 안전 영역 안)로 여백을 넉넉히 둬서 모서리·원형 마스크에 잘리지 않아요 — `tools\make-logos.ps1` 의 `sc` 값이에요.
+
+## 웹 엔진
+- Windows: 설정 › 브라우저 › 웹 엔진. 기본은 내장 Edge(WebView2). 설치돼 있으면 Chrome · Edge · Whale · Brave · Vivaldi · Opera · Firefox 의 **실제 창**으로 열 수 있고(Chromium 계열은 고른 프로필로), 설치되지 않은 브라우저는 목록에 나오지 않아요. 프로필(북마크 · 확장) 가져오기는 Chrome · Edge · Whale · Brave · Vivaldi. 다른 엔진으로 열면 AI 패널이 그 페이지를 읽을 수 없어요(내장 엔진에서만 돼요).
+- Android: 설정 › 웹 엔진에서 "내장 (WebView)" 또는 설치된 브라우저 앱으로 열기를 골라요.
 
 ## 버전 번호 규칙 (대 · 중 · 소)
 `대.중.소` — **대**: 구조가 바뀌거나 쓰는 방식이 달라질 때(로그인 필수, 런처 분리 …) · **중**: 새 기능 · **소**: 고침·다듬기. 새 버전을 낼 때마다 `version.txt` · `android/version-code.txt`(정수, 계속 증가) · `changelog.json` 맨 위 항목(`level`: major/minor/patch)을 같이 올려요. 이미 설치된 앱 위에 새 설치 파일을 실행하면 같은 폴더에 덮어써서 업데이트처럼 바뀌고, 설정·북마크·API 키는 그대로예요. Android 는 **같은 서명 키 + 더 큰 versionCode** 일 때만 덮어써서 설치돼요(키가 다르면 설치가 거절돼요).

@@ -118,6 +118,10 @@
       "destination": "/pal_browser/changelog"
     },
     {
+      "source": "/pal_browser/update",
+      "destination": "/pal_browser/update"
+    },
+    {
       "source": "/pal_browser/link",
       "destination": "/pal_browser/link"
     },
@@ -437,6 +441,11 @@
     {
       "source": "/pal_browser/changelog.html",
       "destination": "/pal_browser/changelog",
+      "permanent": true
+    },
+    {
+      "source": "/pal_browser/update.html",
+      "destination": "/pal_browser/update",
       "permanent": true
     },
     {

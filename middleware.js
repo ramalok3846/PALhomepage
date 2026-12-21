@@ -83,6 +83,7 @@ const SITE = {
       "/pal_browser/terms": "/pal_browser/terms.html",
       "/pal_browser/app-auth": "/pal_browser/app-auth.html",
       "/pal_browser/changelog": "/pal_browser/changelog.html",
+      "/pal_browser/update": "/pal_browser/update.html",
       "/pal_browser/link": "/pal_browser/link.html",
       "/pal_browser/admin": "/pal_browser/admin.html",
       "/sso-bridge": "/site/sso-bridge.html",

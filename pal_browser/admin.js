@@ -75,8 +75,8 @@
       (rel.icons || []).forEach(function (x) { if (!logos.some(function (l) { return l.id === x.id; })) logos.push({ id: x.id, name: x.name || x.id, file: x.file }); });
       view.textContent = '';
       var box = el('div', 'cl-item'); box.appendChild(el('h3', 'cl-title', '앱 아이콘 정책'));
-      box.appendChild(el('p', 'small', '앱은 열 때마다, 그리고 30분마다 이 정책을 확인해요. 바뀌었으면 바로가기 아이콘을 고친 뒤 앱을 한 번 다시 시작해요.'));
-      var state = { def: c.logoDefault || '', allowed: (c.logoAllowed || []).slice(), locked: !!c.logoLocked };
+      box.appendChild(el('p', 'small', '앱은 열 때마다, 그리고 10분마다(Android는 앱을 닫아 둬도 15분마다) 이 정책을 확인해요. 고정 아이콘이 바뀌면 Windows 는 바로가기를 고친 뒤 앱을 한 번 다시 시작하고, 자동 변경은 앱을 닫지 않고 바꿔요.'));
+      var state = { def: c.logoDefault || '', allowed: (c.logoAllowed || []).slice(), locked: !!c.logoLocked, mode: c.logoMode || 'fixed' };
       var grid = el('div', 'logo-row');
       function img(l) { var i = document.createElement('img'); i.src = '/pal_browser/icons/' + (l.file ? l.file : l.id + '.svg'); i.width = 52; i.height = 52; i.alt = ''; return i; }
       function draw() {
@@ -98,21 +98,52 @@
       draw(); box.appendChild(grid);
       var lockRow = el('label', 'small'); var lk = document.createElement('input'); lk.type = 'checkbox'; lk.checked = state.locked; lk.addEventListener('change', function () { state.locked = lk.checked; draw(); });
       lockRow.appendChild(lk); lockRow.appendChild(document.createTextNode(' 잠금: 이용자는 바꿀 수 없고 위에서 정한 "기본 아이콘"만 써요')); box.appendChild(lockRow);
+      var MODES = [['fixed', '사용 안 함 (고정: 위의 기본 아이콘)'], ['hour', '시간별 — 1시간마다 다음 아이콘'], ['day', '일별 — 매일 다음 아이콘'], ['weekday', '요일별 — 월~일에 맞춰 아이콘 순서대로'], ['week', '주별 — 매주 월요일에 다음 아이콘'], ['month', '월별 — 매월 1일에 다음 아이콘']];
+      var modeRow = el('div', 'small'); modeRow.appendChild(document.createTextNode('자동 변경: '));
+      var ms = document.createElement('select'); MODES.forEach(function (m) { var o = document.createElement('option'); o.value = m[0]; o.textContent = m[1]; if (m[0] === state.mode) o.selected = true; ms.appendChild(o); });
+      ms.addEventListener('change', function () { state.mode = ms.value; hint.textContent = state.mode === 'fixed' ? '' : '순환하는 아이콘은 위에서 "이용자가 고를 수 있음"에 체크된 것(모두 체크면 전부)이에요. 이용자도 설정에서 직접 자동 변경을 켤 수 있고, 잠금을 켜면 이 방식만 적용돼요.'; });
+      modeRow.appendChild(ms); var hint = el('p', 'small', state.mode === 'fixed' ? '' : '순환하는 아이콘은 위에서 "이용자가 고를 수 있음"에 체크된 것(모두 체크면 전부)이에요.'); box.appendChild(modeRow); box.appendChild(hint);
       var notice = el('input'); notice.type = 'text'; notice.maxLength = 300; notice.value = c.notice || ''; notice.placeholder = '앱 새 탭에 보여 줄 공지(선택)'; notice.className = 'adm-in'; box.appendChild(notice);
       var save = el('button', 'btn primary', '저장'); save.type = 'button'; var msg = el('span', 'small', '');
       save.addEventListener('click', function () {
-        if (state.locked && !state.def) { msg.textContent = ' 잠그려면 "기본 아이콘"을 먼저 지정하세요.'; return; }
+        if (state.locked && state.mode === 'fixed' && !state.def) { msg.textContent = ' 잠그려면 "기본 아이콘"을 먼저 지정하세요.'; return; }
         save.disabled = true;
-        api({ action: 'admin-config-set', logoDefault: state.def, logoAllowed: state.allowed, logoLocked: state.locked, notice: notice.value }).then(function () { msg.textContent = ' 저장했어요. 앱은 곧(최대 30분) 반영해요.'; }).catch(function () { msg.textContent = ' 저장하지 못했어요.'; }).then(function () { save.disabled = false; });
+        api({ action: 'admin-config-set', logoDefault: state.def, logoAllowed: state.allowed, logoLocked: state.locked, logoMode: state.mode, notice: notice.value }).then(function () { msg.textContent = ' 저장했어요. 앱은 곧(최대 10분) 반영해요.'; }).catch(function () { msg.textContent = ' 저장하지 못했어요.'; }).then(function () { save.disabled = false; });
       });
       box.appendChild(save); box.appendChild(msg); view.appendChild(box);
       view.appendChild(el('p', 'small', '새 아이콘을 만들어 올리려면 PALbrowser 소스의 icons-extra 폴더에 .ico 를 넣고 새 버전을 서명해서 올려요. 올린 아이콘은 이 목록에 자동으로 나타나요.'));
     }).catch(fail);
   }
 
+
+  function cmp(a, b) { var x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (var i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; }
+  function update() {
+    loading();
+    Promise.all([fetch('/pal_browser/release.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }), api({ action: 'admin-users', limit: 200 })]).then(function (res) {
+      var rel = res[0], users = res[1].users; view.textContent = '';
+      var box = el('div', 'cl-item latest'); var head = el('div', 'cl-head');
+      head.appendChild(el('span', 'cl-ver', '서버 최신 v' + rel.latest)); head.appendChild(el('span', 'cl-tag', '약관 ' + (rel.terms || '-'))); head.appendChild(el('span', 'cl-date', rel.published || ''));
+      box.appendChild(head); box.appendChild(el('p', 'small', 'Android v' + ((rel.android || {}).version || '-') + ' (코드 ' + ((rel.android || {}).code || '-') + ') · 앱 아이콘 기본(서명된 목록) ' + (rel.logo || 'pal') + ' · 사용 중지된 버전 ' + ((rel.revoked || []).join(', ') || '없음')));
+      var ul = el('ul', 'cl-notes'); (rel.notes || []).forEach(function (n) { ul.appendChild(el('li', null, n)); }); box.appendChild(ul);
+      function hash(label, p) { if (p) box.appendChild(el('p', 'small', label + ' · ' + p.name + ' · SHA-256 ' + (p.sha256 || '').slice(0, 16) + '…')); }
+      hash('설치 파일', rel.installer); hash('업데이트 패키지', rel.package); if (rel.android) hash('APK', rel.android.apk);
+      view.appendChild(box);
+      var counts = {}; users.forEach(function (u) { var v = u.version || '(기록 없음)'; counts[v] = (counts[v] || 0) + 1; });
+      var rows = Object.keys(counts).sort(function (a, b) { return a[0] === '(' ? 1 : b[0] === '(' ? -1 : cmp(b, a); }).map(function (v) { var old = v[0] !== '(' && cmp(rel.latest, v) > 0; var s = el('span', old ? 'cl-tag alert' : 'cl-tag', old ? '업데이트 필요' : (v === rel.latest ? '최신' : '')); return ['v' + v, counts[v] + '명', s]; });
+      view.appendChild(el('h3', 'cl-title', '이용자 앱 버전 분포 (최근 이용 ' + users.length + '명)'));
+      view.appendChild(rows.length ? table(['버전', '이용자', '상태'], rows) : el('p', 'small', '아직 기록이 없어요.'));
+      var outdated = users.filter(function (u) { return u.version && cmp(rel.latest, u.version) > 0; });
+      if (outdated.length) { view.appendChild(el('h3', 'cl-title', '최신이 아닌 이용자')); view.appendChild(table(['계정', '버전', '마지막 이용'], outdated.map(function (u) { return [u.email || u.uid, 'v' + u.version, when(u.last)]; }), function (i) { userDetail(outdated[i].uid); })); }
+      var how = el('div', 'cl-item'); how.appendChild(el('h3', 'cl-title', '앱이 점검하는 주기 (실행 중에도 계속)'));
+      how.appendChild(el('p', 'small', '파일 무결성 2분 · 서명된 서버 목록(새 버전·약관) 10분 · 계정·요금제·이용 기록 전송 5분 · 앱 설정(아이콘 정책·공지) 10분 · 런처 상태 15초. 자동 업데이트는 이용자 PC를 3분 넘게 쓰지 않을 때 적용돼요.'));
+      how.appendChild(el('p', 'small', '새 버전 올리는 방법: PALbrowser 소스에서 build-release.ps1 → pal_browser/release.json·release.sig 교체 → 비공개 GitHub Release 에 파일 3개 → Actions palbrowser-release 실행. 자세한 단계는 docs/PALBROWSER.md 에 있어요.'));
+      var a = el('a', 'btn', '공개 업데이트 페이지 보기'); a.href = '/pal_browser/update'; a.target = '_blank'; how.appendChild(a); view.appendChild(how);
+    }).catch(fail);
+  }
+
   function open(t) {
     Array.prototype.forEach.call(tabs.children, function (b) { b.classList.toggle('primary', b.getAttribute('data-t') === t); });
-    if (t === 'users') users(); else if (t === 'logo') logo(); else alerts();
+    if (t === 'users') users(); else if (t === 'logo') logo(); else if (t === 'update') update(); else alerts();
   }
   tabs.addEventListener('click', function (e) { var t = e.target.getAttribute && e.target.getAttribute('data-t'); if (t) open(t); });
   go.addEventListener('click', function () { window.PalSSO.login({ redirect: location.href, service: 'pal_browser' }); });
