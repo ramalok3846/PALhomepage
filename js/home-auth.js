@@ -5,6 +5,7 @@
   'use strict';
 
   var HINT = 'pal_auth_hint';
+  var DBURL = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app';
   var DB_MOD = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
   var fbPromise = null;
   var user = null;
@@ -111,12 +112,24 @@
     if (!user) { slot.appendChild(h('button', { type: 'button', class: 'auth-btn', 'data-auth': 'login', text: '로그인' })); return; }
     var name = user.displayName || (user.email || '').split('@')[0] || '회원';
     slot.appendChild(h('button', { type: 'button', class: 'auth-chip', 'data-auth': 'menu', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, avatar(user), h('span', { class: 'nm', text: name })));
-    slot.appendChild(h('div', { class: 'auth-menu', hidden: true },
-      h('div', { class: 'who' }, h('b', { text: name }), document.createTextNode(user.email || '')),
-      h('button', { type: 'button', 'data-auth': 'me', text: '내 계정' }),
-      h('button', { type: 'button', 'data-auth': 'billing', text: '내 요금제 · 크레딧' }),
-      h('button', { type: 'button', class: 'out', 'data-auth': 'logout', text: '로그아웃' })));
+    var big = avatar(user); big.classList.add('lg');
+    var item = function (act, label, sub, path) { return h('button', { type: 'button', class: 'mi', 'data-auth': act }, h('span', { class: 'mi-ic', 'aria-hidden': 'true' }, svg(path)), h('span', { class: 'mi-t' }, h('b', { text: label }), sub ? h('small', { text: sub }) : null)); };
+    var menu = h('div', { class: 'auth-menu big', hidden: true },
+      h('div', { class: 'who' }, big, h('div', { class: 'wh' }, h('b', { text: name }), h('span', { text: user.email || '' }))),
+      h('div', { class: 'mi-list' },
+        item('me', '내 계정', '프로필 · 닉네임 · 사진 변경', 'M20 21a8 8 0 0 0-16 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'),
+        item('security', '보안 · 로그인 방법', '비밀번호 · 구글 연결', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'),
+        item('billing', '내 요금제 · 크레딧', '쿠폰 등록 · 사용 내역', 'M3 7h18v10H3zM3 11h18'),
+        item('notify', '알림 · 화면 설정', '메일 알림 · 테마', 'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0'),
+        h('button', { type: 'button', class: 'mi adm', 'data-auth': 'admin', hidden: true }, h('span', { class: 'mi-ic', 'aria-hidden': 'true' }, svg('M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1-1 .5-2-3-1-1 2h-1.5l-1-2-3 1 .5 2-1 1-2-.5-1 3 2 1v1.5l-2 1 1 3 2-.5 1 1-.5 2 3 1 1-2h1.5l1 2 3-1-.5-2 1-1 2 .5 1-3-2-1z')), h('span', { class: 'mi-t' }, h('b', { text: '관리 메뉴' }), h('small', { text: '관리자 화면으로 이동' })))),
+      h('div', { class: 'mi-foot' },
+        h('button', { type: 'button', class: 'out-btn', 'data-auth': 'logout' }, svg('M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'), '로그아웃'),
+        h('button', { type: 'button', class: 'sw-btn', 'data-auth': 'switch', text: '다른 계정으로 로그인' })));
+    slot.appendChild(menu);
+    // 관리자 계정이면 '관리 메뉴'를 보여요 (admins/{uid} === true)
+    try { user.getIdToken().then(function (t) { return fetch(DBURL + '/admins/' + user.uid + '.json?auth=' + encodeURIComponent(t)); }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) { var ab = menu.querySelector('.adm'); if (ab && v === true) ab.hidden = false; }).catch(function () {}); } catch (e) {}
   }
+  function svg(d) { var n = 'http://www.w3.org/2000/svg', s = document.createElementNS(n, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', '20'); s.setAttribute('height', '20'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.9'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); var p = document.createElementNS(n, 'path'); p.setAttribute('d', d); s.appendChild(p); return s; }
   document.addEventListener('pal-home-mounted', renderSlot);
   window.addEventListener('pal-profile-updated', function () { if (window.palAuth) { user = window.palAuth.currentUser(); renderSlot(); } });
 
@@ -129,6 +142,10 @@
     else if (a === 'menu') { if (menu) { menu.hidden = !menu.hidden; t.setAttribute('aria-expanded', String(!menu.hidden)); } }
     else if (a === 'me') { if (menu) menu.hidden = true; location.href = '/account'; }
     else if (a === 'billing') { if (menu) menu.hidden = true; location.href = '/billing'; }
+    else if (a === 'security') { if (menu) menu.hidden = true; location.href = '/account#security'; }
+    else if (a === 'notify') { if (menu) menu.hidden = true; location.href = '/account#notify'; }
+    else if (a === 'admin') { if (menu) menu.hidden = true; window.open('https://admin.ramalok.kr/', '_blank', 'noopener'); }
+    else if (a === 'switch') { if (menu) menu.hidden = true; if (window.PalSSO) window.PalSSO.login({ prompt: 'login' }); }
     else if (a === 'logout') { if (menu) menu.hidden = true; doLogout(); }
   });
 

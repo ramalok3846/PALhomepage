@@ -15,7 +15,7 @@
   try {
     var ap = location.pathname.replace(/\/index\.html$/, '/') || '/', af = ap.split('/')[1] || '';
     if (!window.PAL_NO_ADS && !window.PAL_NO_PROMO && !window.__palPromoLoad && !/^admin\./i.test(location.hostname) && (ap === '/' || /^(pal_monitor|poland-quiz|doraksil|birye-sikdang|palmath)$/.test(af))) {
-      window.__palPromoLoad = true; var as = document.createElement('script'); as.src = '/js/pal-promo.js?v=20261209b'; as.defer = true; (document.head || document.documentElement).appendChild(as);
+      window.__palPromoLoad = true; var as = document.createElement('script'); as.src = '/js/pal-promo.js?v=20261222a'; as.defer = true; (document.head || document.documentElement).appendChild(as);
     }
   } catch (e) {}
   if (window.PAL_NO_ANALYTICS || window.__palAnalytics) return;

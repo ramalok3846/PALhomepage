@@ -43,6 +43,7 @@
   </div>
   <div class="grid" id="grid" aria-live="polite"></div>
   <p class="none" id="none" hidden>찾는 서비스가 없어요.</p>
+  <details class="more-svc" id="moreBox" hidden><summary id="moreSum">숨겨 둔 서비스·연결된 주소 펼치기</summary><p class="none" style="margin:6px 0 12px">관리자가 숨겼거나 아직 카드로 만들지 않은, 주소(파라미터)가 연결된 서비스예요.</p><div class="grid" id="grid2"></div></details>
 </main>
 <footer class="ld-foot"><nav aria-label="약관 및 정책"><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a></nav><p>© <span class="yr">2026</span> PAL. All rights reserved.</p></footer>
 <script src="/js/consent.js?v=20261124b"></script>
@@ -61,12 +62,7 @@
   var items = [];
   function safeUrl(u) { u = String(u || ''); return (/^\/(?!\/)/.test(u) || /^https:\/\//i.test(u)) ? u : '#'; }
   function j(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
-  function paint() {
-    var q = $('find').value.trim().toLowerCase(), g = $('grid'), n = 0;
-    g.textContent = '';
-    items.forEach(function (it) {
-      if (q && (it.name + ' ' + (it.desc || '')).toLowerCase().indexOf(q) < 0) return;
-      n++;
+  function card(it, g) {
       var a = document.createElement('a'); a.className = 'svc';
       a.href = safeUrl(it.id === 'palbrowser' && (!it.url || it.url === '#') ? '/pal_browser' : it.url);
       if (/^https:/i.test(a.href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
@@ -77,13 +73,31 @@
       if (it.desc) { var s = document.createElement('small'); s.textContent = it.desc; tx.appendChild(s); }
       var go = document.createElement('span'); go.className = 'go'; go.setAttribute('aria-hidden', 'true'); go.textContent = '›';
       a.appendChild(ic); a.appendChild(tx); a.appendChild(go); g.appendChild(a);
+  }
+  var hiddenItems = [];
+  function urlKey(u) { return String(u || '').replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase(); }
+  function paintMore() {
+    var shown = {}; items.forEach(function (it) { shown[urlKey(it.url)] = 1; });
+    var list = hiddenItems.filter(function (it) { return !shown[urlKey(it.url)]; });
+    (window.PalConnected || []).forEach(function (c) { if (c && c.url && c.name && !shown[urlKey(c.url)] && !list.some(function (x) { return urlKey(x.url) === urlKey(c.url); })) list.push({ id: c.id, name: c.name, desc: c.desc, url: c.url, image: c.image }); });
+    var g2 = $('grid2'); g2.textContent = ''; list.forEach(function (it) { card(it, g2); });
+    $('moreBox').hidden = !list.length; $('moreSum').textContent = '숨겨 둔 서비스·연결된 주소 ' + list.length + '개 펼치기';
+  }
+  function paint() {
+    var q = $('find').value.trim().toLowerCase(), g = $('grid'), n = 0;
+    g.textContent = '';
+    items.forEach(function (it) {
+      if (q && (it.name + ' ' + (it.desc || '')).toLowerCase().indexOf(q) < 0) return;
+      n++; card(it, g);
     });
     $('none').hidden = n > 0;
+    paintMore();
   }
   function take(raw) {
     if (!raw || !window.PalHome) return false;
     var d = window.PalHome.normalize(raw); // 관리자가 게시한 카드 + 연결된 서비스 자동 추가
     items = d.services.items.filter(function (it) { return it && it.visible !== false && it.name; });
+    hiddenItems = d.services.items.filter(function (it) { return it && it.visible === false && it.name; });
     return items.length > 0;
   }
   function view(v) {

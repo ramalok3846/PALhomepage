@@ -193,9 +193,11 @@ const SITE = {
       "/refund": "/site/refund.html",
       "/support": "/site/support.html",
       "/services": "/site/services.html",
-      "/home-new": "/site/home-new.html",
+      "/home-classic": "/site/home-classic.html",
       "/palcss1": "/site/palcss1.html",
       "/test": "/site/test.html",
+      "/2026": "/site/test.html",
+      "/yearend": "/site/test.html",
       "/account": "/site/account.html",
       "/billing": "/site/billing.html",
       "/license": "/site/license.html",
@@ -220,7 +222,7 @@ const SITE = {
     },
     "mobile": {
       "/": "/mobile/index.html",
-      "/home-new": "/mobile/home-new.html"
+      "/home-classic": "/mobile/home-classic.html"
     }
   },
   "aliases": {

@@ -336,3 +336,23 @@ body.ax-body {
 .lgg-out .au-row { margin-top: 10px; }
 .ax-gl { margin-top: 10px; }
 @media (max-width: 480px) { .lgg-tabs { grid-template-columns: repeat(2, 1fr); } }
+
+/* ----- 홈 계정 메뉴 (크게) ----- */
+.auth-menu.big { min-width: 300px; padding: 10px; border-radius: 18px; box-shadow: 0 24px 48px -20px rgba(30, 27, 58, .35); }
+.auth-menu.big .who { display: flex; align-items: center; gap: 12px; padding: 10px 10px 14px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+.auth-menu.big .who .au-av.lg { width: 48px; height: 48px; font-size: 1.2rem; flex: none; }
+.auth-menu.big .wh { min-width: 0; display: grid; gap: 2px; }
+.auth-menu.big .wh b { color: var(--text); font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-menu.big .wh span { font-size: .82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-menu.big .mi { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; }
+.auth-menu.big .mi[hidden] { display: none; }
+.auth-menu.big .mi-ic { width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center; background: var(--tint); color: var(--primary-deep); }
+.auth-menu.big .mi-t { display: grid; gap: 1px; min-width: 0; }
+.auth-menu.big .mi-t b { font-size: .92rem; color: var(--text); }
+.auth-menu.big .mi-t small { font-size: .76rem; font-weight: 500; color: var(--muted); }
+.auth-menu.big .mi.adm .mi-ic { background: var(--primary); color: #fff; }
+.auth-menu.big .mi-foot { display: grid; gap: 6px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.auth-menu.big .out-btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 12px; background: #FDECEA; color: #B42318; font-weight: 800; font-size: .95rem; }
+.auth-menu.big .out-btn:hover { background: #FBD9D4; }
+.auth-menu.big .sw-btn { height: 38px; border-radius: 10px; text-align: center; color: var(--muted); font-weight: 600; font-size: .84rem; }
+@media (max-width: 480px) { .auth-menu.big { position: fixed; left: 12px; right: 12px; top: 64px; min-width: 0; } }
