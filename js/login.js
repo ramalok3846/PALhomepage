@@ -269,7 +269,7 @@ $('#lg-form').addEventListener('submit', async (e) => {
   try {
     let c;
     if (asId) { // 아이디 로그인: 서버가 아이디 → 이메일을 찾아 비밀번호를 확인하고, 커스텀 토큰을 줘요
-      const r = await fetch('/api/id', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'login', id: email.toLowerCase(), password: pw }), cache: 'no-store' });
+      const r = await fetch('/api/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'id_login', id: email.toLowerCase(), password: pw }), cache: 'no-store' });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.customToken) { const code = j.error || 'server_error'; busy(false); return say(ID_ERR[code] || ID_ERR.server_error); }
       c = await P.signInWithCustomToken(j.customToken);

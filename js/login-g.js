@@ -70,7 +70,7 @@ $('#l-go').addEventListener('click', async () => {
   busy(b, true); say('');
   try {
     if (asId) {
-      const r = await fetch('/api/id', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'login', id: v.toLowerCase(), password: pw }), cache: 'no-store' });
+      const r = await fetch('/api/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'id_login', id: v.toLowerCase(), password: pw }), cache: 'no-store' });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.customToken) { say(ID_ERR[j.error] || ID_ERR.server_error); busy(b, false); return; }
       await P.signInWithCustomToken(j.customToken);
