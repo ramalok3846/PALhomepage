@@ -423,6 +423,7 @@ addEventListener('message', function (e) {
       '<header class="top" style="position:static"><div class="top-in"><a class="brand" href="#"><span class="mark">' + mark + '</span><span class="brand-name">' + L.esc(c.brand.name) + '</span></a><div class="top-r"><nav class="ld-nav">' + nav + '</nav><div class="auth-slot"><button type="button" class="auth-btn">로그인</button></div></div></div></header>' +
       '<main>' + L.mainHtml(c) + '</main>' + L.footerHtml(c);
     [].forEach.call(app.querySelectorAll('.rv'), function (x) { x.classList.add('in'); });
+    try { if (window.PalHome && m.data) { var pb = document.createElement('div'); pb.className = 'ld-promo'; if (PalHome.promo(m.data, pb)) { var pm = app.querySelector('main'), pp = (m.data.promo && m.data.promo.position) || 'top', hs = pm.querySelector('.ld-hero'); if (pp === 'bottom') pm.appendChild(pb); else if (pp === 'middle' && hs) hs.after(pb); else pm.prepend(pb); } } } catch (e) {}
     return;
   }
   if (m && m.type === 'pal-home') {
@@ -1156,7 +1157,7 @@ function buildForm() {
 
   // 코드 페이지: 코드 + 탭 제목/파비콘만 보여줘요. 시안 편집 중에는 공개 설정(테마·관리자 진입·로그인)을 숨겨요(공개할 때 지금 공개 중인 설정을 이어받아요).
   const hideIds = [];
-  if (s.kind !== 'code') hideIds.push('banner', 'brand', 'hero', 'promo', 'services', 'search', 'features', 'faq', 'footer'); // 새 첫 화면에서는 쓰지 않는 예전 칸
+  if (s.kind !== 'code') hideIds.push('banner', 'brand', 'hero', 'services', 'search', 'features', 'faq', 'footer'); // 새 첫 화면에서는 쓰지 않는 예전 칸
   if (s.kind === 'code') hideIds.push('banner', 'brand', 'hero', 'promo', 'services', 'search', 'features', 'faq', 'consult', 'footer');
   if (activePage !== 'live') hideIds.push('theme', 'gate', 'auth');
   hideIds.forEach((id) => { const el = ed.querySelector(`:scope > details[data-sec="${id}"]`); if (el) el.remove(); });

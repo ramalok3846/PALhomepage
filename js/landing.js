@@ -160,8 +160,18 @@
   var HOME_DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/home.json';
   function loadJs(src, cb) { var e = document.createElement('script'); e.src = src; e.onload = cb; e.onerror = cb; document.head.appendChild(e); }
   function getJson(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
-  function mountConsult(d) {
+  function mountPromo(d) {
+    var old = $('.ld-promo'); if (old) old.remove();
+    var m = $('main'); if (!m || !document.body.hasAttribute('data-ld-lp')) return;
+    var box = document.createElement('div'); box.className = 'ld-promo';
+    var ok = false; try { ok = window.PalHome.promo(d, box); } catch (e) {}
+    if (!ok) return;
+    var pos = (d.promo && d.promo.position) || 'top', hs = $('.ld-hero', m);
+    if (pos === 'bottom') m.appendChild(box); else if (pos === 'middle' && hs) hs.after(box); else m.insertBefore(box, m.firstChild);
+  }
+  function mountConsult(d, isLive) {
     if (!d || !window.PalHome) return;
+    if (isLive) mountPromo(d);
     try { window.PalHome.sync(d); } catch (e) {}
     var old = $('.consult'); if (old) old.remove();
     var cb = null; try { cb = window.PalHome.consultButton(d); } catch (e) {}
@@ -179,7 +189,7 @@
       if (u) return loadJs(u, next);
       var live = false;
       getJson('/js/home-default.json').then(function (d) { if (!live) mountConsult(d); });
-      getJson(HOME_DB).then(function (d) { if (d && typeof d === 'object') { live = true; mountConsult(d); } });
+      getJson(HOME_DB).then(function (d) { if (d && typeof d === 'object') { live = true; mountConsult(d, true); } });
     })();
   }
   if (document.readyState === 'complete') initConsult(); else window.addEventListener('load', initConsult);

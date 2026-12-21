@@ -183,3 +183,4 @@ html { scroll-behavior: smooth; }
 /* 장식용 작은 라벨은 쓰지 않아요 (영문 태그 · 번호 머리말 · SCROLL 표시) */
 .ld .lg-tag, .ld .ld-k, .ld .ld-scroll, .ld .mb-hero .kick, .ld .ig-kicker { display: none; }
 .ld .ld-page .ld-h1, .ld .lg-card h1 { margin-top: 0; }
+.ld .ld-promo{max-width:1160px;margin:16px auto 0;padding:0 20px}
