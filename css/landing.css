@@ -198,3 +198,8 @@ html { scroll-behavior: smooth; }
   .ld .ld-cta { padding-block: 48px; }
 }
 .pal-calm *, .pal-calm *::before, .pal-calm *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; scroll-behavior: auto !important; }
+.more-svc { margin: 26px 0 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); padding: 0 16px; }
+.more-svc > summary { cursor: pointer; padding: 14px 0; font-weight: 800; color: var(--primary-deep); list-style: none; }
+.more-svc > summary::-webkit-details-marker { display: none; }
+.more-svc > summary::after { content: '▾'; float: right; transition: transform .15s; }
+.more-svc[open] > summary::after { transform: rotate(180deg); }

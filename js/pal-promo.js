@@ -54,11 +54,11 @@
   var isSvc = !!FULL_APPS[first];
   if (!isHome && !isSvc) return;
 
-  var DEF = { hideMinor: true, enabled: true, home: true, video: true, slot: true, full: true, fullHours: 6, skipSec: 5 };
+  var DEF = { hideMinor: true, enabled: true, home: true, video: true, videoAuto: true, slot: true, full: true, fullHours: 6, skipSec: 5 };
   function clampCfg(c) {
     var o = {}; for (var k in DEF) o[k] = DEF[k];
     if (c && typeof c === 'object') {
-      ['enabled', 'home', 'video', 'slot', 'full', 'hideMinor'].forEach(function (k) { if (c[k] === false) o[k] = false; });
+      ['enabled', 'home', 'video', 'videoAuto', 'slot', 'full', 'hideMinor'].forEach(function (k) { if (c[k] === false) o[k] = false; });
       var h = Number(c.fullHours); if (h >= 1 && h <= 168) o.fullHours = Math.floor(h);
       var s = Number(c.skipSec); if (s >= 0 && s <= 15) o.skipSec = Math.floor(s);
     }
@@ -172,7 +172,7 @@
   }
 
   // ---------- 홈 소개 영상 (눌러야 받아요) ----------
-  function homeVideo() {
+  function homeVideo(cfg) {
     function place() {
       if (document.querySelector('.pa-video')) return true;
       var main = document.querySelector('#app main') || document.querySelector('main');
@@ -183,13 +183,23 @@
       var btn = el('button', 'pa-play'); btn.type = 'button'; btn.setAttribute('aria-label', 'PAL 소개 영상 재생');
       var sp = el('span'); sp.innerHTML = IC.play; sp.appendChild(document.createTextNode('PAL 소개 영상 보기 (0:24)')); btn.appendChild(sp);
       box.appendChild(img); box.appendChild(btn); sec.appendChild(box);
-      btn.addEventListener('click', function () {
+      var started = false;
+      // 영상 재생: 눌러서 보거나, 자동 재생이 켜져 있으면 화면에 보일 때 소리 없이 자동으로 시작해요 (브라우저는 소리 없는 자동 재생만 허용해요). 소리는 컨트롤에서 켜요.
+      function start(auto) {
+        if (started) return; started = true;
         var v = document.createElement('video'); v.controls = true; v.playsInline = true; v.autoplay = true; v.preload = 'auto'; v.poster = img.src || ''; v.setAttribute('aria-label', 'PAL 소개 영상');
+        if (auto) { v.muted = true; v.loop = true; }
         v.src = '/promo/pal-promo.mp4?v=' + V; v.addEventListener('error', function () { btn.remove(); box.appendChild(el('div', 'pa-vcap', '영상을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')); v.remove(); });
-        box.appendChild(v); btn.remove(); try { if (root.PalAnalytics) root.PalAnalytics.event('promo-video-play'); } catch (e) {}
+        box.appendChild(v); btn.remove(); try { if (root.PalAnalytics) root.PalAnalytics.event(auto ? 'promo-video-auto' : 'promo-video-play'); } catch (e) {}
         var p = v.play(); if (p && p.catch) p.catch(function () {});
-      });
-      var anchor = main.querySelector('.promo') || main.querySelector('.hero');
+      }
+      btn.addEventListener('click', function () { start(false); });
+      var saveData = !!(navigator.connection && navigator.connection.saveData);
+      if (cfg.videoAuto !== false && !saveData && 'IntersectionObserver' in root) {
+        var io = new IntersectionObserver(function (en) { if (en[0] && en[0].isIntersecting) { io.disconnect(); start(true); } }, { threshold: 0.5 });
+        io.observe(sec);
+      }
+      var anchor = main.querySelector('.promo') || main.querySelector('.ld-promo') || main.querySelector('.hero') || main.querySelector('.ld-hero');
       if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(sec, anchor.nextSibling); else main.insertBefore(sec, main.firstChild);
       return true;
     }
@@ -246,7 +256,7 @@
     loadCfg().then(function (cfg) {
       if (!cfg.enabled) return;
       watchAge(cfg.hideMinor, function () { if (minor) return; cssReady(function () {
-        if (isHome) { if (cfg.home) homeBanner(); if (cfg.video) homeVideo(); return; }
+        if (isHome) { if (cfg.home) homeBanner(); if (cfg.video) homeVideo(cfg); return; }
         var showSlot = function () { if (cfg.slot) setTimeout(slot, 800); };
         if (cfg.full) setTimeout(function () { fullscreen(cfg, showSlot); }, 1200); else showSlot();
       }); });

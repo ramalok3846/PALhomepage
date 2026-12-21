@@ -58,8 +58,8 @@
       "destination": "/site/services"
     },
     {
-      "source": "/home-new",
-      "destination": "/site/home-new"
+      "source": "/home-classic",
+      "destination": "/site/home-classic"
     },
     {
       "source": "/palcss1",
@@ -67,6 +67,14 @@
     },
     {
       "source": "/test",
+      "destination": "/site/test"
+    },
+    {
+      "source": "/2026",
+      "destination": "/site/test"
+    },
+    {
+      "source": "/yearend",
       "destination": "/site/test"
     },
     {
@@ -374,8 +382,8 @@
       "permanent": true
     },
     {
-      "source": "/home-new.html",
-      "destination": "/home-new",
+      "source": "/home-classic.html",
+      "destination": "/home-classic",
       "permanent": true
     },
     {
@@ -386,6 +394,16 @@
     {
       "source": "/test.html",
       "destination": "/test",
+      "permanent": true
+    },
+    {
+      "source": "/2026.html",
+      "destination": "/2026",
+      "permanent": true
+    },
+    {
+      "source": "/yearend.html",
+      "destination": "/yearend",
       "permanent": true
     },
     {
