@@ -53,8 +53,9 @@ export function init(ctx) {
       h('p', { class: 'ac-note', text: '대화를 몇 번 할 때마다 광고를 보여줄지 정해요. 예: 3번이면 3번째, 6번째, 9번째 대화가 끝난 뒤에 나와요. 처음 들어올 때는 나오지 않아요. 같은 탭을 새로고침하면 횟수는 이어서 세요.' }),
       h('div', { class: 'sc-time' }, chips, h('label', { class: 'sc-num' }, num, h('span', { text: '번마다 (1~50)' })), sv)));
     // ---- PAL 자체 홍보 (settings/promo — js/pal-promo.js 가 읽어요) ----
-    const pr = Object.assign({ enabled: true, home: true, video: true, videoAuto: true, slot: true, full: true, fullHours: 6, skipSec: 5 }, promo);
+    const pr = Object.assign({ enabled: true, home: true, video: true, videoAuto: true, slot: true, full: true, fullHours: 6, skipSec: 5, videoPos: 'afterBanner' }, promo);
     const prSw = (text, key, hint) => { const cb = h('input', { type: 'checkbox' }); cb.checked = !!pr[key]; cb.addEventListener('change', () => { pr[key] = cb.checked; }); return h('label', { class: 'sw sc-sw' }, cb, h('i', { 'aria-hidden': 'true' }), h('span', null, h('b', { text }), hint ? h('small', { text: hint }) : null)); };
+    const prPos = h('select', { 'aria-label': '소개 영상 위치' }, [['top', '맨 위'], ['afterBanner', '큰 배너 아래 (기본)'], ['afterHero', '첫 화면 아래'], ['bottom', '맨 아래']].map(([v, t]) => h('option', { value: v, text: t, selected: (pr.videoPos || 'afterBanner') === v }))); prPos.addEventListener('change', () => { pr.videoPos = prPos.value; });
     const prHours = h('input', { type: 'number', min: 1, max: 168, 'aria-label': '전체화면 간격(시간)' }); prHours.value = String(pr.fullHours);
     const prSkip = h('input', { type: 'number', min: 0, max: 15, 'aria-label': '건너뛰기 대기(초)' }); prSkip.value = String(pr.skipSec);
     const prBtn = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '자체 홍보 설정 저장' });
@@ -65,7 +66,7 @@ export function init(ctx) {
       prBtn.disabled = true;
       try {
         const email = (ctx.P && ctx.P.currentUser && ctx.P.currentUser() && ctx.P.currentUser().email) || '';
-        await set(ref(db, 'settings/promo'), { enabled: pr.enabled, home: pr.home, video: pr.video, videoAuto: pr.videoAuto, slot: pr.slot, full: pr.full, fullHours: hh, skipSec: ss, updatedAt: Date.now(), by: email });
+        await set(ref(db, 'settings/promo'), { enabled: pr.enabled, home: pr.home, video: pr.video, videoAuto: pr.videoAuto, videoPos: pr.videoPos, slot: pr.slot, full: pr.full, fullHours: hh, skipSec: ss, updatedAt: Date.now(), by: email });
         if (audit) audit('promo.save', 'settings/promo', pr.enabled ? '켜짐' : '꺼짐');
         toast('자체 홍보 설정을 저장했어요. 방문자 화면에는 최대 10분 안에 반영돼요.');
       } catch (e) { toast('저장하지 못했어요: ' + (e.message || e), 'err'); } finally { prBtn.disabled = false; }
@@ -73,7 +74,7 @@ export function init(ctx) {
     root.appendChild(h('section', { class: 'bl-card' }, h('h3', { text: 'PAL 자체 홍보 (서비스끼리 알리는 광고)' }),
       h('p', { class: 'ac-note', text: '홈 상단 배너·소개 영상, PAL 모니터·폴란드 퀴즈·도락실·비례식당·PALMath 의 하단 슬롯과 전체화면에 나와요. 로그인·계정·관리자·메신저·편집기에는 나오지 않고, 만 14세 미만 회원에게는 위 "숨기기" 설정을 따라요.' }),
       prSw('자체 홍보 전체 사용', 'enabled', '끄면 아래 항목과 상관없이 모두 사라져요.'),
-      prSw('홈 상단 배너', 'home'), prSw('홈 소개 영상', 'video'), prSw('소개 영상 자동 재생 (소리 없이, 화면에 보일 때)', 'videoAuto'), prSw('서비스 하단 슬롯', 'slot'), prSw('서비스 전체화면', 'full', '건너뛰기 버튼이 있고, 같은 사람에게는 정한 시간에 한 번만 보여요.'),
+      prSw('홈 상단 배너', 'home'), prSw('홈 소개 영상', 'video'), prSw('소개 영상 자동 재생 (소리 없이, 화면에 보일 때)', 'videoAuto'), h('label', { class: 'sc-num' }, h('span', { text: '소개 영상 위치' }), prPos), prSw('서비스 하단 슬롯', 'slot'), prSw('서비스 전체화면', 'full', '건너뛰기 버튼이 있고, 같은 사람에게는 정한 시간에 한 번만 보여요.'),
       h('div', { class: 'sc-time' }, h('label', { class: 'sc-num' }, prHours, h('span', { text: '시간마다 한 번 (1~168)' })), h('label', { class: 'sc-num' }, prSkip, h('span', { text: '초 뒤에 건너뛰기 (0~15)' })), prBtn)));
     root.appendChild(h('p', { class: 'ac-note', text: 'AdSense 게시자 ID·광고 단위 ID 는 js/pal-ads.js 에 넣어요 (승인 후). 연결 전에는 운영 화면에 아무것도 보이지 않아요.' }));
   }

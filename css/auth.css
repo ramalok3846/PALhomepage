@@ -356,3 +356,16 @@ body.ax-body {
 .auth-menu.big .out-btn:hover { background: #FBD9D4; }
 .auth-menu.big .sw-btn { height: 38px; border-radius: 10px; text-align: center; color: var(--muted); font-weight: 600; font-size: .84rem; }
 @media (max-width: 480px) { .auth-menu.big { position: fixed; left: 12px; right: 12px; top: 64px; min-width: 0; } }
+
+/* 로그인·가입 도우미 (js/auth-assist.js) */
+.aa-note { margin-top: 6px; font-size: .8rem; color: var(--muted); }
+.aa-note[hidden] { display: none; }
+.aa-note.caps { color: var(--ax-warn, #B54708); font-weight: 700; }
+.aa-note.typo button { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: var(--primary-deep); text-decoration: underline; cursor: pointer; }
+.aa-note.same[data-ok="1"] { color: var(--ax-ok, #067647); } .aa-note.same[data-ok="0"] { color: var(--ax-danger, #B42318); }
+.aa-meter { margin-top: 8px; } .aa-meter[hidden] { display: none; }
+.aa-meter .bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.aa-meter .bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: #B42318; transition: width .2s, background .2s; }
+.aa-meter[data-s="2"] .bar i { background: #B54708; } .aa-meter[data-s="3"] .bar i { background: #7B6CDA; } .aa-meter[data-s="4"] .bar i { background: #067647; }
+.aa-meter small { display: block; margin-top: 4px; font-size: .78rem; color: var(--muted); }
+.aa-remember { display: flex; align-items: center; gap: 6px; margin: -4px 0 10px; font-size: .84rem; color: var(--muted); cursor: pointer; }

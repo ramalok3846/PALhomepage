@@ -181,4 +181,6 @@
       window.scrollTo({ top: el ? el.getBoundingClientRect().top + window.scrollY : 0, behavior: reduce ? "auto" : "smooth" });
     });
   });
+  /* 2026 한눈에: 링크 복사 */
+  (function () { var b = $("#tx-copy2"); if (!b) return; b.addEventListener("click", function () { var u = location.origin + "/2026"; try { navigator.clipboard.writeText(u).then(function () { b.textContent = "복사했어요"; setTimeout(function () { b.textContent = "연말 정리 링크 복사"; }, 1800); }); } catch (e) { prompt("링크를 복사하세요", u); } }); })();
 })();

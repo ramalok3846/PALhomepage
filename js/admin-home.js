@@ -1989,7 +1989,7 @@ function setSection(sec) {
     securityMod.then((api) => api.show()).catch((err) => { console.error(err); toast('보안 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'ads') {
-    if (!adsMod) adsMod = import('./admin-ads.js?v=20261209a').then((m) => m.init({ h, $, toast, audit, P, rtdb: { db, ref, get, set } }));
+    if (!adsMod) adsMod = import('./admin-ads.js?v=20261225a').then((m) => m.init({ h, $, toast, audit, P, rtdb: { db, ref, get, set } }));
     adsMod.then((api) => api.show()).catch((err) => { console.error(err); toast('광고 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'notice') {
@@ -2005,7 +2005,7 @@ function setSection(sec) {
     academyMod.then((api) => api.show()).catch((err) => { console.error(err); toast('PAL 아카데미 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'sitemgr') {
-    if (!siteMod) siteMod = import('./admin-site.js?v=20261218a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
+    if (!siteMod) siteMod = import('./admin-site.js?v=20261225a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     siteMod.then((api) => api.show()).catch((err) => { console.error(err); toast('사이트 관리 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'books') {

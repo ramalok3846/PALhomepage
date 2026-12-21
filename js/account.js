@@ -27,6 +27,33 @@ async function load(u) {
   return { profile: profile || {}, consent: consent || null, minor: minor || (consent && consent.minor === true ? { status: 'pending' } : null) };
 }
 
+// ---------- 한눈에: 내 계정 요약 · 완성도 · 바로가기 ----------
+function overviewCard(u, d) {
+  const ids = providers(u), meta = u.metadata || {};
+  const when = (t) => (t ? new Date(t).toLocaleString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-');
+  const L = { password: '이메일 · 비밀번호', 'google.com': 'Google' };
+  const checks = [
+    [!!(u.displayName && u.displayName.trim()), '이름(닉네임) 정하기', 'profile'],
+    [!!u.photoURL, '프로필 사진 올리기', 'profile'],
+    [!!u.emailVerified, '이메일 인증하기', 'security'],
+    [ids.includes('password'), '이메일 비밀번호 로그인 켜기', 'security'],
+    [ids.includes('google.com'), 'Google 로그인 연결하기', 'security']
+  ];
+  const done = checks.filter((c) => c[0]).length, pct = Math.round((done / checks.length) * 100);
+  const go = (id) => { const t = document.getElementById(id); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); try { history.replaceState(null, '', '#' + id); } catch (e) { /* 무시 */ } } };
+  const list = h('ul', { class: 'mb-todo' }, checks.map(([ok, t, id]) => h('li', { class: ok ? 'ok' : '' }, h('span', { class: 'dot', 'aria-hidden': 'true', text: ok ? '✓' : '' }), ok ? h('span', { text: t.replace(/하기$|정하기$|올리기$|켜기$|연결하기$/, '') + ' 완료' }) : h('button', { type: 'button', class: 'mb-link', text: t, onclick: () => go(id) }))));
+  const act = h('div', { class: 'mb-quick' },
+    h('a', { class: 'mb-btn pri', href: '/billing' }, ic('card'), '요금제 · 크레딧'),
+    h('a', { class: 'mb-btn', href: '/support' }, ic('info'), '고객지원'),
+    h('button', { type: 'button', class: 'mb-btn', onclick: () => { if (window.PalSSO) window.PalSSO.login({ prompt: 'login' }); } }, ic('user'), '다른 계정으로 로그인'),
+    h('button', { type: 'button', class: 'mb-btn danger', onclick: () => { if (window.PalSSO) window.PalSSO.logout({ page: true, service: 'account' }); } }, ic('lock'), '로그아웃'));
+  return card('overview', 'info', '내 계정 한눈에', '가입 정보와 계정 설정 상태를 모아 봤어요.',
+    row('이름', u.displayName || '(이름 없음)'), row('이메일', u.email || '-', u.email ? h('span', { class: 'mb-pill ' + (u.emailVerified ? 'ok' : 'warn'), text: u.emailVerified ? '인증됨' : '인증 전' }) : null),
+    row('로그인 방법', ids.length ? ids.map((x) => L[x] || x).join(' · ') : '-'), row('가입한 날', when(meta.creationTime)), row('마지막 로그인', when(meta.lastSignInTime)),
+    h('div', { class: 'mb-prog', role: 'img', 'aria-label': `계정 완성도 ${pct}%` }, h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })), h('b', { text: `계정 완성도 ${pct}%` })),
+    list, act);
+}
+
 function profileCard(u, d, rerender) {
   const ids = providers(u), hasPw = !ids.length || ids.includes('password');
   const L = { password: '이메일 · 비밀번호', 'google.com': 'Google' };
@@ -290,9 +317,9 @@ async function render(u) {
   if (my !== seq) return;
   { const pr = prefsOf(d); applyLocal('theme', pr.theme); applyLocal('motion', pr.motion); applyLocal('fs', pr.fs); }
   const re = () => { render(window.palAuth.currentUser()); };
-  const SIDE = [['profile', 'user', '프로필'], ['settings', 'info', '화면 설정'], ['notify', 'mail', '알림 설정'], ['security', 'shield', '보안'], ['privacy', 'gift', '개인정보 · 혜택'], ['consents', 'check', '동의 내역'], ['danger', 'trash', '회원 탈퇴']];
+  const SIDE = [['overview', 'info', '한눈에'], ['profile', 'user', '프로필'], ['settings', 'info', '화면 설정'], ['notify', 'mail', '알림 설정'], ['security', 'shield', '보안'], ['privacy', 'gift', '개인정보 · 혜택'], ['consents', 'check', '동의 내역'], ['danger', 'trash', '회원 탈퇴']];
   const side = h('nav', { class: 'mb-side', 'aria-label': '계정 메뉴' }, SIDE.map((s, i) => h('a', { href: '#' + s[0], class: (i === 0 ? 'on ' : '') + (s[0] === 'danger' ? 'danger' : ''), 'data-k': s[0] }, ic(s[1]), s[2])));
-  const main = h('div', { class: 'mb-main' }, profileCard(u, d, re), settingsCard(u, d), notifyCard(u, d, re), securityCard(u, re), privacyCard(u, d, re), consentCard(u, d), dangerCard(u));
+  const main = h('div', { class: 'mb-main' }, overviewCard(u, d), profileCard(u, d, re), settingsCard(u, d), notifyCard(u, d, re), securityCard(u, re), privacyCard(u, d, re), consentCard(u, d), dangerCard(u));
   root.replaceChildren(h('div', { class: 'mb-cols' }, side, main));
   if (window.IntersectionObserver) {
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) side.querySelectorAll('a').forEach((a) => a.classList.toggle('on', a.dataset.k === e.target.id)); }), { rootMargin: '-25% 0px -65% 0px' });
