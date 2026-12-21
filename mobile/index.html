@@ -2,252 +2,102 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PAL — 모바일</title>
-<meta name="description" content="PAL 통합 서비스를 휴대폰에서 편하게 이용하세요.">
-<meta name="theme-color" content="#F7F6FC" media="(prefers-color-scheme: light)">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PAL — 하나의 계정으로 모든 서비스를</title>
+<meta name="description" content="PAL은 하나의 계정으로 빨드 AI, PALMath, 폴란드 퀴즈, PAL Canva 등 여러 서비스를 이어서 쓰는 서비스 모음이에요.">
+<meta name="theme-color" content="#F6F7FA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1219" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261217">
-<link rel="apple-touch-icon" href="/favicon-192.png">
-<!-- 검색 중복 방지: 모바일 주소의 대표 주소는 PC 주소예요 -->
 <link rel="canonical" href="https://www.ramalok.kr/">
-<style>
-  /* 색은 PC 홈(css/home.css)과 같은 값을 써요. 큰 배너·상담 창(css/widgets.css)도 이 변수를 따라가요. */
-  :root { color-scheme: light dark; --bg:#F7F6FC; --card:#FFFFFF; --card-soft:#FFFFFF; --ink:#1B2030; --text:#1B2030; --muted:#5B6376; --faint:#8A92A6; --line:#E1E5EE;
-    --primary:#6D5CD0; --primary-deep:#5A49BC; --acc:#6D5CD0; --tint:#F1EFFB;
-    --grad: linear-gradient(120deg, #6C5BD0 0%, #8272E0 55%, #A395EE 100%);
-    --shadow: 0 1px 2px rgba(27,32,48,.06), 0 4px 14px rgba(27,32,48,.05); --shadow-hover: 0 2px 4px rgba(27,32,48,.08), 0 8px 22px rgba(27,32,48,.09);
-    --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0F1219; --card:#171B25; --card-soft:#171B25; --ink:#E9ECF4; --text:#E9ECF4; --muted:#A6AEC2; --faint:#7B849A; --line:#262C3A;
-    --primary:#B0A6F4; --primary-deep:#C6BEF7; --acc:#B0A6F4; --tint:#1E2330; --grad: linear-gradient(120deg, #7B6CDA 0%, #8E80E6 55%, #B0A6F4 100%);
-    --shadow: 0 1px 2px rgba(0,0,0,.4); --shadow-hover: 0 4px 16px rgba(0,0,0,.45); color-scheme: dark; } }
-  :root[data-theme="dark"] { --bg:#0F1219; --card:#171B25; --card-soft:#171B25; --ink:#E9ECF4; --text:#E9ECF4; --muted:#A6AEC2; --faint:#7B849A; --line:#262C3A;
-    --primary:#B0A6F4; --primary-deep:#C6BEF7; --acc:#B0A6F4; --tint:#1E2330; --grad: linear-gradient(120deg, #7B6CDA 0%, #8E80E6 55%, #B0A6F4 100%);
-    --shadow: 0 1px 2px rgba(0,0,0,.4); --shadow-hover: 0 4px 16px rgba(0,0,0,.45); color-scheme: dark; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-    padding-bottom: calc(68px + env(safe-area-inset-bottom)); min-height: 100vh; }
-  a { color: inherit; text-decoration: none; }
-  [hidden] { display: none !important; }
-  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top));
-    background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; }
-  .mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 800; background: var(--grad); }
-  .sp { flex: 1; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-  .btn.pri { background: var(--grad); border-color: transparent; color: #fff; }
-  main { padding: 16px; max-width: 640px; margin: 0 auto; }
-  .hero { border-radius: 22px; padding: 22px 20px; color: #fff; background: var(--grad); box-shadow: 0 8px 22px rgba(27,32,48,.16); }
-  .hero small { opacity: .85; } .hero h1 { margin: 6px 0 4px; font-size: 22px; line-height: 1.3; } .hero p { margin: 0; font-size: 13px; opacity: .9; line-height: 1.5; }
-  h2 { font-size: 15px; margin: 22px 4px 10px; color: var(--muted); font-weight: 700; }
-  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .svc { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-height: 112px; }
-  .svc:active { transform: scale(.98); }
-  .ic { width: 42px; height: 42px; border-radius: 12px; background: var(--bg); display: grid; place-items: center; font-size: 22px; overflow: hidden; }
-  .ic img { width: 100%; height: 100%; object-fit: cover; }
-  .svc b { font-size: 15px; } .svc span { font-size: 12px; color: var(--muted); line-height: 1.4; }
-  .list { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
-  .list a { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; font-size: 14px; border-top: 1px solid var(--line); }
-  .list a:first-child { border-top: 0; } .list a::after { content: "›"; color: var(--muted); font-size: 18px; }
-  .site-hidden { position: fixed; inset: 0; z-index: 2147480000; display: grid; align-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; background: var(--bg); color: var(--text); }
-  .site-hidden h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; } .site-hidden p { margin: 0; max-width: 360px; color: var(--muted); line-height: 1.6; } .site-hidden .sh-ic { color: var(--muted); }
-  .maint { display: none; margin-bottom: 14px; padding: 14px 16px; border-radius: 16px; background: #fff4d6; color: #5a4300; font-size: 13px; line-height: 1.5; }
-  footer { padding: 22px 16px 8px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.8; }
-  footer a { text-decoration: underline; }
-  nav.tab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom);
-    background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
-  nav.tab a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; font-size: 11px; color: var(--muted); }
-  nav.tab a svg { width: 22px; height: 22px; } nav.tab a.on { color: var(--acc); font-weight: 700; }
-  /* 큰 배너: 메인 안내 카드 아래 */
-  #promo:empty { display: none; } #promo { margin-top: 14px; } #promo .promo { margin: 0; } #promo .promo-vp { border-radius: 20px; box-shadow: var(--shadow); }
-  #promo .promo.pos-top .promo-in { padding: 28px 22px 40px; }
-  /* 공지: 접어 두고, 눌러야 펴져요 (폰에서는 길게 늘어놓지 않아요) */
-  main .pal-int-notices { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; }
-  main .pal-int-notice.m-acc { margin: 0; padding: 0; border-radius: 14px; }
-  main .pal-int-notice.m-acc .pi-nh { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
-  main .pal-int-notice.m-acc .pi-nh > div:first-child { flex: 1; min-width: 0; }
-  main .pal-int-notice.m-acc .pal-int-logo, main .pal-int-notice.m-acc .pi-sub, main .pal-int-notice.m-acc .pi-nh [data-pi-cd] { display: none !important; }
-  main .pal-int-notice.m-acc .pi-kicker { font-size: 11px; }
-  main .pal-int-notice.m-acc h3 { margin: 2px 0 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  main .pal-int-notice.m-acc .pi-nb { display: none; margin: 0; padding: 0 14px 14px; }
-  main .pal-int-notice.m-acc.open .pi-nb { display: block; }
-  main .pal-int-notice.m-acc.open h3 { white-space: normal; }
-  main .pal-int-notice.m-acc.open .pi-sub { display: block !important; margin-top: 4px; }
-  main .pal-int-notice.m-acc.open .pi-nh [data-pi-cd] { display: flex !important; }
-  main .pal-int-notice.m-acc.open .pal-int-logo { display: block !important; }
-  /* 펼친 모양: 제목(왼쪽)+접기 버튼(오른쪽) 한 줄, 카운트다운은 그 아래 한 줄 전체 */
-  main .pal-int-notice.m-acc.open .pi-nh { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; row-gap: 12px; }
-  main .pal-int-notice.m-acc.open .pi-nh > div:first-child { grid-column: 1; grid-row: 1; }
-  main .pal-int-notice.m-acc.open .m-tog { grid-column: 2; grid-row: 1; }
-  main .pal-int-notice.m-acc.open .pi-nh [data-pi-cd] { grid-column: 1 / -1; grid-row: 2; }
-  main .pal-int-notice.m-acc.open .pi-cd { width: 100%; } main .pal-int-notice.m-acc.open .pi-cd > div { flex: 1; min-width: 0; }
-  main .pal-int-notice.m-acc.open .pi-cta { align-items: center; }
-  main .pal-int-notice.m-acc .pi-body ul, main .pal-int-notice.m-acc .pi-body ol { margin-left: 0; padding-left: 1.2em; }
-  .m-tog { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-  .m-tog svg { width: 14px; height: 14px; transition: transform .2s; } .open .m-tog svg { transform: rotate(180deg); }
-  /* 맨 위 흐르는 큰 배너: 폰에서는 얇게 (여러 개가 쌓여도 화면을 덜 차지하게) */
-  .pal-int-banner.big { min-height: 48px; font-size: 14px; } .pal-int-banner.big .pi-mq-btn { height: 30px; font-size: 12px; padding: 0 10px; }
-  .pal-int-banner.big .pi-mq-ctl { width: 28px; height: 28px; } .pal-int-banner.big .pi-mq-i { font-size: 14px; }
-  /* 맨 위 한 줄 안내(통합 안내 등)도 접어 두고 눌러서 펴요 */
-  .pal-int-banner.m-fold:not(.open) { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; padding-right: 74px; cursor: pointer; }
-  .pal-int-banner.m-fold:not(.open) > :not(.pi-lab):not(.pi-txt):not(.pi-x):not(.m-chev) { display: none !important; }
-  .pal-int-banner.m-fold:not(.open) .pi-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .pal-int-banner.m-fold.open { cursor: pointer; }
-  .pal-int-banner .m-chev { position: absolute; right: 38px; top: 50%; margin-top: -9px; width: 18px; height: 18px; opacity: .85; transition: transform .2s; }
-  .pal-int-banner.open .m-chev { transform: rotate(180deg); }
-  /* 서비스: 홈에는 목록을 펼치지 않고 '서비스' 페이지로 가는 카드만 둬요 */
-  .svc-all { display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
-  .svc-all .ic { width: 46px; height: 46px; border-radius: 14px; background: var(--grad); color: #fff; }
-  .svc-all .tx { flex: 1; min-width: 0; display: grid; gap: 2px; } .svc-all b { font-size: 15px; } .svc-all small { font-size: 12.5px; color: var(--muted); }
-  .svc-all .go { color: var(--muted); font-size: 22px; } .svc-all:active { transform: scale(.99); }
-  nav.tab { grid-template-columns: repeat(5, 1fr) !important; }
-  /* 상담 버튼: 아래 탭바 위로 */
-  body .consult { left: 14px; bottom: calc(78px + env(safe-area-inset-bottom)); }
-  body .consult-fab { width: 52px; height: 52px; padding: 0; justify-content: center; } body .consult-fab span { display: none; }
-  /* 상담 창 버튼 기본 모양 지우기 (PC 홈의 button 초기화와 같아요, 우선순위 0) */
-  :where(.cs-panel, .consult) button { font: inherit; border: 0; background: none; color: inherit; cursor: pointer; padding: 0; margin: 0; }
-  :where(.cs-panel) input, :where(.cs-panel) textarea { font: inherit; color: inherit; }
-</style>
+<script>
+(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/css/home.css?v=20261219c">
 <link rel="stylesheet" href="/css/widgets.css?v=20261129c">
+<link rel="stylesheet" href="/css/auth.css?v=20261128b">
+<link rel="stylesheet" href="/css/landing.css?v=20261222e">
 <script src="/js/pal-brand.js?v=20261218a" defer></script>
 <script src="/js/pal-analytics.js" defer></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 <script src="/js/pal-shield.js?v=20261218d"></script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7070361980549579" crossorigin="anonymous"></script>
 </head>
-<body>
-<header>
-  <a class="brand" href="/" aria-label="PAL 홈"><span class="mark" aria-hidden="true">P</span>PAL</a>
-  <span class="sp"></span>
-  <span id="who" hidden style="font-size:12px;color:var(--muted);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-  <button class="btn pri" id="login" type="button">로그인</button>
-  <button class="btn" id="logout" type="button" hidden>로그아웃</button>
-</header>
-<main>
-  <div class="maint" id="maint" role="status"></div>
-  <section class="hero">
-    <small>PAL 통합 서비스</small>
-    <h1 id="hTitle">필요한 서비스를<br>한 곳에서 바로 열어요</h1>
-    <p id="hDesc">아래 '서비스'에서 원하는 서비스를 선택하세요.</p>
-  </section>
-  <div id="promo"></div>
-  <a class="svc-all" href="/services" id="svc">
-    <span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
-    <span class="tx"><b>서비스</b><small>PAL의 모든 서비스를 한 곳에서 열어요</small></span>
-    <span class="go" aria-hidden="true">›</span>
-  </a>
-  <h2 id="help">안내</h2>
-  <div class="list">
-    <a href="/account" id="myAcc" hidden>내 계정</a>
-    <a href="/billing" id="myBill" hidden>요금제 · 크레딧</a>
-    <a href="/support">고객지원</a>
-    <a href="/terms">PAL 통합 이용약관</a>
-    <a href="/privacy">개인정보처리방침</a>
-    <a href="/refund">요금·환불 정책</a>
-    <a href="/pal_monitor/terms">PAL모니터 이용약관</a>
+<body class="ld" data-ld-lp id="top" data-ld-tab="home" data-ld-home="#top">
+<div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+<div class="banner" role="region" aria-label="공지" data-bk="pal_banner_x_integration_1231"><div class="banner-in"><p><strong>PAL·LAGO 통합 안내</strong><span class="sep">—</span>2026년 12월 31일 0시부터 PAL과 LAGO AI가 하나의 서비스로 통합돼요.</p><a class="banner-link" href="/integration">자세히 보기</a></div><button type="button" class="banner-x" aria-label="공지 닫기">×</button></div>
+<header class="top"><div class="top-in">
+  <a class="brand" href="/" aria-label="PAL 홈"><span class="mark" aria-hidden="true">P</span><span class="brand-name">PAL</span></a>
+  <div class="top-r">
+    <nav class="ld-nav" aria-label="주요 메뉴" data-ld-nav data-about="#about" data-about-label="PAL 소개"></nav>
+    <div class="auth-slot"><button type="button" class="auth-btn" data-auth="login">로그인</button></div>
   </div>
+</div></header>
+<main>
+<section class="ld-hero">
+  <div>
+    <h1 class="rot-h" aria-label="NOW PAL, BETTER PAL, NEW PAL"><span class="rot-fixed" aria-hidden="true">NOW PAL</span><span class="rot-box" aria-hidden="true" style="--n:2"><span class="rot-w grad" style="--i:0">BETTER PAL</span><span class="rot-w grad" style="--i:1">NEW PAL</span></span></h1>
+    <div class="lead"><p>PAL은 하나의 계정으로 여러 서비스를 이어서 쓸 수 있게 만든 서비스 모음이에요.</p></div>
+    <div class="cta"><a class="btn btn-primary" href="#about">PAL 알아보기</a><button type="button" class="btn btn-ghost" data-auth="login">무료로 시작하기</button></div>
+  </div>
+</section>
+
+<section class="ld-sec" id="about">
+  <h2 class="rv d1">공부하고, 만들고, 물어보는 일을<br>한 곳에서 이어서 해요.</h2>
+  <p class="big rv d2">PAL은 학습, 자료 만들기, 대화형 AI, 일상 도구를 만드는 팀이에요. 서비스마다 따로 가입하고 따로 로그인할 필요 없이, PAL 계정 하나로 모두 이어서 쓸 수 있어요.</p>
+  <p class="big rv d2">처음 오셨다면 위쪽 메뉴의 <b>서비스</b>에서 필요한 곳으로 바로 가거나, 아래로 내려가며 PAL이 어떤 곳인지 먼저 둘러보세요.</p>
+</section>
+
+<section class="ld-sec alt" id="what"><div class="in">
+  <h2 class="rv d1">필요한 순간마다 쓰는<br>네 가지 도구</h2>
+  <div class="ld-cols">
+    <article class="ld-card rv"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg></span><h3>배우기</h3><p><a href="/palmath/">PALMath</a>는 초·중·고 학년에 맞춰 수학을 연습해요. <a href="/poland-quiz">폴란드 퀴즈</a>로는 문화와 상식을 가볍게 즐기며 배워요.</p></article>
+    <article class="ld-card rv d1"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></span><h3>만들기</h3><p><a href="/pal-canva">PAL Canva</a>는 웹에서 바로 쓰는 프레젠테이션 편집기예요. 발표 자료를 설치 없이 만들고 고칠 수 있어요.</p></article>
+    <article class="ld-card rv d2"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><h3>물어보기</h3><p><a href="/bbald_ai">빨드 AI</a>에게 궁금한 것을 대화로 물어보세요. 막힌 문제, 글쓰기, 아이디어 정리까지 도와줘요.</p></article>
+    <article class="ld-card rv d2"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 14h18"/></svg></span><h3>일상 도구</h3><p>가볍고 빠른 <a href="/pal_browser">PAL 브라우저</a>, 영수증을 모으는 <a href="/putreceipt">putreceipt</a>, 프로그램을 내려받는 <a href="/pal_monitor">PALmonitor</a>가 있어요.</p></article>
+  </div>
+</div></section>
+
+<section class="ld-sec" id="account">
+  <h2 class="rv d1">한 번 로그인하면<br>모든 서비스에서 이어져요.</h2>
+  <p class="big rv d2">구글 또는 이메일로 가입하면 PAL의 서비스에서 로그인이 이어져요. 내 요금제, 크레딧, 쿠폰도 계정 하나에서 한꺼번에 볼 수 있어요.</p>
+  <div class="ld-cols">
+    <article class="ld-card rv"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><h3>하나의 계정</h3><p>서비스마다 새로 가입하지 않아도 돼요.</p></article>
+    <article class="ld-card rv d1"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/><path d="M14 6v12" stroke-dasharray="2 3"/></svg></span><h3>필요한 만큼만</h3><p>기본 이용은 무료예요. 더 쓰고 싶을 때만 요금제나 쿠폰을 쓰면 돼요.</p></article>
+    <article class="ld-card rv d2"><span class="e"><svg class="ldi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>안전하게</h3><p>꼭 필요한 정보만 받고, 오래 쓰지 않으면 자동으로 로그아웃돼요.</p></article>
+  </div>
+</section>
+
+<section class="ld-sec alt" id="start"><div class="in">
+  <h2 class="rv d1">시작은 세 걸음이면 돼요.</h2>
+  <div class="ld-steps">
+    <div class="ld-step rv"><div><b>PAL 계정 만들기</b><p>오른쪽 위 로그인에서 구글 또는 이메일로 가입해요.</p></div></div>
+    <div class="ld-step rv d1"><div><b>서비스 고르기</b><p>위쪽 메뉴(폰은 아래 독)의 서비스에서 필요한 곳을 골라요.</p></div></div>
+    <div class="ld-step rv d2"><div><b>이어서 쓰기</b><p>다른 서비스로 옮겨 가도 로그인이 그대로 이어져요.</p></div></div>
+  </div>
+</div></section>
+
+<section class="ld-sec" id="faq">
+  <h2 class="rv d1">궁금한 점이 있나요?</h2>
+  <div class="ld-faq rv d2"><details class="faq-i"><summary>PAL 계정은 무료인가요?</summary><p>가입과 기본 이용은 무료예요. 일부 서비스의 추가 기능은 요금제나 크레딧이 필요할 수 있어요.</p></details><details class="faq-i"><summary>로그인이 자꾸 풀려요.</summary><p>안전을 위해 일정 시간 활동이 없으면 자동으로 로그아웃돼요. 다시 로그인하면 바로 이어서 쓸 수 있어요.</p></details><details class="faq-i"><summary>개인정보는 어떻게 보호되나요?</summary><p>필요한 최소한만 수집하고, 탈퇴하면 지체 없이 지워요. 자세한 내용은 개인정보처리방침에서 확인하세요.</p></details><details class="faq-i"><summary>환불할 수 있나요?</summary><p>결제 후 7일 이내에 쓰지 않았다면 전액 환불돼요. 자세한 기준은 환불 정책을 확인하세요.</p></details><details class="faq-i"><summary>PAL과 LAGO AI는 어떤 관계인가요?</summary><p>두 서비스는 같은 계정 정보를 쓰도록 통합돼요. 자세한 일정은 통합 안내 페이지에서 볼 수 있어요.</p></details></div>
+</section>
+
+<section class="ld-cta rv"><h2>지금 PAL을 만나 보세요</h2><div class="cta"><button type="button" class="btn btn-primary" data-auth="login">로그인 · 가입하기</button><a class="btn btn-ghost" href="/support">문의하기</a></div></section>
 </main>
-<footer>
-  © <span id="yr">2026</span> PAL. All rights reserved.<br>
-  <a href="/?view=pc" id="pc">PC 버전 보기</a>
-</footer>
-<nav class="tab" aria-label="하단 메뉴">
-  <a href="/" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
-  <a href="/services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>서비스</a>
-  <a href="/support" id="tabAsk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>문의</a>
-  <a href="#help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>안내</a>
-  <a href="/account" id="tabMy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>마이</a>
-</nav>
+<footer class="ld-foot"><nav aria-label="약관 및 정책"><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a></nav><p>© <span class="yr">2026</span> PAL. All rights reserved. · <a href="/?view=pc">PC 버전 보기</a></p></footer>
+
+<script src="/js/consent.js?v=20261124b"></script>
+<script src="/js/age-gate.js?v=20261124a"></script>
+<script src="/js/site-hosts.js?v=20261105a"></script>
+<script src="/js/pal-sso.js?v=20261105a"></script>
+<script src="/js/pal-gpay.js?v=20261105a"></script>
+<script src="/js/landing-render.js?v=20261222d"></script>
+<script src="/js/landing.js?v=20261222d"></script>
+<script src="/js/home-auth.js?v=20261129d"></script>
 <script src="/js/legal-render.js?v=20261119a" defer></script>
-<script src="/js/integration-notice.js?v=20261218m" defer></script>
-<script src="/js/view-guard.js?v=20261218b" defer></script>
-<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
-<script src="/js/pal-sso.js?v=20261218b"></script>
-<script src="/js/connected-services.js?v=20261216a"></script>
-<script src="/js/home-render.js?v=20261219a"></script>
-<script src="/js/home-extras.js?v=20261129a"></script>
-<script>
-(function () {
-  var DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/';
-  document.getElementById('yr').textContent = new Date().getFullYear();
-  var $ = function (id) { return document.getElementById(id); };
-  // 링크는 같은 사이트 경로 또는 https 만 허용 (관리자가 넣은 값이어도 안전하게)
-  function safeUrl(u) { u = String(u || ''); return (/^\/(?!\/)/.test(u) || /^https:\/\//i.test(u)) ? u : '#'; }
-  // 공지 카드를 접어서 보여줘요 (카드는 공지 스크립트가 만들고 다시 그리기도 해서, 바뀔 때마다 한 번씩 손봐요)
-  var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-  function foldNotices() {
-    Array.prototype.forEach.call(document.querySelectorAll('main .pal-int-notice:not(.m-acc)'), function (n) {
-      var head = n.querySelector('.pi-nh'); if (!head) return;
-      n.classList.add('m-acc');
-      var t = document.createElement('button'); t.type = 'button'; t.className = 'm-tog'; t.setAttribute('aria-expanded', 'false'); t.innerHTML = '<span>펼치기</span>' + CHEV;
-      head.appendChild(t);
-      function toggle() { var on = n.classList.toggle('open'); t.setAttribute('aria-expanded', String(on)); t.firstChild.textContent = on ? '접기' : '펼치기'; }
-      head.addEventListener('click', toggle);
-    });
-  }
-  function foldBanners() {
-    Array.prototype.forEach.call(document.querySelectorAll('.pal-int-banner:not(.big):not(.m-fold)'), function (b) {
-      b.classList.add('m-fold');
-      var c = document.createElement('span'); c.className = 'm-chev'; c.innerHTML = CHEV; b.appendChild(c);
-      b.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; b.classList.toggle('open'); });
-    });
-  }
-  function foldAll() { foldNotices(); foldBanners(); }
-  new MutationObserver(foldAll).observe(document.body, { childList: true, subtree: true });
-  foldAll();
-  // (홈에는 서비스 목록을 그리지 않아요 — 서비스 페이지 /services 에서 보여요)
-  function j(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
-  // 서비스 목록: 관리자가 게시한 홈페이지(settings/home)를 그대로 따라가요. 없으면 기본 목록.
-  // 큰 배너 · 상담 버튼: PC 홈과 같은 설정(관리자 '큰 배너' · '상담 창')을 따라가요
-  var gotLive = false;
-  function widgets(d) {
-    if (!window.PalHome) return;
-    try { window.PalHome.sync(d); } catch (e) {}
-    try { window.PalHome.promo(d, $('promo')); } catch (e) {}
-    var old = document.querySelector('.consult'); if (old) old.remove();
-    var cb = null; try { cb = window.PalHome.consultButton(d); } catch (e) {}
-    if (cb) document.body.appendChild(cb);
-    try { document.dispatchEvent(new Event('pal-home-mounted')); } catch (e) {}
-  }
-  // 아래 탭의 '문의'는 상담 창이 켜져 있으면 상담 창을 열어요 (꺼져 있으면 고객지원 페이지로)
-  $('tabAsk').addEventListener('click', function (e) {
-    if (document.querySelector('.consult-fab') && window.PalHomeExtras) { e.preventDefault(); window.PalHomeExtras.openConsult(); }
-  });
-  j('/js/home-default.json').then(function (d) { if (gotLive) return; if (d) widgets(d); });
-  j(DB + 'home.json').then(function (d) {
-    if (!d || typeof d !== 'object') return;
-    gotLive = true;
-    widgets(d);
-    if (d.hero && d.hero.title) { $('hTitle').textContent = String(d.hero.title).replace(/\*\*/g, '').slice(0, 80); }
-    if (d.hero && d.hero.paragraphs && d.hero.paragraphs[0]) { $('hDesc').textContent = String(d.hero.paragraphs[0]).replace(/\*\*/g, '').slice(0, 140); }
-  });
-  // 홈페이지 숨기기(관리자): PC 와 똑같이 방문자에게는 점검 화면만 보여요 (뒤의 내용은 눌러지지도 읽히지도 않게 막아요)
-  var SKEY = 'pal_home_state_v1';
-  function paintHidden(st) {
-    var old = $('site-hidden'), on = !!(st && st.hidden === true);
-    Array.prototype.forEach.call(document.body.children, function (n) { if (n.id !== 'site-hidden' && n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE') { if (on) n.setAttribute('inert', ''); else n.removeAttribute('inert'); } });
-    document.body.classList.toggle('is-site-hidden', on);
-    if (!on) { if (old) old.remove(); return; }
-    if (old) return;
-    var box = document.createElement('div'); box.id = 'site-hidden'; box.className = 'site-hidden'; box.setAttribute('role', 'status');
-    var ic = document.createElement('div'); ic.className = 'sh-ic'; ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = '<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5a1.5 1.5 0 0 0 2.1 2.1l5.8-5.8a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.1-.6-.6-2.1z"/></svg>';
-    var t = document.createElement('h1'); t.textContent = '잠시 점검 중이에요';
-    var m = document.createElement('p'); m.textContent = (st.message && String(st.message).slice(0, 200)) || '더 나은 모습으로 곧 돌아올게요. 잠시 후 다시 방문해 주세요.';
-    box.appendChild(ic); box.appendChild(t); box.appendChild(m); document.body.appendChild(box);
-  }
-  try { var cs = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (cs && cs.hidden === true) paintHidden(cs); } catch (e) {}
-  j(DB + 'homeState.json').then(function (st) {
-    try { localStorage.setItem(SKEY, JSON.stringify(st && st.hidden === true ? st : { hidden: false })); } catch (e) {}
-    paintHidden(st);
-  });
-  // 로그인 (통합 로그인 허브로 이동 → 돌아오면 이 주소가 로그인을 이어받아요)
-  $('login').addEventListener('click', function () { if (window.PalSSO) window.PalSSO.login(); });
-  $('logout').addEventListener('click', function () { if (window.PalSSO) window.PalSSO.logout({ page: true, service: 'home' }); });
-  function who(u) { $('myAcc').hidden = !u; $('myBill').hidden = !u; $('login').hidden = !!u; $('logout').hidden = !u; $('who').hidden = !u; if (u) $('who').textContent = u.email || u.displayName || '로그인됨'; }
-  function wire() { if (window.PalSSO) window.PalSSO.onChange(who); else setTimeout(wire, 100); }
-  wire();
-})();
-</script>
+<script src="/js/view-guard.js?v=20261129d" defer></script>
+<script src="/js/pal-ads.js?v=20261208a" defer></script>
 <script src="/js/pal-totop.js?v=20261221a" defer></script>
 </body>
 </html>

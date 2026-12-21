@@ -80,9 +80,11 @@ const SITE = {
       "/pal_browser": "/pal_browser/index.html",
       "/pal_browser/download": "/pal_browser/download.html",
       "/pal_browser/terms": "/pal_browser/terms.html",
+      "/pal_browser/app-auth": "/pal_browser/app-auth.html",
       "/sso-bridge": "/site/sso-bridge.html",
       "/integration": "/site/integration.html",
       "/notice": "/site/notice.html",
+      "/pal-ad-test": "/site/pal-ad-test.html",
       "/guardian": "/site/guardian.html",
       "/console": "/pal-console/index.html"
     },

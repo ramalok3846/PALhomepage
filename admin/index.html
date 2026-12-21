@@ -143,6 +143,7 @@
     <button type="button" data-section="ads" aria-pressed="false" hidden>광고</button>
     <button type="button" data-section="legal" aria-pressed="false" hidden>약관·정책</button>
     <button type="button" data-section="notice" aria-pressed="false" hidden>통합 공지</button>
+    <button type="button" data-section="mail" aria-pressed="false" hidden>메일</button>
     <button type="button" data-section="audit" aria-pressed="false" hidden>활동 기록</button>
     <button type="button" data-section="academy" aria-pressed="false" hidden>PAL 아카데미 · AI</button>
     <button type="button" data-section="books" aria-pressed="false" hidden>공용 교재</button>
@@ -212,6 +213,11 @@
 <!-- 통합 공지 화면 -->
 <section class="bill sec" id="notice-view" hidden aria-label="통합 공지">
   <div class="bl-wrap"><h2>통합 공지 · 팝업</h2><p class="ac-sub">PAL•LAGO 통합 안내를 큰 팝업, 상단 배너, 공지 카드, 카운트다운으로 보여줘요. 통합일(한국 시간)과 문구, 색, 로고를 모두 여기서 바꿔요.</p><div id="int-root"></div></div>
+</section>
+
+<!-- 메일 화면 -->
+<section class="bill sec" id="mail-view" hidden aria-label="메일">
+  <div class="bl-wrap"><h2>메일 · 알림 발송</h2><p class="ac-sub">업데이트, 공지, 이벤트 메일의 모양과 문구를 편집하고 보내요. 회원이 내 계정 &gt; 알림 설정에서 끈 메일, 수신 동의가 없는 선택 메일, 만 14세 미만 회원은 자동으로 제외돼요.</p><div id="mail-root"></div></div>
 </section>
 
 <!-- 약관·정책 화면 -->
@@ -403,8 +409,10 @@
 <script src="/js/pal-roles.js?v=20261119a"></script>
 <script src="/js/pal-gpay.js?v=20261104d"></script>
 <script src="/js/connected-services.js?v=20261216a"></script>
-<script src="/js/home-render.js?v=20261219a"></script>
+<script src="/js/home-render.js?v=20261222a"></script>
+<script src="/js/landing-render.js?v=20261222d"></script>
+<script src="/js/mail-render.js?v=20261224b"></script>
 <script src="/js/gate.js?v=20261104d"></script>
-<script type="module" src="/js/admin-home.js?v=20261218a"></script>
+<script type="module" src="/js/admin-home.js?v=20261224b"></script>
 </body>
 </html>

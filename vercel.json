@@ -106,6 +106,10 @@
       "destination": "/pal_browser/terms"
     },
     {
+      "source": "/pal_browser/app-auth",
+      "destination": "/pal_browser/app-auth"
+    },
+    {
       "source": "/sso-bridge",
       "destination": "/site/sso-bridge"
     },
@@ -116,6 +120,10 @@
     {
       "source": "/notice",
       "destination": "/site/notice"
+    },
+    {
+      "source": "/pal-ad-test",
+      "destination": "/site/pal-ad-test"
     },
     {
       "source": "/guardian",
@@ -401,6 +409,11 @@
       "permanent": true
     },
     {
+      "source": "/pal_browser/app-auth.html",
+      "destination": "/pal_browser/app-auth",
+      "permanent": true
+    },
+    {
       "source": "/sso-bridge.html",
       "destination": "/sso-bridge",
       "permanent": true
@@ -416,6 +429,11 @@
       "permanent": true
     },
     {
+      "source": "/pal-ad-test.html",
+      "destination": "/pal-ad-test",
+      "permanent": true
+    },
+    {
       "source": "/guardian.html",
       "destination": "/guardian",
       "permanent": true
@@ -428,6 +446,9 @@
   ],
   "functions": {
     "api/[ai].js": {
+      "maxDuration": 60
+    },
+    "api/admin-accounts.js": {
       "maxDuration": 60
     }
   },
@@ -729,6 +750,24 @@
     },
     {
       "source": "/site/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/pal_browser/release.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/pal_browser/release.sig",
       "headers": [
         {
           "key": "Cache-Control",

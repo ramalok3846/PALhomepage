@@ -5,7 +5,7 @@
 // 렌더링은 메인 페이지와 같은 js/home-render.js를 써서 미리보기가 실제 화면과 같습니다.
 import { app } from './firebase-init.js?v=20261214b';
 import * as Photo from './profile-photo.js?v=20261129d';
-import { getDatabase, ref, get, set, push, update } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+import { getDatabase, ref, get, set, push, update, query, limitToLast } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const P = window.palAuth;
 
@@ -356,7 +356,7 @@ let busy = false;
 let isDirtyAfterEdit = false; // 이 세션에서 사용자가 실제로 편집했는지
 
 const N = (d) => window.PalHome.normalize(d, true); // 편집 상태에는 자동 추가 카드를 섞지 않아요
-const clean = (s) => clone(N(s));
+const clean = (s) => { const c = clone(N(s)); if (c.landing && window.PalLanding) c.landing = window.PalLanding.normalize(c.landing); return c; };
 const isDirty = () => !published || JSON.stringify(clean(state)) !== savedStr;
 
 function setStatus() {
@@ -401,21 +401,41 @@ async function fetchAsset(url, kind) {
 }
 function loadFrameDoc() {
   if (!frameDocPromise) {
-    frameDocPromise = Promise.all([fetchAsset('/css/home.css'), fetchAsset('/js/home-render.js'), fetchAsset('/css/auth.css').catch(() => ''), fetchAsset('/css/widgets.css').catch(() => '')]).then(([css, js, authCss, wCss]) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    frameDocPromise = Promise.all([fetchAsset('/css/home.css'), fetchAsset('/js/home-render.js'), fetchAsset('/css/auth.css').catch(() => ''), fetchAsset('/css/widgets.css').catch(() => ''), fetchAsset('/css/landing.css').catch(() => ''), fetchAsset('/js/landing-render.js').catch(() => '')]).then(([css, js, authCss, wCss, ldCss, ldJs]) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>${css}
 ${wCss}
-${authCss}</style></head><body class="is-preview"><div id="app"></div>
+${authCss}
+${ldCss}</style><style id="ld-style"></style></head><body class="is-preview"><div id="app"></div>
 <script>${js.replace(/<\/script/gi, '<\\/script')}<\/script>
+<script>${ldJs.replace(/<\/script/gi, '<\\/script')}<\/script>
 <script>
 var app = document.getElementById('app');
 addEventListener('message', function (e) {
   var m = e.data;
+  if (m && m.type === 'pal-home' && window.PalLanding) {
+    var c = PalLanding.normalize(m.data && m.data.landing), L = PalLanding;
+    document.body.className = 'ld is-preview';
+    document.getElementById('ld-style').textContent = L.styleCss(c) + '.is-preview .banner{position:static}';
+    var nav = '<a href="#">' + L.esc(c.nav.aboutLabel) + '</a>' + (c.nav.servicesLabel ? '<a href="#">' + L.esc(c.nav.servicesLabel) + '</a>' : '') + '<a href="#">' + L.esc(c.nav.newsLabel) + '</a>' + c.nav.links.map(function (l) { return '<a href="#">' + L.esc(l.label) + '</a>'; }).join('');
+    var mark = c.brand.logo ? '<img src="' + L.esc(c.brand.logo.charAt(0) === '/' ? m.base + c.brand.logo : c.brand.logo) + '" alt="" style="width:100%;height:100%;object-fit:contain">' : L.esc(c.brand.mark);
+    app.innerHTML = '<div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>' + L.bannerHtml(c) +
+      '<header class="top" style="position:static"><div class="top-in"><a class="brand" href="#"><span class="mark">' + mark + '</span><span class="brand-name">' + L.esc(c.brand.name) + '</span></a><div class="top-r"><nav class="ld-nav">' + nav + '</nav><div class="auth-slot"><button type="button" class="auth-btn">로그인</button></div></div></div></header>' +
+      '<main>' + L.mainHtml(c) + '</main>' + L.footerHtml(c);
+    [].forEach.call(app.querySelectorAll('.rv'), function (x) { x.classList.add('in'); });
+    try { if (window.PalHome && m.data) { var pb = document.createElement('div'); pb.className = 'ld-promo'; if (PalHome.promo(m.data, pb)) { var pm = app.querySelector('main'), pp = (m.data.promo && m.data.promo.position) || 'top', hs = pm.querySelector('.ld-hero'); if (pp === 'bottom') pm.appendChild(pb); else if (pp === 'middle' && hs) hs.after(pb); else pm.prepend(pb); } } } catch (e) {}
+    return;
+  }
   if (m && m.type === 'pal-home') {
     PalHome.mount(app, m.data, { preview: true, assetBase: m.base, onEdit: function (p) { parent.postMessage({ type: 'pal-edit', path: p }, '*'); } });
   }
   if (m && m.type === 'pal-theme') PalHome.applyTheme(m.mode);
 });
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a,button,summary'); if (a) e.preventDefault();
+  var t = e.target.closest && e.target.closest('[data-edit]');
+  if (t) parent.postMessage({ type: 'pal-edit', path: 'lp:' + t.getAttribute('data-edit') }, '*');
+}, true);
 parent.postMessage({ type: 'pal-ready' }, '*');
 <\/script></body></html>`).catch((err) => { frameDocPromise = null; throw err; });
   }
@@ -776,10 +796,205 @@ function promoCard() {
   ], true);
 }
 
+// ============================================================
+// 새 첫 화면(랜딩) 편집기 — settings/home/landing 에 저장돼요
+// ============================================================
+['banner', 'brand', 'hero', 'footer', 'theme', 'services', 'faq', 'meta'].forEach((k) => { SEC_ICONS['lp-' + k] = SEC_ICONS[k]; });
+SEC_ICONS['lp-sec'] = SEC_ICONS.features;
+SEC_ICONS['lp-nav'] = SEC_ICONS.services;
+
+function lpRows(arr, renderRow, addLabel, blank, max) {
+  const box = h('div', { class: 'list' });
+  const render = () => {
+    box.textContent = '';
+    arr.forEach((it, i) => {
+      box.appendChild(h('div', { class: 'row le-row' },
+        h('div', { class: 'le-fields' }, renderRow(it, i)),
+        h('div', { class: 'row-btns' },
+          h('button', { type: 'button', class: 'ib', title: '위로', 'aria-label': '위로', text: '↑', disabled: i === 0, onclick: () => { moveIn(arr, i, -1); render(); touch(); } }),
+          h('button', { type: 'button', class: 'ib', title: '아래로', 'aria-label': '아래로', text: '↓', disabled: i === arr.length - 1, onclick: () => { moveIn(arr, i, 1); render(); touch(); } }),
+          h('button', { type: 'button', class: 'ib ib-danger', title: '삭제', 'aria-label': '삭제', text: '✕', onclick: () => { arr.splice(i, 1); render(); touch(); } }))));
+    });
+    if (!max || arr.length < max) box.appendChild(h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: addLabel, onclick: () => { arr.push(JSON.parse(JSON.stringify(blank))); render(); touch(); } }));
+  };
+  render();
+  return box;
+}
+const lpIcons = () => window.PalLanding.ICON_LIST.map((k) => [k, k === 'none' ? '없음' : k]);
+const lpBtns = (arr) => lpRows(arr, (b) => [
+  h('div', { class: 'grid2' },
+    field('버튼 글자', () => b.label, (v) => (b.label = v), { max: 40 }),
+    choice('모양', [['primary', '진하게'], ['ghost', '테두리']], () => b.style, (v) => (b.style = v))),
+  field('이동 주소', () => b.url, (v) => (b.url = v), { ph: '/support · #about · login(로그인 창)', help: '로그인 창을 열려면 login 이라고 적어요.' })
+], '버튼 추가', { label: '새 버튼', url: '/', style: 'primary' }, 3);
+
+function lpSectionBody(sec, rerender) {
+  const out = [
+    h('div', { class: 'grid2' },
+      toggle('화면에 표시', () => sec.on, (v) => (sec.on = v)),
+      toggle('배경 띠 넣기', () => sec.alt, (v) => (sec.alt = v))),
+    field('제목', () => sec.title, (v) => (sec.title = v), { rows: 2, help: '줄을 바꾸면 화면에서도 줄이 바뀌어요.' }),
+    field('본문 (빈 줄로 문단 나누기)', () => sec.paragraphs.join('\n\n'), (v) => (sec.paragraphs = v.split(/\n{2,}/)), { rows: 4, help: '**굵게**, [글자](/주소) 를 쓸 수 있어요.' }),
+    h('div', { class: 'grid2' },
+      colorField('배경색', () => sec.bg || '#FFFFFF', (v) => (sec.bg = v)),
+      colorField('글자색', () => sec.color || '#1B2030', (v) => (sec.color = v))),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '구역 색을 기본으로', onclick: () => { sec.bg = ''; sec.color = ''; if (rerender) rerender(); touch(); } }),
+    h('div', { class: 'grid2' },
+      choice('글 정렬', [['', '기본'], ['left', '왼쪽'], ['center', '가운데']], () => sec.align, (v) => (sec.align = v)),
+      choice('카드 줄 수', [['0', '자동'], ['2', '2칸'], ['3', '3칸'], ['4', '4칸']], () => String(sec.cols), (v) => (sec.cols = Number(v)))),
+    rangeField('위아래 여백 (0=기본)', () => sec.pad, (v) => (sec.pad = v), 0, 200, 'px'),
+    h('div', { class: 'grid2' },
+      toggle('폰에서 숨기기', () => sec.hideM, (v) => (sec.hideM = v)),
+      toggle('컴퓨터에서 숨기기', () => sec.hideD, (v) => (sec.hideD = v))),
+    field('주소 이름 (#이동용, 영문·숫자)', () => sec.id, (v) => (sec.id = v.replace(/[^\w-]/g, '')), { max: 30 })
+  ];
+  if (sec.type === 'cards') out.push(h('div', { class: 'fld' }, h('span', { text: '카드' })), lpRows(sec.items, (c) => [
+    h('div', { class: 'grid2' },
+      choice('아이콘', lpIcons(), () => c.icon, (v) => (c.icon = v)),
+      field('제목', () => c.title, (v) => (c.title = v), { max: 80 })),
+    field('설명', () => c.text, (v) => (c.text = v), { rows: 3 }),
+    field('카드 전체 링크 (선택)', () => c.url, (v) => (c.url = v), { url: true, ph: '/pal-canva' })
+  ], '카드 추가', { icon: 'star', title: '새 카드', text: '', url: '' }, 12));
+  if (sec.type === 'steps') out.push(h('div', { class: 'fld' }, h('span', { text: '단계' })), lpRows(sec.items, (c) => [
+    field('제목', () => c.title, (v) => (c.title = v), { max: 120 }), field('설명', () => c.text, (v) => (c.text = v), { rows: 2 })
+  ], '단계 추가', { title: '새 단계', text: '' }, 20));
+  if (sec.type === 'faq') out.push(h('div', { class: 'fld' }, h('span', { text: '질문과 답' })), lpRows(sec.items, (c) => [
+    field('질문', () => c.title, (v) => (c.title = v), { max: 120 }), field('답', () => c.text, (v) => (c.text = v), { rows: 3 })
+  ], '질문 추가', { title: '새 질문', text: '' }, 20));
+  if (sec.type === 'cta') out.push(h('div', { class: 'fld' }, h('span', { text: '버튼' })), lpBtns(sec.buttons));
+  return out;
+}
+
+function buildLanding(ed) {
+  const s = state;
+  if (!s.landing) {
+    ed.appendChild(h('div', { class: 'card', 'data-sec': 'lp-start' }, h('div', { class: 'card-body' },
+      h('b', { text: '새 첫 화면 편집' }),
+      h('p', { class: 'help', text: '지금 홈페이지의 첫 화면(배너·소개·카드·질문·하단·색)을 이 화면에서 모두 고칠 수 있어요. 시작하면 현재 화면 내용이 그대로 채워져요. 게시하기 전에는 방문자에게 보이지 않아요.' }),
+      h('button', { type: 'button', class: 'btn btn-primary', text: '현재 첫 화면으로 편집 시작', onclick: () => { s.landing = window.PalLanding.clone(window.PalLanding.DEFAULT); touch(); buildForm(); } }))));
+    return;
+  }
+  const L = s.landing = window.PalLanding.normalize(s.landing);
+  const P = window.PalLanding;
+
+  ed.appendChild(h('div', { class: 'card', 'data-sec': 'lp-top' }, h('div', { class: 'card-body' },
+    toggle('편집한 첫 화면 사용 (끄면 기본 화면)', () => L.on, (v) => (L.on = v)),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '리셋 (기본 화면으로 되돌리기)', onclick: () => { if (confirm('첫 화면 편집 내용을 모두 지우고 기본값으로 되돌릴까요? (게시 전까지는 되돌릴 수 있어요)')) { s.landing = window.PalLanding.clone(window.PalLanding.DEFAULT); touch(); buildForm(); } } }))));
+
+  ed.appendChild(section('lp-banner', '', '상단 공지 배너', [
+    toggle('배너 표시', () => L.banner.on, (v) => (L.banner.on = v)),
+    toggle('방문자가 닫을 수 있게', () => L.banner.closable, (v) => (L.banner.closable = v)),
+    field('굵은 제목', () => L.banner.title, (v) => (L.banner.title = v), { max: 80 }),
+    field('안내 문구', () => L.banner.text, (v) => (L.banner.text = v), { rows: 3 }),
+    h('div', { class: 'grid2' },
+      field('링크 글자', () => L.banner.linkLabel, (v) => (L.banner.linkLabel = v), { max: 30 }),
+      field('링크 주소', () => L.banner.linkUrl, (v) => (L.banner.linkUrl = v), { url: true, ph: '/integration' })),
+    h('div', { class: 'grid2' },
+      colorField('배너 배경색', () => L.banner.bg || '#6C5BD0', (v) => (L.banner.bg = v)),
+      colorField('배너 글자색', () => L.banner.color || '#FFFFFF', (v) => (L.banner.color = v))),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '배너 색을 기본으로', onclick: () => { L.banner.bg = ''; L.banner.color = ''; buildForm(); touch(); } }),
+    field('배너 번호', () => L.banner.id, (v) => (L.banner.id = v.replace(/[^\w-]/g, '')), { help: '내용을 바꾸고 이 번호도 바꾸면, 전에 닫았던 방문자에게도 다시 보여요.' })
+  ]));
+
+  ed.appendChild(section('lp-brand', '', '로고 · 위쪽 메뉴', [
+    h('div', { class: 'grid2' },
+      field('로고 이름', () => L.brand.name, (v) => (L.brand.name = v), { max: 30 }),
+      field('로고 글자(1~2자)', () => L.brand.mark, (v) => (L.brand.mark = v), { max: 3 })),
+    field('로고 이미지 주소 (선택)', () => L.brand.logo, (v) => (L.brand.logo = v), { url: true, ph: '/css/로고.png', help: '넣으면 글자 대신 이미지를 써요.' }),
+    h('div', { class: 'grid2' },
+      field('소개 메뉴 글자', () => L.nav.aboutLabel, (v) => (L.nav.aboutLabel = v), { max: 20, help: '비우면 메뉴에서 빠져요.' }),
+      field('소개 메뉴 주소', () => L.nav.aboutUrl, (v) => (L.nav.aboutUrl = v), { ph: '#about' })),
+    h('div', { class: 'grid2' },
+      field('서비스 메뉴 글자', () => L.nav.servicesLabel, (v) => (L.nav.servicesLabel = v), { max: 20 }),
+      field('소식 메뉴 글자', () => L.nav.newsLabel, (v) => (L.nav.newsLabel = v), { max: 20 })),
+    field('소식 메뉴 주소', () => L.nav.newsUrl, (v) => (L.nav.newsUrl = v), { ph: '/notice' }),
+    h('div', { class: 'fld' }, h('span', { text: '메뉴 더하기' })),
+    lpRows(L.nav.links, (l) => [h('div', { class: 'grid2' }, field('글자', () => l.label, (v) => (l.label = v), { max: 20 }), field('주소', () => l.url, (v) => (l.url = v), { ph: '/support' }))], '메뉴 추가', { label: '새 메뉴', url: '/' }, 8),
+    h('div', { class: 'fld' }, h('span', { text: '서비스 메뉴 목록 (비워 두면 기본 목록)' })),
+    lpRows(L.nav.services, (l) => [
+      h('div', { class: 'grid2' }, field('이름', () => l.name, (v) => (l.name = v), { max: 30 }), field('주소', () => l.url, (v) => (l.url = v), { ph: '/pal-canva' })),
+      field('한 줄 설명', () => l.desc, (v) => (l.desc = v), { max: 60 })], '서비스 추가', { name: '새 서비스', url: '/', desc: '' }, 12)
+  ]));
+
+  ed.appendChild(section('lp-hero', '', '맨 위 큰 화면', [
+    toggle('표시', () => L.hero.on, (v) => (L.hero.on = v)),
+    field('고정 문구 (큰 글씨 첫 줄)', () => L.hero.fixed, (v) => (L.hero.fixed = v), { max: 40 }),
+    field('돌아가며 바뀌는 문구 (한 줄에 하나)', () => L.hero.words.join('\n'), (v) => (L.hero.words = v.split('\n').map((x) => x.trim()).filter(Boolean)), { rows: 4, help: '비우면 고정 문구만 보여요.' }),
+    field('설명', () => L.hero.lead, (v) => (L.hero.lead = v), { rows: 3 }),
+    h('div', { class: 'fld' }, h('span', { text: '버튼' })), lpBtns(L.hero.buttons)
+  ]));
+
+  const secBox = h('div', { class: 'list lp-secs' });
+  const renderSecs = () => {
+    secBox.textContent = '';
+    L.sections.forEach((sec, i) => {
+      const d = h('details', { class: 'item', 'data-sec': 'lp-sec-' + i, 'data-item-id': 'lp-sec-' + i },
+        h('summary', null, h('b', { text: (P.TYPES[sec.type] || '글') + ' · ' + (String(sec.title).replace(/\s+/g, ' ').slice(0, 24) || '(제목 없음)') + (sec.on ? '' : ' (숨김)') })),
+        h('div', { class: 'item-body' },
+          lpSectionBody(sec, renderSecs),
+          h('div', { class: 'row-btns' },
+            h('button', { type: 'button', class: 'ib', text: '↑', title: '위로', disabled: i === 0, onclick: () => { moveIn(L.sections, i, -1); renderSecs(); touch(); } }),
+            h('button', { type: 'button', class: 'ib', text: '↓', title: '아래로', disabled: i === L.sections.length - 1, onclick: () => { moveIn(L.sections, i, 1); renderSecs(); touch(); } }),
+            h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '복제', onclick: () => { const c = JSON.parse(JSON.stringify(sec)); c.id = ''; L.sections.splice(i + 1, 0, c); renderSecs(); touch(); } }),
+            h('button', { type: 'button', class: 'ib ib-danger', text: '✕', title: '삭제', onclick: () => { if (confirm('이 구역을 삭제할까요?')) { L.sections.splice(i, 1); renderSecs(); touch(); } } }))));
+      if (openItems.has('lp-sec-' + i)) d.open = true;
+      d.addEventListener('toggle', () => { d.open ? openItems.add('lp-sec-' + i) : openItems.delete('lp-sec-' + i); });
+      secBox.appendChild(d);
+    });
+    const add = h('div', { class: 'ai-row' });
+    Object.keys(P.TYPES).forEach((t) => add.appendChild(h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '+ ' + P.TYPES[t], onclick: () => {
+      const base = { type: t, on: true, id: '', alt: false, title: '새 구역', paragraphs: [] };
+      if (t === 'cards') base.items = [{ icon: 'star', title: '새 카드', text: '', url: '' }];
+      if (t === 'steps' || t === 'faq') base.items = [{ title: '새 항목', text: '' }];
+      if (t === 'cta') base.buttons = [{ label: '시작하기', url: 'login', style: 'primary' }];
+      L.sections.push(base); openItems.add('lp-sec-' + (L.sections.length - 1)); renderSecs(); touch();
+    } })));
+    secBox.appendChild(add);
+  };
+  renderSecs();
+  ed.appendChild(section('lp-sec', '', '구역 (글 · 카드 · 단계 · 질문 · 버튼)', [h('p', { class: 'help', text: '구역을 추가·삭제·복제하고 순서를 바꿀 수 있어요. 오른쪽 미리보기에서 구역을 누르면 여기로 와요.' }), secBox]));
+
+  ed.appendChild(section('lp-footer', '', '하단', [
+    toggle('하단 표시', () => L.footer.on, (v) => (L.footer.on = v)),
+    field('저작권 문구', () => L.footer.text, (v) => (L.footer.text = v), { max: 200, help: '{year} 자리에 올해 연도가 들어가요.' }),
+    lpRows(L.footer.links, (l) => [h('div', { class: 'grid2' }, field('글자', () => l.label, (v) => (l.label = v), { max: 30 }), field('주소', () => l.url, (v) => (l.url = v), { ph: '/terms' }))], '링크 추가', { label: '새 링크', url: '/' }, 10)
+  ]));
+
+  ed.appendChild(section('lp-theme', '', '색 · 모양', [
+    colorField('대표 색 (비우면 기본)', () => L.style.primary || '#6C5BD0', (v) => (L.style.primary = v)),
+    colorField('그라데이션 끝 색', () => L.style.accent || L.style.primary || '#6C5BD0', (v) => (L.style.accent = v)),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '색을 기본으로', onclick: () => { L.style.primary = ''; L.style.accent = ''; buildForm(); touch(); } }),
+    rangeField('카드 둥글기', () => L.style.radius, (v) => (L.style.radius = v), 0, 40, 'px'),
+    rangeField('본문 최대 너비', () => L.style.width, (v) => (L.style.width = v), 720, 1200, 'px'),
+    rangeField('구역 위아래 여백', () => L.style.pad, (v) => (L.style.pad = v), 32, 160, 'px'),
+    rangeField('맨 위 화면 높이', () => L.style.heroHeight, (v) => (L.style.heroHeight = v), 30, 100, '%'),
+    choice('맨 위 글 정렬', [['center', '가운데'], ['left', '왼쪽']], () => L.style.heroAlign, (v) => (L.style.heroAlign = v)),
+    choice('카드 모양', [['soft', '그림자'], ['line', '테두리만'], ['flat', '평평하게']], () => L.style.cardStyle, (v) => (L.style.cardStyle = v)),
+    rangeField('전체 글자 크기', () => L.style.font, (v) => (L.style.font = v), 85, 125, '%'),
+    field('직접 CSS (고급, 선택)', () => L.style.css, (v) => (L.style.css = v), { rows: 5, ph: '.ld-card { border-width: 2px }', help: '화면 전체에 덮어쓰는 CSS예요. 꺾쇠(<>)와 @import 는 지워져요.' }),
+    toggle('배경 은은한 색 번짐', () => L.style.blobs, (v) => (L.style.blobs = v))
+  ]));
+
+  ed.appendChild(section('lp-dock', '', '폰 아래 바로가기 (선택)', [
+    toggle('직접 정한 탭 사용 (끄면 홈·서비스·소식·마이)', () => L.dock.on, (v) => (L.dock.on = v)),
+    lpRows(L.dock.items, (it) => [
+      h('div', { class: 'grid2' }, field('글자(4자 안쪽)', () => it.label, (v) => (it.label = v), { max: 8 }), choice('아이콘', lpIcons().filter((x) => x[0] !== 'none'), () => it.icon, (v) => (it.icon = v))),
+      field('주소', () => it.url, (v) => (it.url = v), { ph: '/services' })], '탭 추가', { label: '새 탭', url: '/', icon: 'grid' }, 5)
+  ]));
+}
+function rangeField(label, get_, set_, min, max, unit) {
+  const r = h('input', { type: 'range', min, max, step: 1 });
+  const out = h('b', { class: 'rng-v' });
+  r.value = get_(); out.textContent = r.value + unit;
+  r.addEventListener('input', () => { out.textContent = r.value + unit; set_(Number(r.value)); touch(); });
+  return h('label', { class: 'fld' }, h('span', null, label, ' ', out), r);
+}
+
 function buildForm() {
   const ed = $('#editor');
   ed.textContent = '';
   const s = state;
+  buildLanding(ed);
 
   ed.appendChild(section('banner', '📣', '상단 공지 배너', [
     toggle('배너 표시', () => s.banner.enabled, (v) => (s.banner.enabled = v)),
@@ -959,6 +1174,7 @@ function buildForm() {
 
   // 코드 페이지: 코드 + 탭 제목/파비콘만 보여줘요. 시안 편집 중에는 공개 설정(테마·관리자 진입·로그인)을 숨겨요(공개할 때 지금 공개 중인 설정을 이어받아요).
   const hideIds = [];
+  if (s.kind !== 'code') hideIds.push('banner', 'brand', 'hero', 'services', 'search', 'features', 'faq', 'footer'); // 새 첫 화면에서는 쓰지 않는 예전 칸
   if (s.kind === 'code') hideIds.push('banner', 'brand', 'hero', 'promo', 'services', 'search', 'features', 'faq', 'consult', 'footer');
   if (activePage !== 'live') hideIds.push('theme', 'gate', 'auth');
   hideIds.forEach((id) => { const el = ed.querySelector(`:scope > details[data-sec="${id}"]`); if (el) el.remove(); });
@@ -1147,6 +1363,22 @@ function itemCard(it, i, items, rerender) {
 
 // 미리보기에서 요소를 눌렀을 때 해당 편집 칸으로 이동
 function focusPath(path) {
+  if (path.startsWith('lp:')) {
+    const p = path.slice(3);
+    let id = 'lp-sec';
+    const m = /^sections\.(\d+)/.exec(p);
+    if (m) { id = 'lp-sec-' + m[1]; openItems.add(id); const par = $('[data-sec="lp-sec"]'); if (par) par.open = true; }
+    else if (p.startsWith('banner')) id = 'lp-banner';
+    else if (p.startsWith('hero')) id = 'lp-hero';
+    else if (p.startsWith('footer')) id = 'lp-footer';
+    const card = $(`[data-sec="${id}"]`);
+    if (!card) return;
+    setPane('edit');
+    if (card.tagName === 'DETAILS') card.open = true;
+    card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1400);
+    return;
+  }
   let sec = path, itemIdx = -1;
   if (path.startsWith('service:')) { sec = 'services'; itemIdx = parseInt(path.slice(8), 10); }
   const card = $(`[data-sec="${sec}"]`);
@@ -1177,6 +1409,7 @@ async function fetchDefault() {
 
 function loadState(data, opts = {}) {
   state = clean(data);
+  if (!state.landing && state.kind !== 'code' && window.PalLanding) state.landing = window.PalLanding.clone(window.PalLanding.DEFAULT);
   applySiteBranding(state, !opts.dirty && !!opts.published);
   openItems.clear();
   buildForm();
@@ -1234,6 +1467,8 @@ function applyPerms() {
   if (lgb) lgb.hidden = !p.legal;
   const ntb = $('#navtabs [data-section="notice"]');
   if (ntb) ntb.hidden = !p.notice;
+  const mlb = $('#navtabs [data-section="mail"]');
+  if (mlb) mlb.hidden = !p.notice;
   const acb = $('#navtabs [data-section="academy"]');
   if (acb) acb.hidden = !p.roles;
   const bkb = $('#navtabs [data-section="books"]');
@@ -1710,6 +1945,7 @@ $('#view-app').appendChild($('#security-view'));
 $('#view-app').appendChild($('#ads-view'));
 $('#view-app').appendChild($('#legal-view'));
 $('#view-app').appendChild($('#notice-view'));
+$('#view-app').appendChild($('#mail-view'));
 $('#view-app').appendChild($('#academy-view'));
 $('#view-app').appendChild($('#books-view'));
 $('#view-app').appendChild($('#sitemgr-view'));
@@ -1720,6 +1956,7 @@ let adsMod = null;
 let legalMod = null;
 let noticeMod = null;
 let academyMod = null;
+let mailMod = null;
 let booksMod = null;
 let siteMod = null;
 let billingMod = null;
@@ -1733,6 +1970,7 @@ function setSection(sec) {
   $('#ads-view').hidden = sec !== 'ads';
   $('#legal-view').hidden = sec !== 'legal';
   $('#notice-view').hidden = sec !== 'notice';
+  $('#mail-view').hidden = sec !== 'mail';
   $('#academy-view').hidden = sec !== 'academy';
   $('#books-view').hidden = sec !== 'books';
   $('#sitemgr-view').hidden = sec !== 'sitemgr';
@@ -1757,6 +1995,10 @@ function setSection(sec) {
   if (sec === 'notice') {
     if (!noticeMod) noticeMod = import('./admin-integration.js?v=20261214a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     noticeMod.then((api) => api.show()).catch((err) => { console.error(err); toast('통합 공지 화면을 불러오지 못했어요.', 'err'); });
+  }
+  if (sec === 'mail') {
+    if (!mailMod) mailMod = import('./admin-mail.js?v=20261224b').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set, query, limitToLast } }));
+    mailMod.then((api) => api.show()).catch((err) => { console.error(err); toast('메일 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'academy') {
     if (!academyMod) academyMod = import('./admin-academy.js?v=20261215b').then((m) => m.init({ h, $, toast, P }));
