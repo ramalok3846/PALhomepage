@@ -1,57 +1,113 @@
-/* PAL 공통 디자인 (연보라 테마) — 새 서비스·페이지에서 이 파일 하나만 불러 쓰세요.
- *   <link rel="stylesheet" href="/css/pal-theme.css">
- * 색·간격·모서리는 아래 CSS 변수(--pal-*)로 한곳에서 관리해요. 개별 색을 코드에 직접 적지 말고 변수를 쓰세요.
- * 다크 모드는 기기 설정을 따르고, <html data-theme="light|dark"> 로 직접 고를 수도 있어요. 사용법: docs/THEME.md */
+/* =====================================================================
+   PAL 전체 공통 디자인 시스템 — 새 서비스·페이지는 이 파일 하나(+ 필요하면 palcss1.css)만 불러 쓰세요.
+     <link rel="stylesheet" href="/css/pal-theme.css">   ← 먼저
+     <link rel="stylesheet" href="/css/palcss1.css">     ← 부품이 더 필요하면 그다음 (같은 이름의 변수는 palcss1 이 이겨요)
+   사용법: docs/THEME.md
+   원칙: 연보라 단일 브랜드 색 · 차분한 톤 · 이모지 대신 선 그림(SVG) · 번쩍이는 효과 없음 · 색은 변수로만 사용
+   ===================================================================== */
 
+/* 1) 색 ------------------------------------------------------------- */
 :root {
   color-scheme: light dark;
-  /* 브랜드 색 (연보라) */
-  --pal-brand: #7B6CDA;          /* 대표 색 · 로고 · 주요 버튼 */
-  --pal-brand-hover: #6A5AC8;    /* 눌렀을 때·강조 */
-  --pal-brand-deep: #5A49BC;     /* 글자로 쓰는 진한 보라 (링크·강조 글자) */
-  --pal-brand-soft: #B0A6F4;     /* 그라데이션 끝·다크 모드 강조 */
-  --pal-tint: #F1EFFB;           /* 아주 옅은 보라 바탕 (선택됨·알림 상자) */
+  /* 브랜드 (연보라) — 로고·파비콘·주요 버튼·링크 */
+  --pal-brand-50:  #F1EFFB;   /* 옅은 바탕 */
+  --pal-brand-100: #E4E0F6;
+  --pal-brand-200: #CFC8F2;
+  --pal-brand-300: #B0A6F4;   /* 다크 모드 강조 · 그라데이션 끝 */
+  --pal-brand-400: #9A8CEB;
+  --pal-brand-500: #7B6CDA;   /* ★ 대표 색 (로고·파비콘·버튼) */
+  --pal-brand-600: #6A5AC8;   /* 누름 */
+  --pal-brand-700: #5A49BC;   /* 글자로 쓰는 진한 보라 */
+  --pal-brand-900: #2E2766;   /* 아주 진한 보라 (제목 강조) */
+  --pal-brand: var(--pal-brand-500);
+  --pal-brand-hover: var(--pal-brand-600);
+  --pal-brand-deep: var(--pal-brand-700);
+  --pal-brand-soft: var(--pal-brand-300);
+  --pal-tint: var(--pal-brand-50);
   --pal-grad: linear-gradient(135deg, #6C5BD0 0%, #7B6CDA 55%, #9A8CEB 100%);
-  --pal-grad-side: linear-gradient(155deg, #6C5BD0 0%, #8E80E6 58%, #B8AEF4 100%); /* 로그인 왼쪽 패널 등 큰 면 */
-  /* 바탕·글자·선 */
+  --pal-grad-side: linear-gradient(155deg, #6C5BD0 0%, #8E80E6 58%, #B8AEF4 100%);
+
+  /* 바탕 · 글자 · 선 */
   --pal-bg: #F7F6FC;
-  --pal-card: #FFFFFF;
-  --pal-ink: #1E1B3A;
-  --pal-muted: #5E5A7A;
-  --pal-faint: #8D88AD;
-  --pal-line: #E4E0F4;
-  --pal-on-brand: #FFFFFF;       /* 보라 바탕 위 글자 */
-  /* 상태 색 */
-  --pal-ok: #067647;
-  --pal-warn: #B54708;
-  --pal-danger: #B42318;
-  /* 모서리 · 간격 · 그림자 · 글꼴 */
-  --pal-r-sm: 10px; --pal-r: 14px; --pal-r-lg: 22px; --pal-r-pill: 999px;
-  --pal-s1: 4px; --pal-s2: 8px; --pal-s3: 12px; --pal-s4: 16px; --pal-s5: 24px; --pal-s6: 40px;
+  --pal-surface: #FFFFFF;      /* 카드·입력 */
+  --pal-card: var(--pal-surface);
+  --pal-ink: #1E1B3A;          /* 본문·제목 */
+  --pal-muted: #5E5A7A;        /* 보조 글자 */
+  --pal-faint: #8D88AD;        /* 안내·자리표시자 */
+  --pal-line: #E4E0F4;         /* 얇은 선 */
+  --pal-on-brand: #FFFFFF;     /* 보라 바탕 위 글자 */
+  --pal-overlay: rgba(18, 16, 31, .55);
+
+  /* 상태 */
+  --pal-ok: #067647;     --pal-ok-bg: #E7F6EE;
+  --pal-warn: #B54708;   --pal-warn-bg: #FFF3E0;
+  --pal-danger: #B42318; --pal-danger-bg: #FDECEA;
+  --pal-info: var(--pal-brand-700); --pal-info-bg: var(--pal-brand-50);
+
+  /* 2) 글꼴 ---------------------------------------------------------- */
+  --pal-font: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
+  --pal-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --pal-fs-xs: .75rem;  --pal-fs-sm: .875rem; --pal-fs: 1rem;
+  --pal-fs-lg: 1.125rem; --pal-fs-xl: 1.375rem; --pal-fs-2xl: 1.75rem; --pal-fs-3xl: clamp(2rem, 4vw, 2.75rem);
+  --pal-lh: 1.6; --pal-lh-tight: 1.28;
+  --pal-fw: 400; --pal-fw-med: 600; --pal-fw-bold: 700; --pal-fw-black: 800;
+
+  /* 3) 간격 · 모서리 · 그림자 ------------------------------------------ */
+  --pal-s1: 4px; --pal-s2: 8px; --pal-s3: 12px; --pal-s4: 16px; --pal-s5: 24px; --pal-s6: 40px; --pal-s7: 64px;
+  --pal-r-xs: 6px; --pal-r-sm: 10px; --pal-r: 14px; --pal-r-lg: 22px; --pal-r-pill: 999px;
+  --pal-shadow-sm: 0 1px 2px rgba(30, 27, 58, .06);
   --pal-shadow: 0 1px 2px rgba(30, 27, 58, .05), 0 10px 28px -14px rgba(108, 91, 208, .28);
   --pal-shadow-lg: 0 1px 2px rgba(30, 27, 58, .04), 0 24px 48px -20px rgba(108, 91, 208, .32);
   --pal-focus: 0 0 0 3px rgba(123, 108, 218, .28);
-  --pal-font: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
+
+  /* 4) 배치 · 층 · 움직임 ------------------------------------------------ */
+  --pal-container: 1120px; --pal-container-narrow: 720px; --pal-gutter: 16px;
+  --pal-bp-sm: 480px; --pal-bp-md: 820px; --pal-bp-lg: 1120px;   /* 참고용 (CSS 변수는 @media 에 못 써요) */
+  --pal-z-sticky: 100; --pal-z-fab: 900; --pal-z-modal: 1000; --pal-z-toast: 1100;
+  --pal-ease: cubic-bezier(.2, .7, .2, 1); --pal-t-fast: .15s; --pal-t: .2s;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --pal-brand: #8272E0; --pal-brand-hover: #9487EA; --pal-brand-deep: #C6BEF7; --pal-brand-soft: #B0A6F4; --pal-tint: #221E3D;
-    --pal-bg: #12101F; --pal-card: #1A1730; --pal-ink: #EDEBFA; --pal-muted: #A9A5C4; --pal-faint: #8D88AD; --pal-line: #2B2748;
-    --pal-ok: #5FD3A0; --pal-warn: #F5B461; --pal-danger: #FF8A80;
-    --pal-shadow: 0 1px 2px rgba(0, 0, 0, .4); --pal-shadow-lg: 0 16px 40px -16px rgba(0, 0, 0, .6);
-  }
+  :root:not([data-theme="light"]) { --pal-brand: #8272E0; --pal-brand-hover: #9487EA; --pal-brand-deep: #C6BEF7; --pal-tint: #221E3D;
+    --pal-bg: #12101F; --pal-surface: #1A1730; --pal-card: #1A1730; --pal-ink: #EDEBFA; --pal-muted: #A9A5C4; --pal-faint: #8D88AD; --pal-line: #2B2748;
+    --pal-ok: #5FD3A0; --pal-ok-bg: #123226; --pal-warn: #F5B461; --pal-warn-bg: #3A2A10; --pal-danger: #FF8A80; --pal-danger-bg: #3B1814; --pal-info: #C6BEF7; --pal-info-bg: #221E3D;
+    --pal-shadow: 0 1px 2px rgba(0, 0, 0, .4); --pal-shadow-lg: 0 16px 40px -16px rgba(0, 0, 0, .6); }
 }
-:root[data-theme="dark"] {
-  --pal-brand: #8272E0; --pal-brand-hover: #9487EA; --pal-brand-deep: #C6BEF7; --pal-brand-soft: #B0A6F4; --pal-tint: #221E3D;
-  --pal-bg: #12101F; --pal-card: #1A1730; --pal-ink: #EDEBFA; --pal-muted: #A9A5C4; --pal-faint: #8D88AD; --pal-line: #2B2748;
-  --pal-ok: #5FD3A0; --pal-warn: #F5B461; --pal-danger: #FF8A80;
-  --pal-shadow: 0 1px 2px rgba(0, 0, 0, .4); --pal-shadow-lg: 0 16px 40px -16px rgba(0, 0, 0, .6);
-  color-scheme: dark;
-}
+:root[data-theme="dark"] { --pal-brand: #8272E0; --pal-brand-hover: #9487EA; --pal-brand-deep: #C6BEF7; --pal-tint: #221E3D;
+  --pal-bg: #12101F; --pal-surface: #1A1730; --pal-card: #1A1730; --pal-ink: #EDEBFA; --pal-muted: #A9A5C4; --pal-faint: #8D88AD; --pal-line: #2B2748;
+  --pal-ok: #5FD3A0; --pal-ok-bg: #123226; --pal-warn: #F5B461; --pal-warn-bg: #3A2A10; --pal-danger: #FF8A80; --pal-danger-bg: #3B1814; --pal-info: #C6BEF7; --pal-info-bg: #221E3D;
+  --pal-shadow: 0 1px 2px rgba(0, 0, 0, .4); --pal-shadow-lg: 0 16px 40px -16px rgba(0, 0, 0, .6); color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
 
-/* ---------- 컴포넌트 ----------
- * 버튼·입력·카드·모달 같은 컴포넌트(.pal-btn · .pal-card · .pal-input …)는 css/palcss1.css(쇼케이스: /palcss1)가 맡아요.
- * 이 파일의 --pal-brand* 변수와 palcss1 의 --pal-primary 는 같은 연보라예요. 둘을 같이 불러도 클래스가 겹치지 않아요. */
-.pal-body { margin: 0; background: var(--pal-bg); color: var(--pal-ink); font-family: var(--pal-font); line-height: 1.6; }
-.pal-dots { background-image: radial-gradient(rgba(108, 91, 208, .1) 1px, transparent 1.2px); background-size: 24px 24px; } /* 로그인 화면 같은 점 격자 */
+/* 5) 기본 요소 ------------------------------------------------------- */
+.pal-body { margin: 0; background: var(--pal-bg); color: var(--pal-ink); font: var(--pal-fw) var(--pal-fs)/var(--pal-lh) var(--pal-font); -webkit-font-smoothing: antialiased; }
+.pal-body h1, .pal-body h2, .pal-body h3 { line-height: var(--pal-lh-tight); letter-spacing: -.02em; margin: 0 0 var(--pal-s3); }
+.pal-body h1 { font-size: var(--pal-fs-3xl); font-weight: var(--pal-fw-bold); }
+.pal-body h2 { font-size: var(--pal-fs-2xl); font-weight: var(--pal-fw-bold); }
+.pal-body h3 { font-size: var(--pal-fs-xl); font-weight: var(--pal-fw-med); }
+.pal-body a { color: var(--pal-brand-deep); text-underline-offset: 3px; }
+.pal-body ::selection { background: var(--pal-brand-200); color: var(--pal-brand-900); }
+.pal-body :focus-visible { outline: none; box-shadow: var(--pal-focus); border-radius: var(--pal-r-xs); }
+.pal-dots { background-image: radial-gradient(rgba(108, 91, 208, .1) 1px, transparent 1.2px); background-size: 24px 24px; }
+.ds-container { width: min(var(--pal-container), 100% - 2 * var(--pal-gutter)); margin-inline: auto; }
+.ds-container--narrow { width: min(var(--pal-container-narrow), 100% - 2 * var(--pal-gutter)); margin-inline: auto; }
+
+/* 6) 공통 부품 (palcss1 과 이름이 겹치지 않게 ds- 접두어) -------------------- */
+.ds-card { background: var(--pal-surface); border: 1px solid var(--pal-line); border-radius: var(--pal-r-lg); box-shadow: var(--pal-shadow); padding: var(--pal-s5); }
+.ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--pal-s2); min-height: 44px; padding: 0 var(--pal-s4); border: 1px solid var(--pal-line); border-radius: var(--pal-r); background: var(--pal-surface); color: var(--pal-ink); font: var(--pal-fw-med) .95rem/1 var(--pal-font); cursor: pointer; text-decoration: none; transition: background var(--pal-t-fast), border-color var(--pal-t-fast); }
+.ds-btn:hover:not(:disabled) { background: var(--pal-tint); }
+.ds-btn--primary { border-color: transparent; background: var(--pal-grad); color: var(--pal-on-brand); box-shadow: 0 8px 18px -10px rgba(108, 91, 208, .8); }
+.ds-btn--primary:hover:not(:disabled) { background: var(--pal-brand-hover); }
+.ds-btn:disabled { opacity: .5; cursor: not-allowed; }
+.ds-input { width: 100%; height: 48px; padding: 0 var(--pal-s4); border: 1px solid var(--pal-line); border-radius: var(--pal-r); background: var(--pal-surface); color: var(--pal-ink); font: .95rem var(--pal-font); }
+.ds-input:focus { outline: none; border-color: var(--pal-brand); box-shadow: var(--pal-focus); }
+.ds-chip { display: inline-block; padding: 4px 10px; border-radius: var(--pal-r-pill); background: var(--pal-tint); color: var(--pal-brand-deep); font-size: var(--pal-fs-xs); font-weight: var(--pal-fw-black); letter-spacing: .08em; }
+.ds-note { padding: var(--pal-s3) var(--pal-s4); border: 1px solid var(--pal-line); border-left: 3px solid var(--pal-brand); border-radius: var(--pal-r-sm); background: var(--pal-info-bg); font-size: var(--pal-fs-sm); }
+.ds-note--ok { border-left-color: var(--pal-ok); background: var(--pal-ok-bg); }
+.ds-note--warn { border-left-color: var(--pal-warn); background: var(--pal-warn-bg); }
+.ds-note--danger { border-left-color: var(--pal-danger); background: var(--pal-danger-bg); }
+.ds-mark { width: 40px; height: 40px; border-radius: 12px; display: inline-grid; place-items: center; background: var(--pal-brand-500); }
+.ds-mark img, .ds-mark svg { width: 55%; height: auto; }
+.ds-side { background: var(--pal-grad-side); color: var(--pal-on-brand); }
+.ds-fab { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: var(--pal-z-fab); width: 48px; height: 48px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--pal-brand); color: var(--pal-on-brand); box-shadow: var(--pal-shadow); cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
