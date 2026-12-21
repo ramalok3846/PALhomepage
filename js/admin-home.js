@@ -5,7 +5,7 @@
 // 렌더링은 메인 페이지와 같은 js/home-render.js를 써서 미리보기가 실제 화면과 같습니다.
 import { app } from './firebase-init.js?v=20261214b';
 import * as Photo from './profile-photo.js?v=20261129d';
-import { getDatabase, ref, get, set, push, update } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+import { getDatabase, ref, get, set, push, update, query, limitToLast } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const P = window.palAuth;
 
@@ -1467,6 +1467,8 @@ function applyPerms() {
   if (lgb) lgb.hidden = !p.legal;
   const ntb = $('#navtabs [data-section="notice"]');
   if (ntb) ntb.hidden = !p.notice;
+  const mlb = $('#navtabs [data-section="mail"]');
+  if (mlb) mlb.hidden = !p.notice;
   const acb = $('#navtabs [data-section="academy"]');
   if (acb) acb.hidden = !p.roles;
   const bkb = $('#navtabs [data-section="books"]');
@@ -1943,6 +1945,7 @@ $('#view-app').appendChild($('#security-view'));
 $('#view-app').appendChild($('#ads-view'));
 $('#view-app').appendChild($('#legal-view'));
 $('#view-app').appendChild($('#notice-view'));
+$('#view-app').appendChild($('#mail-view'));
 $('#view-app').appendChild($('#academy-view'));
 $('#view-app').appendChild($('#books-view'));
 $('#view-app').appendChild($('#sitemgr-view'));
@@ -1953,6 +1956,7 @@ let adsMod = null;
 let legalMod = null;
 let noticeMod = null;
 let academyMod = null;
+let mailMod = null;
 let booksMod = null;
 let siteMod = null;
 let billingMod = null;
@@ -1966,6 +1970,7 @@ function setSection(sec) {
   $('#ads-view').hidden = sec !== 'ads';
   $('#legal-view').hidden = sec !== 'legal';
   $('#notice-view').hidden = sec !== 'notice';
+  $('#mail-view').hidden = sec !== 'mail';
   $('#academy-view').hidden = sec !== 'academy';
   $('#books-view').hidden = sec !== 'books';
   $('#sitemgr-view').hidden = sec !== 'sitemgr';
@@ -1990,6 +1995,10 @@ function setSection(sec) {
   if (sec === 'notice') {
     if (!noticeMod) noticeMod = import('./admin-integration.js?v=20261214a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set } }));
     noticeMod.then((api) => api.show()).catch((err) => { console.error(err); toast('통합 공지 화면을 불러오지 못했어요.', 'err'); });
+  }
+  if (sec === 'mail') {
+    if (!mailMod) mailMod = import('./admin-mail.js?v=20261223a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set, query, limitToLast } }));
+    mailMod.then((api) => api.show()).catch((err) => { console.error(err); toast('메일 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'academy') {
     if (!academyMod) academyMod = import('./admin-academy.js?v=20261215b').then((m) => m.init({ h, $, toast, P }));

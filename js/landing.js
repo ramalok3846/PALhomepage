@@ -200,6 +200,7 @@
     if (window.PalLanding) go(); else loadJs('/js/landing-render.js?v=20261222d', go);
   }
 
+  try { var fs = Number(localStorage.getItem('pal_fs')); if (fs >= 85 && fs <= 130) document.documentElement.style.fontSize = fs + '%'; } catch (e) {}
   try { if (localStorage.getItem('pal_motion') === 'off') document.documentElement.classList.add('pal-calm'); } catch (e) {}
 
   var y = String(new Date().getFullYear());

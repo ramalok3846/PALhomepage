@@ -1,0 +1,80 @@
+// PAL 메일 모양 만들기 — 관리자 미리보기(브라우저)와 서버 발송(Node/Worker)이 같은 코드를 써요.
+// 글자는 모두 이스케이프하고, 주소는 / 또는 https:// 만 허용해요. 이미지·스크립트는 넣을 수 없어요.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.PalMail = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var SITE = 'https://www.ramalok.kr';
+
+  // 메일 종류 — pref: 회원이 계정에서 끄고 켜는 알림 항목, needConsent: 소식 메일 수신 동의(마케팅) 필요
+  var CATS = {
+    notice: { label: '서비스 공지 · 업데이트', pref: 'nSvc', def: true, needConsent: false, minorOk: true, why: '서비스 공지·업데이트 알림을 켜 두셔서 보내 드렸어요.' },
+    event: { label: '이벤트 · 혜택', pref: 'nEvent', def: false, needConsent: true, minorOk: false, why: '이벤트·혜택 알림(선택)에 동의하셔서 보내 드렸어요.' },
+    tips: { label: '새 기능 · 사용 팁', pref: 'nTips', def: false, needConsent: true, minorOk: false, why: '새 기능·사용 팁 알림(선택)에 동의하셔서 보내 드렸어요.' }
+  };
+  var DEFAULT_LAYOUT = { brand: 'PAL', color: '#6C5BD0', logo: '', headerText: '', footer: '이 메일은 PAL 계정으로 가입하신 분께 보내는 안내예요.', signature: 'PAL 팀 드림', replyTo: '' };
+  var DEFAULT_TEMPLATES = {
+    notice: { name: '서비스 공지 · 업데이트', subject: '[PAL] {title}', heading: '{title}', body: '안녕하세요, {name}님.\n\nPAL의 새로운 소식을 알려 드려요.\n\n**여기에 내용을 적어 주세요.**', button: '자세히 보기', url: '/notice' },
+    event: { name: '이벤트 · 혜택', subject: '[PAL] {title}', heading: '{title}', body: '안녕하세요, {name}님.\n\n이번에 진행하는 혜택을 알려 드려요.\n\n**여기에 내용을 적어 주세요.**', button: '혜택 보러 가기', url: '/services' },
+    tips: { name: '새 기능 · 사용 팁', subject: '[PAL] {title}', heading: '{title}', body: '안녕하세요, {name}님.\n\n새로 나온 기능과 쓰는 방법을 알려 드려요.\n\n**여기에 내용을 적어 주세요.**', button: '써 보기', url: '/services' }
+  };
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function str(x, n) { return (typeof x === 'string' ? x : '').slice(0, n || 2000); }
+  function hex(x, d) { return /^#[0-9a-f]{6}$/i.test(x || '') ? x : d; }
+  function abs(u) {
+    u = String(u || '').trim();
+    if (/^\/(?!\/)/.test(u)) return SITE + u;
+    if (/^https:\/\/[^\s"'<>]+$/i.test(u)) return u;
+    return '';
+  }
+  function fill(t, vars) { return String(t || '').replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] != null ? String(vars[k]) : m; }); }
+  function normLayout(l) {
+    l = l && typeof l === 'object' ? l : {};
+    return { brand: str(l.brand, 30) || DEFAULT_LAYOUT.brand, color: hex(l.color, DEFAULT_LAYOUT.color), logo: abs(l.logo), headerText: str(l.headerText, 80),
+      footer: 'footer' in l ? str(l.footer, 300) : DEFAULT_LAYOUT.footer, signature: 'signature' in l ? str(l.signature, 120) : DEFAULT_LAYOUT.signature,
+      replyTo: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(l.replyTo || '') ? String(l.replyTo).slice(0, 120) : '' };
+  }
+  function normMsg(m) {
+    m = m && typeof m === 'object' ? m : {};
+    return { cat: CATS[m.cat] ? m.cat : 'notice', title: str(m.title, 80), subject: str(m.subject, 150), heading: str(m.heading, 150), body: str(m.body, 6000), button: str(m.button, 30), url: str(m.url, 300) };
+  }
+  // **굵게**, [글자](주소), 빈 줄로 문단 나누기
+  function inline(s, color) {
+    return esc(s).replace(/\[([^\]\n]{1,80})\]\(([^)\s]{1,300})\)/g, function (m, t, u) {
+      u = abs(u.replace(/&amp;/g, '&'));
+      return u ? '<a href="' + esc(u) + '" style="color:' + color + ';text-decoration:underline">' + t + '</a>' : t;
+    }).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+  }
+  function plain(s) { return String(s || '').replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, function (m, t, u) { return t + ' (' + (abs(u) || '') + ')'; }); }
+
+  function render(layoutRaw, msgRaw, vars) {
+    var L = normLayout(layoutRaw), M = normMsg(msgRaw), cat = CATS[M.cat];
+    vars = Object.assign({ name: '회원', title: M.title, brand: L.brand }, vars || {});
+    var subject = fill(M.subject || '[' + L.brand + '] {title}', vars).replace(/[\r\n]+/g, ' ').trim() || L.brand;
+    var heading = fill(M.heading, vars), body = fill(M.body, vars);
+    var paras = body.split(/\n{2,}/).map(function (p) { return p.trim(); }).filter(Boolean);
+    var btnUrl = abs(M.url);
+    var c = L.color;
+    var html = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(subject) + '</title></head>' +
+      '<body style="margin:0;background:#f3f4f8;font-family:-apple-system,BlinkMacSystemFont,\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;color:#1b2030">' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f8"><tr><td align="center" style="padding:28px 14px">' +
+      '<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e4e6ee">' +
+      '<tr><td style="background:' + c + ';padding:22px 28px;color:#fff;font-size:18px;font-weight:800">' +
+      (L.logo ? '<img src="' + esc(L.logo) + '" alt="" height="28" style="vertical-align:middle;margin-right:8px;border-radius:6px">' : '') + esc(L.brand) +
+      (L.headerText ? '<span style="font-weight:500;font-size:13px;opacity:.85;margin-left:10px">' + esc(L.headerText) + '</span>' : '') + '</td></tr>' +
+      '<tr><td style="padding:30px 28px 8px">' + (heading ? '<h1 style="margin:0 0 16px;font-size:22px;line-height:1.4;font-weight:800">' + inline(heading, c) + '</h1>' : '') +
+      paras.map(function (p) { return '<p style="margin:0 0 14px;font-size:15px;line-height:1.8;color:#2c3347">' + inline(p, c).replace(/\n/g, '<br>') + '</p>'; }).join('') + '</td></tr>' +
+      (M.button && btnUrl ? '<tr><td style="padding:6px 28px 22px"><a href="' + esc(btnUrl) + '" style="display:inline-block;background:' + c + ';color:#fff;text-decoration:none;font-weight:800;font-size:15px;padding:13px 26px;border-radius:999px">' + esc(M.button) + '</a></td></tr>' : '') +
+      (L.signature ? '<tr><td style="padding:0 28px 26px;font-size:14px;color:#5b6378">' + esc(L.signature) + '</td></tr>' : '') +
+      '<tr><td style="padding:18px 28px;background:#f7f8fb;border-top:1px solid #e4e6ee;font-size:12px;line-height:1.7;color:#7a8196">' + (L.footer ? esc(L.footer) + '<br>' : '') + esc(cat.why) +
+      '<br><a href="' + SITE + '/account#notify" style="color:#7a8196">수신 설정 바꾸기</a> · <a href="' + SITE + '/privacy" style="color:#7a8196">개인정보처리방침</a></td></tr>' +
+      '</table></td></tr></table></body></html>';
+    var text = [plain(heading), ''].concat(paras.map(plain)).concat(M.button && btnUrl ? ['', M.button + ': ' + btnUrl] : []).concat(L.signature ? ['', L.signature] : [])
+      .concat(['', '— ' + L.footer, cat.why, '수신 설정: ' + SITE + '/account#notify']).join('\n');
+    return { subject: subject, html: html, text: text };
+  }
+
+  return { CATS: CATS, DEFAULT_LAYOUT: DEFAULT_LAYOUT, DEFAULT_TEMPLATES: DEFAULT_TEMPLATES, normLayout: normLayout, normMsg: normMsg, render: render, esc: esc, abs: abs };
+});
