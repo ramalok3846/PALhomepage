@@ -197,7 +197,7 @@
   if (document.body.hasAttribute('data-ld-lp')) {
     var LP = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/home/landing.json';
     var go = function () { getJson(LP).then(applyLanding); };
-    if (window.PalLanding) go(); else loadJs('/js/landing-render.js?v=20261222a', go);
+    if (window.PalLanding) go(); else loadJs('/js/landing-render.js?v=20261222d', go);
   }
 
   var y = String(new Date().getFullYear());

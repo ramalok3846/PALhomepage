@@ -184,3 +184,8 @@ html { scroll-behavior: smooth; }
 .ld .lg-tag, .ld .ld-k, .ld .ld-scroll, .ld .mb-hero .kick, .ld .ig-kicker { display: none; }
 .ld .ld-page .ld-h1, .ld .lg-card h1 { margin-top: 0; }
 .ld .ld-promo{max-width:1160px;margin:16px auto 0;padding:0 20px}
+
+.ld .ld-promo .promo { border-radius: var(--ld-r, 24px); overflow: hidden; }
+.ld .ld-promo { padding-bottom: 8px; }
+@media (max-width: 720px) { .ld .hm { display: none !important; } }
+@media (min-width: 721px) { .ld .hd { display: none !important; } }

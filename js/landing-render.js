@@ -30,8 +30,8 @@
 
   var DEFAULT = {
     on: true,
-    style: { primary: '', accent: '', radius: 24, width: 1000, pad: 96, heroAlign: 'center', heroHeight: 86, blobs: true, cardStyle: 'soft' },
-    banner: { on: true, id: 'pal_banner_x_integration_1231', title: 'PAL·LAGO 통합 안내', text: '2026년 12월 31일 0시부터 PAL과 LAGO AI가 하나의 서비스로 통합돼요.', linkLabel: '자세히 보기', linkUrl: '/integration', closable: true },
+    style: { primary: '', accent: '', radius: 24, width: 1000, pad: 96, heroAlign: 'center', heroHeight: 86, blobs: true, cardStyle: 'soft', font: 100, css: '' },
+    banner: { on: true, id: 'pal_banner_x_integration_1231', title: 'PAL·LAGO 통합 안내', text: '2026년 12월 31일 0시부터 PAL과 LAGO AI가 하나의 서비스로 통합돼요.', linkLabel: '자세히 보기', linkUrl: '/integration', closable: true, bg: '', color: '' },
     brand: { name: 'PAL', mark: 'P', logo: '' },
     nav: { aboutLabel: 'PAL 소개', aboutUrl: '#about', servicesLabel: '서비스', newsLabel: '소식', newsUrl: '/notice', links: [], services: [] },
     dock: { on: false, items: [{ label: '홈', url: '/', icon: 'home' }, { label: '서비스', url: '/services', icon: 'grid' }, { label: '소식', url: '/notice', icon: 'bell' }, { label: '마이', url: '/account', icon: 'user' }] },
@@ -101,9 +101,9 @@
       style: {
         primary: hex(st.primary), accent: hex(st.accent), radius: num(st.radius, 0, 40, d.style.radius), width: num(st.width, 720, 1200, d.style.width),
         pad: num(st.pad, 32, 160, d.style.pad), heroAlign: st.heroAlign === 'left' ? 'left' : 'center', heroHeight: num(st.heroHeight, 30, 100, d.style.heroHeight),
-        blobs: bool(st.blobs, true), cardStyle: ['soft', 'line', 'flat'].indexOf(st.cardStyle) > -1 ? st.cardStyle : 'soft'
+        font: num(st.font, 85, 125, 100), css: str(st.css, 6000).replace(/[<>]/g, '').replace(/@import[^;]*;?/gi, '').replace(/expression\s*\(|javascript:/gi, ''), blobs: bool(st.blobs, true), cardStyle: ['soft', 'line', 'flat'].indexOf(st.cardStyle) > -1 ? st.cardStyle : 'soft'
       },
-      banner: { on: bool(bn.on, d.banner.on), id: str(bn.id, 80) || d.banner.id, title: 'title' in bn ? str(bn.title, 80) : d.banner.title, text: 'text' in bn ? str(bn.text, 300) : d.banner.text, linkLabel: 'linkLabel' in bn ? str(bn.linkLabel, 30) : d.banner.linkLabel, linkUrl: 'linkUrl' in bn ? str(bn.linkUrl, 300) : d.banner.linkUrl, closable: bool(bn.closable, true) },
+      banner: { on: bool(bn.on, d.banner.on), id: str(bn.id, 80) || d.banner.id, title: 'title' in bn ? str(bn.title, 80) : d.banner.title, text: 'text' in bn ? str(bn.text, 300) : d.banner.text, linkLabel: 'linkLabel' in bn ? str(bn.linkLabel, 30) : d.banner.linkLabel, linkUrl: 'linkUrl' in bn ? str(bn.linkUrl, 300) : d.banner.linkUrl, closable: bool(bn.closable, true), bg: hex(bn.bg), color: hex(bn.color) },
       brand: { name: 'name' in br ? str(br.name, 30) : d.brand.name, mark: 'mark' in br ? str(br.mark, 3) : d.brand.mark, logo: safeUrl(br.logo) },
       nav: {
         aboutLabel: 'aboutLabel' in nv ? str(nv.aboutLabel, 20) : d.nav.aboutLabel, aboutUrl: 'aboutUrl' in nv ? str(nv.aboutUrl, 300) : d.nav.aboutUrl,
@@ -121,7 +121,7 @@
       sections: (hasSec ? r.sections : d.sections).slice(0, 30).map(function (s, i) {
         s = obj(s);
         var t = TYPES[s.type] ? s.type : 'text';
-        var o = { type: t, on: bool(s.on, true), id: str(s.id, 30).replace(/[^\w-]/g, ''), alt: bool(s.alt, false), title: str(s.title, 200), paragraphs: arr(s.paragraphs).slice(0, 8).map(function (p) { return str(p, 1200); }) };
+        var o = { type: t, on: bool(s.on, true), id: str(s.id, 30).replace(/[^\w-]/g, ''), alt: bool(s.alt, false), bg: hex(s.bg), color: hex(s.color), align: s.align === 'left' || s.align === 'center' ? s.align : '', cols: [0, 2, 3, 4].indexOf(Number(s.cols)) > -1 ? Number(s.cols) : 0, pad: num(s.pad, 0, 200, 0), hideM: bool(s.hideM, false), hideD: bool(s.hideD, false), title: str(s.title, 200), paragraphs: arr(s.paragraphs).slice(0, 8).map(function (p) { return str(p, 1200); }) };
         if (t === 'cards') o.items = arr(s.items).slice(0, 12).map(function (c) { c = obj(c); return { icon: ICONS[c.icon] != null ? c.icon : 'star', title: str(c.title, 80), text: str(c.text, 600), url: str(c.url, 300) }; });
         if (t === 'steps' || t === 'faq') o.items = arr(s.items).slice(0, 20).map(function (c) { c = obj(c); return { title: str(c.title, 120), text: str(c.text, 800) }; });
         if (t === 'cta') o.buttons = arr(s.buttons).slice(0, 3).map(btn);
@@ -145,7 +145,7 @@
     var b = c.banner;
     if (!b.on || (!b.title && !b.text)) return '';
     var lu = safeUrl(b.linkUrl);
-    return '<div class="banner" role="region" aria-label="공지" data-bk="' + esc(b.id) + '" data-edit="banner"><div class="banner-in"><p>' + (b.title ? '<strong>' + esc(b.title) + '</strong>' : '') + (b.title && b.text ? '<span class="sep">—</span>' : '') + esc(b.text) + '</p>' +
+    return '<div class="banner" role="region" aria-label="공지" data-bk="' + esc(b.id) + '" data-edit="banner"' + ((b.bg || b.color) ? ' style="' + (b.bg ? 'background:' + b.bg + ';' : '') + (b.color ? 'color:' + b.color : '') + '"' : '') + '><div class="banner-in"><p>' + (b.title ? '<strong>' + esc(b.title) + '</strong>' : '') + (b.title && b.text ? '<span class="sep">—</span>' : '') + esc(b.text) + '</p>' +
       (b.linkLabel && lu ? '<a class="banner-link" href="' + esc(lu) + '">' + esc(b.linkLabel) + '</a>' : '') + '</div>' + (b.closable ? '<button type="button" class="banner-x" aria-label="공지 닫기">×</button>' : '') + '</div>';
   }
   function heroHtml(c) {
@@ -164,10 +164,13 @@
   function sectionHtml(s, i) {
     if (!s.on) return '';
     var p = 'sections.' + i, id = s.id ? ' id="' + esc(s.id) + '"' : '';
+    var xs = (s.bg ? 'background:' + s.bg + ';' : '') + (s.color ? 'color:' + s.color + ';' : '') + (s.align ? 'text-align:' + s.align + ';' : '') + (s.pad ? 'padding-block:' + s.pad + 'px;' : '');
+    var xc = (s.hideM ? ' hm' : '') + (s.hideD ? ' hd' : '');
+    var xa = (xs ? ' style="' + xs + '"' : '');
     var head = (s.title ? '<h2 class="rv d1" data-edit="' + p + '.title">' + fmt(s.title) + '</h2>' : '') + s.paragraphs.filter(Boolean).map(function (t, k) { return '<p class="big rv d2" data-edit="' + p + '.paragraphs">' + fmt(t) + '</p>'; }).join('');
     var body = '';
     if (s.type === 'cards') {
-      body = '<div class="ld-cols">' + s.items.map(function (c, k) {
+      body = '<div class="ld-cols"' + (s.cols ? ' style="grid-template-columns:repeat(' + s.cols + ',minmax(0,1fr))"' : '') + '>' + s.items.map(function (c, k) {
         var inner = (c.icon && c.icon !== 'none' ? '<span class="e">' + icon(c.icon) + '</span>' : '') + (c.title ? '<h3>' + esc(c.title) + '</h3>' : '') + (c.text ? '<p>' + fmt(c.text) + '</p>' : '');
         var u = safeUrl(c.url);
         return u && u !== 'login' && u !== 'signup' ? '<a class="ld-card rv d' + (k % 3) + '" href="' + esc(u) + '" data-edit="' + p + '.items.' + k + '">' + inner + '</a>' : '<article class="ld-card rv d' + (k % 3) + '" data-edit="' + p + '.items.' + k + '">' + inner + '</article>';
@@ -178,11 +181,11 @@
       body = '<div class="ld-faq rv d2">' + s.items.map(function (c, k) { return '<details class="faq-i" data-edit="' + p + '.items.' + k + '"><summary>' + esc(c.title) + '</summary><p>' + fmt(c.text) + '</p></details>'; }).join('') + '</div>';
     }
     if (s.type === 'cta') {
-      return '<section class="ld-cta rv"' + id + ' data-edit="' + p + '">' + (s.title ? '<h2>' + fmt(s.title) + '</h2>' : '') + s.paragraphs.filter(Boolean).map(function (t) { return '<p class="big">' + fmt(t) + '</p>'; }).join('') +
+      return '<section class="ld-cta rv' + xc + '"' + id + xa + ' data-edit="' + p + '">' + (s.title ? '<h2>' + fmt(s.title) + '</h2>' : '') + s.paragraphs.filter(Boolean).map(function (t) { return '<p class="big">' + fmt(t) + '</p>'; }).join('') +
         (s.buttons.length ? '<div class="cta">' + s.buttons.map(function (b, k) { return button(b, p + '.buttons.' + k); }).join('') + '</div>' : '') + '</section>';
     }
-    if (s.alt) return '<section class="ld-sec alt"' + id + ' data-edit="' + p + '"><div class="in">' + head + body + '</div></section>';
-    return '<section class="ld-sec"' + id + ' data-edit="' + p + '">' + head + body + '</section>';
+    if (s.alt) return '<section class="ld-sec alt' + xc + '"' + id + xa + ' data-edit="' + p + '"><div class="in">' + head + body + '</div></section>';
+    return '<section class="ld-sec' + xc + '"' + id + xa + ' data-edit="' + p + '">' + head + body + '</section>';
   }
   function footerHtml(c) {
     var f = c.footer;
@@ -199,12 +202,12 @@
     if (s.primary) v.push('--primary:' + s.primary, '--primary-deep:' + s.primary, '--tint:color-mix(in srgb,' + s.primary + ' 12%,transparent)');
     if (s.primary || s.accent) v.push('--grad:linear-gradient(120deg,' + (s.primary || 'var(--primary)') + ',' + (s.accent || s.primary) + ')');
     v.push('--ld-r:' + s.radius + 'px', '--ld-w:' + s.width + 'px', '--ld-pad:' + s.pad + 'px', '--ld-hh:' + s.heroHeight + 'vh');
-    var css = '.ld{' + v.join(';') + '}';
+    var css = (s.font !== 100 ? 'html{font-size:' + s.font + '%}' : '') + '.ld{' + v.join(';') + '}';
     if (s.heroAlign === 'left') css += '.ld .ld-hero{place-items:center start;text-align:left}.ld .ld-hero .lead{margin-left:0}.ld .ld-hero .cta{justify-content:flex-start}';
     if (!s.blobs) css += '.ld .bg{display:none}';
     if (s.cardStyle === 'line') css += '.ld .ld-card,.ld .ld-step{box-shadow:none}';
     if (s.cardStyle === 'flat') css += '.ld .ld-card,.ld .ld-step{box-shadow:none;border-color:transparent;background:var(--card-soft)}';
-    return css;
+    return css + (s.css ? '\n' + s.css : '');
   }
 
   root.PalLanding = { DEFAULT: DEFAULT, ICONS: ICONS, ICON_LIST: ICON_LIST, TYPES: TYPES, normalize: normalize, safeUrl: safeUrl, esc: esc, fmt: fmt,

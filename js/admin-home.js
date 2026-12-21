@@ -835,6 +835,17 @@ function lpSectionBody(sec, rerender) {
       toggle('배경 띠 넣기', () => sec.alt, (v) => (sec.alt = v))),
     field('제목', () => sec.title, (v) => (sec.title = v), { rows: 2, help: '줄을 바꾸면 화면에서도 줄이 바뀌어요.' }),
     field('본문 (빈 줄로 문단 나누기)', () => sec.paragraphs.join('\n\n'), (v) => (sec.paragraphs = v.split(/\n{2,}/)), { rows: 4, help: '**굵게**, [글자](/주소) 를 쓸 수 있어요.' }),
+    h('div', { class: 'grid2' },
+      colorField('배경색', () => sec.bg || '#FFFFFF', (v) => (sec.bg = v)),
+      colorField('글자색', () => sec.color || '#1B2030', (v) => (sec.color = v))),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '구역 색을 기본으로', onclick: () => { sec.bg = ''; sec.color = ''; if (rerender) rerender(); touch(); } }),
+    h('div', { class: 'grid2' },
+      choice('글 정렬', [['', '기본'], ['left', '왼쪽'], ['center', '가운데']], () => sec.align, (v) => (sec.align = v)),
+      choice('카드 줄 수', [['0', '자동'], ['2', '2칸'], ['3', '3칸'], ['4', '4칸']], () => String(sec.cols), (v) => (sec.cols = Number(v)))),
+    rangeField('위아래 여백 (0=기본)', () => sec.pad, (v) => (sec.pad = v), 0, 200, 'px'),
+    h('div', { class: 'grid2' },
+      toggle('폰에서 숨기기', () => sec.hideM, (v) => (sec.hideM = v)),
+      toggle('컴퓨터에서 숨기기', () => sec.hideD, (v) => (sec.hideD = v))),
     field('주소 이름 (#이동용, 영문·숫자)', () => sec.id, (v) => (sec.id = v.replace(/[^\w-]/g, '')), { max: 30 })
   ];
   if (sec.type === 'cards') out.push(h('div', { class: 'fld' }, h('span', { text: '카드' })), lpRows(sec.items, (c) => [
@@ -878,6 +889,10 @@ function buildLanding(ed) {
     h('div', { class: 'grid2' },
       field('링크 글자', () => L.banner.linkLabel, (v) => (L.banner.linkLabel = v), { max: 30 }),
       field('링크 주소', () => L.banner.linkUrl, (v) => (L.banner.linkUrl = v), { url: true, ph: '/integration' })),
+    h('div', { class: 'grid2' },
+      colorField('배너 배경색', () => L.banner.bg || '#6C5BD0', (v) => (L.banner.bg = v)),
+      colorField('배너 글자색', () => L.banner.color || '#FFFFFF', (v) => (L.banner.color = v))),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '배너 색을 기본으로', onclick: () => { L.banner.bg = ''; L.banner.color = ''; buildForm(); touch(); } }),
     field('배너 번호', () => L.banner.id, (v) => (L.banner.id = v.replace(/[^\w-]/g, '')), { help: '내용을 바꾸고 이 번호도 바꾸면, 전에 닫았던 방문자에게도 다시 보여요.' })
   ]));
 
@@ -916,7 +931,7 @@ function buildLanding(ed) {
       const d = h('details', { class: 'item', 'data-sec': 'lp-sec-' + i, 'data-item-id': 'lp-sec-' + i },
         h('summary', null, h('b', { text: (P.TYPES[sec.type] || '글') + ' · ' + (String(sec.title).replace(/\s+/g, ' ').slice(0, 24) || '(제목 없음)') + (sec.on ? '' : ' (숨김)') })),
         h('div', { class: 'item-body' },
-          lpSectionBody(sec),
+          lpSectionBody(sec, renderSecs),
           h('div', { class: 'row-btns' },
             h('button', { type: 'button', class: 'ib', text: '↑', title: '위로', disabled: i === 0, onclick: () => { moveIn(L.sections, i, -1); renderSecs(); touch(); } }),
             h('button', { type: 'button', class: 'ib', text: '↓', title: '아래로', disabled: i === L.sections.length - 1, onclick: () => { moveIn(L.sections, i, 1); renderSecs(); touch(); } }),
@@ -955,6 +970,8 @@ function buildLanding(ed) {
     rangeField('맨 위 화면 높이', () => L.style.heroHeight, (v) => (L.style.heroHeight = v), 30, 100, '%'),
     choice('맨 위 글 정렬', [['center', '가운데'], ['left', '왼쪽']], () => L.style.heroAlign, (v) => (L.style.heroAlign = v)),
     choice('카드 모양', [['soft', '그림자'], ['line', '테두리만'], ['flat', '평평하게']], () => L.style.cardStyle, (v) => (L.style.cardStyle = v)),
+    rangeField('전체 글자 크기', () => L.style.font, (v) => (L.style.font = v), 85, 125, '%'),
+    field('직접 CSS (고급, 선택)', () => L.style.css, (v) => (L.style.css = v), { rows: 5, ph: '.ld-card { border-width: 2px }', help: '화면 전체에 덮어쓰는 CSS예요. 꺾쇠(<>)와 @import 는 지워져요.' }),
     toggle('배경 은은한 색 번짐', () => L.style.blobs, (v) => (L.style.blobs = v))
   ]));
 
