@@ -34,12 +34,6 @@
     { n: 'putreceipt', d: '영수증 모아 보기', h: '/putreceipt', ic: 'receipt' },
     { n: 'PALmonitor', d: '다운로드 센터', h: '/pal_monitor', img: '/brand/svc/pal_monitor.svg' }
   ];
-  var RULES = [
-    { n: '이용약관', d: '서비스 이용 규칙', h: '/terms', ic: 'doc' },
-    { n: '개인정보처리방침', d: '정보를 어떻게 다루는지', h: '/privacy', ic: 'lock' },
-    { n: '요금·환불 정책', d: '결제와 환불 기준', h: '/refund', ic: 'card' },
-    { n: '고객지원', d: '문의와 도움말', h: '/support', ic: 'help' }
-  ];
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function icon(it) { return it.img ? '<img class="ic-img" src="' + it.img + '" alt="" width="40" height="40" decoding="async">' : '<span class="ic-box">' + svg(it.ic) + '</span>'; }
   var path = location.pathname.replace(/\/+$/, '') || '/';
@@ -52,7 +46,7 @@
   var nav = $('[data-ld-nav]');
   if (nav) {
     var about = nav.getAttribute('data-about') || '#about', aboutLabel = nav.getAttribute('data-about-label') || 'PAL 소개';
-    nav.innerHTML = '<a href="' + esc(about) + '">' + esc(aboutLabel) + '</a>' + dd('서비스', SERVICES, ALL) + dd('이용 규칙', RULES.slice(0, 3)) + '<a href="/support">고객지원</a>';
+    nav.innerHTML = '<a href="' + esc(about) + '">' + esc(aboutLabel) + '</a>' + dd('서비스', SERVICES, ALL) + '<a href="/notice"' + (path === '/notice' ? ' aria-current="page"' : '') + '>소식</a>';
   }
 
   // ── 폰 아래 독 + 시트 ──
@@ -106,6 +100,34 @@
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.15 });
     items.forEach(function (el) { io.observe(el); });
   } else items.forEach(function (el) { el.classList.add('in'); });
+
+  // ── 예전처럼 '고객상담' 버튼 (관리자 '상담 창' 설정을 따라가요) ──
+  var HOME_DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/home.json';
+  function loadJs(src, cb) { var e = document.createElement('script'); e.src = src; e.onload = cb; e.onerror = cb; document.head.appendChild(e); }
+  function getJson(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  function mountConsult(d) {
+    if (!d || !window.PalHome) return;
+    try { window.PalHome.sync(d); } catch (e) {}
+    var old = $('.consult'); if (old) old.remove();
+    var cb = null; try { cb = window.PalHome.consultButton(d); } catch (e) {}
+    if (cb) document.body.appendChild(cb);
+    try { document.dispatchEvent(new Event('pal-home-mounted')); } catch (e) {}
+  }
+  function initConsult() {
+    if (document.body.hasAttribute('data-ld-noconsult')) return;
+    var steps = [];
+    if (!window.PalConnected) steps.push('/js/connected-services.js?v=20261216a');
+    if (!window.PalHome) steps.push('/js/home-render.js?v=20261219a');
+    if (!window.PalHomeExtras) steps.push('/js/home-extras.js?v=20261129a');
+    (function next() {
+      var u = steps.shift();
+      if (u) return loadJs(u, next);
+      var live = false;
+      getJson('/js/home-default.json').then(function (d) { if (!live) mountConsult(d); });
+      getJson(HOME_DB).then(function (d) { if (d && typeof d === 'object') { live = true; mountConsult(d); } });
+    })();
+  }
+  if (document.readyState === 'complete') initConsult(); else window.addEventListener('load', initConsult);
 
   var y = String(new Date().getFullYear());
   all('.yr').forEach(function (el) { el.textContent = y; });
