@@ -30,7 +30,7 @@
   approve.addEventListener('click', function () {
     approve.disabled = true;
     window.PalSSO.getIdToken().then(function (t) {
-      return fetch('/api/pal-browser', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify({ action: 'link-approve', code: code }) });
+      return fetch('/api/download', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify({ action: 'link-approve', code: code }) });
     }).then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); }).then(function (r) {
       if (r.ok) { title.textContent = '연결했어요'; text.textContent = 'PALbrowser로 돌아가는 중이에요. "열기" 확인 창이 뜨면 허용해 주세요. 안 뜨면 아래 [PALbrowser 열기]를 눌러 주세요.'; approve.hidden = cancel.hidden = codeBox.hidden = true; backToApp(); return; }
       var m = { code_not_found: '코드가 없거나 시간이 지났어요. 앱에서 새 코드를 만들어 주세요.', already_approved: '이미 연결된 코드예요.', guardian_consent_required: '법정대리인 동의가 끝나야 쓸 수 있어요.', user_disabled: '사용할 수 없는 계정이에요.' };

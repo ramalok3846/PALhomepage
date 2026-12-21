@@ -5,7 +5,7 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
 
 ## 로그인 (PAL 로그인 필수 · 기기 연결)
 앱(Windows · Android)과 설치 프로그램은 **PAL 로그인이 있어야** 열려요. 방식은 TV 앱 로그인처럼 "기기 연결"이에요.
-1. 앱이 `POST /api/pal-browser {action:'link-start'}` 로 연결 코드(8자)와 비밀값을 받아 화면에 코드를 보여 주고, 브라우저로 `/pal_browser/link?code=…` 를 열어요.
+1. 앱이 `POST /api/download (POST) {action:'link-start'}` 로 연결 코드(8자)와 비밀값을 받아 화면에 코드를 보여 주고, 브라우저로 `/pal_browser/link?code=…` 를 열어요.
 2. 사용자가 그 페이지에서 PAL SSO 로그인(`/login`)을 하면 코드가 앱 화면의 것과 같은지 확인하고 **"이 기기 연결"** 을 눌러요 (`link-approve`).
 3. 앱이 몇 초마다 `link-poll` 로 물어보고, 승인되면 1회용 커스텀 토큰을 받아 Firebase 로그인(refresh 토큰)으로 바꿔요. Windows 는 이 계정에서만 풀 수 있게 DPAPI 로, Android 는 Keystore(AES-GCM)로 암호화해 보관해요. 비밀번호는 앱이 보지 못하고, Google·2단계 인증도 브라우저에서 그대로 돼요.
 4. 앱은 열 때마다 `session` 으로 계정 상태(비활성·만 14세 미만 동의 여부)와 요금제를 확인해요. 확인하지 못하면(오프라인 포함) 열지 않아요.

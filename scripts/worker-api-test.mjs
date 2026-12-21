@@ -869,10 +869,10 @@ setAt('users/M2/consent', null);
   ok(r.status === 200, '통합: 다른 최고관리자는 (나머지 최고관리자가 남으면) 합칠 수 있음');
 }
 
-// ---- 12) PALbrowser 앱 API (/api/pal-browser): 기기 연결 로그인 · 세션 · 이벤트 · 관리자 ----
+// ---- 12) PALbrowser 앱 API (/api/download (POST)): 기기 연결 로그인 · 세션 · 이벤트 · 관리자 ----
 {
   ['PB1', 'PB2', 'PB3', 'PBE'].forEach((u) => addUser(u, {})); setAt('admins/PBE', true); setAt('adminRoles/PBE', { grade: 'editor' }); // 앞 테스트에서 일부 계정을 지웠으니 이 구역 전용 회원을 새로 만들어요
-  const pb = (body, token) => api('/api/pal-browser', token, body);
+  const pb = (body, token) => api('/api/download', token, body);
   let r = await pb({ action: 'link-start' });
   ok(r.status === 200 && /^[A-Z2-9]{8}$/.test(r.body.code) && r.body.secret.length >= 30 && r.body.verifyUrl.endsWith('/pal_browser/link?code=' + r.body.code), '앱 연결: 코드(8자)와 비밀값을 만들어 줌');
   const code = r.body.code, secret = r.body.secret;

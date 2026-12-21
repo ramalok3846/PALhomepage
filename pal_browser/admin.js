@@ -1,4 +1,4 @@
-/* PALbrowser 관리자 화면 — /api/pal-browser 의 admin-* 를 호출해요 (서버가 최고관리자인지 다시 확인). 글자는 textContent 로만 넣어요. */
+/* PALbrowser 관리자 화면 — /api/download (POST) 의 admin-* 를 호출해요 (서버가 최고관리자인지 다시 확인). 글자는 textContent 로만 넣어요. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -11,7 +11,7 @@
       return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify(body) });
     }).then(function (r) { return r.json().then(function (b) { if (!r.ok) { var e = new Error(b && b.error || 'error'); e.status = r.status; throw e; } return b; }); });
   }
-  function api(body) { return post('/api/pal-browser', body); }
+  function api(body) { return post('/api/download', body); }
   function when(ts) { if (!ts) return '-'; var d = new Date(ts); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function table(cols, rows, onRow) {
     var t = el('table', 'adm'); var h = el('tr'); cols.forEach(function (c) { h.appendChild(el('th', null, c)); }); t.appendChild(h);
