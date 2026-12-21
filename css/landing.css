@@ -189,3 +189,11 @@ html { scroll-behavior: smooth; }
 .ld .ld-promo { padding-bottom: 8px; }
 @media (max-width: 720px) { .ld .hm { display: none !important; } }
 @media (min-width: 721px) { .ld .hd { display: none !important; } }
+/* 간격 줄이기 */
+.ld .ld-promo ~ .ld-hero { min-height: 0; padding-top: 48px; }
+@media (max-width: 720px) {
+  .ld .ld-hero { min-height: 0; padding: 36px 20px 32px; }
+  .ld .ld-sec { padding-block: min(var(--ld-pad, 96px), 48px); }
+  .ld .ld-cols, .ld .ld-steps { margin-top: 28px; }
+  .ld .ld-cta { padding-block: 48px; }
+}
