@@ -22,7 +22,7 @@
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
     arrow: '<path d="M9 6l6 6-6 6"/>'
   };
-  function svg(n, cls) { return '<svg class="' + (cls || 'ldi') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>'; }
+  function svg(n, cls) { return '<svg class="' + (cls || 'ldi') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || (window.PalLanding && window.PalLanding.ICONS[n]) || '') + '</svg>'; }
 
   // ── 서비스 목록: 저장소의 실제 사이트로 연결 (아이콘은 /brand/svc, 없으면 SVG) ──
   var SERVICES = [
@@ -42,12 +42,28 @@
   function dd(label, items, more) { return '<div class="ld-dd"><button type="button" aria-haspopup="true" aria-expanded="false">' + label + '</button><div class="ld-menu">' + items.map(row).join('') + (more || '') + '</div></div>'; }
   var ALL = '<a class="ld-all" href="/services"><span>전체 서비스 보기</span>' + svg('arrow') + '</a>';
 
-  // ── 위쪽 메뉴 ──
-  var nav = $('[data-ld-nav]');
-  if (nav) {
-    var about = nav.getAttribute('data-about') || '#about', aboutLabel = nav.getAttribute('data-about-label') || 'PAL 소개';
-    nav.innerHTML = '<a href="' + esc(about) + '">' + esc(aboutLabel) + '</a>' + dd('서비스', SERVICES, ALL) + '<a href="/notice"' + (path === '/notice' ? ' aria-current="page"' : '') + '>소식</a>';
+  // ── 위쪽 메뉴 (관리자에서 바꾼 값이 있으면 그걸 써요) ──
+  var nav = $('[data-ld-nav]'), CFG = null;
+  function svcList() {
+    var l = CFG && CFG.nav && CFG.nav.services;
+    return l && l.length ? l.map(function (x) { return { n: x.name, d: x.desc || '', h: x.url, ic: 'globe' }; }) : SERVICES;
   }
+  function buildNav() {
+    if (!nav) return;
+    var n = (CFG && CFG.nav) || {};
+    var about = n.aboutUrl != null ? n.aboutUrl : (nav.getAttribute('data-about') || '#about');
+    var aboutLabel = n.aboutLabel != null ? n.aboutLabel : (nav.getAttribute('data-about-label') || 'PAL 소개');
+    var newsUrl = n.newsUrl || '/notice', newsLabel = n.newsLabel != null ? n.newsLabel : '소식';
+    var html = '';
+    if (aboutLabel) html += '<a href="' + esc(about) + '">' + esc(aboutLabel) + '</a>';
+    if (n.servicesLabel !== '') html += dd(esc(n.servicesLabel || '서비스'), svcList(), ALL);
+    if (newsLabel) html += '<a href="' + esc(newsUrl) + '"' + (path === newsUrl ? ' aria-current="page"' : '') + '>' + esc(newsLabel) + '</a>';
+    (n.links || []).forEach(function (l) { var u = window.PalLanding ? window.PalLanding.safeUrl(l.url) : ''; if (l.label && u) html += '<a href="' + esc(u) + '"' + (path === u ? ' aria-current="page"' : '') + '>' + esc(l.label) + '</a>'; });
+    nav.innerHTML = html;
+    bindDD();
+  }
+
+  buildNav();
 
   // ── 폰 아래 독 + 시트 ──
   var tabNow = document.body.getAttribute('data-ld-tab') || 'home', homeHref = document.body.getAttribute('data-ld-home') || '#top';
@@ -60,6 +76,14 @@
   dock.className = 'ld-dock'; dock.setAttribute('aria-label', '하단 바로가기');
   dock.innerHTML = tab('home', '홈', 'home', { href: homeHref }) + tab('svc', '서비스', 'grid', { href: '/services' }) + tab('news', '소식', 'bell', { href: '/notice' }) + tab('me', '마이', 'user', { href: '/account' });
   document.body.appendChild(dock);
+  function buildDock() {
+    var d = CFG && CFG.dock;
+    if (!d || !d.on || !d.items.length) return;
+    dock.innerHTML = d.items.map(function (it) {
+      var u = window.PalLanding.safeUrl(it.url) || '/', on = path === (u.replace(/\/+$/, '') || '/') || (u === '#top' && path === '/');
+      return '<a href="' + esc(u) + '"' + (on ? ' class="on" aria-current="page"' : '') + '>' + svg(it.icon) + '<span>' + esc(it.label) + '</span></a>';
+    }).join('');
+  }
 
   // 표는 폰에서 옆으로 잘리지 않게 칸마다 제목을 달아 쌓아 보여요 (본문이 나중에 바뀌어도 다시 달아요)
   function labelTables() {
@@ -74,32 +98,63 @@
 
   // ── 컴퓨터: 위쪽 드롭다운 ──
   function closeDD() { all('.ld-dd').forEach(function (x) { x.classList.remove('open'); $('button', x).setAttribute('aria-expanded', 'false'); }); }
-  all('.ld-dd > button').forEach(function (b) {
-    b.addEventListener('click', function (e) {
-      e.stopPropagation();
-      var d = b.parentNode, was = d.classList.contains('open');
-      closeDD();
-      if (!was) { d.classList.add('open'); b.setAttribute('aria-expanded', 'true'); }
+  function bindDD() {
+    all('.ld-dd > button').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var d = b.parentNode, was = d.classList.contains('open');
+        closeDD();
+        if (!was) { d.classList.add('open'); b.setAttribute('aria-expanded', 'true'); }
+      });
     });
-  });
+  }
   document.addEventListener('click', closeDD);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeDD(); } });
 
   // ── 맨 위 공지 배너 (닫으면 이 탭에서는 다시 안 떠요) ──
-  var bn = $('.banner[data-bk]');
-  if (bn) {
+  function initBanner() {
+    var bn = $('.banner[data-bk]');
+    if (!bn) return;
     var bk = bn.getAttribute('data-bk');
     try { if (sessionStorage.getItem(bk)) bn.remove(); } catch (e) {}
     var bx = $('.banner-x', bn);
     if (bx) bx.addEventListener('click', function () { try { sessionStorage.setItem(bk, '1'); } catch (e) {} bn.remove(); });
   }
+  initBanner();
 
   // ── 내려가며 나타나기 ──
-  var items = all('.rv');
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.15 });
-    items.forEach(function (el) { io.observe(el); });
-  } else items.forEach(function (el) { el.classList.add('in'); });
+  function initReveal() {
+    var items = all('.rv:not(.in)');
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.15 });
+      items.forEach(function (el) { io.observe(el); });
+    } else items.forEach(function (el) { el.classList.add('in'); });
+  }
+  initReveal();
+
+  // ── 관리자 '사이트 설정'에서 편집한 첫 화면 (settings/home/landing) ──
+  // 값이 없거나 꺼져 있으면 HTML 에 들어 있는 기본 화면을 그대로 둬요.
+  function applyLanding(raw) {
+    if (!window.PalLanding || !raw || typeof raw !== 'object') return;
+    var c = window.PalLanding.normalize(raw);
+    if (!c.on) return;
+    CFG = c;
+    var st = $('#ld-style');
+    if (!st) { st = document.createElement('style'); st.id = 'ld-style'; document.head.appendChild(st); }
+    st.textContent = window.PalLanding.styleCss(c);
+    var ob = $('.banner'); if (ob) ob.remove();
+    var bh = window.PalLanding.bannerHtml(c);
+    var top = $('header.top');
+    if (bh && top) top.insertAdjacentHTML('beforebegin', bh);
+    var m = $('main'); if (m) m.innerHTML = window.PalLanding.mainHtml(c);
+    var f = $('footer.ld-foot'), fh = window.PalLanding.footerHtml(c);
+    if (f) f.outerHTML = fh; else if (fh) document.body.insertAdjacentHTML('beforeend', fh);
+    var bn = $('.brand'); if (bn) { var mk = $('.mark', bn), nm = $('.brand-name', bn); if (mk) { if (c.brand.logo) mk.innerHTML = '<img src="' + esc(c.brand.logo) + '" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">'; else mk.textContent = c.brand.mark; } if (nm) nm.textContent = c.brand.name; }
+    buildNav(); buildDock(); initBanner(); initReveal();
+    var y = String(new Date().getFullYear()); all('.yr').forEach(function (el) { el.textContent = y; });
+    document.body.classList.add('ld-custom');
+  }
+  window.PalLd = { apply: applyLanding };
 
   // ── 예전처럼 '고객상담' 버튼 (관리자 '상담 창' 설정을 따라가요) ──
   var HOME_DB = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/home.json';
@@ -128,6 +183,12 @@
     })();
   }
   if (document.readyState === 'complete') initConsult(); else window.addEventListener('load', initConsult);
+
+  if (document.body.hasAttribute('data-ld-lp')) {
+    var LP = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/home/landing.json';
+    var go = function () { getJson(LP).then(applyLanding); };
+    if (window.PalLanding) go(); else loadJs('/js/landing-render.js?v=20261222a', go);
+  }
 
   var y = String(new Date().getFullYear());
   all('.yr').forEach(function (el) { el.textContent = y; });

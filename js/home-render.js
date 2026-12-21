@@ -252,6 +252,9 @@
         links: arr(footer.links).map(function (x) { x = obj(x); return { label: str(x.label), url: str(x.url) }; })
       }
     };
+    var lpRaw = r.landing && typeof r.landing === 'object' && !Array.isArray(r.landing) ? r.landing : null;
+    out.landing = null;
+    if (lpRaw) { try { var lj = JSON.stringify(lpRaw); if (lj.length < 90000) out.landing = JSON.parse(lj); } catch (e) {} }
     fillOfficial(out);
     var ab = obj(r.about);
     out.about = !INTRO_ON || ab.off === true ? null : JSON.parse(JSON.stringify(ABOUT));
