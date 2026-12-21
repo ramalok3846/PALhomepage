@@ -111,14 +111,18 @@ export function init(ctx) {
         h('label', { class: 'fld' }, h('span', { text: '메일 종류' }), catSel),
         fld('관리용 제목 ({title} 자리에 들어가요)', () => msg.title, (v) => (msg.title = v), { max: 80, help: '예: 12월 점검 안내' }),
         fld('메일 제목', () => msg.subject, (v) => (msg.subject = v), { max: 150, help: '{title}, {name}, {brand} 를 쓸 수 있어요.' }),
-        sel('작성 방식', [['text', '쉬운 글쓰기 (제목 + 본문)'], ['html', 'HTML 직접 쓰기 (모양 틀 안에 넣기)'], ['raw', 'HTML 전체 직접 쓰기 (모양 틀 없이)']], msg.mode || 'text', (v) => { msg.mode = v; render(); }),
+        sel('작성 방식', [['text', '쉬운 글쓰기 (제목 + 본문)'], ['html', 'HTML 직접 쓰기 (모양 틀 안에 넣기)'], ['raw', 'HTML 전체 직접 쓰기 (모양 틀 없이)']], msg.mode || 'text', (v) => { msg.mode = v; if (v !== 'text' && !(msg.html || '').trim()) msg.html = M.HTML_PRESETS[v === 'raw' ? 'full' : (M.HTML_PRESETS[cur] ? cur : 'notice')].html; render(); }),
         (msg.mode || 'text') === 'text' ? fld('큰 제목', () => msg.heading, (v) => (msg.heading = v), { max: 150 }) : null),
       who,
       (msg.mode || 'text') === 'text'
         ? fld('본문', () => msg.body, (v) => (msg.body = v), { rows: 9, max: 6000, help: '빈 줄로 문단을 나눠요. **굵게**, [글자](/주소) 를 쓸 수 있어요. {name} 은 받는 분 이름이에요.' })
         : h('div', null,
-          fld('HTML', () => msg.html, (v) => (msg.html = v), { rows: 16, max: 40000, help: '{name}(받는 분 이름), {title}, {brand} 를 쓸 수 있어요. 스크립트·프레임·폼·이벤트 속성은 자동으로 지워져요. 이미지는 https:// 주소만 쓰세요. 메일은 표(table)와 인라인 style 이 가장 잘 보여요. 아래 안내 문구(수신 설정 링크)는 항상 붙어요.' }),
-          h('div', { class: 'ai-row' }, btn('예시 넣기', 'btn-ghost', async () => { msg.html = '<h1 style="margin:0 0 14px;font-size:22px">안녕하세요, {name}님</h1>\n<p style="font-size:15px;line-height:1.8">여기에 내용을 적어 주세요.</p>\n<p><a href="/notice" style="display:inline-block;background:#6C5BD0;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700">자세히 보기</a></p>'; render(); }))),
+          fld('HTML', () => msg.html, (v) => (msg.html = v), { rows: 16, max: 40000, help: '{name}(받는 분 이름), {title}, {brand}, {color}(대표 색) 를 쓸 수 있어요. 아래 "기본 HTML" 버튼으로 시작해 보세요. 스크립트·프레임·폼·이벤트 속성은 자동으로 지워져요. 이미지는 https:// 주소만 쓰세요. 메일은 표(table)와 인라인 style 이 가장 잘 보여요. 아래 안내 문구(수신 설정 링크)는 항상 붙어요.' }),
+          h('div', { class: 'ai-row' }, ...Object.keys(M.HTML_PRESETS).map((k) => btn('기본 HTML: ' + M.HTML_PRESETS[k].name, 'btn-ghost', async () => {
+            if (msg.html && msg.html.trim() && !(await askConfirm({ title: '기본 HTML로 바꿀까요?', message: '지금 쓴 HTML이 선택한 기본 HTML로 바뀌어요.', okText: '바꾸기' }))) return;
+            msg.html = M.HTML_PRESETS[k].html; if (msg.mode === 'text') msg.mode = 'html'; render();
+          })))),
+
       h('div', { class: 'bl-form' },
         fld('버튼 글자 (비우면 버튼 없음)', () => msg.button, (v) => (msg.button = v), { max: 30 }),
         fld('버튼 주소', () => msg.url, (v) => (msg.url = v), { ph: '/notice 또는 https://…' })),

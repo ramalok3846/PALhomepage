@@ -20,6 +20,15 @@
     tips: { name: '새 기능 · 사용 팁', subject: '[PAL] {title}', heading: '{title}', body: '안녕하세요, {name}님.\n\n새로 나온 기능과 쓰는 방법을 알려 드려요.\n\n**여기에 내용을 적어 주세요.**', button: '써 보기', url: '/services' }
   };
 
+  // 기본 HTML 모음 — 어드민 > 메일 > "기본 HTML 불러오기"에서 골라 고쳐 써요. {color} 는 메일 모양의 대표 색이에요.
+  var HTML_PRESETS = {
+    notice: { name: '공지 (제목 + 본문 + 버튼)', html: '<h1 style="margin:0 0 16px;font-size:22px;line-height:1.4;font-weight:800;color:#1b2030">{title}</h1>\n<p style="margin:0 0 14px;font-size:15px;line-height:1.8;color:#2c3347">안녕하세요, {name}님.</p>\n<p style="margin:0 0 14px;font-size:15px;line-height:1.8;color:#2c3347">여기에 공지 내용을 적어 주세요. 필요한 만큼 문단을 더하면 돼요.</p>\n<p style="margin:22px 0 6px"><a href="/notice" style="display:inline-block;background:{color};color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:13px 26px;border-radius:999px">자세히 보기</a></p>' },
+    update: { name: '업데이트 (바뀐 점 목록)', html: '<h1 style="margin:0 0 6px;font-size:22px;line-height:1.4;font-weight:800;color:#1b2030">{title}</h1>\n<p style="margin:0 0 18px;font-size:13px;color:#7a8196">{brand} 업데이트 소식</p>\n<p style="margin:0 0 14px;font-size:15px;line-height:1.8;color:#2c3347">안녕하세요, {name}님. 이번에 달라진 점을 알려 드려요.</p>\n<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px"><tr><td style="padding:14px 16px;background:#f7f8fb;border-radius:12px;border-left:4px solid {color}"><b style="font-size:15px;color:#1b2030">새로워진 점</b><ul style="margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.9;color:#2c3347"><li>첫 번째 바뀐 점</li><li>두 번째 바뀐 점</li><li>세 번째 바뀐 점</li></ul></td></tr></table>\n<p style="margin:0 0 6px"><a href="/services" style="display:inline-block;background:{color};color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:13px 26px;border-radius:999px">써 보러 가기</a></p>' },
+    event: { name: '이벤트 · 혜택 (강조 상자)', html: '<h1 style="margin:0 0 16px;font-size:22px;line-height:1.4;font-weight:800;color:#1b2030">{title}</h1>\n<p style="margin:0 0 16px;font-size:15px;line-height:1.8;color:#2c3347">안녕하세요, {name}님. 놓치기 아까운 혜택이 있어요.</p>\n<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px"><tr><td align="center" style="padding:24px 16px;background:{color};border-radius:16px;color:#ffffff"><div style="font-size:13px;opacity:.85;margin-bottom:6px">이번 혜택</div><div style="font-size:26px;font-weight:800;line-height:1.3">혜택 내용을 크게 적어요</div><div style="font-size:13px;opacity:.85;margin-top:8px">기간: 0월 0일 ~ 0월 0일</div></td></tr></table>\n<p style="margin:0 0 6px"><a href="/services" style="display:inline-block;background:#1b2030;color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:13px 26px;border-radius:999px">혜택 받으러 가기</a></p>' },
+    simple: { name: '간단한 글 (꾸밈 없이)', html: '<p style="margin:0 0 14px;font-size:15px;line-height:1.8;color:#2c3347">안녕하세요, {name}님.</p>\n<p style="margin:0 0 14px;font-size:15px;line-height:1.8;color:#2c3347">여기에 내용을 적어 주세요.</p>' },
+    full: { name: '전체 직접 쓰기용 (모양 틀 없이)', html: '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f8"><tr><td align="center" style="padding:28px 14px"><table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:18px;border:1px solid #e4e6ee"><tr><td style="padding:30px 28px;font-family:-apple-system,BlinkMacSystemFont,\'Malgun Gothic\',sans-serif;color:#1b2030"><h1 style="margin:0 0 16px;font-size:22px">{title}</h1><p style="font-size:15px;line-height:1.8;color:#2c3347">안녕하세요, {name}님.<br>여기에 내용을 적어 주세요.</p><p style="margin:20px 0 0"><a href="/notice" style="display:inline-block;background:{color};color:#ffffff;text-decoration:none;font-weight:800;padding:13px 26px;border-radius:999px">자세히 보기</a></p></td></tr></table></td></tr></table>' }
+  };
+
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function str(x, n) { return (typeof x === 'string' ? x : '').slice(0, n || 2000); }
   function hex(x, d) { return /^#[0-9a-f]{6}$/i.test(x || '') ? x : d; }
@@ -64,7 +73,7 @@
 
   function render(layoutRaw, msgRaw, vars) {
     var L = normLayout(layoutRaw), M = normMsg(msgRaw), cat = CATS[M.cat];
-    vars = Object.assign({ name: '회원', title: M.title, brand: L.brand }, vars || {});
+    vars = Object.assign({ name: '회원', title: M.title, brand: L.brand, color: L.color }, vars || {});
     var subject = fill(M.subject || '[' + L.brand + '] {title}', vars).replace(/[\r\n]+/g, ' ').trim() || L.brand;
     var heading = fill(M.heading, vars), body = fill(M.body, vars);
     var paras = body.split(/\n{2,}/).map(function (p) { return p.trim(); }).filter(Boolean);
@@ -97,5 +106,5 @@
     return { subject: subject, html: html, text: text };
   }
 
-  return { CATS: CATS, DEFAULT_LAYOUT: DEFAULT_LAYOUT, DEFAULT_TEMPLATES: DEFAULT_TEMPLATES, normLayout: normLayout, normMsg: normMsg, render: render, esc: esc, abs: abs };
+  return { HTML_PRESETS: HTML_PRESETS, CATS: CATS, DEFAULT_LAYOUT: DEFAULT_LAYOUT, DEFAULT_TEMPLATES: DEFAULT_TEMPLATES, normLayout: normLayout, normMsg: normMsg, render: render, esc: esc, abs: abs };
 });
