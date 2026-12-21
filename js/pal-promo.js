@@ -54,13 +54,14 @@
   var isSvc = !!FULL_APPS[first];
   if (!isHome && !isSvc) return;
 
-  var DEF = { hideMinor: true, enabled: true, home: true, video: true, videoAuto: true, slot: true, full: true, fullHours: 6, skipSec: 5 };
+  var DEF = { hideMinor: true, enabled: true, home: true, video: true, videoAuto: true, slot: true, full: true, fullHours: 6, skipSec: 5, videoPos: 'afterBanner' };
   function clampCfg(c) {
     var o = {}; for (var k in DEF) o[k] = DEF[k];
     if (c && typeof c === 'object') {
       ['enabled', 'home', 'video', 'videoAuto', 'slot', 'full', 'hideMinor'].forEach(function (k) { if (c[k] === false) o[k] = false; });
       var h = Number(c.fullHours); if (h >= 1 && h <= 168) o.fullHours = Math.floor(h);
       var s = Number(c.skipSec); if (s >= 0 && s <= 15) o.skipSec = Math.floor(s);
+      if (c.videoPos === 'top' || c.videoPos === 'afterHero' || c.videoPos === 'bottom') o.videoPos = c.videoPos;
     }
     return o;
   }
@@ -199,8 +200,12 @@
         var io = new IntersectionObserver(function (en) { if (en[0] && en[0].isIntersecting) { io.disconnect(); start(true); } }, { threshold: 0.5 });
         io.observe(sec);
       }
-      var anchor = main.querySelector('.promo') || main.querySelector('.ld-promo') || main.querySelector('.hero') || main.querySelector('.ld-hero');
-      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(sec, anchor.nextSibling); else main.insertBefore(sec, main.firstChild);
+      // 영상 자리(관리자 > 광고 > 소개 영상 위치): top 맨 위 · afterBanner 큰 배너 아래(기본) · afterHero 첫 화면 아래 · bottom 맨 아래
+      var pos = cfg.videoPos || 'afterBanner', hero = main.querySelector('.hero') || main.querySelector('.ld-hero');
+      var anchor = pos === 'afterHero' ? (hero || main.querySelector('.promo') || main.querySelector('.ld-promo')) : (main.querySelector('.promo') || main.querySelector('.ld-promo') || hero);
+      if (pos === 'top') main.insertBefore(sec, main.firstChild);
+      else if (pos === 'bottom') main.appendChild(sec);
+      else if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(sec, anchor.nextSibling); else main.insertBefore(sec, main.firstChild);
       return true;
     }
     function go() { place(); var app = document.getElementById('app'); if (app && 'MutationObserver' in root) { var t = 0, mo = new MutationObserver(function () { clearTimeout(t); t = setTimeout(place, 150); }); mo.observe(app, { childList: true }); setTimeout(function () { mo.disconnect(); }, 30000); } }

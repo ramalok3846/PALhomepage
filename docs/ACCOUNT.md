@@ -60,3 +60,11 @@ PC와 모바일(m.) 홈 모두 방문자에게는 점검 화면만 보이고, �
 
 ### Firebase 메일 링크의 "작업 URL" (Authentication > 템플릿 > 작업 URL 맞춤설정)
 작업 URL 을 `https://ramalok.kr/reset-password` 로 정해도 모든 메일 링크가 동작해요. 비밀번호 재설정(`mode=resetPassword`)은 그 화면에서, 이메일 인증(`verifyEmail`)·이메일 변경(`verifyAndChangeEmail`)·이메일 복구(`recoverEmail`)는 `/verify-email` 로 자동으로 넘어가 처리해요(?뒤의 정보 그대로). `/verify-email` 로 정해도 반대로 넘어가요. `mode` 없이 `oobCode` 만 오면 비밀번호 재설정으로 봐요.
+
+## 아이디 로그인 (2026-12)
+- 이메일과 별개로 **아이디**(영문 소문자로 시작, 소문자·숫자·밑줄 4~20자)를 만들면 `아이디 + 비밀번호`로 로그인해요. 이메일·비밀번호 로그인이 있는 계정만 아이디로 로그인돼요.
+- 서버 `POST /api/id` (`lib/id-core.js`, Vercel `api/id.js` · Worker `/api/id` 공용): `check`(쓸 수 있나) · `get/set/remove`(내 아이디, 로그인 필요) · `login`(아이디 → 이메일 → 비밀번호 확인 → 커스텀 토큰).
+- 저장: `usernames/{아이디} = uid`, `users/{uid}/username`. **클라이언트는 읽고 쓸 수 없어요**(규칙에 없음 = 거부) — 서버(서비스 계정)만 써요.
+- 보호: 없는 아이디와 틀린 비밀번호는 같은 오류, 같은 IP·아이디로 10분에 8번 넘게 틀리면 잠시 막음, 비활성·만 14세 미만 동의 대기 계정은 막음. 예약 아이디(admin, pal 등)는 쓸 수 없어요.
+- 화면: 가입(`/signup` 아이디 칸) · 로그인(`/login` 이메일 또는 아이디) · 내 계정(`/account` 아이디 만들기·바꾸기·지우기) · 로그인 방법 통합(`/login-g` 안내 마법사). 테스트: `scripts/id-test.mjs`.
+- 관리자 권한: `settings/promo` 쓰기 규칙을 추가했어요(게시 권한 관리자가 "자체 홍보 설정"을 저장할 때 권한 거부가 나던 문제). `database.rules.all.json` 을 콘솔에 다시 게시해야 적용돼요.

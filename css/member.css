@@ -203,3 +203,17 @@ body.mb {
 @media (max-width: 640px) and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body.mb { --bg: #0F1219; --card: #171B25; --line: #262C3A; --text: #E9ECF4; --muted: #A6AEC2; --tint: #1E2330; }
 }
+
+/* 내 계정 한눈에 */
+.mb-prog { display: grid; gap: 6px; margin: 14px 0 6px; }
+.mb-prog .bar { height: 8px; border-radius: 999px; background: var(--line, #E4E0F4); overflow: hidden; }
+.mb-prog .bar i { display: block; height: 100%; border-radius: 999px; background: var(--btn, #7B6CDA); transition: width .3s; }
+.mb-prog b { font-size: .84rem; color: var(--muted, #5E5A7A); }
+.mb-todo { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 6px; }
+.mb-todo li { display: flex; align-items: center; gap: 10px; font-size: .9rem; }
+.mb-todo .dot { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line, #E4E0F4); display: grid; place-items: center; font-size: .72rem; font-weight: 800; color: #fff; flex: none; }
+.mb-todo li.ok .dot { background: var(--ok, #067647); border-color: var(--ok, #067647); }
+.mb-todo li.ok { color: var(--muted, #5E5A7A); }
+.mb-link { background: none; border: 0; padding: 0; color: var(--link, #5A49BC); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.mb-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.mb-quick a.mb-btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }

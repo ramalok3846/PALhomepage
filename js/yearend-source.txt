@@ -18,11 +18,11 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="/css/home.css?v=20261214b">
-<link rel="stylesheet" href="/css/test.css?v=20261216a">
+<link rel="stylesheet" href="/css/test.css?v=20261225a">
 <script src="/js/pal-analytics.js" defer></script>
 <script src="/js/yearend-leaves.js?v=20261216a" defer></script>
 <script src="/js/yearend-cfg.js?v=20261216c" defer></script>
-<script src="/js/test.js?v=20261216b" defer></script>
+<script src="/js/test.js?v=20261225a" defer></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 <script src="/js/pal-shield.js?v=20261218d"></script>
 </head>
@@ -253,6 +253,23 @@
         <li><a href="/dronegame/"><b>드론 시뮬레이터</b><span>3D 드론 · 도로주행</span></a></li>
         <li><a href="/3dpill/"><b>3D 스마트 약통</b><span>약통 3D 보기</span></a></li>
       </ul></div>
+    </div>
+  </section>
+
+  <!-- 7-1. 2026 한눈에 (연말 카드) -->
+  <section class="tx-glance" id="glance" aria-label="2026 한눈에">
+    <div class="tx-glance-in">
+      <p class="tx-label" data-reveal>2026 한눈에</p>
+      <ul class="tx-glance-list" data-reveal>
+        <li><b>8.9</b><span>첫 업데이트</span></li>
+        <li><b>18</b><span>서비스</span></li>
+        <li><b>670+</b><span>업데이트</span></li>
+        <li><b>1</b><span>PAL 계정</span></li>
+      </ul>
+      <div class="tx-glance-act" data-reveal>
+        <button class="tx-btn tx-btn-light" type="button" id="tx-copy2">연말 정리 링크 복사</button>
+        <a class="tx-btn tx-btn-ghost" href="/services">전체 서비스 보기</a>
+      </div>
     </div>
   </section>
 

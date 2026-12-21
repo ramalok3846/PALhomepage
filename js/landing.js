@@ -46,7 +46,12 @@
   var nav = $('[data-ld-nav]'), CFG = null;
   function svcList() {
     var l = CFG && CFG.nav && CFG.nav.services;
-    return l && l.length ? l.map(function (x) { return { n: x.name, d: x.desc || '', h: x.url, ic: 'globe' }; }) : SERVICES;
+    if (l && l.length) return l.map(function (x) { return { n: x.name, d: x.desc || '', h: x.url, ic: 'globe' }; });
+    // 기본 목록 + 연결된 서비스(js/connected-services.js)에서 빠진 주소를 자동으로 덧붙여요 (새 서비스 주소가 생기면 메뉴에도 나와요)
+    var have = {}, out = SERVICES.slice();
+    out.forEach(function (x) { have[x.h.replace(/\/+$/, '').toLowerCase()] = 1; });
+    (window.PalConnected || []).forEach(function (c) { if (!c || !c.url || !c.name || c.id === 'test') return; var k = c.url.replace(/\/+$/, '').toLowerCase(); if (have[k]) return; have[k] = 1; out.push({ n: c.name, d: c.desc || '', h: c.url, img: c.image || '', ic: 'globe' }); });
+    return out;
   }
   function buildNav() {
     if (!nav) return;

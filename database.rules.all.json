@@ -129,6 +129,17 @@
         "by": { ".validate": "newData.isString() && newData.val().length <= 120" },
         "$other": { ".validate": false }
       },
+      "promo": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('publish').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('publish').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'publisher')))",
+        ".validate": "!newData.exists() || (newData.child('web').isBoolean() && newData.child('bbald').isBoolean())",
+        "web": { ".validate": "newData.isBoolean()" },
+        "bbald": { ".validate": "newData.isBoolean()" },
+        "hideMinor": { ".validate": "newData.isBoolean()" },
+        "bbaldEvery": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "by": { ".validate": "newData.isString() && newData.val().length <= 120" },
+        "$other": { ".validate": false }
+      },
       "homeHistory": {
         ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && ((!root.child('adminRoles').child(auth.uid).exists() || root.child('adminRoles').child(auth.uid).child('grade').val() === 'owner') || root.child('adminRoles').child(auth.uid).child('perms').child('publish').val() === true || (root.child('adminRoles').child(auth.uid).child('perms').child('publish').val() !== false && (root.child('adminRoles').child(auth.uid).child('grade').val() === 'manager' || root.child('adminRoles').child(auth.uid).child('grade').val() === 'publisher')))"
       },

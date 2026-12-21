@@ -12,7 +12,7 @@ export function init(ctx) {
   const fromLocal = (v) => { const t = Date.parse(v + ':00Z'); return Number.isFinite(t) ? t - KST : 0; };
   const DEFAULT_AT = Date.UTC(2026, 11, 16, 8, 0, 0);
   let tab = 'brand';
-  const tabs = [['brand', '로고·파비콘'], ['yearend', '연말 정리 페이지'], ['redirects', '주소 이동'], ['services', '서비스 카드 연결'], ['shield', '보호 설정']];
+  const tabs = [['brand', '로고·파비콘'], ['yearend', '연말 정리 페이지'], ['redirects', '주소 이동'], ['services', '서비스 카드 연결'], ['shield', '보호 설정'], ['backup', '홈 설정 백업·복구']];
 
   const section = (title, ...kids) => h('div', { class: 'ac-card', style: 'margin-bottom:14px;padding:16px' }, h('h3', { text: title, style: 'margin:0 0 10px' }), ...kids);
   const note = (t) => h('p', { class: 'ac-note', text: t });
@@ -253,7 +253,58 @@ export function init(ctx) {
     ];
   }
 
-  const VIEWS = { brand: viewBrand, yearend: viewYearend, redirects: viewRedirects, services: viewServices, shield: viewShield };
+  // ---------- 홈 설정 백업 · 복구 ----------
+  // 게시된 홈 설정(settings/home)을 점검하고, 백업(settings/homeBackups/{시각})을 만들거나 JSON 파일로 내려받고, 되돌려요.
+  // 복구하기 전에는 지금 게시본을 자동으로 한 번 더 백업해 둬요 (되돌리기를 되돌릴 수 있게).
+  async function viewBackup() {
+    const live = (await read('settings/home')) || {};
+    const bk = (await read('settings/homeBackups')) || {};
+    const keys = Object.keys(bk).sort().reverse().slice(0, 15);
+    const count = (v) => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : v ? 1 : 0);
+    const sum = [
+      ['새 첫 화면 편집 내용(landing)', live.landing ? '있음 (섹션 ' + count(live.landing.sections) + '개)' : '없음 → 기본 화면으로 그려져요'],
+      ['큰 배너 슬라이드', count(live.promo && live.promo.slides) + '개'],
+      ['서비스 카드', count(live.services && live.services.items) + '개 (자동 추가 ' + (live.services && live.services.auto === false ? '꺼짐' : '켜짐') + ')'],
+      ['자주 묻는 질문 · 특징', count(live.faq && live.faq.items) + ' · ' + count(live.features && live.features.items) + '개'],
+      ['상담 창', live.consult && live.consult.enabled ? '켜짐' : '꺼짐'],
+      ['마지막 게시', live.updatedAt ? new Date(live.updatedAt).toLocaleString('ko-KR') : '기록 없음']
+    ];
+    const when = (k) => { const t = Number(k.replace(/\D/g, '')); return t ? new Date(t).toLocaleString('ko-KR') : k; };
+    const snapshot = async (label) => { const id = 'b' + Date.now(); await set(ref(db, 'settings/homeBackups/' + id), { at: Date.now(), label: label || '', data: (await read('settings/home')) || {} }); return id; };
+    const list = h('div');
+    keys.forEach((k) => {
+      const b = bk[k] || {};
+      list.appendChild(row(h('b', { text: when(k) }), h('span', { text: (b.label || '백업') + ' · 서비스 ' + count(b.data && b.data.services && b.data.services.items) + ' · 슬라이드 ' + count(b.data && b.data.promo && b.data.promo.slides), style: 'opacity:.75' }),
+        btn('이 백업으로 복구', async () => {
+          if (!b.data || typeof b.data !== 'object') return toast('백업 내용이 비어 있어요.', 'err');
+          if (!await askConfirm({ title: '이 백업으로 복구할까요?', message: when(k) + ' 시점의 홈 설정으로 게시본을 바꿔요. 지금 게시본은 먼저 자동으로 백업해 둬요.', okText: '복구', danger: true })) return;
+          await snapshot('복구 직전 자동 백업'); await set(ref(db, 'settings/home'), Object.assign({}, b.data, { updatedAt: Date.now() }));
+          audit('site.homeRestore', 'home', when(k)); toast('복구했어요. 방문자 화면에 바로 반영돼요.'); load();
+        }, false)));
+    });
+    if (!keys.length) list.appendChild(note('아직 백업이 없어요. "지금 백업"을 눌러 만들어 두세요.'));
+    const file = h('input', { type: 'file', accept: 'application/json,.json', hidden: true });
+    file.addEventListener('change', async () => {
+      const f = file.files && file.files[0]; file.value = ''; if (!f) return;
+      try {
+        const obj = JSON.parse(await f.text()); const data = obj && obj.data && typeof obj.data === 'object' ? obj.data : obj;
+        if (!data || typeof data !== 'object' || Array.isArray(data) || !('services' in data || 'hero' in data || 'landing' in data || 'promo' in data)) return toast('홈 설정 백업 파일이 아니에요.', 'err');
+        if (!await askConfirm({ title: '파일로 복구할까요?', message: f.name + ' 의 내용으로 게시본을 바꿔요. 지금 게시본은 먼저 자동으로 백업해 둬요.', okText: '복구', danger: true })) return;
+        await snapshot('파일 복구 직전 자동 백업'); await set(ref(db, 'settings/home'), Object.assign({}, data, { updatedAt: Date.now() }));
+        audit('site.homeRestoreFile', 'home', f.name); toast('복구했어요.'); load();
+      } catch (e) { toast('파일을 읽지 못했어요: ' + (e.message || e), 'err'); }
+    });
+    return [
+      section('지금 게시된 홈 설정', ...sum.map(([k, v]) => row(h('b', { text: k }), h('span', { text: v }))), note('편집 화면 미리보기와 실제 화면이 다르면, 아래 "새 첫 화면 편집 내용"이 없음인지 먼저 보세요. 없음이면 홈은 기본 화면으로 그려지고 편집기는 기본값을 보여 줘요. 편집기에서 "현재 첫 화면으로 편집 시작"을 눌러 게시하면 둘이 같은 데이터를 써요.')),
+      section('백업', row(btn('지금 백업', async () => { await snapshot('수동 백업'); toast('백업했어요.'); load(); }), btn('JSON 내려받기', async () => {
+        const data = (await read('settings/home')) || {}; const blob = new Blob([JSON.stringify({ kind: 'pal-home-backup', at: Date.now(), data }, null, 1)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pal-home-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }, false), btn('JSON 파일로 복구', async () => file.click(), false), file), note('백업은 최근 15개를 보여 줘요. 복구 전에는 지금 게시본을 자동으로 백업해요.')),
+      section('백업 목록', list)
+    ];
+  }
+
+  const VIEWS = { brand: viewBrand, yearend: viewYearend, redirects: viewRedirects, services: viewServices, shield: viewShield, backup: viewBackup };
   async function load() {
     root.textContent = '';
     const bar = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px' }, ...tabs.map(([id, t]) => { const b = h('button', { type: 'button', class: 'btn btn-sm ' + (id === tab ? 'btn-primary' : 'btn-ghost'), text: t }); b.addEventListener('click', () => { tab = id; load(); }); return b; }));

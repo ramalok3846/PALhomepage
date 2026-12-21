@@ -27,6 +27,55 @@ async function load(u) {
   return { profile: profile || {}, consent: consent || null, minor: minor || (consent && consent.minor === true ? { status: 'pending' } : null) };
 }
 
+// 아이디: 이메일 대신 아이디로 로그인할 수 있게 해요 (아이디 + 비밀번호). 이메일·비밀번호 로그인이 있는 계정만 아이디로 로그인돼요.
+function idRow(u) {
+  const hasPw = providers(u).includes('password');
+  const val = h('span', { text: '불러오는 중…' }), msg = msgBox();
+  const btn = h('button', { type: 'button', class: 'mb-btn sm', text: '만들기' }), del = h('button', { type: 'button', class: 'mb-btn sm', text: '지우기', hidden: true });
+  let cur = '';
+  const paint = (id) => { cur = id || ''; val.textContent = cur || '아직 없어요'; btn.textContent = cur ? '바꾸기' : '만들기'; del.hidden = !cur; };
+  if (window.PalId) window.PalId.get().then((j) => paint(j.ok ? j.id : '')).catch(() => { val.textContent = '불러오지 못했어요'; });
+  btn.addEventListener('click', async () => {
+    const inp = h('input', { type: 'text', maxlength: 20, autocapitalize: 'none', spellcheck: 'false', value: cur, 'aria-label': '아이디', placeholder: '영문 소문자로 시작 4~20자' });
+    const out = h('div', { class: 'aa-note idh' }); window.PalId.hint(inp, out);
+    const body = h('div', null, h('label', { class: 'mb-f' }, h('span', { text: '새 아이디' }), inp, out), h('p', { class: 'sub', text: hasPw ? '이 아이디와 비밀번호로 로그인할 수 있어요.' : '이 계정은 이메일·비밀번호 로그인이 아직 없어요. 아이디로 로그인하려면 "계정 찾기 · 로그인 방법 통합"에서 비밀번호를 먼저 정해 주세요.' }));
+    if (!(await Mb.dialog({ title: cur ? '아이디 바꾸기' : '아이디 만들기', body, ok: '저장', validate: () => (window.PalId.RE.test(window.PalId.norm(inp.value)) ? '' : window.PalId.MSG.format) }))) return;
+    await guard(btn, async () => { const j = await window.PalId.set(window.PalId.norm(inp.value)); if (!j.ok) throw new Error(window.PalId.err(j)); paint(j.id); Mb.toast('아이디를 저장했어요.'); });
+  });
+  del.addEventListener('click', async () => {
+    if (!(await Mb.dialog({ title: '아이디를 지울까요?', body: h('p', { text: '지우면 아이디로 로그인할 수 없고, 이메일이나 Google 로 로그인해요. 나중에 다시 만들 수 있어요.' }), ok: '지우기' }))) return;
+    await guard(del, async () => { const j = await window.PalId.remove(); if (!j.ok) throw new Error(window.PalId.err(j)); paint(''); Mb.toast('아이디를 지웠어요.'); });
+  });
+  return row('아이디', h('div', null, val, msg), h('div', { style: 'display:flex;gap:6px' }, btn, del));
+}
+
+// ---------- 한눈에: 내 계정 요약 · 완성도 · 바로가기 ----------
+function overviewCard(u, d) {
+  const ids = providers(u), meta = u.metadata || {};
+  const when = (t) => (t ? new Date(t).toLocaleString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-');
+  const L = { password: '이메일 · 비밀번호', 'google.com': 'Google' };
+  const checks = [
+    [!!(u.displayName && u.displayName.trim()), '이름(닉네임) 정하기', 'profile'],
+    [!!u.photoURL, '프로필 사진 올리기', 'profile'],
+    [!!u.emailVerified, '이메일 인증하기', 'security'],
+    [ids.includes('password'), '이메일 비밀번호 로그인 켜기', 'security'],
+    [ids.includes('google.com'), 'Google 로그인 연결하기', 'security']
+  ];
+  const done = checks.filter((c) => c[0]).length, pct = Math.round((done / checks.length) * 100);
+  const go = (id) => { const t = document.getElementById(id); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); try { history.replaceState(null, '', '#' + id); } catch (e) { /* 무시 */ } } };
+  const list = h('ul', { class: 'mb-todo' }, checks.map(([ok, t, id]) => h('li', { class: ok ? 'ok' : '' }, h('span', { class: 'dot', 'aria-hidden': 'true', text: ok ? '✓' : '' }), ok ? h('span', { text: t.replace(/하기$|정하기$|올리기$|켜기$|연결하기$/, '') + ' 완료' }) : h('button', { type: 'button', class: 'mb-link', text: t, onclick: () => go(id) }))));
+  const act = h('div', { class: 'mb-quick' },
+    h('a', { class: 'mb-btn pri', href: '/billing' }, ic('card'), '요금제 · 크레딧'),
+    h('a', { class: 'mb-btn', href: '/support' }, ic('info'), '고객지원'),
+    h('button', { type: 'button', class: 'mb-btn', onclick: () => { if (window.PalSSO) window.PalSSO.login({ prompt: 'login' }); } }, ic('user'), '다른 계정으로 로그인'),
+    h('button', { type: 'button', class: 'mb-btn danger', onclick: () => { if (window.PalSSO) window.PalSSO.logout({ page: true, service: 'account' }); } }, ic('lock'), '로그아웃'));
+  return card('overview', 'info', '내 계정 한눈에', '가입 정보와 계정 설정 상태를 모아 봤어요.',
+    row('이름', u.displayName || '(이름 없음)'), row('이메일', u.email || '-', u.email ? h('span', { class: 'mb-pill ' + (u.emailVerified ? 'ok' : 'warn'), text: u.emailVerified ? '인증됨' : '인증 전' }) : null),
+    row('로그인 방법', ids.length ? ids.map((x) => L[x] || x).join(' · ') : '-', h('a', { class: 'mb-btn sm', href: '/login-g#t=merge', text: '통합·연결' })), idRow(u), row('가입한 날', when(meta.creationTime)), row('마지막 로그인', when(meta.lastSignInTime)),
+    h('div', { class: 'mb-prog', role: 'img', 'aria-label': `계정 완성도 ${pct}%` }, h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })), h('b', { text: `계정 완성도 ${pct}%` })),
+    list, act);
+}
+
 function profileCard(u, d, rerender) {
   const ids = providers(u), hasPw = !ids.length || ids.includes('password');
   const L = { password: '이메일 · 비밀번호', 'google.com': 'Google' };
@@ -290,9 +339,9 @@ async function render(u) {
   if (my !== seq) return;
   { const pr = prefsOf(d); applyLocal('theme', pr.theme); applyLocal('motion', pr.motion); applyLocal('fs', pr.fs); }
   const re = () => { render(window.palAuth.currentUser()); };
-  const SIDE = [['profile', 'user', '프로필'], ['settings', 'info', '화면 설정'], ['notify', 'mail', '알림 설정'], ['security', 'shield', '보안'], ['privacy', 'gift', '개인정보 · 혜택'], ['consents', 'check', '동의 내역'], ['danger', 'trash', '회원 탈퇴']];
+  const SIDE = [['overview', 'info', '한눈에'], ['profile', 'user', '프로필'], ['settings', 'info', '화면 설정'], ['notify', 'mail', '알림 설정'], ['security', 'shield', '보안'], ['privacy', 'gift', '개인정보 · 혜택'], ['consents', 'check', '동의 내역'], ['danger', 'trash', '회원 탈퇴']];
   const side = h('nav', { class: 'mb-side', 'aria-label': '계정 메뉴' }, SIDE.map((s, i) => h('a', { href: '#' + s[0], class: (i === 0 ? 'on ' : '') + (s[0] === 'danger' ? 'danger' : ''), 'data-k': s[0] }, ic(s[1]), s[2])));
-  const main = h('div', { class: 'mb-main' }, profileCard(u, d, re), settingsCard(u, d), notifyCard(u, d, re), securityCard(u, re), privacyCard(u, d, re), consentCard(u, d), dangerCard(u));
+  const main = h('div', { class: 'mb-main' }, overviewCard(u, d), profileCard(u, d, re), settingsCard(u, d), notifyCard(u, d, re), securityCard(u, re), privacyCard(u, d, re), consentCard(u, d), dangerCard(u));
   root.replaceChildren(h('div', { class: 'mb-cols' }, side, main));
   if (window.IntersectionObserver) {
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) side.querySelectorAll('a').forEach((a) => a.classList.toggle('on', a.dataset.k === e.target.id)); }), { rootMargin: '-25% 0px -65% 0px' });
