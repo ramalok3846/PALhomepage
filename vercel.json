@@ -70,10 +70,6 @@
       "destination": "/site/account"
     },
     {
-      "source": "/mail",
-      "destination": "/site/mail"
-    },
-    {
       "source": "/billing",
       "destination": "/site/billing"
     },
@@ -366,11 +362,6 @@
     {
       "source": "/account.html",
       "destination": "/account",
-      "permanent": true
-    },
-    {
-      "source": "/mail.html",
-      "destination": "/mail",
       "permanent": true
     },
     {
