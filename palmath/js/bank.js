@@ -16,10 +16,26 @@
   const infoOf = (d, i) => { const x = d.infos[i]; return { level: x[0], grade: x[1], semester: x[2], revision: x[3], chapter: x[4] }; };
   const ckOf = (info) => `${info.level}|${info.grade}|${info.semester}|${info.chapter}`;
   function decode(d) {
-    return d.entries.map((e) => { const info = infoOf(d, e[0]); return { id: e[5], info, ck: ckOf(info), seed: e[1], tier: e[2], kind: e[3], style: e[4], ci: e[6], lvl: e[7] }; });
+    return d.entries.map((e) => { const info = infoOf(d, e[0]); return { id: e[5], info, ck: ckOf(info), seed: e[1], tier: e[2], kind: e[3], style: e[4], ci: e[6], lvl: e[7], cat: e[8] ? Number(String(e[8])[0]) || 0 : 0, sg: e[8] ? String(e[8]).slice(1) : '' }; });
+  }
+  /** 기부로 들어온 "고정 문제"(시드로 만들지 않고 글 그대로 저장) → 문제 */
+  function staticQ(it) {
+    const d = it.st; if (!d || !d.stem) return null;
+    const q = { stem: d.stem, figure: null, kind: d.kind === 'choice' ? 'choice' : 'short', choices: d.choices || null, correct: d.correct == null ? null : d.correct, correctSet: null, ans: d.answer, answer: d.answer, answerText: d.answerText, answerPlain: String(d.answerText || '').replace(/[$]/g, ''), unit: '', solution: d.solution || [], tier: d.tier || 2, diff: d.tier || 2, ci: 0, topic: 'donated', donated: true, credit: d.credit || '' };
+    q.bankId = it.id; q.verified = it.lvl; return q;
+  }
+  /** 기부 문제 파일(bank-donated.ndjson) → 항목 목록 */
+  async function loadDonated(base) {
+    try {
+      const r = await fetch(`${base}bank-donated.ndjson`); if (!r.ok) return [];
+      return (await r.text()).split('\n').filter(Boolean).map((l) => {
+        try { const d = JSON.parse(l), info = { level: d.info[0], grade: d.info[1], semester: d.info[2], revision: d.info[3], chapter: d.info[4] }; return { id: d.id, info, ck: ckOf(info), seed: '', tier: d.tier || 2, kind: d.kind, style: 'single', ci: 0, lvl: 2, cat: Number(String(d.cat || '1')[0]) || 1, sg: String(d.cat || '').slice(1), st: d }; } catch (e) { return null; }
+      }).filter(Boolean);
+    } catch (e) { return []; }
   }
   /** 항목 → 문제 (fp 가 다르면 null) */
   function regen(it) {
+    if (it && it.st) return staticQ(it);
     let q = null;
     try { q = PAL.engine.make1(it.info, { seed: it.seed, tier: it.tier, kind: it.kind, style: it.style }); } catch (e) { return null; }
     if (!q || fp(q) !== it.id) return null;
@@ -109,5 +125,5 @@
   }
   const pct = (s) => (s && s.n >= 5 ? Math.round((s.c / s.n) * 100) : null);
 
-  PAL.bank = { LVL, fp, loadShard, decode, regen, twins, load, loadSet, loadLive, loadQuarantine, reportProblem, stats, statsAll, report, recommend, seenSet, pct, cache };
+  PAL.bank = { LVL, fp, loadShard, loadDonated, staticQ, decode, regen, twins, load, loadSet, loadLive, loadQuarantine, reportProblem, stats, statsAll, report, recommend, seenSet, pct, cache };
 })(typeof window !== 'undefined' ? window : globalThis);

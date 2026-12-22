@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="/css/home.css?v=20261219c">
 <link rel="stylesheet" href="/css/widgets.css?v=20261129c">
-<link rel="stylesheet" href="/css/auth.css?v=20261225a">
+<link rel="stylesheet" href="/css/auth.css?v=20261226a">
 <link rel="stylesheet" href="/css/landing.css?v=20261221f">
 <script src="/js/pal-analytics.js" defer></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
@@ -37,7 +37,7 @@
       <h2>계정 하나로<br>PAL의 모든 서비스를</h2>
       <ul class="ax-points">
         <li><i class="ax-ico ic-key" aria-hidden="true"></i><div><b>한 번 로그인</b><span>연결된 서비스에서 로그인이 이어져요.</span></div></li>
-        <li><i class="ax-ico ic-link" aria-hidden="true"></i><div><b>구글 또는 이메일</b><span>쓰던 방식 한 가지로 로그인해요.</span></div></li>
+        <li><i class="ax-ico ic-link" aria-hidden="true"></i><div><b>구글 · PAL 아이디 · 이메일</b><span>쓰던 방식 한 가지로 로그인해요.</span></div></li>
         <li><i class="ax-ico ic-shield" aria-hidden="true"></i><div><b>안전하게</b><span>활동이 없으면 정해진 시간 뒤 자동으로 로그아웃돼요.</span></div></li>
       </ul>
     </div>
@@ -54,8 +54,9 @@
       <form id="lg-form" novalidate hidden>
         <button class="au-btn" id="lg-google" type="button"></button>
         <div id="lg-block-google" class="au-block" hidden></div>
-        <div class="au-or"><span>또는 이메일로</span></div>
-        <label class="au-fld fic fic-mail"><span>이메일 또는 아이디</span><input id="lg-email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="name@example.com 또는 아이디" required></label>
+        <div class="au-or"><span>또는</span></div>
+        <div class="au-seg" role="group" aria-label="로그인 방법"><button type="button" id="lg-m-pal" aria-pressed="false">PAL 아이디</button><button type="button" id="lg-m-mail" aria-pressed="true">이메일</button></div>
+        <label class="au-fld fic fic-mail"><span id="lg-email-t">이메일</span><span class="au-sfx"><input id="lg-email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="name@example.com" aria-labelledby="lg-email-t lg-sfx" required><b id="lg-sfx" hidden>@ramalok.kr</b></span></label>
         <label class="au-fld fic fic-lock"><span>비밀번호</span><input id="lg-pw" type="password" autocomplete="current-password" required></label>
         <div class="au-msg" id="lg-msg" role="alert"></div>
         <button class="au-btn pri go" id="lg-submit" type="submit">로그인</button>
@@ -110,9 +111,10 @@
 <script src="/js/pal-sso.js?v=20261218b"></script>
 <script src="/js/connected-services.js?v=20261218a"></script>
 <script src="/js/pal-services.js?v=20261218a"></script>
+<script src="/js/pal-id.js?v=20261227a"></script>
 <script src="/js/auth-ui.js?v=20261124b" defer></script>
-<script src="/js/auth-assist.js?v=20261225b" defer></script>
-<script type="module" src="/js/login.js?v=20261225b"></script>
+<script src="/js/auth-assist.js?v=20261226a" defer></script>
+<script type="module" src="/js/login.js?v=20261227a"></script>
 <script src="/js/view-guard.js?v=20261218b" defer></script>
 </body>
 </html>

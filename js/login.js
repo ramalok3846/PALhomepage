@@ -33,10 +33,10 @@ const q = (() => {
   return new URLSearchParams(raw);
 })();
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ID_RE = /^[a-z][a-z0-9_]{3,19}$/;
+const PID = window.PalId;
 const ID_ERR = {
   invalid_credentials: '아이디 또는 비밀번호가 맞지 않아요.',
-  no_password_login: '이 아이디의 계정은 아직 이메일 비밀번호 로그인이 없어요. 아래 "계정 찾기 · 로그인 방법 통합"에서 비밀번호를 정하거나, Google 로 로그인해 주세요.',
+  no_password_login: '아직 비밀번호가 없는 계정이에요. Google 로 로그인한 뒤 내 계정의 "PAL 아이디"에서 비밀번호를 정하면 아이디로도 로그인할 수 있어요.',
   too_many_attempts: '시도가 너무 많아요. 10분쯤 뒤에 다시 해 주세요.',
   user_disabled: '사용이 중지된 계정이에요. 문의해 주세요.',
   guardian_consent_required: '법정대리인의 동의가 아직 없어요. 보호자가 메일의 링크로 동의하면 로그인할 수 있어요.',
@@ -97,6 +97,7 @@ async function exchange(user) {
 async function complete(user) {
   try { sessionStorage.removeItem(CTX_KEY); } catch (e) {}
   try { localStorage.setItem('pal_auth_hint', '1'); } catch (e) {} // 홈페이지가 돌아왔을 때 바로 로그인 상태를 표시하도록
+  if (PID) PID.get().catch(() => {}); // 아이디가 없으면 서버가 자동으로 만들어요 (기다리지 않아요)
   show('#lg-done');
   // 돌아갈 곳 버튼: 무슨 일이 생겨도 "원래 요청한 주소"로 돌아가는 길을 남겨 둬요 (이동이 안 되거나 창이 안 닫힐 때 누르는 버튼)
   const addr = window.PalServices ? window.PalServices.shown(target) : target.host;
@@ -257,22 +258,46 @@ let busyNow = false;
 let pendingGoogle = null; // 이메일 가입 계정과 같은 이메일로 Google 로그인을 시도했을 때, 이메일 로그인 뒤에 연결할 Google 자격
 const busy = (on) => { busyNow = on; $('#lg-submit').disabled = on || (emailOff && !adminMode); $('#lg-google').disabled = on || googleOff; };
 
+// 입력칸 하나를 "PAL 아이디(@ramalok.kr)" 와 "이메일" 이 같이 써요. 마지막에 쓴 방법을 이 브라우저에 기억해요.
+const MODE_KEY = 'pal_login_mode';
+let palMode = false;
+function setMode(pal, keep) {
+  palMode = pal;
+  $('#lg-m-pal').setAttribute('aria-pressed', String(pal)); $('#lg-m-mail').setAttribute('aria-pressed', String(!pal));
+  $('#lg-email-t').textContent = pal ? 'PAL 아이디' : '이메일'; $('#lg-sfx').hidden = !pal; $('#lg-email').placeholder = pal ? '아이디' : 'name@example.com';
+  $('#lg-email').closest('.au-fld').classList.toggle('fic-user', pal); $('#lg-email').closest('.au-fld').classList.toggle('fic-mail', !pal);
+  const v = $('#lg-email').value;
+  if (pal) $('#lg-email').value = v.includes('@') && !PID.isAddr(v) ? '' : PID.norm(v);
+  if (!keep) { say(''); try { localStorage.setItem(MODE_KEY, pal ? 'pal' : 'mail'); } catch (e) {} $('#lg-email').focus(); }
+}
+$('#lg-m-pal').addEventListener('click', () => setMode(true)); $('#lg-m-mail').addEventListener('click', () => setMode(false));
+// 저장된 값·자동 완성이 채운 값에 맞춰 칸을 바꿔요 (이메일이면 이메일, @ramalok.kr 이나 아이디면 PAL 아이디)
+function fitMode() {
+  const v = $('#lg-email').value.trim(); let last = ''; try { last = localStorage.getItem(MODE_KEY) || ''; } catch (e) {}
+  setMode(v ? !v.includes('@') || PID.isAddr(v) : last === 'pal', true);
+}
+fitMode(); document.addEventListener('pal-login-filled', fitMode);
+$('#lg-email').addEventListener('change', () => { const v = $('#lg-email').value.trim(); if (v.includes('@') && PID.isAddr(v) !== palMode) setMode(PID.isAddr(v), true); else if (palMode) $('#lg-email').value = PID.norm(v); });
+
 $('#lg-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if ((!loginAllowed || emailOff) && !adminMode) return say(window.palSecurity.block('email').text);
   const email = $('#lg-email').value.trim(), pw = $('#lg-pw').value;
-  const asId = !email.includes('@'); // '@' 가 없으면 아이디로 로그인해요
-  if (asId ? !ID_RE.test(email.toLowerCase()) : !EMAIL_RE.test(email)) return say(asId ? '아이디는 영문 소문자로 시작하는 4~20자(소문자·숫자·밑줄)예요. 이메일이라면 @ 까지 써 주세요.' : '이메일 형식이 올바르지 않아요.');
+  const asId = !email.includes('@') || PID.isAddr(email); // '@' 가 없거나 @ramalok.kr 이면 PAL 아이디로 로그인해요
+  if (asId ? !PID.RE.test(PID.norm(email)) && !PID.isAddr(email) : !EMAIL_RE.test(email)) return say(asId ? '아이디는 영문 소문자로 시작하는 4~20자(소문자·숫자·밑줄)예요. 다른 이메일이라면 "이메일"을 눌러 주세요.' : '이메일 형식이 올바르지 않아요.');
   if (!pw) return say('비밀번호를 입력해 주세요.');
   if (busyNow) return;
   busy(true); say('');
   try {
     let c;
     if (asId) { // 아이디 로그인: 서버가 아이디 → 이메일을 찾아 비밀번호를 확인하고, 커스텀 토큰을 줘요
-      const r = await fetch('/api/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'id_login', id: email.toLowerCase(), password: pw }), cache: 'no-store' });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.customToken) { const code = j.error || 'server_error'; busy(false); return say(ID_ERR[code] || ID_ERR.server_error); }
-      c = await P.signInWithCustomToken(j.customToken);
+      const j = await PID.login(email, pw).catch(() => ({}));
+      if (j.customToken) c = await P.signInWithCustomToken(j.customToken);
+      else {
+        // @ramalok.kr 주소를 "이메일"로 가입해 둔 예전 계정은 이메일 로그인으로 한 번 더 확인해요
+        if (j.error === 'invalid_credentials' && PID.isAddr(email)) { try { c = await P.signIn(email, pw); } catch (e) { c = null; } }
+        if (!c) { busy(false); return say(ID_ERR[j.error] || ID_ERR.server_error); }
+      }
     } else c = await P.signIn(email, pw);
     // Google 로 로그인하려다 "이 이메일은 이메일 가입 계정"이라고 막혔던 경우: 이메일로 로그인한 지금 그 Google 로그인도 같은 계정에 연결해요
     if (pendingGoogle) { try { await P.linkCredential(pendingGoogle); } catch (le) { console.warn('Google 연결 실패', le && le.code); } pendingGoogle = null; }
@@ -295,7 +320,7 @@ $('#lg-google').addEventListener('click', async () => {
     if (er && er.code === 'auth/account-exists-with-different-credential') {
       // 이메일·비밀번호로 먼저 가입한 계정: 이메일로 로그인하면 Google 로그인도 함께 연결돼요
       try { pendingGoogle = P.credentialFromError(er); } catch (e) { pendingGoogle = null; }
-      const em = (er.customData && er.customData.email) || ''; if (em) $('#lg-email').value = em;
+      const em = (er.customData && er.customData.email) || ''; setMode(false, true); if (em) $('#lg-email').value = em;
       say('이 이메일은 이메일·비밀번호로 가입된 계정이에요. 아래에 이메일과 비밀번호로 로그인하면 Google 로그인도 같은 계정에 연결돼요.');
       try { $('#lg-pw').focus(); } catch (e) {}
     } else say(err(er && er.code));
@@ -304,7 +329,7 @@ $('#lg-google').addEventListener('click', async () => {
 });
 $('#lg-reset').addEventListener('click', async () => {
   const email = $('#lg-email').value.trim();
-  if (!EMAIL_RE.test(email)) return say('비밀번호 재설정은 이메일이 필요해요. 위 칸에 가입한 이메일을 적어 주세요. (아이디로는 재설정 메일을 보낼 수 없어요)');
+  if (palMode || !EMAIL_RE.test(email) || PID.isAddr(email)) { setMode(false, true); $('#lg-email').value = ''; $('#lg-email').focus(); return say('비밀번호 재설정은 가입한 이메일로만 할 수 있어요. 위 칸에 가입한 이메일을 적고 다시 눌러 주세요. (PAL 아이디 주소로는 보낼 수 없어요)'); }
   try { await P.resetPassword(email); } catch (er) { /* 가입 여부를 알려주지 않으려고 항상 같은 안내 */ }
   say('비밀번호 재설정 메일을 보냈어요. (가입된 이메일이라면 곧 도착해요) Google 로 가입했던 이메일이라면, 메일의 링크에서 비밀번호를 정하면 같은 계정으로 이메일 로그인이 돼요.', true);
 });

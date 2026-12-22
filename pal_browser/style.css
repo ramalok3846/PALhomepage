@@ -222,3 +222,8 @@ table.adm tr.click:hover td { background: #f6f4ff; }
 .upd-card .bad { color: #B42318; } .upd-card .ok { color: #067647; }
 
 #updChecks table.adm td:first-child, #updChecks table.adm td:nth-child(2) { white-space: nowrap; }
+
+label.drop { display: block; border: 2px dashed #B0A6F4; border-radius: 14px; padding: 26px 16px; text-align: center; cursor: pointer; color: var(--sub); background: #F8F7FE; margin: 8px 0 12px; }
+label.drop.over { border-color: #7B6CDA; background: #F1EFFB; }
+label.drop.busy { opacity: .6; pointer-events: none; }
+label.opt { display: block; margin: 4px 0; }

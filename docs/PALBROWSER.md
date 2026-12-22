@@ -42,7 +42,7 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
    - 버전은 `version.txt`, 약관 버전은 `terms-version.txt`, 변경 내용은 `release-notes.txt`, 사용 중지할 버전은 `revoked.txt`(한 줄에 하나).
    - 서명 개인키 `keys\release-private.xml` 이 필요해요. **밖으로 내보내지 말고, 안전한 곳에 백업**하세요. 잃으면 새 키를 만들어 앱을 다시 배포해야 해요.
 2. 이 저장소에 `pal_browser/release.json`, `pal_browser/release.sig` 를 넣고 main 에 올려요 (사이트가 바로 보여 줘요).
-3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v3.1.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
+3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v3.2.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
 4. Actions > **palbrowser-release** 를 태그와 함께 실행해요. 서명된 목록과 해시가 다르면 올리지 않고, 올리기 전에 기존 파일을 `releases/backup/` 으로 복사해요.
 - `/api/download?status=pal_browser` 로 세 파일의 "준비됨" 상태를 볼 수 있어요.
 
@@ -60,7 +60,7 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
 | 파일 무결성 · 알 수 없는 파일 (런처와 앱이 각각) | 2분마다 + 열 때 | 열 때, 10분마다 (서명 인증서 · APK 해시) |
 | 서명된 서버 목록 (새 버전 · 사용 중지 · 약관 버전 · 되돌리기 방지) | 10분마다 | 10분마다 |
 | 계정 상태 · 요금제 · 쌓인 이용 기록 전송 | 5분마다 — 제한되면 바로 닫힘, 로그인이 만료되면 다시 연결 | 5분마다 |
-| 앱 설정 (아이콘 정책 · 자동 변경 · 공지) | 10분마다 | 10분마다 |
+| 앱 설정 (아이콘 정책 · 올린 아이콘 · 자동 변경 · 공지) | 1분마다 | 1분마다 |
 | 런처가 살아 있는지 | 15초마다 (꺼지면 확인된 런처로 앱 재시작) | — |
 | 앱을 닫아 둔 동안 | — (앱이 꺼지면 점검도 멈춰요) | 15분마다 백그라운드 작업(JobScheduler, 재부팅 후에도 유지): 아이콘 정책 · 자동 변경 · 계정 · 무결성 · 새 버전 → 알림 |
 - 자동 업데이트(방식 "자동"): 새 버전을 알게 되고 PC를 3분 넘게 쓰지 않을 때 적용해요. 창을 최소화해 둔 동안 새 버전이 나오면 Windows 알림(트레이 풍선)으로 알려 줘요.
@@ -79,6 +79,14 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
 - 우선순위: 잠금이면 관리자 설정 → 아니면 이용자가 고른 것(고정 아이콘 또는 자동 변경) → 관리자 설정 → 서명된 목록의 `logo` → 기본.
 - **자동 변경** (`logoMode`): 시간별 · 일별 · 요일별 · 주별 · 월별. 순환하는 아이콘은 `logoAllowed`(비우면 전부)를 앱의 아이콘 순서대로 놓고 시계로 정해요 — 시간별: 시각(시간 단위)마다 한 칸 · 일별: 그해 며칠째 · 요일별: 월=1번째…일=7번째 · 주별: 그해 몇째 주(월요일 시작) · 월별: 몇 월. 자동 변경은 앱을 다시 시작하지 않고 바로가기·작업 표시줄 아이콘만 바꿔요. Windows 와 Android 가 같은 규칙을 써요. 이용자는 설정에서 직접 자동 변경을 켤 수 있고(잠금이면 관리자 설정만), 관리자 화면에서 방식 · 순환 목록 · 잠금을 배포해요.
 - 마크 크기: 아이콘 높이의 약 64%(Android 적응형은 안전 영역 안)로 여백을 넉넉히 둬서 모서리·원형 마스크에 잘리지 않아요 — `tools\make-logos.ps1` 의 `sc` 값이에요.
+
+## 관리자에서 올리는 아이콘
+관리자 화면 › 앱 아이콘 정책 › **새 아이콘 올리기**. 그림(JPG · PNG · ICO · WEBP · GIF · BMP · SVG, 10MB 이하)을 고르거나 끌어다 놓으면 브라우저가 256×256 PNG 로 바꿔 올려요. 새 버전 빌드나 서명은 필요 없어요.
+- 서버: `palBrowser/iconMeta`(이름·SHA-256·크기) · `palBrowser/iconData`(PNG). 최고관리자만 올리고 지울 수 있고 감사 기록에 남아요. PNG 256×256 · 400KB 이하만 받고 30개까지예요. Firebase 규칙 변경 없음(서버 전용).
+- "바로 적용"을 켜면 `logoDefault` 로 지정하고 잠가요. 끄면 목록에만 추가돼요.
+- Windows: `config` 를 1분마다 읽고, `icon` 으로 받은 PNG 의 SHA-256 이 목록과 같을 때만 `.ico`(16~256)로 만들어 바로가기·작업 표시줄·창 아이콘에 적용해요. 설치 파일 자체의 탐색기 아이콘은 바뀌지 않아요.
+- Android: 홈 화면의 앱 아이콘은 APK 에 든 4종만 가능해요. 올린 그림은 앱 설정에서 만든 **홈 화면 바로가기**(이후 자동 갱신)와 알림 그림에 써요.
+- 올린 아이콘은 릴리스 서명 키로 서명되지 않아요(그림 데이터일 뿐 코드는 아니에요). 관리자 계정을 잘 지켜 주세요. 올린 아이콘은 3.2.0 이상 앱에서만 보여요.
 
 ## 웹 엔진
 - Windows: 설정 › 브라우저 › 웹 엔진. 기본은 내장 Edge(WebView2). 설치돼 있으면 Chrome · Edge · Whale · Brave · Vivaldi · Opera · Firefox 의 **실제 창**으로 열 수 있고(Chromium 계열은 고른 프로필로), 설치되지 않은 브라우저는 목록에 나오지 않아요. 프로필(북마크 · 확장) 가져오기는 Chrome · Edge · Whale · Brave · Vivaldi. 다른 엔진으로 열면 AI 패널이 그 페이지를 읽을 수 없어요(내장 엔진에서만 돼요).

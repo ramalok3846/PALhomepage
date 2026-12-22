@@ -7,7 +7,7 @@
 name: palmath-bank-grow
 on:
   schedule:
-    - cron: '23 */2 * * *'   # 2시간마다 (Vercel Hobby 는 하루 배포 100회 제한 — 하루 12번 커밋)
+    - cron: '23 19 * * *'   # 하루 1번(한국 04:23) — 양보다 다양성: 같은 틀 반복은 걸러지고, 서술형·문장형·창의 문제가 고르게 늘어요
   workflow_dispatch:
 permissions:
   contents: write

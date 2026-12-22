@@ -5,7 +5,7 @@
 name: palmath-bank-grow-personal
 on:
   schedule:
-    - cron: '53 1-23/2 * * *'   # 2시간마다(계속 채우기와 1시간 어긋나게) — Vercel Hobby 하루 배포 100회 제한 안에서
+    - cron: '53 8 * * *'   # 하루 1번(한국 17:53) — 계속 채우기(04:23)와 시간을 달리해요
   workflow_dispatch:
 permissions:
   contents: write

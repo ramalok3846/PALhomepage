@@ -23,7 +23,11 @@ for (const rev of ['2022', '2015']) for (const c of PAL.curriculum.all(rev)) { c
 const bank = io.readBank(), cnt = {};
 bank.entries.forEach((e) => { const x = bank.infos[e[0]]; const kind = e[4] === 'multi' ? 'multi' : e[3]; const k = `${ck({ level: x[0], grade: x[1], semester: x[2], chapter: x[4] })}#${e[2] <= 3 ? 'B' : e[2]}#${kind}`; cnt[k] = (cnt[k] || 0) + 1; });
 
-const todo = []; let sat = 0;
+// 다양성: 같은 틀(숫자만 다른) 후보는 칸마다 SIGCAP 개까지만 받고, 서술형·문장형·창의 성격이 고르게 섞이도록 성격별로 번갈아 고른다
+const SIG = require('./bank-sig.js'), SIGCAP = Number(process.env.SIGCAP || 8), sigCnt = {};
+const kkey = (e) => (e[4] === 'multi' ? 'multi' : e[3]);
+bank.entries.forEach((e) => { if (e[8]) { const x = bank.infos[e[0]]; const k = [x[0], x[1], x[2], x[4], kkey(e), SIG.sigOfPacked(e[8])].join('|'); sigCnt[k] = (sigCnt[k] || 0) + 1; } });
+const todo = []; let sat = 0; let sigSkip = 0;
 infos.forEach((info, ii) => ['B', 4, 5].forEach((t) => Object.keys(KINDS).forEach((kd) => {
   const al = ALLOC[ck(info)] || {}, mult = (al.m || 1) * (t === 'B' ? (((al.t || [1, 1, 1])[0] + (al.t || [1, 1, 1])[1] + (al.t || [1, 1, 1])[2]) / 3) : (al.t || [1, 1, 1, 1, 1])[t - 1] || 1);
   const key = `${ck(info)}#${t}#${kd}`, have = cnt[key] || 0, need = Math.ceil((t === 'B' ? 3 : 1) * FLOOR * mult) - have; if (need <= 0) return;
@@ -41,10 +45,11 @@ for (const b of todo) {
     let q = null; try { q = PAL.engine.make1(b.info, o); } catch (e) { q = null; }
     state[b.key].att++;
     if (!q) continue;
+    { const sk = [b.info.level, b.info.grade, b.info.semester, b.info.chapter, o.style === 'multi' ? 'multi' : o.kind, SIG.sigOf(q)].join('|'); if ((sigCnt[sk] || 0) >= SIGCAP) { sigSkip++; continue; } sigCnt[sk] = (sigCnt[sk] || 0) + 1; }
     lines.push(JSON.stringify({ id: `${b.ii}.${o.seed}`, ii: b.ii, info: b.info, o, fp: fp(q), q: { stem: q.stem, figure: q.figure || null, kind: q.kind, choices: q.choices || null, correct: q.correct, correctSet: q.correctSet || null, ans: q.ans || null, answerText: q.answerText, answerPlain: q.answerPlain, unit: q.unit || '', solution: q.solution, tier: q.tier, ci: q.ci, topic: q.topic, style: q.style, sub: q.sub || null, expr: q.expr || null } }));
   }
   budget -= want;
 }
 fs.writeFileSync(out, lines.join('\n') + (lines.length ? '\n' : ''));
 fs.writeFileSync(stateFile, JSON.stringify(state));
-console.log(`채우기 후보 ${lines.length}개 (모자란 칸 ${todo.length}개, 생성기 한계로 건너뜀 ${sat}칸, 시드 ${PREFIX}*) → ${out}`);
+console.log(`채우기 후보 ${lines.length}개 (모자란 칸 ${todo.length}개, 생성기 한계로 건너뜀 ${sat}칸, 같은 틀 반복이라 뺀 후보 ${sigSkip}개, 시드 ${PREFIX}*) → ${out}`);

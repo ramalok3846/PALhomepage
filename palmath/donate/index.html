@@ -6,13 +6,13 @@
 <title>자료 기부 — PALMath</title>
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/app.css">
-<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/store.js"></script>
+<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/curriculum.js"></script><script src="../js/store.js"></script>
 <script type="module" src="/js/firebase-init.js?v=20261214b"></script>
 <script src="/js/pal-sso.js?v=20261218b"></script>
 <script type="module" src="../js/db.js"></script>
 <script src="/js/pal-analytics.js" defer></script>
 <script src="/js/view-guard.js?v=20261120b" defer></script>
-<script src="../js/app.js"></script>
+<script src="../js/app.js"></script><script src="../js/donate-parse.js"></script><script src="../js/donate-problems.js"></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 <script src="/js/pal-shield.js?v=20261218d"></script>
 </head>
@@ -46,6 +46,7 @@
   }
   PM.mount(root, el('div', { class: 'kicker' }, 'DONATE'), el('h1', {}, '자료 기부'), el('p', { class: 'lead' }, '선생님이 만든 교재 PDF, 이미지, 문제 아이디어와 오류 제보로 PALMath의 발전을 도와주세요. 검토 후 공개 자료실이나 문제·해설 개선에 활용해요.'),
     el('div', { class: 'rail' }, el('span', { html: icon('info', 18) }), el('span', {}, '기부한 자료는 관리자만 볼 수 있고, 승인된 자료만 공개 자료실에 올라가요. 개인정보(학생 이름 등)가 들어 있지 않은지 꼭 확인해 주세요.')),
+    PM.donateProblems(),
     form(),
     el('section', { class: 'sec' }, el('h2', {}, icon('file', 20), '공개 자료실'), lib.length ? el('div', { class: 'grid g2' }, lib.map((x) => el('div', { class: 'card' }, x.thumb ? el('img', { src: x.thumb, alt: '', style: 'width:100%;border-radius:10px;margin-bottom:8px' }) : null, el('span', { class: 'pill' }, KINDS[x.kind] || '자료'), el('h3', { style: 'margin:6px 0 2px' }, x.title), el('p', { class: 'muted', style: 'font-size:.86rem' }, x.grade || ''), x.desc ? el('p', { style: 'font-size:.9rem;margin-top:4px' }, x.desc) : null, el('div', { class: 'row', style: 'margin-top:8px' }, x.link ? el('a', { class: 'btn btn-ghost btn-sm', href: /^https:\/\//.test(x.link) ? x.link : '#', target: '_blank', rel: 'noopener noreferrer' }, icon('download', 16), '자료 열기') : null, x.credit ? el('span', { class: 'faint', style: 'font-size:.8rem' }, `기부: ${x.credit}`) : null)))) : el('div', { class: 'card empty' }, '아직 공개된 자료가 없어요.')));
 })();

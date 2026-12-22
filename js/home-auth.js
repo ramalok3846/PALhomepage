@@ -40,11 +40,11 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
 
   var toastTimer;
-  function toast(msg) {
+  function toast(msg, ms) {
     var t = $('.au-toast');
     if (!t) { t = h('div', { class: 'au-toast', role: 'status', 'aria-live': 'polite' }); document.body.appendChild(t); }
     t.textContent = msg; t.classList.add('on');
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2800);
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('on'); }, ms || 2800);
   }
 
   function errText(err) {
@@ -449,6 +449,20 @@
     });
   }
 
+  // ---------- PAL 아이디 자동 만들기 ----------
+  // 아이디가 없는 회원은 서버가 이메일 앞부분으로 만들어요. 이 브라우저에서 한 번만 확인하고, 자동으로 만든 아이디면 알려 줘요.
+  function ensureId(u) {
+    var KEY = 'pal_id_seen';
+    try { if (localStorage.getItem(KEY) === u.uid) return; } catch (e) { return; }
+    u.getIdToken().then(function (t) {
+      return fetch('/api/account', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify({ action: 'id_get' }), cache: 'no-store' });
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.id) return; // 아직 못 만들었으면(동의 전 등) 다음에 다시 확인해요
+      try { localStorage.setItem(KEY, u.uid); } catch (e) {}
+      if (j.auto) toast('내 PAL 아이디는 ' + j.id + '@ramalok.kr 이에요. 내 계정에서 바꿀 수 있어요.', 6000);
+    }).catch(function () {});
+  }
+
   // ---------- 시작 ----------
   function attachState() {
     loadFb().then(function (fb) {
@@ -456,7 +470,7 @@
         user = u;
         renderSlot();
         try { if (u) localStorage.setItem(HINT, '1'); else localStorage.removeItem(HINT); } catch (e) {}
-        if (u) ensureConsent(u);
+        if (u) { ensureConsent(u); ensureId(u); }
       });
     }).catch(function () {});
   }

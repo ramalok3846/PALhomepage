@@ -303,6 +303,8 @@
     slot.innerHTML = "";
     var btn = el("button", { class: "pal-auth-btn", type: "button", html: "로그인 / 회원가입" });
     btn.addEventListener("click", function () {
+      // 통합 로그인 화면(Google · PAL 아이디 · 이메일)으로 가요. 스크립트를 못 불러왔을 때만 예전 창을 써요
+      if (window.PalSSO && window.PalSSO.login) { window.PalSSO.login({ service: "pal_monitor" }); return; }
       openModal("login");
     });
     slot.appendChild(btn);

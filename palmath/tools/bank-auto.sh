@@ -16,6 +16,7 @@ for r in $(seq 1 "${ROUNDS:-1}"); do
   node palmath/tools/bank-build.mjs "$T/cand.jsonl" "$T/ver.json" --merge 1 ${TRUST:+--trust 1} $AL --cap "$FLOOR" --max "${MAX:-1000000}" --issues palmath/data/bank-issues.json || exit 1
   rm -rf "$T"
 done
+node palmath/tools/bank-sig.mjs   # 새로 합쳐진 문제에 성격·틀 서명 붙이기(이미 있는 것은 건너뜀)
 [ -n "${TRUST:-}" ] || node palmath/tools/bank-retier.mjs   # 난이도 1~3 을 추정 어려움으로 다시 나눔(전체 확인 실행에서만)
 node palmath/tools/bank-coverage.mjs | head -3
 [ -n "${SKIPTEST:-}" ] || NODE_OPTIONS=--max-old-space-size=6144 node palmath/tests/bank.test.js || exit 1

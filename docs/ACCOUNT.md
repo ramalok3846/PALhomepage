@@ -66,5 +66,7 @@ PC와 모바일(m.) 홈 모두 방문자에게는 점검 화면만 보이고, �
 - 서버 `POST /api/account` 의 `action: 'id_…'` (`lib/id-core.js` · `lib/account-id-dispatch.js`, Vercel·Worker 공용 — Vercel 무료 플랜 함수 12개 제한 때문에 `/api/account` 함수 하나에 합쳤어요): `id_check`(쓸 수 있나) · `id_get/id_set/id_remove`(내 아이디, 로그인 필요) · `id_login`(아이디 → 이메일 → 비밀번호 확인 → 커스텀 토큰).
 - 저장: `usernames/{아이디} = uid`, `users/{uid}/username`. **클라이언트는 읽고 쓸 수 없어요**(규칙에 없음 = 거부) — 서버(서비스 계정)만 써요.
 - 보호: 없는 아이디와 틀린 비밀번호는 같은 오류, 같은 IP·아이디로 10분에 8번 넘게 틀리면 잠시 막음, 비활성·만 14세 미만 동의 대기 계정은 막음. 예약 아이디(admin, pal 등)는 쓸 수 없어요.
+- **아이디는 `아이디@ramalok.kr` 로 보여요**(PAL Mail 주소와 같음, 2026-12-22). 로그인 화면은 Google · PAL 아이디 · 이메일 세 가지예요. `아이디@ramalok.kr` 을 이메일 칸에 적어도 아이디로 로그인돼요. Google 로만 가입한 계정은 내 계정에서 아이디와 비밀번호를 한 번에 정할 수 있어요(비밀번호가 없으면 아이디로는 로그인 안 됨). `@ramalok.kr` 주소를 가입 이메일로 쓰는 것은 화면에서 막아요. 공용 코드: `js/pal-id.js`.
+- **자동 만들기**: 아이디가 없는 회원(신규·기존)은 가입·로그인·홈페이지·내 계정·PAL Mail 을 열 때 `id_get` 이 이메일 앞부분으로 만들어요(겹치거나 예약어면 숫자를 붙임). 약관 동의 전·보호자 동의 대기·본인이 지운 계정(`users/{uid}/usernameOff`)은 만들지 않아요. 자동으로 만든 아이디는 `users/{uid}/usernameAuto`. 메일함은 PAL Mail 에서 본인이 동의해야 열려요.
 - 화면: 가입(`/signup` 아이디 칸) · 로그인(`/login` 이메일 또는 아이디) · 내 계정(`/account` 아이디 만들기·바꾸기·지우기) · 로그인 방법 통합(`/login-g` 안내 마법사). 테스트: `scripts/id-test.mjs`.
 - 관리자 권한: `settings/promo` 쓰기 규칙을 추가했어요(게시 권한 관리자가 "자체 홍보 설정"을 저장할 때 권한 거부가 나던 문제). `database.rules.all.json` 을 콘솔에 다시 게시해야 적용돼요.
