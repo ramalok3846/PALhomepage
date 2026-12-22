@@ -12,7 +12,7 @@ export function init(ctx) {
   const fromLocal = (v) => { const t = Date.parse(v + ':00Z'); return Number.isFinite(t) ? t - KST : 0; };
   const DEFAULT_AT = Date.UTC(2026, 11, 16, 8, 0, 0);
   let tab = 'brand';
-  const tabs = [['brand', '로고·파비콘'], ['yearend', '연말 정리 페이지'], ['redirects', '주소 이동'], ['services', '서비스 카드 연결'], ['shield', '보호 설정'], ['backup', '홈 설정 백업·복구']];
+  const tabs = [['brand', '로고·파비콘'], ['yearend', '연말 정리 페이지'], ['redirects', '주소 이동'], ['services', '서비스 카드 연결'], ['shield', '보호 설정'], ['backup', '홈 설정 백업·복구'], ['xmas', '크리스마스']];
 
   const section = (title, ...kids) => h('div', { class: 'ac-card', style: 'margin-bottom:14px;padding:16px' }, h('h3', { text: title, style: 'margin:0 0 10px' }), ...kids);
   const note = (t) => h('p', { class: 'ac-note', text: t });
@@ -304,7 +304,39 @@ export function init(ctx) {
     ];
   }
 
-  const VIEWS = { brand: viewBrand, yearend: viewYearend, redirects: viewRedirects, services: viewServices, shield: viewShield, backup: viewBackup };
+  // ---------- 크리스마스 꾸미기 ----------
+  // settings/xmas = { mode:'auto'|'on'|'off', variant:'a'|'b'|'c'|'d', from, to, hat, snow } → js/pal-brand.js (모든 화면이 읽어요)
+  // 기본(설정 없음): 2026-12-22 ~ 2027-01-31(한국 시간) 자동, 시안 A, 산타 모자 켜짐, 눈 꺼짐.
+  async function viewXmas() {
+    const cur = (await read('settings/xmas')) || {};
+    const D_FROM = Date.UTC(2026, 11, 21, 15, 0, 0), D_TO = Date.UTC(2027, 0, 31, 14, 59, 59);
+    let mode = ['on', 'off'].includes(cur.mode) ? cur.mode : 'auto', variant = /^[abcd]$/.test(cur.variant) ? cur.variant : 'a';
+    const from = Number(cur.from) > 0 ? Number(cur.from) : D_FROM, to = Number(cur.to) > 0 ? Number(cur.to) : D_TO;
+    const NAMES = { a: 'A · 보라 + 산타 모자', b: 'B · 밤하늘 + 달·별', c: 'C · 눈 쌓인 창', d: 'D · 빨강 + 금빛 별' };
+    const cards = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin:8px 0' });
+    const paint = () => { [...cards.children].forEach((c) => { const on = c.dataset.v === variant; c.style.outline = on ? '3px solid #7B6CDA' : '1px solid var(--line, #E4E0F4)'; c.setAttribute('aria-pressed', String(on)); }); };
+    ['a', 'b', 'c', 'd'].forEach((k) => { const c = h('button', { type: 'button', 'data-v': k, style: 'display:grid;gap:6px;justify-items:center;padding:10px;border:0;border-radius:16px;background:var(--panel, #fff);cursor:pointer' }, h('img', { src: '/brand/xmas/' + k + '.svg', alt: NAMES[k], width: 96, height: 96, style: 'border-radius:20px' }), h('span', { text: NAMES[k], style: 'font-size:.8rem;font-weight:700' })); c.addEventListener('click', () => { variant = k; paint(); }); cards.appendChild(c); });
+    paint();
+    const sel = h('select', { 'aria-label': '적용 방식' }, [['auto', '정한 기간에만 자동으로 (기본)'], ['on', '기간과 상관없이 항상 켜기'], ['off', '끄기 (적용 안 함)']].map(([v, t]) => h('option', { value: v, text: t, selected: mode === v }))); sel.addEventListener('change', () => { mode = sel.value; });
+    const f = input({ type: 'datetime-local', value: toLocal(from), 'aria-label': '시작(한국 시간)' }), t = input({ type: 'datetime-local', value: toLocal(to), 'aria-label': '끝(한국 시간)' });
+    const hat = h('input', { type: 'checkbox' }); hat.checked = cur.hat !== false;
+    const snow = h('input', { type: 'checkbox' }); snow.checked = cur.snow === true;
+    const now = Date.now(), active = mode === 'on' || (mode === 'auto' && now >= from && now <= to);
+    return [
+      section('상태', note(active ? '지금 크리스마스 꾸미기가 적용돼 있어요.' : '지금은 적용되지 않아요.'), note('방문자 화면에는 저장한 뒤 길어도 1~2분 안에 반영돼요. 탭 아이콘(파비콘)과 홈 화면 아이콘이 바뀌고, 로고 칸에는 산타 모자가 얹혀요.')),
+      section('시안 고르기', cards, row(...['a', 'b', 'c', 'd'].map((k) => h('a', { href: '/?xmas=' + k, target: '_blank', rel: 'noopener', class: 'btn btn-ghost btn-sm', text: k.toUpperCase() + ' 미리보기' })), h('a', { href: '/?xmas=off', target: '_blank', rel: 'noopener', class: 'btn btn-ghost btn-sm', text: '끈 모습' }))),
+      section('적용 방식 · 기간', row(sel), row(h('span', { text: '시작' }), f, h('span', { text: '끝' }), t), note('기본 기간은 2026-12-22 ~ 2027-01-31 (한국 시간)이에요. "자동"일 때만 기간을 봐요.')),
+      section('꾸미기 옵션', h('label', { style: 'display:block;margin:4px 0' }, hat, ' 로고 칸에 산타 모자 얹기'), h('label', { style: 'display:block;margin:4px 0' }, snow, ' 화면에 눈 내리기 (움직임 줄이기 설정이면 안 보여요)')),
+      row(btn('저장', async () => {
+        const a = fromLocal(f.value), b = fromLocal(t.value);
+        if (mode === 'auto' && (!a || !b || b <= a)) return toast('시작과 끝 시각을 확인해 주세요. 끝이 시작보다 뒤여야 해요.', 'err');
+        await set(ref(db, 'settings/xmas'), { mode, variant, from: a || D_FROM, to: b || D_TO, hat: hat.checked, snow: snow.checked, ts: Date.now() });
+        audit('site.xmas', 'xmas', `${mode} · 시안 ${variant.toUpperCase()}`); toast('저장했어요.'); load();
+      }), btn('기본값으로 되돌리기', async () => { if (!await askConfirm({ title: '기본값으로 되돌릴까요?', message: '자동 · 시안 A · 12/22~1/31 · 산타 모자 켜짐 · 눈 꺼짐으로 돌아가요.', okText: '되돌리기' })) return; await set(ref(db, 'settings/xmas'), null); toast('기본값으로 되돌렸어요.'); load(); }, false))
+    ];
+  }
+
+  const VIEWS = { brand: viewBrand, yearend: viewYearend, redirects: viewRedirects, services: viewServices, shield: viewShield, backup: viewBackup, xmas: viewXmas };
   async function load() {
     root.textContent = '';
     const bar = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px' }, ...tabs.map(([id, t]) => { const b = h('button', { type: 'button', class: 'btn btn-sm ' + (id === tab ? 'btn-primary' : 'btn-ghost'), text: t }); b.addEventListener('click', () => { tab = id; load(); }); return b; }));
