@@ -184,6 +184,7 @@ const SITE = {
     "/edu-palbank/english",
     "/palacademy",
     "/palacademy/admin",
+    "/palacademy/link",
     "/paledubook",
     "/paledubook/admin",
     "/palparents",

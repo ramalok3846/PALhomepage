@@ -529,4 +529,44 @@
     (c) => { const s = c.rng.int(5, 14); let n = 0; for (let t = 1; t <= 9; t++) { const u = s - t; if (u >= 0 && u <= 9 && t > u) n++; } if (!n) return null; return make(c, { stem: `십의 자리 숫자가 일의 자리 숫자보다 크고, 두 숫자의 합이 $${s}$ 인 두 자리 수는 모두 몇 개인가요?`, answer: N(n, '개'), solution: [`십의 자리 숫자를 $t$, 일의 자리 숫자를 $u$ 라 하면 $t + u = ${s}$, $t > u$`, `조건에 맞는 $(t, u)$ 를 하나씩 찾으면 모두 $${n}$ 개`], cat: 4 }); },
     (c) => { const n = c.rng.int(2, 6); let v = 0; for (let k = 1; k <= n; k++) v += k * k; return make(c, { stem: `가로와 세로가 각각 $${n}$ 칸인 정사각형 모양의 격자판이 있습니다. 이 격자판에서 찾을 수 있는 크기가 다른 모든 정사각형의 개수는 모두 몇 개인가요?`, answer: N(v, '개'), solution: [`한 변이 $k$ 칸인 정사각형은 $(${n} - k + 1)^2$ 개예요`, `$k = 1, 2, \\dots, ${n}$ 일 때를 모두 더하면 $${v}$ 개`], cat: 4 }); }
   ], 3, 3);
+  /* ===== 4세대 문장형 문제 (시드 'W…'): 읽고 알맞은 계산을 골라야 하는 문장제 — 나이 차·양끝 포함·울타리 한 바퀴·비례배분 등 ===== */
+  engine.addExt('e_decimal_addsub', [
+    (c) => { const [p] = names3(c), A = c.rng.int(40, 120), B = c.rng.int(5, A - 5), tot = 2 * A - B; return make(c, { stem: `${p}네 집에서 어제 물을 $${(A / 10).toFixed(1)}$ L 사용했고, 오늘은 어제보다 $${(B / 10).toFixed(1)}$ L 더 적게 사용했습니다. 어제와 오늘 이틀 동안 사용한 물은 모두 몇 L인가요?`, answer: D(tot / 10, 1, 'L'), solution: [`오늘 사용한 물은 $${(A / 10).toFixed(1)} - ${(B / 10).toFixed(1)} = ${((A - B) / 10).toFixed(1)}$ L`, `이틀 동안은 $${(A / 10).toFixed(1)} + ${((A - B) / 10).toFixed(1)} = ${(tot / 10).toFixed(1)}$ L`] }); }
+  ], 3, 4);
+  engine.addExt('e_decimal_mult', [
+    (c) => { const pr = c.rng.int(5, 30) * 100, L = c.rng.int(11, 49), cost = (pr * L) / 10; return make(c, { stem: `리본 1m 의 값이 $${pr}$ 원입니다. 이 리본을 $${(L / 10).toFixed(1)}$ m 사면 값은 모두 얼마인가요?`, answer: N(cost, '원'), solution: [`$${pr} \\times ${(L / 10).toFixed(1)} = ${cost}$ 원`] }); }
+  ], 3, 4);
+  engine.addExt('e_frac_addsub', [
+    (c) => { const d = c.rng.int(6, 12), x = c.rng.int(1, 3), y = c.rng.int(1, 3); if (x + y >= d - 1) return null; const [p, q] = names3(c); return make(c, { stem: `피자 한 판을 똑같이 $${d}$ 조각으로 나누었습니다. ${p}가 $${x}$ 조각, ${q}가 $${y}$ 조각을 먹었다면 남은 피자는 한 판의 몇 분의 몇인가요?`, answer: Fr(d - x - y, d), solution: [`먹은 조각은 모두 $${x} + ${y} = ${x + y}$ 조각이므로 남은 조각은 $${d} - ${x + y} = ${d - x - y}$ 조각`, `한 판이 $${d}$ 조각이므로 $\\frac{${d - x - y}}{${d}}$`] }); }
+  ], 3, 4);
+  engine.addExt('e_measure', [
+    (c) => { const a = c.rng.int(2, 9), b = c.rng.int(5, 95), k = c.rng.int(2, 9); if ((100 * a + b) % k) return null; return make(c, { stem: `끈의 길이가 $${a}$ m $${b}$ cm 입니다. 이 끈을 똑같은 길이로 $${k}$ 도막이 되게 자르면 한 도막의 길이는 몇 cm인가요?`, answer: N((100 * a + b) / k, 'cm'), solution: [`$${a}$ m $${b}$ cm 는 $${100 * a + b}$ cm 로 단위를 맞춰요`, `$${100 * a + b} \\div ${k} = ${(100 * a + b) / k}$ cm`] }); }
+  ], 3, 4);
+  engine.addExt('e_mult', [
+    (c) => { const a = c.rng.int(5, 9), b = c.rng.int(4, 9), d = c.rng.int(4, 8), cc = c.rng.int(1, 30); if ((a * b + cc) % d) return null; return make(c, { stem: `학생들이 한 줄에 $${a}$ 명씩 $${b}$ 줄로 서 있습니다. 여기에 $${cc}$ 명이 더 와서 모두 한 줄에 $${d}$ 명씩 다시 설 때, 줄은 모두 몇 줄이 되나요?`, answer: N((a * b + cc) / d, '줄'), solution: [`처음 학생은 $${a} \\times ${b} = ${a * b}$ 명, 더 와서 모두 $${a * b + cc}$ 명`, `한 줄에 $${d}$ 명씩 서면 $${a * b + cc} \\div ${d} = ${(a * b + cc) / d}$ 줄`] }); }
+  ], 3, 4);
+  engine.addExt('e_addsub', [
+    (c) => { const [p] = names3(c), a = c.rng.int(38, 50), b = c.rng.int(20, 30), cc = c.rng.int(3, 12); if (b === cc) return null; return make(c, { stem: `${p}의 아버지는 $${a}$ 세입니다. ${p}는 아버지보다 $${b}$ 세 어리고, ${p}의 어머니는 아버지보다 $${cc}$ 세 어립니다. ${p}와 어머니의 나이는 몇 살 차이인가요?`, answer: N(Math.abs(b - cc), '살'), solution: [`${p}는 $${a} - ${b} = ${a - b}$ 세, 어머니는 $${a} - ${cc} = ${a - cc}$ 세`, `나이 차는 $${a - cc} - ${a - b} = ${Math.abs(b - cc)}$ 살`] }); }
+  ], 3, 4);
+  engine.addExt('e_range', [
+    (c) => { const k = c.rng.int(4, 12), n = c.rng.int(2 * k + 1, 9 * k), m = Math.ceil(n / k); if (n % k === 0) return null; return make(c, { stem: `연필을 낱개로는 팔지 않고 $${k}$ 자루씩 묶어서만 파는 가게가 있습니다. 연필이 $${n}$ 자루 필요할 때, 최소 몇 묶음을 사야 하나요?`, answer: N(m, '묶음'), solution: [`$${n} \\div ${k} = ${Math.floor(n / k)} \\cdots ${n % k}$ 이므로 $${Math.floor(n / k)}$ 묶음으로는 부족해요`, `부족한 만큼 한 묶음을 더 사야 하므로 $${m}$ 묶음`] }); }
+  ], 3, 4);
+  engine.addExt('e_clock', [
+    (c) => { const [p] = names3(c), d1 = c.rng.int(1, 12), d2 = c.rng.int(d1 + 4, 28); return make(c, { stem: `${p}는 12월 $${d1}$ 일부터 12월 $${d2}$ 일까지 매일 문제집을 한 쪽씩 풀었습니다. 문제집을 푼 날은 모두 며칠인가요? (시작한 날과 끝낸 날도 포함해요)`, answer: N(d2 - d1 + 1, '일'), solution: [`$${d2} - ${d1} = ${d2 - d1}$ 이지만 시작한 날도 세어야 해요`, `$${d2 - d1} + 1 = ${d2 - d1 + 1}$ 일`] }); }
+  ], 3, 4);
+  engine.addExt('e_ratio', [
+    (c) => { const [p, q] = names3(c), a = c.rng.int(2, 5), b = c.rng.int(2, 6), k = c.rng.int(2, 9); if (a === b) return null; return make(c, { stem: `사탕 $${(a + b) * k}$ 개를 ${p}와 ${q}가 $${a} : ${b}$ 로 나누어 가졌습니다. ${q}가 가진 사탕은 몇 개인가요?`, answer: N(b * k, '개'), solution: [`전체를 $${a} + ${b} = ${a + b}$ 로 나누면 한 몫은 $${(a + b) * k} \\div ${a + b} = ${k}$ 개`, `${q}의 몫은 $${b}$ 이므로 $${k} \\times ${b} = ${b * k}$ 개`] }); }
+  ], 3, 4);
+  engine.addExt('e_proportion', [
+    (c) => { const m = c.rng.int(2, 6), n = c.rng.int(3, 20), p = c.rng.int(4, 15); return make(c, { stem: `어떤 프린터는 $${m}$ 분 동안 $${p * m}$ 장을 인쇄합니다. 같은 빠르기로 $${n}$ 분 동안 인쇄하면 모두 몇 장을 인쇄하나요?`, answer: N(p * n, '장'), solution: [`1분에 인쇄하는 장수는 $${p * m} \\div ${m} = ${p}$ 장`, `$${n}$ 분 동안은 $${p} \\times ${n} = ${p * n}$ 장`] }); }
+  ], 3, 4);
+  engine.addExt('e_area', [
+    (c) => { const d = c.rng.int(2, 6), a = d * c.rng.int(2, 8), b = d * c.rng.int(2, 8); return make(c, { stem: `가로 $${a}$ m, 세로 $${b}$ m 인 직사각형 모양의 밭 둘레에 $${d}$ m 간격으로 말뚝을 박으려고 합니다. 네 모퉁이에도 말뚝을 박는다면 말뚝은 모두 몇 개 필요한가요?`, answer: N((2 * (a + b)) / d, '개'), solution: [`밭의 둘레는 $2 \\times (${a} + ${b}) = ${2 * (a + b)}$ m`, `한 바퀴를 도는 길에서는 처음과 끝이 만나므로 말뚝은 $${2 * (a + b)} \\div ${d} = ${(2 * (a + b)) / d}$ 개`] }); }
+  ], 3, 4);
+  engine.addExt('e_average', [
+    (c) => { const a = c.rng.int(140, 160), b = c.rng.int(138, 162), v = 5 * a - 4 * b; if (v < 120 || v > 185 || a === b) return null; return make(c, { stem: `학생 5 명의 키의 평균이 $${a}$ cm 였습니다. 한 명이 전학을 가자 나머지 4 명의 키의 평균이 $${b}$ cm 가 되었습니다. 전학 간 학생의 키는 몇 cm인가요?`, answer: N(v, 'cm'), solution: [`5명의 키의 합은 $${a} \\times 5 = ${5 * a}$ cm`, `남은 4명의 키의 합은 $${b} \\times 4 = ${4 * b}$ cm`, `전학 간 학생의 키는 $${5 * a} - ${4 * b} = ${v}$ cm`] }); }
+  ], 3, 4);
+  engine.addExt('e_pattern', [
+    (c) => { const n = c.rng.int(6, 25); return make(c, { stem: `블록을 첫째 줄에 1개, 둘째 줄에 2개, 셋째 줄에 3개처럼 한 줄에 1개씩 더 늘려 가며 계단 모양으로 쌓습니다. $${n}$ 줄까지 쌓으려면 블록은 모두 몇 개 필요한가요?`, answer: N((n * (n + 1)) / 2, '개'), solution: [`$1 + 2 + 3 + \\dots + ${n}$ 을 구해요`, `처음과 끝을 짝지으면 합이 $${n + 1}$ 인 쌍이 $${n} \\div 2$ 개 → $${n} \\times ${n + 1} \\div 2 = ${(n * (n + 1)) / 2}$ 개`], cat: 4 }); }
+  ], 3, 4);
 })(typeof window !== 'undefined' ? window : globalThis);

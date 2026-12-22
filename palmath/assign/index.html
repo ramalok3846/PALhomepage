@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학원 과제 — PALMath</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/figures.js"></script><script src="../js/engine.js"></script><script src="../js/curriculum.js"></script>
+<script src="../js/topics-elem1.js"></script><script src="../js/topics-elem2.js"></script><script src="../js/topics-mid.js"></script><script src="../js/topics-high1.js"></script><script src="../js/topics-high2.js"></script>
+<script src="../js/store.js"></script>
+<script src="../js/bank.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261120b" defer></script>
+<script src="../js/app.js"></script>
+<noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+</head>
+<body>
+<main class="wrap page" id="root"></main>
+<script>
+(async () => {
+  const { $, el } = PM;
+  await PM.boot({ require: true, active: 'home/', tour: false });
+  const root = $('#root'), qs = new URLSearchParams(location.search), aid = qs.get('a'), id = qs.get('i'), preview = qs.get('preview') === '1';
+  const st = PAL.store, B = PAL.bank, base = (p) => `palacademy/plink/${p}`;
+  const fail = (m) => PM.mount(root, el('div', { class: 'card empty' }, m, ' ', el('a', { href: '/palacademy/link/' }, '내 학원 연결·과제 보기')));
+  if (!aid || !id || !/^[-\w]{3,40}$/.test(aid) || !/^[-\w]{3,40}$/.test(id)) return fail('과제 주소가 올바르지 않아요.');
+  let A = null; try { A = await palDb.get(base(`assign/${aid}/${id}`)); } catch (e) { A = null; }
+  if (!A) return fail('과제를 찾을 수 없거나 볼 권한이 없어요. 학원에 연결했는지 확인해 주세요.');
+  let mine = null; try { mine = await palDb.get(base(`mine/${PM.user.uid}/${aid}`)); } catch (e) { mine = null; }
+  const sid = mine && mine.sid;
+  if (!preview && !(sid && A.target && A.target.sids && A.target.sids[sid])) return fail('이 과제는 내게 배정되지 않았어요.');
+  let done = null; if (!preview && sid) { try { done = await palDb.get(base(`results/${aid}/${id}/${sid}`)); } catch (e) { done = null; } }
+  let items = []; try { items = JSON.parse(A.items); } catch (e) { items = []; }
+  const qs2 = items.map((a) => { const it = { info: { level: a[0], grade: a[1], semester: a[2], revision: a[3], chapter: a[4] }, seed: a[5], tier: a[6], kind: a[7], style: a[8], id: a[9] }; let q = null; try { q = B.regen(it); } catch (e) { q = null; } return q ? { it, q } : null; }).filter(Boolean);
+  const head = [el('div', { class: 'kicker' }, '학원 과제'), el('h1', {}, A.title), el('p', { class: 'lead' }, `${qs2.length}문제` + (A.due ? ` · 기한 ${new Date(A.due).toLocaleDateString('ko-KR')}` : '') + (preview ? ' · 미리보기(정답 보기)' : ''))];
+  if (done) return PM.mount(root, ...head, el('div', { class: 'card' }, el('h2', { style: 'margin-top:0' }, `제출했어요: ${done.correct} / ${done.total}`), el('p', { class: 'muted' }, new Date(done.at).toLocaleString('ko-KR') + ' 제출 · 한 번만 낼 수 있어요. 다시 풀어야 하면 선생님께 말씀드려 주세요.')));
+  if (!qs2.length) return PM.mount(root, ...head, el('div', { class: 'card empty' }, '불러올 수 있는 문제가 없어요(문제은행이 갱신돼 일부가 바뀌었을 수 있어요). 선생님께 알려 주세요.'));
+  const cards = qs2.map(({ q }, i) => { const c = PM.questionCard(q, { number: i + 1 }); return c; });
+  cards.forEach((c) => { Array.from(c.querySelectorAll('.q-actions')).forEach((a) => (a.hidden = true)); });
+  const out = el('div', { class: 'card', hidden: true });
+  const fin = el('button', { class: 'btn btn-primary', onclick: async () => {
+    let ok = 0, tot = 0, marks = '';
+    qs2.forEach(({ it, q }, i) => {
+      const c = cards[i], r = c.read(), empty = r === null || r === '' || (Array.isArray(r) && !r.length), good = empty ? false : (q.kind === 'essay' ? null : PAL.check(q, r));
+      if (good !== null) { tot++; if (good) ok++; if (!preview) st.recordAnswer(Object.assign({}, it.info), q, good, { mine: empty ? '' : r }); }
+      marks += good === null ? '-' : good ? '1' : '0'; c.reveal(empty ? null : r, good, '');
+    });
+    fin.hidden = true; out.hidden = false;
+    PM.mount(out, el('h2', { style: 'margin-top:0' }, `결과: ${tot}문제 중 ${ok}문제 정답`), el('p', { class: 'muted' }, preview ? '미리보기라 저장하지 않았어요.' : '결과를 학원에 보냈어요. (서술형은 채점하지 않아요)'));
+    if (!preview && sid) { try { await palDb.set(base(`results/${aid}/${id}/${sid}`), { uid: PM.user.uid, at: Date.now(), correct: ok, total: tot, marks, n: qs2.length }); } catch (e) { PM.toast('결과를 학원에 보내지 못했어요. 잠시 후 다시 시도해 주세요'); fin.hidden = false; } }
+    out.scrollIntoView({ behavior: 'smooth' });
+  } }, preview ? '채점해 보기' : '제출하고 채점하기');
+  PM.mount(root, ...head, cards, out, el('div', { class: 'row', style: 'margin:12px 0' }, fin));
+  PM.typeset(root);
+})();
+</script>
+</body>
+</html>

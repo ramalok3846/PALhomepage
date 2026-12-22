@@ -3470,6 +3470,62 @@
           }
         }
       },
+      "plink": {
+        "codes": {
+          "$code": {
+            ".read": "auth != null",
+            ".write": "auth != null && (newData.exists() ? root.child('palacademy').child('members').child(newData.child('aid').val()).child(auth.uid).exists() : root.child('palacademy').child('members').child(data.child('aid').val()).child(auth.uid).exists())",
+            ".validate": "$code.matches(/^[A-Z0-9]{8}$/) && newData.hasChildren(['aid','sid','name','aname','exp']) && newData.child('exp').isNumber() && newData.child('name').isString() && newData.child('name').val().length <= 30 && newData.child('aname').isString() && newData.child('aname').val().length <= 60"
+          }
+        },
+        "shares": {
+          "$aid": {
+            ".read": "auth != null && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()",
+            "$sid": {
+              ".write": "auth != null && (newData.exists() ? ((!data.exists() && newData.child('uid').val() === auth.uid && root.child('palacademy').child('plink').child('codes').child(newData.child('code').val()).child('aid').val() === $aid && root.child('palacademy').child('plink').child('codes').child(newData.child('code').val()).child('sid').val() === $sid && root.child('palacademy').child('plink').child('codes').child(newData.child('code').val()).child('exp').val() > now) || (data.exists() && data.child('uid').val() === auth.uid && newData.child('uid').val() === auth.uid)) : (data.child('uid').val() === auth.uid || root.child('palacademy').child('members').child($aid).child(auth.uid).exists()))",
+              ".validate": "newData.hasChildren(['uid','name','at','code']) && newData.child('name').isString() && newData.child('name').val().length <= 60"
+            }
+          }
+        },
+        "assign": {
+          "$aid": {
+            ".read": "auth != null && (root.child('palacademy').child('members').child($aid).child(auth.uid).exists() || root.child('palacademy').child('plink').child('shares').child($aid).child(root.child('palacademy').child('plink').child('mine').child(auth.uid).child($aid).child('sid').val()).child('uid').val() === auth.uid)",
+            "$id": {
+              ".write": "auth != null && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()",
+              ".validate": "newData.hasChildren(['title','createdAt','items','target']) && newData.child('title').isString() && newData.child('title').val().length <= 60 && newData.child('items').isString() && newData.child('items').val().length <= 30000"
+            }
+          }
+        },
+        "results": {
+          "$aid": {
+            "$id": {
+              ".read": "auth != null && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()",
+              "$sid": {
+                ".read": "auth != null && (root.child('palacademy').child('members').child($aid).child(auth.uid).exists() || root.child('palacademy').child('plink').child('shares').child($aid).child($sid).child('uid').val() === auth.uid)",
+                ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('palacademy').child('plink').child('shares').child($aid).child($sid).child('uid').val() === auth.uid && root.child('palacademy').child('plink').child('assign').child($aid).child($id).exists()) || (!newData.exists() && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()))",
+                ".validate": "newData.hasChildren(['uid','at','correct','total']) && newData.child('uid').val() === auth.uid && newData.child('correct').isNumber() && newData.child('total').isNumber()"
+              }
+            }
+          }
+        },
+        "mine": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        },
+        "summary": {
+          "$aid": {
+            ".read": "auth != null && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()",
+            "$sid": {
+              "$subject": {
+                ".write": "auth != null && (root.child('palacademy').child('plink').child('shares').child($aid).child($sid).child('uid').val() === auth.uid || (!newData.exists() && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()))",
+                ".validate": "($subject === 'math' || $subject === 'english' || $subject === 'science') && newData.hasChildren(['at','solved']) && newData.child('at').isNumber()"
+              }
+            }
+          }
+        }
+      },
       "myAcademies": {
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",

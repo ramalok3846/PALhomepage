@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 에듀북 문제 — PALMath</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/icons.js"></script><script src="../js/core.js"></script><script src="../js/store.js"></script><script src="../js/edubook-core.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261120b" defer></script>
+<script src="../js/app.js"></script>
+<noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+<style>
+.eb-q{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:#fff;cursor:pointer;margin-top:8px}
+.eb-q.on{border-color:var(--primary);background:#F6F3FF}.eb-q .no{font-weight:800;min-width:1.6em;color:var(--primary-deep)}
+.eb-q .meta{font-size:.78rem;color:var(--text-muted);margin-top:4px}.eb-ch{display:grid;gap:6px;margin-top:8px}
+.eb-ch button{text-align:left;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font:inherit;cursor:pointer}
+.eb-ch button.ok{border-color:#22a06b;background:#E8F7EF}.eb-ch button.no{border-color:#d33;background:#FDECEC}
+.eb-fig{max-width:100%;max-height:260px;margin:8px 0;border-radius:8px}.eb-sol{margin-top:10px;padding:10px 12px;border-radius:12px;background:#F6F3FF;font-size:.92rem}
+#sheet{display:none}
+@media print{body.printing>*:not(#sheet){display:none!important}body.printing #sheet{display:block}#sheet{font-size:11.5pt;color:#000}#sheet h2{margin:0 0 4px}#sheet .hd{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:12px}#sheet .pq{break-inside:avoid;margin:0 0 18px}#sheet .pq .ch{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;margin-top:6px}#sheet .pb{break-before:page}#sheet img{max-width:70%;max-height:220px}}
+</style>
+</head>
+<body>
+<main class="wrap page">
+  <h1>내 에듀북 문제</h1>
+  <p class="lead">PAL Edu Book 에 정리해 둔 수학 문제를 팔매스에서 풀고, 시험지로 인쇄해요. (내 책장의 문제만 보이고, 읽기만 해요)</p>
+  <section class="card sec" id="filters"></section>
+  <section class="sec" id="list"></section>
+  <section id="quiz" class="sec"></section>
+</main>
+<div id="sheet"></div>
+<script>
+(async () => {
+  const { $, el } = PM, E = PAL.edubook;
+  const u = await PM.boot({ active: 'edubook/' });
+  if (!u) return;
+  const uid = (PM.user && PM.user.uid) || window.__ebUid || '';
+  const root = $('#list'), fil = $('#filters');
+  if (!uid) { fil.replaceChildren(el('div', {}, el('b', {}, 'PAL 계정으로 로그인하면 내 에듀북 책장을 볼 수 있어요.'), el('div', { style: 'margin-top:10px' }, el('button', { class: 'btn btn-primary', onclick: () => PM.login() }, 'PAL 로그인')))); return; }
+  const db = () => window.palDb, join = (v) => !v ? '' : (Array.isArray(v) ? v : Object.keys(v).sort((a, b) => a - b).map((k) => v[k])).filter((x) => typeof x === 'string').join('');
+  const figs = new Map();
+  const figOf = (key) => { if (!figs.has(key)) figs.set(key, db().get(`paledubook/users/${uid}/blobs/${key}`).then((v) => { const b = join(v); return b ? 'data:image/jpeg;base64,' + b : ''; }).catch(() => '')); return figs.get(key); };
+  const S = { books: [], bid: '', qs: [], f: { unit: '', tier: '', q: '' }, pick: new Set(), page: 0 }, PER = 10;
+  const tex = (n) => PM.typeset(n);
+  const html = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+  try {
+    const b = (await db().get(`paledubook/users/${uid}/books`)) || {};
+    S.books = Object.entries(b).filter(([, v]) => v && !v.deleted).map(([id, v]) => Object.assign({ id }, v)).sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0));
+  } catch (e) { fil.replaceChildren(el('div', { class: 'empty' }, '책장을 읽지 못했어요. 잠시 후 다시 시도해 주세요.')); return; }
+  if (!S.books.length) { fil.replaceChildren(el('div', { class: 'empty' }, '내 Edu Book 책장이 비어 있어요. ', el('a', { href: '/paledubook/', style: 'color:var(--primary-deep);font-weight:700' }, 'Edu Book 열기'))); return; }
+  async function loadBook(bid) { S.bid = bid; S.pick.clear(); S.page = 0; S.qs = []; draw(); S.qs = E.flatten(bid, await db().get(`paledubook/users/${uid}/items/${bid}`)); draw(); }
+  const rows = () => { const k = S.f.q.trim().toLowerCase(); return S.qs.filter((x) => (!S.f.unit || x.unit === S.f.unit) && (!S.f.tier || String(x.tier) === S.f.tier) && (!k || (x.stem + ' ' + x.unit).toLowerCase().includes(k))); };
+  function draw() {
+    const units = Array.from(new Set(S.qs.map((x) => x.unit).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ko')), r = rows(), shown = r.slice(S.page * PER, S.page * PER + PER), pages = Math.ceil(r.length / PER), n = S.pick.size;
+    const sel = (label, val, opts, on) => el('label', { class: 'field', style: 'min-width:130px' }, el('span', { class: 'muted', style: 'font-size:.78rem' }, label), el('select', { onchange: (e) => on(e.target.value) }, opts.map(([v, t]) => el('option', { value: v, selected: String(v) === String(val) }, t))));
+    fil.replaceChildren(
+      el('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap;align-items:end' },
+        sel('책', S.bid, S.books.map((b) => [b.id, b.title || '(제목 없음)']), (v) => loadBook(v)),
+        sel('단원', S.f.unit, [['', '전체']].concat(units.map((x) => [x, x])), (v) => { S.f.unit = v; S.page = 0; draw(); }),
+        sel('난이도', S.f.tier, [['', '전체'], [1, '★'], [2, '★★'], [3, '★★★'], [4, '★★★★'], [5, '★★★★★']], (v) => { S.f.tier = v; S.page = 0; draw(); }),
+        el('label', { class: 'field', style: 'flex:1;min-width:140px' }, el('span', { class: 'muted', style: 'font-size:.78rem' }, '찾기'), el('input', { type: 'search', value: S.f.q, placeholder: '문제 · 단원', oninput: (e) => { S.f.q = e.target.value; S.page = 0; clearTimeout(draw.t); draw.t = setTimeout(() => { draw(); const i = fil.querySelector('input[type=search]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } }))),
+      el('div', { class: 'row between', style: 'margin-top:12px;flex-wrap:wrap;gap:8px' }, el('span', { class: 'muted' }, S.qs.length ? `수학 문제 ${r.length}개 · 선택 ${n}개` : (S.bid && !S.qs.length ? '문제를 불러오는 중이거나, 이 책에는 수학 "문제"가 없어요.' : '')),
+        el('div', { class: 'row', style: 'gap:8px' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { r.forEach((x) => S.pick.add(x.id)); draw(); } }, '보이는 문제 모두 선택'), n ? el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { S.pick.clear(); draw(); } }, '선택 해제') : null,
+          el('button', { class: 'btn btn-primary btn-sm', disabled: !r.length, onclick: () => start(n ? S.qs.filter((x) => S.pick.has(x.id)) : r) }, n ? `선택한 ${n}문제 풀기` : '보이는 문제 풀기'),
+          el('button', { class: 'btn btn-ghost btn-sm', disabled: !r.length, onclick: () => printSheet(n ? S.qs.filter((x) => S.pick.has(x.id)) : r) }, '시험지 인쇄'))));
+    root.replaceChildren(...shown.map((q, i) => {
+      const on = S.pick.has(q.id), d = el('div', { class: 'eb-q' + (on ? ' on' : ''), onclick: () => { if (on) S.pick.delete(q.id); else S.pick.add(q.id); draw(); } }, el('input', { type: 'checkbox', checked: on, tabindex: -1 }), el('span', { class: 'no' }, S.page * PER + i + 1),
+        el('div', { class: 'grow' }, el('div', { html: html(q.stem) }), q.choices.length ? el('div', { class: 'meta', html: q.choices.map((c, k) => '①②③④⑤⑥⑦⑧'[k] + ' ' + html(c)).join('&nbsp;&nbsp; ') }) : null, el('div', { class: 'meta' }, [q.unit, '★'.repeat(q.tier), E.gradable(q) ? '자동 채점' : '스스로 확인'].filter(Boolean).join(' · '))));
+      if (q.figKey) figOf(q.figKey).then((src) => { if (src) d.querySelector('.grow').prepend(el('img', { class: 'eb-fig', src, alt: '문제 그림' })); });
+      return d;
+    }), pages > 1 ? el('div', { class: 'row', style: 'justify-content:center;gap:10px;margin-top:14px' }, el('button', { class: 'btn btn-ghost btn-sm', disabled: S.page === 0, onclick: () => { S.page--; draw(); } }, '이전'), el('span', {}, `${S.page + 1} / ${pages}`), el('button', { class: 'btn btn-ghost btn-sm', disabled: S.page >= pages - 1, onclick: () => { S.page++; draw(); } }, '다음')) : null);
+    tex(root);
+  }
+  /* ---------- 풀기 ---------- */
+  function start(list) {
+    if (!list.length) return PM.toast('풀 문제가 없어요');
+    const box = $('#quiz'); let i = 0, ok = 0; const wrong = []; box.scrollIntoView({ behavior: 'smooth' });
+    const next = () => { if (i >= list.length) return done(); one(list[i]); };
+    function done() {
+      box.replaceChildren(el('div', { class: 'card' }, el('h2', {}, `${ok} / ${list.length} 맞았어요`), wrong.length ? el('p', { class: 'muted' }, `틀린 문제 ${wrong.length}개`) : el('p', {}, '모두 맞았어요! 🎉'),
+        el('div', { class: 'row', style: 'gap:8px;margin-top:10px' }, wrong.length ? el('button', { class: 'btn btn-primary', onclick: () => start(wrong) }, '틀린 문제 다시 풀기') : null, el('button', { class: 'btn btn-ghost', onclick: () => start(list) }, '처음부터 다시'), el('button', { class: 'btn btn-ghost', onclick: () => box.replaceChildren() }, '닫기'))));
+    }
+    function one(q) {
+      const card = el('div', { class: 'card' }), res = el('div'); let locked = false;
+      const finish = (good) => { if (locked) return; locked = true; if (good) ok++; else wrong.push(q); i++; res.append(el('div', { class: 'eb-sol' }, el('b', {}, good ? '정답이에요 👍' : '아쉬워요'), el('div', { html: '<b>정답</b> ' + (q.choice ? '①②③④⑤⑥⑦⑧'[q.answerNo - 1] + ' ' + html(q.choices[q.answerNo - 1]) : html(q.answer)) }), (q.steps.length || q.explain) ? el('div', { style: 'margin-top:6px', html: html(q.steps.length ? q.steps.join('\n') : q.explain) }) : null), el('button', { class: 'btn btn-primary', style: 'margin-top:12px', onclick: next }, i >= list.length ? '결과 보기' : '다음 문제')); tex(card); };
+      card.append(el('div', { class: 'muted', style: 'font-size:.8rem' }, `문제 ${i + 1} / ${list.length}` + (q.unit ? ' · ' + q.unit : '')), el('div', { style: 'font-size:1.05rem;margin-top:6px', html: html(q.stem) }));
+      if (q.figKey) figOf(q.figKey).then((src) => { if (src) card.insertBefore(el('img', { class: 'eb-fig', src, alt: '문제 그림' }), card.children[2] || null); });
+      if (q.choice) card.append(el('div', { class: 'eb-ch' }, q.choices.map((c, k) => { const b = el('button', { type: 'button', html: '<b>' + '①②③④⑤⑥⑦⑧'[k] + '</b> ' + html(c), onclick: () => { if (locked) return; const good = E.check(q, k + 1); b.classList.add(good ? 'ok' : 'no'); if (!good) b.parentNode.children[q.answerNo - 1].classList.add('ok'); finish(good); } }); return b; })));
+      else if (E.gradable(q)) { const inp = el('input', { type: 'text', placeholder: '정답', autocomplete: 'off', 'aria-label': '정답', style: 'max-width:260px' }); card.append(el('div', { class: 'row', style: 'gap:8px;margin-top:12px' }, inp, el('button', { class: 'btn btn-primary', onclick: () => { if (!locked) { inp.disabled = true; finish(E.check(q, inp.value)); } } }, '정답 확인'))); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!locked) { inp.disabled = true; finish(E.check(q, inp.value)); } } }); }
+      else card.append(el('p', { class: 'muted', style: 'margin-top:12px' }, '이 문제는 풀이를 종이에 적어 본 뒤 정답과 비교해 보세요.'), el('div', { class: 'row', style: 'gap:8px' }, el('button', { class: 'btn btn-ghost', onclick: () => { if (!locked) { locked = true; res.append(el('div', { class: 'eb-sol' }, el('div', { html: '<b>정답</b> ' + html(q.answer) }), (q.steps.length || q.explain) ? el('div', { style: 'margin-top:6px', html: html(q.steps.length ? q.steps.join('\n') : q.explain) }) : null), el('div', { class: 'row', style: 'gap:8px;margin-top:12px' }, el('button', { class: 'btn btn-primary', onclick: () => { locked = false; finish(true); } }, '맞았어요'), el('button', { class: 'btn btn-ghost', onclick: () => { locked = false; finish(false); } }, '틀렸어요'))); tex(card); } } }, '정답 보기')));
+      card.append(res); box.replaceChildren(card); tex(card);
+    }
+    next();
+  }
+  /* ---------- 시험지 인쇄 ---------- */
+  async function printSheet(list) {
+    const title = prompt('시험 이름', (S.books.find((b) => b.id === S.bid) || {}).title || '수학 시험'); if (title === null) return;
+    const withKey = confirm('정답·풀이를 둘째 장에 같이 인쇄할까요?\n(확인 = 같이 인쇄, 취소 = 시험지만)');
+    const sheet = $('#sheet'); sheet.replaceChildren();
+    const head = el('div', { class: 'hd' }, el('h2', {}, title), el('div', {}, '이름 ________  점수 ______ / ' + list.length * 1 + '문제'));
+    const body = el('div'); const key = el('div', { class: 'pb' }, el('h2', {}, title + ' — 정답 · 풀이'));
+    for (let i = 0; i < list.length; i++) {
+      const q = list[i], fig = q.figKey ? await figOf(q.figKey) : '';
+      body.append(el('div', { class: 'pq' }, el('div', { html: `<b>${i + 1}.</b> ` + html(q.stem) }), fig ? el('img', { src: fig, alt: '' }) : null, q.choices.length ? el('div', { class: 'ch', html: q.choices.map((c, k) => '<span>' + '①②③④⑤⑥⑦⑧'[k] + ' ' + html(c) + '</span>').join('') }) : null));
+      key.append(el('div', { class: 'pq', html: `<b>${i + 1}.</b> ` + (q.choice ? '①②③④⑤⑥⑦⑧'[q.answerNo - 1] + ' ' + html(q.choices[q.answerNo - 1]) : html(q.answer)) + ((q.steps.length || q.explain) ? '<div style="font-size:.9em;margin-top:3px">' + html(q.steps.length ? q.steps.join('\n') : q.explain) + '</div>' : '') }));
+    }
+    sheet.append(head, body); if (withKey) sheet.append(key); tex(sheet);
+    document.body.classList.add('printing'); setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 300);
+  }
+  loadBook(S.books[0].id);
+})();
+</script>
+</body>
+</html>

@@ -416,4 +416,17 @@
     (c) => { const a = c.rng.int(2, 9), d = c.rng.int(1, 6), n = c.rng.int(5, 15); return make(c, { stem: `첫째 달에 $${a}$ 만 원을 저금하고 매달 $${d}$ 만 원씩 저금액을 늘릴 때, $${n}$ 번째 달의 저금액(만 원)은?`, answer: N(a + (n - 1) * d), solution: [`$${a} + ${n - 1} \\times ${d} = ${a + (n - 1) * d}$`] }); },
     (c) => { const a = c.rng.int(1, 5), r = c.rng.pick([2, 3]), n = c.rng.int(3, 6); return make(c, { stem: `첫째 해 수입이 $${a}$ 억 원이고 매년 $${r}$ 배씩 늘어나는 회사의 $${n}$ 년째 수입(억 원)은?`, answer: N(a * r ** (n - 1)), solution: [`$${a} \\times ${r}^{${n - 1}} = ${a * r ** (n - 1)}$`] }); }
   ]);
+  /* ===== 4세대 문장형 문제 (시드 'W…'): 극장 좌석(등차수열)·복리 예금·조건부 확률·순간 속도 ===== */
+  engine.addExt('h_seq', [
+    (c) => { const a = c.rng.int(10, 30), d = c.rng.int(2, 5), n = c.rng.int(8, 20), v = (n * (2 * a + (n - 1) * d)) / 2; return make(c, { stem: `어느 극장의 첫째 줄에는 $${a}$ 석이 있고, 뒷줄로 갈수록 한 줄마다 $${d}$ 석씩 늘어납니다. 모두 $${n}$ 줄이 있을 때, 이 극장의 좌석은 모두 몇 석인가요?`, answer: N(v, '석'), solution: [`$k$ 번째 줄의 좌석 수는 $${a} + ${d}(k - 1)$ 이므로 첫째 항 $${a}$, 공차 $${d}$ 인 등차수열이에요`, `$S_{${n}} = \\frac{${n}(2 \\times ${a} + ${n - 1} \\times ${d})}{2} = ${v}$ 석`] }); }
+  ], 3, 4);
+  engine.addExt('h_explog', [
+    (c) => { const n = c.rng.int(1, 3), P = Math.pow(10, n) * c.rng.int(10, 90), v = (P * Math.pow(11, n)) / Math.pow(10, n); return make(c, { stem: `원금 $${P}$ 원을 연이율 $10\\%$ 의 복리로 $${n}$ 년 동안 예금했습니다. $${n}$ 년 뒤의 원리합계는 얼마인가요? (이자는 1년마다 원금에 더해져요)`, answer: N(v, '원'), solution: [`복리이므로 해마다 $1.1$ 배가 돼요`, `$${P} \\times 1.1^{${n}} = ${v}$ 원`] }); }
+  ], 3, 4);
+  engine.addExt('h_prob', [
+    (c) => { const a = c.rng.pick([60, 70, 40, 30, 50]), b = 100 - a, p = c.rng.int(1, 5), q = c.rng.int(1, 6); return make(c, { stem: `어느 공장에서 A 기계가 전체 제품의 $${a}\\%$, B 기계가 나머지 $${b}\\%$ 를 만듭니다. A 기계가 만든 제품의 불량률은 $${p}\\%$, B 기계가 만든 제품의 불량률은 $${q}\\%$ 입니다. 임의로 고른 제품이 불량품일 때, 이 제품이 A 기계에서 만들어졌을 확률은?`, answer: Fr(a * p, a * p + b * q), solution: [`불량품이면서 A 에서 만든 것: $${a} \\times ${p} = ${a * p}$, B 에서 만든 것: $${b} \\times ${q} = ${b * q}$ (퍼센트 단위)`, `A 에서 만들었을 확률은 $\\frac{${a * p}}{${a * p + b * q}} = ${tf(a * p, a * p + b * q)}$`], cat: 4 }); }
+  ], 3, 4);
+  engine.addExt('h_diff', [
+    (c) => { const v = c.rng.int(8, 30), t0 = c.rng.int(1, 4); return make(c, { stem: `지면에서 위로 던진 공의 $t$ 초 후의 높이가 $h(t) = -5t^2 + ${v}t$ (m) 라고 합니다. 던진 지 $${t0}$ 초 후의 순간 속도는 몇 m/s 인가요? (위로 향하는 방향을 양수로 해요)`, answer: N(-10 * t0 + v, 'm/s'), solution: [`순간 속도는 높이의 미분 $h'(t) = -10t + ${v}$`, `$h'(${t0}) = -10 \\times ${t0} + ${v} = ${-10 * t0 + v}$ m/s`] }); }
+  ], 3, 4);
 })(typeof window !== 'undefined' ? window : globalThis);
