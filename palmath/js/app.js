@@ -123,7 +123,7 @@
 
   /* ---------- 라우팅·인증 ---------- */
   const NAV = [['home/', '학습', 'book'], ['bank/', 'PALMathBank', 'file'], ['exam/', '시험', 'edit'], ['review/', '복습·오답', 'repeat'], ['streak/', '기록', 'chart'], ['book/', '교재', 'file'], ['org/', '단체', 'users'], ['curriculum-info/', '교육과정', 'map'], ['about/', '소개', 'info']];
-  const MORE = [['book/', '교재 만들기', 'file'], ['org/', 'PAL 아카데미(단체)', 'users'], ['curriculum-info/', '교육과정', 'map'], ['about/', 'PALMath 소개', 'info'], ['donate/', '자료 기부', 'gift'], ['student/', '학생 코드 로그인', 'key']];
+  const MORE = [['book/', '교재 만들기', 'file'], ['org/', 'PAL 아카데미(단체)', 'users'], ['curriculum-info/', '교육과정', 'map'], ['about/', 'PALMath 소개', 'info'], ['edubook/', '내 에듀북 문제', 'file'], ['donate/', '자료 기부', 'gift'], ['student/', '학생 코드 로그인', 'key']];
   const studentSession = () => { try { return JSON.parse(localStorage.getItem('palmath:stu') || 'null'); } catch (e) { return null; } };
 
   function renderNav(active) {

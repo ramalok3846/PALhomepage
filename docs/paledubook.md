@@ -103,3 +103,5 @@
 ## 남은 일
 - 수학 교재 (문제 영역은 이미 LaTeX 로 정리 가능 — 개념 · 단원 구조 · 그림 처리 다듬기)
 - 글자 읽기 시험: `node paledubook/tests/ocr.test.js` (규칙 + 실제 읽기 결과 나누기 24가지). 정확도 재기: `paledubook/tests/ocr-bench/` (합성 교재 30장, 읽기 전 그림 손보기로 평균 93.5% → 95.8%).
+
+- **전체 보기** 탭: PAL English + 내 Edu Book 통합 목록(`palacademy/src/allbank.jsx`). 팔매스 연동: `/palmath/edubook/` (palmath/README.md).
