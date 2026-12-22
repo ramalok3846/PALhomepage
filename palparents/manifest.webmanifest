@@ -13,9 +13,9 @@
   "categories": ["education"],
   "icons": [
     { "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "img/icon-192.png?v=20261222", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png?v=20261222", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-512.png?v=20261222", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "prefer_related_applications": false
 }
