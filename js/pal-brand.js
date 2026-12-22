@@ -96,3 +96,71 @@
   if (pick()) apply(); else plan();
   refresh();
 })();
+
+/* ---------- 크리스마스 꾸미기 ----------
+ * 파비콘(탭 아이콘)·홈 화면 아이콘을 크리스마스 시안(brand/xmas/a~d.svg)으로 바꾸고, 로고 칸에 산타 모자를 얹고, (켰다면) 눈을 내려요.
+ * 기본: 2026-12-22 ~ 2027-01-31(한국 시간) 자동, 시안 A. 관리자 > 사이트 관리 > 크리스마스(settings/xmas)에서 시안·기간·켜기/끄기를 바꿔요.
+ * 미리 보기: 주소 뒤에 ?xmas=a|b|c|d (켜기) 또는 ?xmas=off — 이 탭에서만 */
+(function () {
+  'use strict';
+  if (window.__palXmas) return; window.__palXmas = true;
+  var KEY = 'pal_xmas_cfg', FROM = Date.UTC(2026, 11, 21, 15, 0, 0), TO = Date.UTC(2027, 0, 31, 14, 59, 59);
+  var root = document.documentElement, shown = '';
+  var num = function (v) { v = Number(v); return v > 0 && isFinite(v) ? v : 0; };
+  function norm(v) { v = v && typeof v === 'object' ? v : {}; return { mode: v.mode === 'on' || v.mode === 'off' ? v.mode : 'auto', variant: /^[abcd]$/.test(v.variant) ? v.variant : 'a', from: num(v.from) || FROM, to: num(v.to) || TO, snow: v.snow === true, hat: v.hat !== false }; }
+  function cfg() { var c = null; try { c = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return norm(c); }
+  function preview() {
+    var q = ''; try { q = new URLSearchParams(location.search).get('xmas') || ''; if (q) sessionStorage.setItem('pal_xmas_pv', q); q = sessionStorage.getItem('pal_xmas_pv') || ''; } catch (e) {}
+    return q;
+  }
+  function state() {
+    var c = cfg(), pv = preview();
+    if (pv === 'off') return null;
+    if (/^[abcd]$/.test(pv)) { c.variant = pv; return c; }
+    if (c.mode === 'off') return null;
+    if (c.mode === 'on') return c;
+    var n = Date.now(); return n >= c.from && n <= c.to ? c : null;
+  }
+  var mo = null;
+  // 다른 스크립트가 나중에 넣는 일반 파비콘 링크는 '보조 아이콘'으로 내려서, 크리스마스 아이콘이 우선되게 해요
+  function demote() {
+    var ls = document.head ? document.head.querySelectorAll('link[rel~="icon"]:not(#pal-xmas-icon)') : [];
+    for (var i = 0; i < ls.length; i++) { if (ls[i].rel === 'icon' || /(^|\s)icon(\s|$)/.test(ls[i].rel)) { ls[i].setAttribute('data-xmas-was', ls[i].rel); ls[i].rel = 'alternate icon'; } }
+  }
+  function off() {
+    if (mo) { mo.disconnect(); mo = null; }
+    var was = document.querySelectorAll('link[data-xmas-was]'); for (var w = 0; w < was.length; w++) { was[w].rel = was[w].getAttribute('data-xmas-was'); was[w].removeAttribute('data-xmas-was'); }
+    root.removeAttribute('data-xmas'); root.removeAttribute('data-xmas-hat');
+    var l = document.getElementById('pal-xmas-icon'); if (l) l.remove();
+    var s = document.getElementById('pal-snow'); if (s) s.remove();
+    shown = '';
+  }
+  function on(c) {
+    var head = document.head; if (!head) return;
+    var sig = [c.variant, c.hat, c.snow].join();
+    if (shown === sig) return; off(); shown = sig;
+    root.setAttribute('data-xmas', c.variant); if (c.hat) root.setAttribute('data-xmas-hat', '');
+    if (!document.getElementById('pal-xmas-css')) { var k = document.createElement('link'); k.id = 'pal-xmas-css'; k.rel = 'stylesheet'; k.href = '/css/pal-xmas.css?v=20261222a'; head.appendChild(k); }
+    if (!head.querySelector('link[rel~="icon"][data-own-icon]')) { // 서비스가 자기 아이콘을 쓰는 페이지(PAL플레이스)는 그대로 둬요
+      demote(); var l = document.createElement('link'); l.id = 'pal-xmas-icon'; l.rel = 'icon'; l.type = 'image/svg+xml'; l.href = '/brand/xmas/' + c.variant + '.svg?v=20261222a'; head.insertBefore(l, head.firstChild);
+      if (typeof MutationObserver === 'function') { mo = new MutationObserver(function () { demote(); }); mo.observe(head, { childList: true }); }
+      var at = head.querySelectorAll('link[rel="apple-touch-icon"]'); for (var j = 0; j < at.length; j++) at[j].href = '/brand/xmas/' + c.variant + '-180.png?v=20261222a';
+    }
+    if (c.snow && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      var box = document.createElement('div'); box.id = 'pal-snow'; box.className = 'pal-snow'; box.setAttribute('aria-hidden', 'true');
+      for (var i = 0; i < 28; i++) { var f = document.createElement('i'); f.style.cssText = 'left:' + (Math.random() * 100).toFixed(1) + '%;--s:' + (3 + Math.random() * 5).toFixed(1) + 'px;--o:' + (.5 + Math.random() * .45).toFixed(2) + ';--d:' + (9 + Math.random() * 10).toFixed(1) + 's;--w:-' + (Math.random() * 14).toFixed(1) + 's;--x:' + (Math.round(Math.random() * 80) - 40) + 'px'; box.appendChild(f); }
+      (document.body || root).appendChild(box);
+    }
+  }
+  function run() { var c = state(); if (c) on(c); else if (shown) off(); }
+  function go() { run(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  // 최신 설정을 받아 와요 (받아 오지 못하면 저장해 둔 값·기본값으로)
+  try {
+    fetch('https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/xmas.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (v) { var before = JSON.stringify(cfg()); try { localStorage.setItem(KEY, JSON.stringify(v || null)); } catch (e) {} if (JSON.stringify(cfg()) !== before) run(); })
+      .catch(function () {});
+  } catch (e) {}
+  window.PalXmas = { state: state, refresh: run };
+})();
