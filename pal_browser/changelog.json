@@ -1,5 +1,16 @@
 [
   {
+    "version": "3.6.0",
+    "date": "2026-12-22",
+    "level": "minor",
+    "title": "AI 사이드바 · 확장 사이드 패널",
+    "notes": [
+      "Windows: 사이드바에서 PAL AI · Claude · Gemini · ChatGPT 를 골라 쓸 수 있어요. 각 대화는 전환해도 그대로 남고, \"새 탭에서 열기\"도 돼요",
+      "확장 프로그램의 사이드 패널(표준 side_panel)을 사이드바에 열어요. 팝업에서 패널을 여는 버튼도 동작해요",
+      "Claude 확장처럼 Chrome 전용 기능이 필요한 확장은 PALbrowser 에서 그대로 동작할 수 없어, 아이콘을 누르면 해당 서비스(Claude 웹)를 사이드바에 열어요"
+    ]
+  },
+  {
     "version": "3.5.0",
     "date": "2026-12-22",
     "level": "minor",
