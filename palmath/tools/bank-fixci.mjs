@@ -6,7 +6,7 @@ const jsDir = path.join(path.dirname(new URL(import.meta.url).pathname), '../js'
 ['core', 'figures', 'engine', 'curriculum', 'topics-elem1', 'topics-elem2', 'topics-mid', 'topics-high1', 'topics-high2', 'bank'].forEach((f) => require(path.join(jsDir, f + '.js')));
 const io = require('./bank-io.js'); const PAL = globalThis.PAL; const bank = io.readBank(); let fixed = 0, bad = 0;
 bank.entries.forEach((e) => {
-  if (!/^[XYZ]/.test(String(e[1]))) return;
+  if (!/^[XYZW]/.test(String(e[1]))) return;
   const x = bank.infos[e[0]], info = { level: x[0], grade: x[1], semester: x[2], revision: x[3], chapter: x[4] };
   let q = null; try { q = PAL.engine.make1(info, { seed: e[1], tier: e[2], kind: e[3], style: e[4] }); } catch (er) { q = null; }
   if (!q || PAL.bank.fp(q) !== e[5]) { bad++; return; }
