@@ -33,13 +33,13 @@ function idRow(u) {
   const val = h('span', { text: '불러오는 중…' }), note = h('p', { class: 'sub', hidden: true }), msg = msgBox();
   const btn = h('button', { type: 'button', class: 'mb-btn sm', text: '만들기' }), pwBtn = h('button', { type: 'button', class: 'mb-btn sm', text: '비밀번호 정하기', hidden: true }), del = h('button', { type: 'button', class: 'mb-btn sm', text: '지우기', hidden: true });
   let cur = '';
-  const paint = (id) => {
+  const paint = (id, auto) => {
     cur = id || ''; val.textContent = window.PalId.addr(cur) || '아직 없어요'; btn.textContent = cur ? '바꾸기' : '만들기'; del.hidden = !cur;
-    pwBtn.hidden = note.hidden = !(cur && noPw()); note.textContent = '비밀번호를 정하면 이 아이디로도 로그인할 수 있어요.';
+    pwBtn.hidden = !(cur && noPw()); note.hidden = !auto && pwBtn.hidden; note.textContent = (auto ? '이메일로 자동으로 만든 아이디예요. 바꿀 수 있어요. ' : '') + (cur && noPw() ? '비밀번호를 정하면 이 아이디로도 로그인할 수 있어요.' : '');
   };
   const pwFields = () => { const a = h('input', { type: 'password', autocomplete: 'new-password' }), b = h('input', { type: 'password', autocomplete: 'new-password' }); return { a, b, el: h('div', null, h('label', { class: 'mb-f' }, h('span', { text: '아이디 로그인에 쓸 비밀번호 (6자 이상)' }), a), h('label', { class: 'mb-f' }, h('span', { text: '비밀번호 확인' }), b)) }; };
   const pwBad = (f) => (f.a.value.length < 6 ? '비밀번호는 6자 이상으로 해 주세요.' : f.a.value !== f.b.value ? '비밀번호 두 칸이 달라요.' : '');
-  if (window.PalId) window.PalId.get().then((j) => paint(j.ok ? j.id : '')).catch(() => { val.textContent = '불러오지 못했어요'; });
+  if (window.PalId) window.PalId.get().then((j) => paint(j.ok ? j.id : '', j.auto)).catch(() => { val.textContent = '불러오지 못했어요'; });
   btn.addEventListener('click', async () => {
     const inp = h('input', { type: 'text', maxlength: 31, autocapitalize: 'none', spellcheck: 'false', value: cur, 'aria-label': 'PAL 아이디', placeholder: '영문 소문자로 시작 4~20자' });
     const out = h('div', { class: 'aa-note idh' }), full = h('p', { class: 'sub' }), f = noPw() ? pwFields() : null; window.PalId.hint(inp, out);
