@@ -3487,6 +3487,27 @@
             }
           }
         },
+        "assign": {
+          "$aid": {
+            ".read": "auth != null && (root.child('palacademy').child('members').child($aid).child(auth.uid).exists() || root.child('palacademy').child('plink').child('shares').child($aid).child(root.child('palacademy').child('plink').child('mine').child(auth.uid).child($aid).child('sid').val()).child('uid').val() === auth.uid)",
+            "$id": {
+              ".write": "auth != null && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()",
+              ".validate": "newData.hasChildren(['title','createdAt','items','target']) && newData.child('title').isString() && newData.child('title').val().length <= 60 && newData.child('items').isString() && newData.child('items').val().length <= 30000"
+            }
+          }
+        },
+        "results": {
+          "$aid": {
+            "$id": {
+              ".read": "auth != null && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()",
+              "$sid": {
+                ".read": "auth != null && (root.child('palacademy').child('members').child($aid).child(auth.uid).exists() || root.child('palacademy').child('plink').child('shares').child($aid).child($sid).child('uid').val() === auth.uid)",
+                ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('palacademy').child('plink').child('shares').child($aid).child($sid).child('uid').val() === auth.uid && root.child('palacademy').child('plink').child('assign').child($aid).child($id).exists()) || (!newData.exists() && root.child('palacademy').child('members').child($aid).child(auth.uid).exists()))",
+                ".validate": "newData.hasChildren(['uid','at','correct','total']) && newData.child('uid').val() === auth.uid && newData.child('correct').isNumber() && newData.child('total').isNumber()"
+              }
+            }
+          }
+        },
         "mine": {
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",

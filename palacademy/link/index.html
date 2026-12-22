@@ -25,12 +25,25 @@
   root.append(el('div', { class: 'kicker' }, 'PAL 아카데미'), el('h1', {}, '학원에 학습 현황 연결'));
   if (!u) { root.append(el('div', { class: 'card empty' }, el('p', {}, '내 PAL 계정으로 로그인한 뒤 연결할 수 있어요.'), el('button', { class: 'btn btn-primary', onclick: () => PalSSO.login({ popup: true }) }, 'PAL 로그인'))); return; }
   const mineBox = el('div', { class: 'sec' });
+  const taskBox = el('div', { class: 'sec' });
 
   async function drawMine() {
     const m = (await palDb.get('palacademy/plink/mine/' + u.uid)) || {}, ids = Object.keys(m);
     mineBox.replaceChildren(el('h2', {}, '내가 연결한 학원'), ...(ids.length ? ids.map((aid) => { const L = m[aid]; return el('div', { class: 'card', style: 'margin:8px 0' }, el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;align-items:center' }, el('b', {}, L.aname || '학원'), el('span', { class: 'muted' }, (L.name || '') + ' 학생'), el('span', { class: 'pill' }, Object.keys(SUB).filter((k) => !L.scopes || L.scopes[k] !== false).map((k) => SUB[k].split(' ')[1]).join('·') + ' 공유'), el('span', { class: 'grow' }),
       el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { await PalAcademyShare.pushAll(u.uid); toast('지금 학습 현황을 보냈어요'); } }, '지금 보내기'),
       el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { if (!confirm('연결을 끊을까요? 학원에 보낸 학습 요약도 지워요.')) return; try { try { await PalAcademyShare.clear(u.uid, aid, L.sid); } catch (e) { /* 이미 지워졌어요 */ } try { await palDb.set('palacademy/plink/shares/' + aid + '/' + L.sid, null); } catch (e) { /* 학원이 이미 끊은 연결이에요 */ } await palDb.set('palacademy/plink/mine/' + u.uid + '/' + aid, null); toast('연결을 끊었어요'); drawMine(); } catch (e) { toast('지금은 연결을 끊을 수 없어요. 잠시 후 다시 시도해 주세요'); } } }, '연결 끊기'))); }) : [el('p', { class: 'muted' }, '아직 연결한 학원이 없어요.')]));
+  }
+
+  /** 내 과제: 연결한 학원마다, 나에게 배정된 과제와 제출 여부 */
+  async function drawTasks() {
+    const m = (await palDb.get('palacademy/plink/mine/' + u.uid)) || {}, rows = [];
+    for (const aid of Object.keys(m)) {
+      let list = null; try { list = await palDb.get('palacademy/plink/assign/' + aid); } catch (e) { list = null; }
+      for (const id of Object.keys(list || {})) { const a = list[id]; if (!(a.target && a.target.sids && a.target.sids[m[aid].sid])) continue; let r = null; try { r = await palDb.get('palacademy/plink/results/' + aid + '/' + id + '/' + m[aid].sid); } catch (e) { r = null; } rows.push({ aid, id, a, r, aname: m[aid].aname }); }
+    }
+    rows.sort((x, y) => y.a.createdAt - x.a.createdAt);
+    taskBox.replaceChildren(el('h2', {}, '내 과제'), ...(rows.length ? rows.map((x) => el('div', { class: 'card', style: 'margin:8px 0' }, el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;align-items:center' }, el('b', {}, x.a.title), el('span', { class: 'muted' }, x.aname + ' · ' + (x.a.n || '') + '문제' + (x.a.due ? ' · 기한 ' + new Date(x.a.due).toLocaleDateString('ko-KR') : '')), el('span', { class: 'grow' }),
+      x.r ? el('span', { class: 'pill' }, '제출 ' + x.r.correct + '/' + x.r.total) : el('a', { class: 'btn btn-primary btn-sm', href: '/palmath/assign/?a=' + x.aid + '&i=' + x.id }, '풀기')))) : [el('p', { class: 'muted' }, '받은 과제가 없어요.')]));
   }
 
   if (code) {
@@ -53,7 +66,7 @@
         } }, '동의하고 연결하기'))));
     }
   } else root.append(el('p', { class: 'lead' }, '학원 선생님이 알려 준 연결 링크(또는 코드)로 들어오면 학습 현황을 학원에 공유할 수 있어요.'));
-  root.append(mineBox); drawMine();
+  root.append(taskBox, mineBox); drawMine(); drawTasks();
 })();
 </script>
 </body>
