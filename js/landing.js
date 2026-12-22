@@ -47,11 +47,7 @@
   function svcList() {
     var l = CFG && CFG.nav && CFG.nav.services;
     if (l && l.length) return l.map(function (x) { return { n: x.name, d: x.desc || '', h: x.url, ic: 'globe' }; });
-    // 기본 목록 + 연결된 서비스(js/connected-services.js)에서 빠진 주소를 자동으로 덧붙여요 (새 서비스 주소가 생기면 메뉴에도 나와요)
-    var have = {}, out = SERVICES.slice();
-    out.forEach(function (x) { have[x.h.replace(/\/+$/, '').toLowerCase()] = 1; });
-    (window.PalConnected || []).forEach(function (c) { if (!c || !c.url || !c.name || c.id === 'test') return; var k = c.url.replace(/\/+$/, '').toLowerCase(); if (have[k]) return; have[k] = 1; out.push({ n: c.name, d: c.desc || '', h: c.url, img: c.image || '', ic: 'globe' }); });
-    return out;
+    return SERVICES; // 메뉴에는 핵심 서비스만 — 나머지는 "전체 서비스 보기"(/services)에서 봐요. 다른 목록을 쓰려면 관리자 > 첫 화면 > 서비스 메뉴 목록에 적어요.
   }
   function buildNav() {
     if (!nav) return;
@@ -171,6 +167,8 @@
     var box = document.createElement('div'); box.className = 'ld-promo';
     var ok = false; try { ok = window.PalHome.promo(d, box); } catch (e) {}
     if (!ok) return;
+    var slot = $('[data-ld-slot="promo"]', m);
+    if (slot) { slot.appendChild(box); return; } // 구역 순서에 "큰 배너 자리"가 있으면 그 자리에
     var pos = (d.promo && d.promo.position) || 'top', hs = $('.ld-hero', m);
     if (pos === 'bottom') m.appendChild(box); else if (pos === 'middle' && hs) hs.after(box); else m.insertBefore(box, m.firstChild);
   }
@@ -202,7 +200,7 @@
   if (document.body.hasAttribute('data-ld-lp')) {
     var LP = 'https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/home/landing.json';
     var go = function () { getJson(LP).then(applyLanding); };
-    if (window.PalLanding) go(); else loadJs('/js/landing-render.js?v=20261222d', go);
+    if (window.PalLanding) go(); else loadJs('/js/landing-render.js?v=20261227a', go);
   }
 
   try { var fs = Number(localStorage.getItem('pal_fs')); if (fs >= 85 && fs <= 130) document.documentElement.style.fontSize = fs + '%'; } catch (e) {}
