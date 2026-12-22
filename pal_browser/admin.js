@@ -166,6 +166,7 @@
       var notice = el('input'); notice.type = 'text'; notice.maxLength = 300; notice.value = c.notice || ''; notice.placeholder = '앱 새 탭에 보여 줄 공지(선택)'; notice.className = 'adm-in'; box.appendChild(notice);
       var save = el('button', 'btn primary', '저장'); save.type = 'button'; var msg = el('span', 'small', '');
       save.addEventListener('click', function () {
+        if (state.mode !== 'fixed' && state.def && state.allowed.indexOf(state.def) < 0 && /^xmas-/.test(state.def) && !window.confirm('자동 변경이 켜져 있으면 "기본 아이콘"은 쓰이지 않아요. 크리스마스 아이콘으로 고정하려면 자동 변경을 "사용 안 함"으로 바꿔 주세요.\n\n이대로 저장할까요?')) return;
         if (state.locked && state.mode === 'fixed' && !state.def) { msg.textContent = ' 잠그려면 "기본 아이콘"을 먼저 지정하세요.'; return; }
         save.disabled = true;
         api({ action: 'admin-config-set', logoDefault: state.def, logoAllowed: state.allowed, logoLocked: state.locked, logoMode: state.mode, notice: notice.value }).then(function () { msg.textContent = ' 저장했어요. 켜져 있는 앱은 1분 안에 반영해요.'; }).catch(function () { msg.textContent = ' 저장하지 못했어요.'; }).then(function () { save.disabled = false; });

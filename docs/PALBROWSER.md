@@ -42,7 +42,7 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
    - 버전은 `version.txt`, 약관 버전은 `terms-version.txt`, 변경 내용은 `release-notes.txt`, 사용 중지할 버전은 `revoked.txt`(한 줄에 하나).
    - 서명 개인키 `keys\release-private.xml` 이 필요해요. **밖으로 내보내지 말고, 안전한 곳에 백업**하세요. 잃으면 새 키를 만들어 앱을 다시 배포해야 해요.
 2. 이 저장소에 `pal_browser/release.json`, `pal_browser/release.sig` 를 넣고 main 에 올려요 (사이트가 바로 보여 줘요).
-3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v3.3.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
+3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v3.4.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
 4. Actions > **palbrowser-release** 를 태그와 함께 실행해요. 서명된 목록과 해시가 다르면 올리지 않고, 올리기 전에 기존 파일을 `releases/backup/` 으로 복사해요.
 - `/api/download?status=pal_browser` 로 세 파일의 "준비됨" 상태를 볼 수 있어요.
 
@@ -92,6 +92,10 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
 - 탐색기는 아이콘을 **파일 경로로** 기억해요. 같은 경로의 파일을 바꿔도 다시 그리지 않으니, 아이콘마다 파일을 따로 두고(`%LOCALAPPDATA%\PALbrowser\logo\<id>.ico`) 앱이 바로가기의 경로를 바꾼 뒤 `SHCNE_UPDATEITEM` 을 알려요.
 - 그래서 바탕 화면 · 시작 메뉴 바로가기는 "모든 사용자용" 설치라도 **설치한 사람의 폴더**에 만들어요(모든 사용자 폴더의 바로가기는 앱이 못 고쳐요). 같은 PC의 다른 Windows 계정에는 바로가기가 생기지 않아요. 3.2.0 이하에서 올라오면 3.3.0 이상 설치 파일을 한 번 실행해야 바로가기가 옮겨져요.
 - **크리스마스 아이콘**: 원본 `icons-xmas\source.webp` → `tools\make-xmas-icons.ps1` (Windows .ico · 512px PNG), Android 는 `res\drawable-nodpi\fg_xmas_*`. 시즌 아이콘은 관리자가 순환 목록에 넣었을 때만 자동 변경에 섞여요. 지금 서명된 목록의 기본값(`logo.txt`)은 `xmas-pal` 이에요 — 크리스마스가 지나면 `logo.txt` 를 `pal` 로 바꿔 올리거나 관리자 화면에서 기본 아이콘을 지정하세요.
+
+## 확장 프로그램 (Windows, 내장 Edge 엔진)
+- 설정 › 브라우저 › 확장 프로그램에서 고른 확장을 불러와요. WebView2 에는 확장 툴바가 없어서 `src/Extensions.cs` 가 만들어요: 퍼즐 버튼(목록 · 툴바에 고정 · 옵션 페이지), 고정 아이콘, 팝업 창(`chrome-extension://<id>/<popup>`).
+- 팝업을 따로 띄우면 확장이 "현재 탭"을 팝업 자신으로 알아서, `chrome.tabs.query({active:true})` 가 보고 있는 페이지를 돌려주도록 보정 스크립트를 넣어요. 시험용 확장으로 탭 조회와 `tabs.sendMessage` 를 확인했어요. `activeTab` 만 의존하거나 브라우저 전용 API(사이드 패널 등)를 쓰는 확장은 일부만 동작할 수 있어요. Android 는 확장을 지원하지 않아요.
 
 ## 웹 엔진
 - Windows: 설정 › 브라우저 › 웹 엔진. 기본은 내장 Edge(WebView2). 설치돼 있으면 Chrome · Edge · Whale · Brave · Vivaldi · Opera · Firefox 의 **실제 창**으로 열 수 있고(Chromium 계열은 고른 프로필로), 설치되지 않은 브라우저는 목록에 나오지 않아요. 프로필(북마크 · 확장) 가져오기는 Chrome · Edge · Whale · Brave · Vivaldi. 다른 엔진으로 열면 AI 패널이 그 페이지를 읽을 수 없어요(내장 엔진에서만 돼요).
