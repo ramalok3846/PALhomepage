@@ -8,8 +8,9 @@ const ok = (c, m) => { if (!c) { fail++; console.log('FAIL ' + m); } else consol
 const data = {}; // 메모리 DB
 const get = (p) => p.split('/').reduce((o, k) => (o == null ? o : o[k]), data);
 const put = (p, v) => { const ks = p.split('/'); let o = data; ks.slice(0, -1).forEach((k) => { o[k] = o[k] || {}; o = o[k]; }); if (v === null || v === undefined) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = v; };
-const users = { U1: { uid: 'U1', email: 'a@x.com', providerData: [{ providerId: 'password' }] }, U2: { uid: 'U2', email: 'b@x.com', providerData: [{ providerId: 'google.com' }] }, U3: { uid: 'U3', email: 'c@x.com', providerData: [{ providerId: 'password' }], disabled: true } };
-const PW = { 'a@x.com': 'secret12' };
+const users = { U1: { uid: 'U1', email: 'a@x.com', providerData: [{ providerId: 'password' }] }, U2: { uid: 'U2', email: 'b@x.com', providerData: [{ providerId: 'google.com' }] }, U3: { uid: 'U3', email: 'c@x.com', providerData: [{ providerId: 'password' }], disabled: true }, U4: { uid: 'U4', email: 'owner@x.com', providerData: [{ providerId: 'password' }] } };
+data.admins = { U4: true };
+const PW = { 'a@x.com': 'secret12', 'owner@x.com': 'ownerpw1' };
 const admin = {
   auth: () => ({
     verifyIdToken: async (t) => { if (!users[t]) throw new Error('bad'); return { uid: t }; },
@@ -46,6 +47,12 @@ put('minors/U1', { status: 'pending', birth: '2020-01-01' }); r = await call({ a
 put('minors/U1', null);
 for (let i = 0; i < 9; i++) await call({ action: 'login', id: 'kim_02', password: 'bad' + i }, null, '9.9.9.9');
 r = await call({ action: 'login', id: 'kim_02', password: 'secret12' }, null, '8.8.8.8'); ok(r.status === 429, '많이 틀리면 잠시 막아요 (아이디 기준)');
+r = await call({ action: 'set', id: 'ramalok' }, 'U1'); ok(r.status === 400 && r.body.error === 'reserved', '일반 회원은 PAL 이름(ramalok)을 못 써요');
+r = await call({ action: 'set', id: 'admin' }, 'U4'); ok(r.status === 400, '관리자도 admin 같은 시스템 예약어는 못 써요');
+r = await call({ action: 'check', id: 'ramalok' }, 'U4'); ok(r.body.valid && r.body.available, '관리자에게는 ramalok 이 쓸 수 있다고 나와요');
+r = await call({ action: 'set', id: 'ramalok' }, 'U4'); ok(r.status === 200 && get('usernames/ramalok') === 'U4', '관리자는 ramalok 아이디를 만들 수 있어요');
+r = await call({ action: 'login', id: 'ramalok', password: 'ownerpw1' }); ok(r.status === 200 && r.body.customToken === 'CT_U4', 'ramalok 아이디로 로그인');
+r = await call({ action: 'login', id: 'RamaLok@ramalok.kr', password: 'ownerpw1' }); ok(r.status === 200 && r.body.customToken === 'CT_U4', '아이디@ramalok.kr 메일 주소 모양으로도 로그인');
 r = await call({ action: 'remove' }, 'U1'); ok(r.status === 200 && get('usernames/kim_02') === undefined && get('users/U1/username') === undefined, '아이디 지우기');
 // 자동 만들기
 const okc = { terms: true, privacy: true };

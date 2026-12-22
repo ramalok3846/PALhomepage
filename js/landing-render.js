@@ -64,7 +64,8 @@
     ],
     footer: { on: true, links: [{ label: '이용약관', url: '/terms' }, { label: '개인정보처리방침', url: '/privacy' }, { label: '환불 정책', url: '/refund' }, { label: '고객지원', url: '/support' }], text: '© {year} PAL. All rights reserved.' }
   };
-  var TYPES = { text: '글', cards: '카드', steps: '단계', faq: '자주 묻는 질문', cta: '행동 유도(버튼)' };
+  var TYPES = { text: '글', cards: '카드', steps: '단계', faq: '자주 묻는 질문', cta: '행동 유도(버튼)', hero: '맨 위 큰 화면 자리', promo: '큰 배너 자리', video: '소개 영상 자리' };
+  var SLOTS = { hero: 1, promo: 1, video: 1 }; // 내용이 없는 "자리" 구역 — 위아래로 옮겨서 화면에 나오는 순서를 정해요
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   function obj(x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
@@ -161,8 +162,10 @@
     return '<section class="ld-hero" data-edit="hero"><div>' + title + (h.lead ? '<div class="lead" data-edit="hero.lead"><p>' + fmt(h.lead) + '</p></div>' : '') +
       (h.buttons.length ? '<div class="cta">' + h.buttons.map(function (b, i) { return button(b, 'hero.buttons.' + i); }).join('') + '</div>' : '') + '</div></section>';
   }
-  function sectionHtml(s, i) {
+  function sectionHtml(s, i, c) {
     if (!s.on) return '';
+    if (s.type === 'hero') return c ? heroHtml(c) : '';
+    if (s.type === 'promo' || s.type === 'video') return '<div class="ld-slot" data-ld-slot="' + s.type + '" data-edit="sections.' + i + '"></div>';
     var p = 'sections.' + i, id = s.id ? ' id="' + esc(s.id) + '"' : '';
     var xs = (s.bg ? 'background:' + s.bg + ';' : '') + (s.color ? 'color:' + s.color + ';' : '') + (s.align ? 'text-align:' + s.align + ';' : '') + (s.pad ? 'padding-block:' + s.pad + 'px;' : '');
     var xc = (s.hideM ? ' hm' : '') + (s.hideD ? ' hd' : '');
@@ -194,7 +197,8 @@
     return '<footer class="ld-foot" data-edit="footer">' + (links.length ? '<nav aria-label="약관 및 정책">' + links.map(function (l) { return '<a href="' + esc(safeUrl(l.url)) + '">' + esc(l.label) + '</a>'; }).join('') + '</nav>' : '') +
       (f.text ? '<p>' + esc(f.text).replace('{year}', '<span class="yr">' + new Date().getFullYear() + '</span>') + '</p>' : '') + '</footer>';
   }
-  function mainHtml(c) { return heroHtml(c) + c.sections.map(sectionHtml).join(''); }
+  // 첫 화면은 기본으로 맨 위에 나와요. 구역에 "맨 위 큰 화면 자리"를 넣으면 그 순서로 옮겨져요.
+  function mainHtml(c) { var placed = c.sections.some(function (x) { return x.type === 'hero'; }); return (placed ? '' : heroHtml(c)) + c.sections.map(function (x, i) { return sectionHtml(x, i, c); }).join(''); }
 
   // 색·모양은 CSS 변수로만 바꿔요 (기존 토큰 위에 덮어써요)
   function styleCss(c) {

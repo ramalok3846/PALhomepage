@@ -829,6 +829,7 @@ const lpBtns = (arr) => lpRows(arr, (b) => [
 ], '버튼 추가', { label: '새 버튼', url: '/', style: 'primary' }, 3);
 
 function lpSectionBody(sec, rerender) {
+  if (['hero', 'promo', 'video'].includes(sec.type)) return [toggle('화면에 표시', () => sec.on, (v) => (sec.on = v)), h('p', { class: 'help', text: sec.type === 'hero' ? '맨 위 큰 화면(제목·설명·버튼)이 나오는 자리예요. 위아래로 옮기면 화면 순서가 바뀌어요. 내용은 위 "맨 위 큰 화면"에서 고쳐요.' : sec.type === 'promo' ? '큰 배너(슬라이드)가 나오는 자리예요. 위아래로 옮기면 그 순서에 나와요. 배너 내용은 "큰 배너" 설정에서 고쳐요. (이 자리를 넣지 않으면 기존 "위치" 설정을 따라요)' : '소개 영상이 나오는 자리예요. 위아래로 옮기면 그 순서에 나와요. 켜기·끄기는 광고 설정의 "소개 영상"에서 해요.' })];
   const out = [
     h('div', { class: 'grid2' },
       toggle('화면에 표시', () => sec.on, (v) => (sec.on = v)),
@@ -929,7 +930,7 @@ function buildLanding(ed) {
     secBox.textContent = '';
     L.sections.forEach((sec, i) => {
       const d = h('details', { class: 'item', 'data-sec': 'lp-sec-' + i, 'data-item-id': 'lp-sec-' + i },
-        h('summary', null, h('b', { text: (P.TYPES[sec.type] || '글') + ' · ' + (String(sec.title).replace(/\s+/g, ' ').slice(0, 24) || '(제목 없음)') + (sec.on ? '' : ' (숨김)') })),
+        h('summary', null, h('b', { text: (P.TYPES[sec.type] || '글') + (['hero', 'promo', 'video'].includes(sec.type) ? '' : ' · ' + (String(sec.title).replace(/\s+/g, ' ').slice(0, 24) || '(제목 없음)')) + (sec.on ? '' : ' (숨김)') })),
         h('div', { class: 'item-body' },
           lpSectionBody(sec, renderSecs),
           h('div', { class: 'row-btns' },
@@ -943,7 +944,7 @@ function buildLanding(ed) {
     });
     const add = h('div', { class: 'ai-row' });
     Object.keys(P.TYPES).forEach((t) => add.appendChild(h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: '+ ' + P.TYPES[t], onclick: () => {
-      const base = { type: t, on: true, id: '', alt: false, title: '새 구역', paragraphs: [] };
+      const base = { type: t, on: true, id: '', alt: false, title: ['hero', 'promo', 'video'].includes(t) ? (P.TYPES[t] || '') : '새 구역', paragraphs: [] };
       if (t === 'cards') base.items = [{ icon: 'star', title: '새 카드', text: '', url: '' }];
       if (t === 'steps' || t === 'faq') base.items = [{ title: '새 항목', text: '' }];
       if (t === 'cta') base.buttons = [{ label: '시작하기', url: 'login', style: 'primary' }];
@@ -952,7 +953,7 @@ function buildLanding(ed) {
     secBox.appendChild(add);
   };
   renderSecs();
-  ed.appendChild(section('lp-sec', '', '구역 (글 · 카드 · 단계 · 질문 · 버튼)', [h('p', { class: 'help', text: '구역을 추가·삭제·복제하고 순서를 바꿀 수 있어요. 오른쪽 미리보기에서 구역을 누르면 여기로 와요.' }), secBox]));
+  ed.appendChild(section('lp-sec', '', '구역 · 화면 순서 (글 · 카드 · 단계 · 질문 · 버튼 · 큰 화면/배너/영상 자리)', [h('p', { class: 'help', text: '구역을 추가·삭제·복제하고 순서를 바꿀 수 있어요. 오른쪽 미리보기에서 구역을 누르면 여기로 와요.' }), secBox]));
 
   ed.appendChild(section('lp-footer', '', '하단', [
     toggle('하단 표시', () => L.footer.on, (v) => (L.footer.on = v)),
@@ -1761,6 +1762,26 @@ function openAccount() {
   modalAcct.hidden = false;
 }
 $('#btn-account').addEventListener('click', openAccount);
+// 내 권한 점검: 내 등급·권한과, 관리자 화면이 읽는 데이터 중 어디가 막혀 있는지 보여 줘요 ("권한 거부"가 왜 뜨는지 알 수 있어요)
+async function permCheck() {
+  const p = me.perms, u = currentUser;
+  const PERM = [['edit', '홈페이지 편집'], ['publish', '게시'], ['hide', '숨김·공개'], ['history', '버전 관리'], ['accounts', '계정 관리'], ['consult', '상담'], ['billing', '요금·쿠폰'], ['notice', '통합 공지·메일'], ['legal', '약관·정책'], ['security', '보안'], ['roles', '관리자 등급(최고관리자)'], ['apikeys', '콘솔 키']];
+  const lines = [`등급: ${me.label}`, '', '권한'].concat(PERM.map(([k, t]) => `  ${p[k] ? '✓' : '✗'} ${t}`));
+  const reads = [['admins/' + u.uid, '내 관리자 등록', null], ['adminRoles/' + u.uid, '내 등급 기록', null], ['homePages', '페이지 편집본', 'edit'], ['consults', '상담', 'consult'], ['coupons', '쿠폰', 'billing'], ['benefitEvents', '혜택 이벤트', 'billing'], ['auditLog', '활동 기록', 'roles'], ['analytics', '방문 통계', null], ['legalHistory', '약관 이력', null], ['mailLog', '메일 기록', null]];
+  lines.push('', '데이터 읽기 점검');
+  for (const [path, label, need] of reads) {
+    try { await get(query(ref(db, path), limitToLast(1))); lines.push(`  ✓ ${label}`); }
+    catch (e) {
+      const denied = /permission/i.test(String((e && (e.code || e.message)) || ''));
+      const why = need ? (p[need] ? '내 등급에는 권한이 있는데도 거부돼요 → Firebase 규칙이 최신으로 게시됐는지 확인해 주세요' : `내 등급에 "${PERM.find((x) => x[0] === need)[1]}" 권한이 없어요`) : '규칙이 최신으로 게시됐는지 확인해 주세요';
+      lines.push(`  ✗ ${label} — ${denied ? '권한 거부: ' + why : '읽지 못했어요'}`);
+    }
+  }
+  lines.push('', '※ 권한은 최고관리자가 "계정 설정 > 관리자 등급"에서 바꿔요. 규칙은 database.rules.all.json 을 Firebase 콘솔에 게시해야 적용돼요.');
+  await askConfirm({ title: '내 권한 점검', message: lines.join('\n'), okText: '닫기' });
+}
+$('#btn-perm').addEventListener('click', () => { $('#user-pop').hidden = true; permCheck().catch((e) => toast('점검하지 못했어요: ' + (e.message || e), 'err')); });
+
 
 async function guard(btn, fn) {
   btn.disabled = true;

@@ -689,3 +689,4 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .card, .ac-card, .bl-wrap { border-radius: 18px; }
 .btn { border-radius: 12px; }
 .btn-primary { box-shadow: 0 6px 16px -10px rgba(108, 91, 208, .8); }
+#cf-msg { white-space: pre-line; max-height: 60vh; overflow: auto; }

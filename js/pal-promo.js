@@ -201,6 +201,8 @@
         io.observe(sec);
       }
       // 영상 자리(관리자 > 광고 > 소개 영상 위치): top 맨 위 · afterBanner 큰 배너 아래(기본) · afterHero 첫 화면 아래 · bottom 맨 아래
+      var vslot = main.querySelector('[data-ld-slot="video"]'); // 구역 순서의 "소개 영상 자리"가 있으면 그 자리에
+      if (vslot) { vslot.appendChild(sec); return true; }
       var pos = cfg.videoPos || 'afterBanner', hero = main.querySelector('.hero') || main.querySelector('.ld-hero');
       var anchor = pos === 'afterHero' ? (hero || main.querySelector('.promo') || main.querySelector('.ld-promo')) : (main.querySelector('.promo') || main.querySelector('.ld-promo') || hero);
       if (pos === 'top') main.insertBefore(sec, main.firstChild);
