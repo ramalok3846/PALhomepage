@@ -14,7 +14,8 @@ const P = () => window.palAuth;
 const BIRTH_V = '2026-11';
 
 // ---------- 작은 도구 ----------
-const guard = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { console.error(e); Mb.toast(Mb.errText(e), 'err'); } finally { btn.disabled = false; } };
+const denied = (e) => /permission/i.test(String((e && (e.code || e.message)) || ''));
+const guard = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { console.error(e); Mb.toast(denied(e) ? '저장하지 못했어요. 서버 설정(데이터베이스 규칙)이 아직 최신이 아닌 것 같아요. 관리자에게 알려 주세요.' : Mb.errText(e), 'err'); } finally { btn.disabled = false; } };
 const msgBox = () => { const m = h('div', { class: 'mb-msg', role: 'alert' }); m.say = (t, ok) => { m.textContent = t || ''; m.className = 'mb-msg' + (ok === 'info' ? ' info' : ok ? ' ok' : ''); }; return m; };
 const providers = (u) => (u.providerData || []).map((p) => p.providerId);
 const row = (k, v, action) => h('div', { class: 'mb-row' }, h('div', { class: 'k', text: k }), h('div', { class: 'v' }, v), h('div', null, action || null));

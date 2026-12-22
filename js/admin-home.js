@@ -1777,6 +1777,10 @@ async function permCheck() {
       lines.push(`  ✗ ${label} — ${denied ? '권한 거부: ' + why : '읽지 못했어요'}`);
     }
   }
+  // 쓰기 점검: 내 계정 설정(알림·환경설정)이 저장되는 경로 — 규칙이 최신으로 게시되지 않으면 여기서 막혀요 ("PERMISSION_DENIED" 가 이유 없이 뜨는 대표 원인)
+  lines.push('', '데이터 쓰기 점검 (내 계정 설정)');
+  try { await set(ref(db, `profiles/${u.uid}/prefs/_probe`), true); await set(ref(db, `profiles/${u.uid}/prefs/_probe`), null); lines.push('  ✓ 알림·환경설정 저장 (profiles/내 아이디/prefs)'); }
+  catch (e) { lines.push('  ✗ 알림·환경설정 저장 — 권한 거부: Firebase 규칙(database.rules.all.json)이 콘솔에 최신으로 게시되지 않았어요. 콘솔 > Realtime Database > 규칙에 파일 내용을 붙여넣고 "게시"해 주세요.'); }
   lines.push('', '※ 권한은 최고관리자가 "계정 설정 > 관리자 등급"에서 바꿔요. 규칙은 database.rules.all.json 을 Firebase 콘솔에 게시해야 적용돼요.');
   await askConfirm({ title: '내 권한 점검', message: lines.join('\n'), okText: '닫기' });
 }
