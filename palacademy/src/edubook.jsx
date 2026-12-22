@@ -2,14 +2,14 @@
 // 항목 모양: docs/paledubook.md 의 "데이터" 표 (problem · grammar · reading · listening 의 Q = {no, stem, choices[], answer, explain})
 import { useEffect, useMemo, useState } from 'react';
 import { AC } from './lib.js';
-import { AREA_NAME, flattenItems, toEbProblem } from './edubook-core.mjs';
+import { AREA_NAME, WORD_MODES, flattenItems, toEbProblem } from './edubook-core.mjs';
 import { Btn, Dialog, Rich } from './ui.jsx';
 import { BankTabs } from './bank.jsx';
 
 const PAGE = 10;
 export function EduBookDialog({ have, kind, onKind, onClose, onInsert }) {
   const [books, setBooks] = useState(null), [bid, setBid] = useState(''), [pool, setPool] = useState(null), [err, setErr] = useState('');
-  const [f, setF] = useState({ area: '', q: '' }), [page, setPage] = useState(0), [showAns, setShowAns] = useState(false), [picked, setPicked] = useState({});
+  const [f, setF] = useState({ area: '', q: '' }), [wm, setWm] = useState('choice'), [rand, setRand] = useState(10), [page, setPage] = useState(0), [showAns, setShowAns] = useState(false), [picked, setPicked] = useState({});
   const u = AC().S && AC().S.user;
   useEffect(() => {
     let on = true;
@@ -30,13 +30,15 @@ export function EduBookDialog({ have, kind, onKind, onClose, onInsert }) {
   const shown = rows.slice(page * PAGE, page * PAGE + PAGE), pages = Math.ceil(rows.length / PAGE), nPicked = Object.keys(picked).length;
   const toggle = (q) => setPicked((o) => { const n = Object.assign({}, o); if (n[q.id]) delete n[q.id]; else n[q.id] = q; return n; });
   const pickAll = () => setPicked((o) => { const n = Object.assign({}, o); rows.filter((x) => !(have || []).includes('eb:' + x.id)).forEach((x) => { n[x.id] = x; }); return n; });
+  const pickRandom = () => { const n = Math.min(100, Math.max(1, Number(rand) || 10)); const add = {}; rows.filter((x) => !picked[x.id] && !(have || []).includes('eb:' + x.id)).map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, n).forEach(([, x]) => { add[x.id] = x; }); setPicked((o) => Object.assign({}, o, add)); };
   return <Dialog title="문제은행" onClose={onClose} width={1000}
-    buttons={<><span className="bk-cnt">{nPicked ? `${nPicked}문항 선택` : '선택한 문항 없음'}</span>{nPicked > 0 && <Btn onClick={() => setPicked({})}>선택 해제</Btn>}<span className="grow" /><Btn onClick={onClose}>취소</Btn><Btn primary disabled={!nPicked} onClick={() => onInsert(Object.values(picked).map(toEbProblem), {})}>{nPicked ? `${nPicked}문항 넣기` : '문항 넣기'}</Btn></>}>
+    buttons={<><span className="bk-cnt">{nPicked ? `${nPicked}문항 선택` : '선택한 문항 없음'}</span>{nPicked > 0 && <Btn onClick={() => setPicked({})}>선택 해제</Btn>}<span className="grow" /><Btn onClick={onClose}>취소</Btn><Btn primary disabled={!nPicked} onClick={() => onInsert(Object.values(picked).map((x) => toEbProblem(x, { wordMode: wm, pool })), {})}>{nPicked ? `${nPicked}문항 넣기` : '문항 넣기'}</Btn></>}>
     <div className="bk">
       <BankTabs kind={kind} onKind={onKind} />
       <div className="bk-filters">
         <label className="bk-f"><span>책</span><select value={bid} onChange={(e) => { setBid(e.target.value); setPicked({}); }}>{(books || []).length ? books.map((b) => <option key={b.id} value={b.id}>{b.title || '(제목 없음)'}</option>) : <option value="">책이 없어요</option>}</select></label>
         <label className="bk-f"><span>영역</span><select value={f.area} onChange={(e) => setF(Object.assign({}, f, { area: e.target.value }))}><option value="">전체</option>{Object.entries(AREA_NAME).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+        {(pool || []).some((x) => x.area === 'word') && <label className="bk-f"><span>단어 시험 방식</span><select value={wm} onChange={(e) => setWm(e.target.value)}>{Object.entries(WORD_MODES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>}
         <label className="bk-f"><span>찾기</span><input type="search" value={f.q} placeholder="문장 · 단원" onChange={(e) => setF(Object.assign({}, f, { q: e.target.value }))} /></label>
       </div>
       <div className="bk-bar">
@@ -44,10 +46,11 @@ export function EduBookDialog({ have, kind, onKind, onClose, onInsert }) {
         <span className="grow" />
         <label className="bk-chk"><input type="checkbox" checked={showAns} onChange={(e) => setShowAns(e.target.checked)} /> 정답·풀이 보기</label>
         <button type="button" className="dbtn" disabled={!rows.length} onClick={pickAll}>보이는 문항 모두 고르기</button>
+        <span className="bk-rand">무작위 <input type="number" min="1" max="100" value={rand} onChange={(e) => setRand(e.target.value)} />개 <button type="button" className="dbtn" disabled={!rows.length} onClick={pickRandom}>고르기</button></span>
       </div>
       <div className="bk-list">
         {pool && !rows.length && !err && <div className="bk-empty">가져올 문제가 없어요. Edu Book 에서 문제 · 문법 · 리딩 · 리스닝으로 정리한 책만 들어와요.</div>}
-        {shown.map((q, i) => { const on = !!picked[q.id], had = (have || []).includes('eb:' + q.id), p = toEbProblem(q);
+        {shown.map((q, i) => { const on = !!picked[q.id], had = (have || []).includes('eb:' + q.id), p = toEbProblem(q, { wordMode: wm, pool });
           return <div key={q.id} className={'bk-q' + (on ? ' on' : '')} onClick={() => toggle(q)}>
             <div className="bk-qh"><input type="checkbox" checked={on} readOnly /><b>{page * PAGE + i + 1}</b><span>{AREA_NAME[q.area]}</span>{(q.unit || q.title) && <span>{q.unit || q.title}</span>}{q.tier > 0 && <span>{'★'.repeat(q.tier)}</span>}{had && <span className="bk-had">이미 넣음</span>}</div>
             <div className="bk-qb"><Rich tag="div" html={p.stem} />

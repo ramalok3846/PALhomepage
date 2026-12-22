@@ -13,4 +13,11 @@ t('지문은 문제 앞에, HTML 은 막고 줄바꿈은 <br>', () => { const p 
 t('수식은 $…$ 그대로, 단계별 풀이를 풀이로', () => { const p = toEbProblem(L[0]); assert.equal(p.stem, '$x^2=4$ 일 때 x?'); assert.equal(p.sols[0].body, '양변에 루트<br>$x=\\pm2$'); assert.equal(p.difficulty, 4); assert.equal(p.unit, '이차방정식'); });
 t('보기 없으면 단답형', () => { const p = toEbProblem(L[2]); assert.equal(p.type, '단답형'); assert.equal(p.answer, 'because'); assert.deepEqual(p.choices, []); });
 t('해설이 없으면 풀이 없음', () => { assert.deepEqual(toEbProblem(L[2]).sols, []); assert.equal(toEbProblem(L[1]).sols[0].title, '해설'); });
+
+const W = flattenItems('b2', { w1: { area: 'word', ord: 1, d: { word: 'abate', pron: '[əˈbeɪt]', pos: 'v.', meaning: '줄어들다', example: 'The storm abated.', exampleKo: '폭풍이 잦아들었다.' } }, w2: { area: 'word', ord: 2, d: { word: 'brisk', meaning: '활발한' } }, w3: { area: 'word', ord: 3, d: { word: 'candid', meaning: '솔직한' } }, w4: { area: 'word', ord: 4, d: { word: 'dwell', meaning: '살다' } }, w5: { area: 'word', ord: 5, d: { word: 'x' } } });
+t('단어: 뜻 없는 단어는 제외', () => assert.equal(W.length, 4));
+t('단어 뜻 쓰기(ko): 발음·품사 표시, 예문은 풀이로', () => { const p = toEbProblem(W[0], { wordMode: 'ko' }); assert.equal(p.type, '단답형'); assert.ok(p.stem.includes('abate [əˈbeɪt] (v.)')); assert.equal(p.answer, '줄어들다'); assert.equal(p.sols[0].title, '예문'); assert.ok(p.sols[0].body.includes('폭풍')); });
+t('단어 영어 쓰기(en): 뜻이 문제, 단어가 정답', () => { const p = toEbProblem(W[1], { wordMode: 'en' }); assert.ok(p.stem.includes('활발한')); assert.equal(p.answer, 'brisk'); });
+t('단어 객관식(choice): 보기 4개·정답 1개·같은 입력은 같은 보기', () => { const a = toEbProblem(W[0], { wordMode: 'choice', pool: W }), b = toEbProblem(W[0], { wordMode: 'choice', pool: W }); assert.equal(a.type, '객관식'); assert.equal(a.choices.length, 4); assert.equal(new Set(a.choices).size, 4); assert.equal(a.choices[Number(a.answer) - 1], '줄어들다'); assert.deepEqual(a.choices, b.choices); });
+t('단어 객관식: 단어가 4개 미만이면 뜻 쓰기로', () => { const p = toEbProblem(W[0], { wordMode: 'choice', pool: W.slice(0, 2) }); assert.equal(p.type, '단답형'); });
 console.log(pass + ' 통과');
