@@ -278,6 +278,7 @@ const SITE = {
     "/palparents/",
     "/palattend/",
     "/purpletalk/",
+    "/palmail/",
     "/korail-lcd/",
     "/dronegame/",
     "/3dpill/"
@@ -309,6 +310,7 @@ const SITE = {
     "/paledubook/admin",
     "/palparents",
     "/purpletalk",
+    "/palmail",
     "/korail-lcd",
     "/dronegame",
     "/3dpill"

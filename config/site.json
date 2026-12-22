@@ -145,6 +145,7 @@
     "/palparents/",
     "/palattend/",
     "/purpletalk/",
+    "/palmail/",
     "/korail-lcd/",
     "/dronegame/",
     "/3dpill/"
@@ -176,6 +177,7 @@
     "/paledubook/admin",
     "/palparents",
     "/purpletalk",
+    "/palmail",
     "/korail-lcd",
     "/dronegame",
     "/3dpill"

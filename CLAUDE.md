@@ -24,7 +24,7 @@
 
 ## 폴더 구조 (서비스별 폴더)
 - `site/` 일반 도메인 페이지(홈·로그인·가입·약관·고객지원 등) / `admin/` 관리자 화면
-- `pal_monitor/` · `poland-quiz/` · `pal-canva/` · `doraksil/`(도락실) · `birye-sikdang/`(비례식당) 서비스 폴더 (각 폴더에 index.html). `putreceipt`·`bbald_ai` 는 외부 서비스(프록시)라 같은 이름의 폴더를 만들면 안 돼요.
+- `pal_monitor/` · `poland-quiz/` · `pal-canva/` · `doraksil/`(도락실) · `birye-sikdang/`(비례식당) 서비스 폴더 (각 폴더에 index.html). `palmail/`(PAL Mail 화면 — 서버는 `lib/palmail-core.js`, 외부 메일 받기 Worker 는 `worker/palmail/`, 설정은 `docs/PALMAIL.md`). `putreceipt`·`bbald_ai` 는 외부 서비스(프록시)라 같은 이름의 폴더를 만들면 안 돼요.
 - `css/` `js/` 공용 에셋, `api/` Vercel 서버 함수(얇은 래퍼), `lib/` 서버 핵심 로직(Vercel·Worker 공용: *-core.js, firebase-admin-node.js=Vercel용, firebase-rest.js=Worker용), `worker/` Cloudflare Worker, `config/site.json` 라우팅 원본, `scripts/` 도구, `docs/` 문서, `tools/` 개발 도구(배포 안 됨)
 - `poland-quiz/` 는 사용자가 zip 으로 통째로 갈아끼우는 폴더예요. 구조를 바꾸지 않아요.
 
