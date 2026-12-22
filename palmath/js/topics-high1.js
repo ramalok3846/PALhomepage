@@ -182,4 +182,8 @@
     (c) => { const n = c.rng.int(4, 7); return make(c, { stem: `${n}개의 서로 다른 문자를 일렬로 나열하는 방법의 수는?`, answer: N(fact(n), '가지'), solution: [`$${n}! = ${fact(n)}$`] }); },
     (c) => { const n = c.rng.int(6, 12); return make(c, { stem: `${n}명 중 대표 3명을 뽑는 방법의 수는?`, answer: N(comb(n, 3), '가지'), solution: [`$_{${n}}\\mathrm{C}_{3} = ${comb(n, 3)}$`] }); }
   ]);
+  /* ===== 4세대 문장형 문제 (시드 'W…'): 이웃해서 서기 ===== */
+  engine.addExt('h_count', [
+    (c) => { const n = c.rng.int(4, 8); return make(c, { stem: `${n}명의 학생이 한 줄로 서서 기념 사진을 찍으려고 합니다. 그중 특정한 두 학생은 반드시 이웃해서 서야 할 때, 줄을 서는 방법은 모두 몇 가지인가요?`, answer: N(2 * fact(n - 1), '가지'), solution: [`이웃하는 두 학생을 한 묶음으로 보면 $${n - 1}$ 개를 일렬로 세우는 방법은 $${n - 1}!$ 가지`, `묶음 안에서 두 학생의 순서를 바꿀 수 있으므로 $${n - 1}! \\times 2 = ${2 * fact(n - 1)}$ 가지`], cat: 4 }); }
+  ], 3, 4);
 })(typeof window !== 'undefined' ? window : globalThis);

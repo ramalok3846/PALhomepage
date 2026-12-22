@@ -545,4 +545,22 @@
   engine.addExt('m_integers', [
     (c) => { const a = c.rng.int(2, 5), t = c.rng.int(-3, 8), k = c.rng.int(3, 9); return make(c, { stem: `어느 지역의 기온이 하루에 $${a}^\\circ\\text{C}$ 씩 일정하게 내려가고 있습니다. 오늘 낮 기온이 $${t}^\\circ\\text{C}$ 일 때, $${k}$ 일 뒤의 같은 시각 기온은 몇 $^\\circ\\text{C}$ 인가요?`, answer: N(t - a * k, '°C'), solution: [`$${k}$ 일 동안 내려간 기온은 $${a} \\times ${k} = ${a * k}^\\circ\\text{C}$`, `$${t} - ${a * k} = ${t - a * k}$, 즉 $${t - a * k}^\\circ\\text{C}$`] }); }
   ], 3, 3);
+  /* ===== 4세대 문장형 문제 (시드 'W…'): 따라잡기·정가와 할인·남은 돈 거꾸로·요금제 비교·평균 목표 ===== */
+  engine.addExt('m_lineq', [
+    (c) => { const [A, B] = two(c), v1 = c.rng.int(3, 8) * 2, dv = c.rng.int(2, 6) * 2, v2 = v1 + dv, t = c.rng.int(2, 5); if ((v1 * t) % dv) return null; const x = (v1 * t) / dv; return make(c, { stem: `${A}가 시속 $${v1}\\text{km}$ 로 걸어서 먼저 출발하고, $${t}$ 시간 뒤에 ${B}가 같은 곳에서 같은 방향으로 시속 $${v2}\\text{km}$ 로 자전거를 타고 출발했습니다. ${B}는 출발한 지 몇 시간 뒤에 ${A}를 따라잡나요?`, answer: N(x, '시간'), solution: [`${B}가 출발할 때 ${A}는 이미 $${v1} \\times ${t} = ${v1 * t}\\text{km}$ 앞서 있어요`, `1시간에 $${v2} - ${v1} = ${dv}\\text{km}$ 씩 가까워지므로 $${v1 * t} \\div ${dv} = ${x}$ 시간 뒤`] }); },
+    (c) => { const cost = c.rng.int(5, 40) * 1000, p = c.rng.pick([10, 20, 25, 30, 40, 50]), q = c.rng.pick([10, 20, 25, 30]); const list = (cost * (100 + p)) / 100, sale = (list * (100 - q)) / 100; if (!Number.isInteger(list) || !Number.isInteger(sale)) return null; return make(c, { stem: `원가가 $${cost}$ 원인 물건에 $${p}\\%$ 의 이익을 붙여 정가를 매겼습니다. 그런데 잘 팔리지 않아 정가의 $${q}\\%$ 를 할인하여 팔았습니다. 이 물건의 판매 가격은 얼마인가요?`, answer: N(sale, '원'), solution: [`정가는 $${cost} \\times ${(100 + p) / 100} = ${list}$ 원`, `정가의 $${q}\\%$ 를 할인한 가격은 $${list} \\times ${(100 - q) / 100} = ${sale}$ 원 (원가 기준이 아니라 정가 기준이에요)`] }); },
+    (c) => { const a = c.rng.int(3, 5), b = c.rng.int(3, 5), x = a * b * c.rng.int(3, 10) * 100, r = (x * (a - 1) * (b - 1)) / (a * b); return make(c, { stem: `${two(c)[0]}는 용돈의 $\\frac{1}{${a}}$ 을 문구점에서 쓰고, 남은 돈의 $\\frac{1}{${b}}$ 을 저금했더니 $${r}$ 원이 남았습니다. 처음 용돈은 얼마였나요?`, answer: N(x, '원'), solution: [`처음 용돈을 $x$ 원이라 하면 문구점에서 쓰고 남은 돈은 $x \\times \\frac{${a - 1}}{${a}}$ 원`, `저금하고 남은 돈은 $x \\times \\frac{${a - 1}}{${a}} \\times \\frac{${b - 1}}{${b}} = ${r}$ 이므로 $x = ${x}$ 원`] }); }
+  ], 3, 4);
+  engine.addExt('m_simul', [
+    (c) => { const s = c.rng.int(20, 90), k = c.rng.int(2, 4), d = c.rng.int(1, 6); if ((s - d) % (k + 1)) return null; const small = (s - d) / (k + 1), big = s - small; if (small < 1) return null; return make(c, { stem: `두 수의 합은 $${s}$ 입니다. 큰 수는 작은 수의 $${k}$ 배보다 $${d}$ 만큼 더 큽니다. 큰 수를 구하세요.`, answer: N(big), solution: [`작은 수를 $x$ 라 하면 큰 수는 $${k}x + ${d}$ 이므로 $x + ${k}x + ${d} = ${s}$`, `$x = ${small}$, 큰 수는 $${k} \\times ${small} + ${d} = ${big}$`] }); }
+  ], 3, 4);
+  engine.addExt('m_linfn', [
+    (c) => { const a = c.rng.int(1, 5) * 1000, p = c.rng.int(2, 6) * 100, b = a + c.rng.int(2, 8) * 1000, q = c.rng.int(1, p / 100 - 1) * 100; if (!q) return null; let t = 0; while (a + p * t <= b + q * t) t++; return make(c, { stem: `휴대전화 요금제 A 는 기본요금이 $${a}$ 원이고 통화 1분마다 $${p}$ 원이 더해지며, 요금제 B 는 기본요금이 $${b}$ 원이고 통화 1분마다 $${q}$ 원이 더해집니다. 한 달 통화 시간이 몇 분 이상이 되면 처음으로 B 가 A 보다 더 싸지나요? (통화 시간은 정수)`, answer: N(t, '분'), solution: [`$t$ 분 통화할 때 A 는 $${a} + ${p}t$ 원, B 는 $${b} + ${q}t$ 원`, `$${a} + ${p}t > ${b} + ${q}t$ 를 풀면 $t > ${(b - a) / (p - q)}$ 이므로 가장 작은 정수는 $${t}$ 분`] }); }
+  ], 3, 4);
+  engine.addExt('m_ineq', [
+    (c) => { const n = c.rng.int(3, 6), avg = c.rng.int(70, 85), goal = avg + c.rng.int(1, 5), sum = avg * n, need = goal * (n + 1) - sum; if (need > 100 || need < 50) return null; return make(c, { stem: `수학 시험을 $${n}$ 번 보았더니 평균이 $${avg}$ 점이었습니다. 다음 시험까지 합친 $${n + 1}$ 번의 평균을 $${goal}$ 점 이상으로 만들려면, 다음 시험에서 최소 몇 점을 받아야 하나요?`, answer: N(need, '점'), solution: [`지금까지의 합계는 $${avg} \\times ${n} = ${sum}$ 점`, `다음 시험 점수를 $x$ 라 하면 $\\frac{${sum} + x}{${n + 1}} \\ge ${goal}$ 이므로 $x \\ge ${need}$`, `따라서 최소 $${need}$ 점`] }); }
+  ], 3, 4);
+  engine.addExt('m_trig', [
+    (c) => { const tr = c.rng.pick([[3, 4, 5], [5, 12, 13], [8, 15, 17]]), k = c.rng.int(1, 3), L = tr[2] * k, d = tr[0] * k, h = tr[1] * k; return make(c, { stem: `길이가 $${L}\\text{m}$ 인 사다리를 벽에서 $${d}\\text{m}$ 떨어진 바닥에 세웠더니 사다리의 윗끝이 벽에 닿았습니다. 사다리의 윗끝은 바닥에서 몇 m 높이에 닿았나요?`, answer: N(h, 'm'), solution: [`사다리·바닥·벽이 직각삼각형을 이루므로 $h^2 + ${d}^2 = ${L}^2$`, `$h^2 = ${L * L - d * d}$ 에서 $h = ${h}$ m`] }); }
+  ], 3, 4);
 })(typeof window !== 'undefined' ? window : globalThis);
