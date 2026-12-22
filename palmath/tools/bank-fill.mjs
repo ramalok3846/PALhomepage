@@ -38,9 +38,11 @@ infos.forEach((info, ii) => ['B', 4, 5].forEach((t) => Object.keys(KINDS).forEac
 todo.sort((x, y) => y.need - x.need);
 const lines = []; let n = 0, budget = MAXC;
 for (const b of todo) {
-  const want = Math.min(Math.ceil(b.need * FACTOR) + 2, budget); if (want <= 0) break;
+  if (lines.length >= MAXC) break;
+  // 양보다 다양성: 칸마다 새 틀 문제를 PERCELL 개까지만 모으고(그 이상은 다음 실행에서), 같은 틀이라 빠지는 후보가 많으니 시도는 넉넉히 해요
+  const PERCELL = Number(opt.percell || process.env.PERCELL || 10), want = Math.min(Math.ceil(b.need * FACTOR) + 2, 400), maxAcc = Math.min(b.need, PERCELL), startLines = lines.length;
   const [kind, style] = KINDS[b.kd];
-  for (let j = 0; j < want; j++) {
+  for (let j = 0; j < want && lines.length - startLines < maxAcc; j++) {
     const o = { seed: `${PREFIX}${n++}`, tier: b.t === 'B' ? 2 : b.t, kind, style: style === 'single' && kind === 'choice' && j % 5 === 4 ? 'many' : style };
     let q = null; try { q = PAL.engine.make1(b.info, o); } catch (e) { q = null; }
     state[b.key].att++;
@@ -48,7 +50,6 @@ for (const b of todo) {
     { const sk = [b.info.level, b.info.grade, b.info.semester, b.info.chapter, o.style === 'multi' ? 'multi' : o.kind, SIG.sigOf(q)].join('|'); if ((sigCnt[sk] || 0) >= SIGCAP) { sigSkip++; continue; } sigCnt[sk] = (sigCnt[sk] || 0) + 1; }
     lines.push(JSON.stringify({ id: `${b.ii}.${o.seed}`, ii: b.ii, info: b.info, o, fp: fp(q), q: { stem: q.stem, figure: q.figure || null, kind: q.kind, choices: q.choices || null, correct: q.correct, correctSet: q.correctSet || null, ans: q.ans || null, answerText: q.answerText, answerPlain: q.answerPlain, unit: q.unit || '', solution: q.solution, tier: q.tier, ci: q.ci, topic: q.topic, style: q.style, sub: q.sub || null, expr: q.expr || null } }));
   }
-  budget -= want;
 }
 fs.writeFileSync(out, lines.join('\n') + (lines.length ? '\n' : ''));
 fs.writeFileSync(stateFile, JSON.stringify(state));
