@@ -16,10 +16,10 @@ PAL 아이디가 메일 주소(`아이디@ramalok.kr`)가 되는 메일 서비�
 ## 1. 외부로 보내기
 1. SendGrid 또는 Resend 에서 **도메인 `ramalok.kr` 을 인증**해요. 알려 주는 DNS 기록을 Cloudflare DNS 에 넣어요. (보내는 주소 하나만 인증한 상태로는 안 돼요)
 2. Vercel 환경변수(Production)
-   - `SENDGRID_API_KEY` 또는 `RESEND_API_KEY` (관리자 메일 발송과 같은 키. 둘 다 있으면 SendGrid)
+   - `SENDGRID_API_KEY` 또는 `RESEND_API_KEY` (관리자 메일 발송과 같은 키. 둘 다 있으면 **PAL Mail 은 Resend**, 관리자 메일은 SendGrid 를 써요)
    - `PALMAIL_EXTERNAL` = `on`
    - (선택) `PALMAIL_EXTERNAL_DAILY` = 하루 전체 외부 발송 한도. 기본 90. 발송 서비스 요금제에 맞춰요.
-3. 다시 배포해요.
+3. **Production** 배포를 다시 배포해요. (Preview 를 다시 배포하면 실제 사이트에 적용되지 않아요)
 
 ## 2. 외부에서 받기 (Cloudflare Email Routing)
 > 켜면 `ramalok.kr` 의 메일 받는 서버(MX)가 Cloudflare 로 바뀌어요. **지금 `…@ramalok.kr` 로 다른 곳(네이버웍스·Google Workspace 등)에서 메일을 받고 있다면 켜지 마세요.** 그 메일이 끊겨요.
@@ -34,6 +34,8 @@ PAL 아이디가 메일 주소(`아이디@ramalok.kr`)가 되는 메일 서비�
    ```
 3. Cloudflare → Email Routing 을 `ramalok.kr` 에 켜고, **Catch-all** 규칙을 "Send to a Worker → `palmail-inbound`" 로 정해요.
    - SPF(TXT) 기록은 도메인에 하나만 있어야 해요. 이미 있으면 합쳐요.
+   - 동작을 Worker 로 바꾼 **다음에** 켜요. `Drop` 인 채로 켜면 메일이 반송 없이 사라져요.
+   - `support0`~`support9` 도 회원이 메일 주소로 못 써요 (`support1`·`support2` 는 고객지원 전달 주소).
    - `admin@` · `postmaster@` 같은 관리용 주소는 회원이 가질 수 없고 거절돼요. 받아야 하면 Email Routing 에서 그 주소만 따로 전달 규칙을 만들어요(Catch-all 보다 먼저 적용돼요).
 4. 외부에서 내 주소로 한 통 보내 확인해요. 안 오면 Worker `palmail-inbound` 의 로그를 봐요. (401: 비밀값이 다름, 503: Vercel 에 비밀값이 없음)
 
