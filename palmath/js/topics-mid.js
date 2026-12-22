@@ -518,4 +518,31 @@
   engine.addExt('m_prob', [
     (c) => { const a = c.rng.int(3, 8), b = c.rng.int(2, 7); const n = a + b; return make(c, { stem: `빨간 공 $${a}$ 개, 파란 공 $${b}$ 개가 들어 있는 주머니에서 공을 한 개씩 두 번 꺼냅니다. 꺼낸 공은 다시 넣지 않을 때, 두 번 모두 빨간 공일 확률은?`, answer: Fr(a * (a - 1), n * (n - 1)), solution: [`첫 번째 빨간 공: $\\frac{${a}}{${n}}$, 꺼낸 공을 넣지 않으므로 두 번째는 $\\frac{${a - 1}}{${n - 1}}$`, `$\\frac{${a}}{${n}} \\times \\frac{${a - 1}}{${n - 1}} = ${tf(a * (a - 1), n * (n - 1))}$`] }); }
   ], 3, 2);
+  /* ===== 3세대 문장형·창의 문제 (시드 'Z…'): 만나는 시간·농도·일의 양·입장료·부등식 문장제·땅 넓이·세어 보기 ===== */
+  const NM3 = ['철수', '영희', '민수', '지혜', '준호', '서아', '하나', '다미'];
+  const two = (c) => { const a = c.rng.int(0, NM3.length - 1); let b = a; while (b === a) b = c.rng.int(0, NM3.length - 1); return [NM3[a], NM3[b]]; };
+  engine.addExt('m_lineq', [
+    (c) => { const [A, B] = two(c), v1 = c.rng.int(3, 9) * 2, v2 = c.rng.int(3, 9) * 2, t = c.rng.int(2, 6), D = (v1 + v2) * t; return make(c, { stem: `${A}와 ${B}는 $${D}\\text{km}$ 떨어져 있습니다. ${A}는 시속 $${v1}\\text{km}$, ${B}는 시속 $${v2}\\text{km}$ 로 서로를 향해 동시에 출발했습니다. 두 사람이 만나는 것은 출발한 지 몇 시간 뒤인가요?`, answer: N(t, '시간'), solution: [`두 사람은 1시간에 합쳐서 $${v1} + ${v2} = ${v1 + v2}\\text{km}$ 가까워져요`, `만나는 데 걸리는 시간은 $${D} \\div ${v1 + v2} = ${t}$ 시간`] }); },
+    (c) => { for (let k = 0; k < 60; k++) { const p = c.rng.pick([5, 10, 20, 25]), salt = c.rng.int(3, 24), w = (salt * 100) / p; if (!Number.isInteger(w)) continue; const tt = c.rng.int(w + 20, w + 400); if ((salt * 100) % tt) continue; const x = tt - w, nc = (salt * 100) / tt; return make(c, { stem: `농도가 $${p}\\%$ 인 소금물 $${w}\\text{g}$ 에 물 $${x}\\text{g}$ 을 더 넣었습니다. 새로 만들어진 소금물의 농도는 몇 %인가요?`, answer: N(nc, '%'), solution: [`처음 소금의 양은 $${w} \\times \\frac{${p}}{100} = ${salt}\\text{g}$ (물을 더 넣어도 소금의 양은 그대로예요)`, `소금물의 양은 $${w} + ${x} = ${tt}\\text{g}$ 이므로 농도는 $\\frac{${salt}}{${tt}} \\times 100 = ${nc}\\%$`] }); } return null; },
+    (c) => { const [A, B] = two(c), pr = c.rng.pick([[6, 3], [12, 4], [10, 15], [20, 5], [30, 6], [12, 6], [15, 10], [24, 8], [20, 30]]), a = pr[0], b = pr[1], v = (a * b) / (a + b); return make(c, { stem: `어떤 일을 ${A}가 혼자 하면 $${a}$ 일, ${B}가 혼자 하면 $${b}$ 일이 걸립니다. 두 사람이 함께 이 일을 하면 며칠이 걸리나요?`, answer: N(v, '일'), solution: [`전체 일을 $1$ 이라 하면 하루에 ${A}는 $\\frac{1}{${a}}$, ${B}는 $\\frac{1}{${b}}$ 만큼 해요`, `함께 하면 하루에 $\\frac{1}{${a}} + \\frac{1}{${b}} = \\frac{${a + b}}{${a * b}}$ 만큼 하므로 $${a * b} \\div ${a + b} = ${v}$ 일`] }); }
+  ], 3, 3);
+  engine.addExt('m_simul', [
+    (c) => { const pa = c.rng.int(5, 12) * 1000, pc = c.rng.int(2, 4) * 1000, a = c.rng.int(2, 12), k = c.rng.int(2, 12), n = a + k, tot = pa * a + pc * k; return make(c, { stem: `어느 박물관의 어른 입장료는 $${pa}$ 원, 어린이 입장료는 $${pc}$ 원입니다. 어른과 어린이 합쳐서 모두 $${n}$ 명이 입장했고 입장료 합계가 $${tot}$ 원일 때, 입장한 어른은 몇 명인가요?`, answer: N(a, '명'), solution: [`어른을 $x$ 명, 어린이를 $${n} - x$ 명이라 하면 $${pa}x + ${pc}(${n} - x) = ${tot}$`, `$${pa - pc}x = ${tot - pc * n}$ 에서 $x = ${a}$ 명`] }); }
+  ], 3, 3);
+  engine.addExt('m_ineq', [
+    (c) => { const p = c.rng.int(3, 9) * 100, q = c.rng.int(2, 9) * 500, mx = c.rng.int(8, 30), r = c.rng.int(1, p - 1), M = q + p * mx + r; return make(c, { stem: `한 개에 $${p}$ 원인 사탕을 사고 $${q}$ 원인 상자 하나에 담아 가려고 합니다. 가진 돈이 $${M}$ 원일 때, 살 수 있는 사탕은 최대 몇 개인가요?`, answer: N(mx, '개'), solution: [`사탕 값으로 쓸 수 있는 돈은 $${M} - ${q} = ${M - q}$ 원`, `사탕을 $x$ 개 산다면 $${p}x \\le ${M - q}$ 이므로 $x \\le ${((M - q) / p).toFixed(2)}$, 자연수 $x$ 의 최댓값은 $${mx}$ 개`] }); }
+  ], 3, 3);
+  engine.addExt('m_quadeq', [
+    (c) => { const x = c.rng.int(3, 15), d = c.rng.int(2, 9), A = x * (x + d); return make(c, { stem: `직사각형 모양의 땅이 있습니다. 가로의 길이가 세로의 길이보다 $${d}\\text{m}$ 더 길고, 넓이가 $${A}\\text{m}^2$ 일 때, 세로의 길이는 몇 m 인가요?`, answer: N(x, 'm'), solution: [`세로를 $x\\text{m}$ 라 하면 가로는 $(x + ${d})\\text{m}$ 이므로 $x(x + ${d}) = ${A}$`, `$x^2 + ${d}x - ${A} = 0$ 에서 $x = ${x}$ (길이는 양수)`] }); }
+  ], 3, 3);
+  engine.addExt('m_prime', [
+    (c) => { const n = c.rng.int(20, 200); return make(c, { stem: `1부터 $${n}$ 까지의 자연수 중에서 약수의 개수가 홀수인 수는 모두 몇 개인가요?`, answer: N(Math.floor(Math.sqrt(n)), '개'), solution: [`약수는 보통 짝을 지어 있으므로 개수가 홀수이려면 짝이 같은 수여야 해요, 즉 제곱수예요`, `$${n}$ 이하의 제곱수는 $1^2, 2^2, \\dots, ${Math.floor(Math.sqrt(n))}^2$ 로 $${Math.floor(Math.sqrt(n))}$ 개`], cat: 4 }); }
+  ], 3, 3);
+  engine.addExt('m_prob', [
+    (c) => { const s = c.rng.int(8, 11); let k = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (a + b >= s) k++; return make(c, { stem: `서로 다른 주사위 두 개를 동시에 던질 때, 나온 두 눈의 합이 $${s}$ 이상일 확률은?`, answer: Fr(k, 36), solution: [`모든 경우의 수는 $6 \\times 6 = 36$ 가지`, `눈의 합이 $${s}$ 이상인 경우를 모두 세면 $${k}$ 가지이므로 확률은 $${tf(k, 36)}$`], cat: 4 }); },
+    (c) => { const n = c.rng.int(5, 20); return make(c, { stem: `${n}명의 학생 중에서 회장 1명과 부회장 1명을 뽑으려고 합니다. 한 사람이 회장과 부회장을 함께 맡을 수 없을 때, 뽑는 방법은 모두 몇 가지인가요?`, answer: N(n * (n - 1), '가지'), solution: [`회장을 뽑는 방법은 $${n}$ 가지, 부회장은 회장을 뺀 $${n - 1}$ 명 중에서 뽑으므로 $${n - 1}$ 가지`, `$${n} \\times ${n - 1} = ${n * (n - 1)}$ 가지`], cat: 4 }); }
+  ], 3, 3);
+  engine.addExt('m_integers', [
+    (c) => { const a = c.rng.int(2, 5), t = c.rng.int(-3, 8), k = c.rng.int(3, 9); return make(c, { stem: `어느 지역의 기온이 하루에 $${a}^\\circ\\text{C}$ 씩 일정하게 내려가고 있습니다. 오늘 낮 기온이 $${t}^\\circ\\text{C}$ 일 때, $${k}$ 일 뒤의 같은 시각 기온은 몇 $^\\circ\\text{C}$ 인가요?`, answer: N(t - a * k, '°C'), solution: [`$${k}$ 일 동안 내려간 기온은 $${a} \\times ${k} = ${a * k}^\\circ\\text{C}$`, `$${t} - ${a * k} = ${t - a * k}$, 즉 $${t - a * k}^\\circ\\text{C}$`] }); }
+  ], 3, 3);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -36,6 +36,7 @@
       const hi = ln.search(H), left = (hi < 0 ? ln : ln.slice(0, hi)).trim(), right = hi < 0 ? '' : ln.slice(hi).trim();
       let L = left.replace(/^\d{1,4}\s*[.)]?\s+/, '');
       let pron = ''; L = L.replace(/(\[[^\]]{1,40}\]|\/[^/]{1,40}\/)/, (m) => { pron = m; return ' '; }).trim();
+      L = L.replace(/\s*[:：=\-–—]+\s*$/, '');                                                    // "apple: 사과" · "apple - 사과" · "apple = 사과"
       const toks = L.split(/\s+/).filter(Boolean); const pos = [];
       while (toks.length > 1 && POS.test(toks[toks.length - 1])) pos.unshift(toks.pop().replace(/\.?$/, '.'));
       const head = toks.join(' ');

@@ -59,7 +59,7 @@
   function genOne(info, topic, seed, o) {
     const rng = PAL.Rng(seed);
     const ctx = ctxFor(info, topic, rng, o);
-    ctx.ext = /^[XY]/.test(String(seed)); ctx.ext2 = /^Y/.test(String(seed)); // 시드가 X 로 시작하면 새로 추가한 문제 틀(addExt)도 쓰고, 그 밖의 시드는 예전과 똑같이 만들어요
+    ctx.ext = /^[XYZ]/.test(String(seed)); ctx.ext2 = /^[YZ]/.test(String(seed)); ctx.ext3 = /^Z/.test(String(seed)); // 시드가 X 로 시작하면 새로 추가한 문제 틀(addExt)도 쓰고, 그 밖의 시드는 예전과 똑같이 만들어요
     let idx = topic.gens.map((x, i) => i).filter((i) => { const x = topic.gens[i]; return !x.when || x.when(ctx); });
     if (o.concepts && o.concepts.length) { const f = idx.filter((i) => o.concepts.includes(conceptOf(topic, i))); if (f.length) idx = f; }
     const total = idx.reduce((a, i) => a + (topic.gens[i].w || 1), 0);
@@ -228,10 +228,10 @@
   }
 
   /** 새 문제 틀을 추가해요. 시드가 'X' 로 시작할 때만 뽑히므로, 이전 시드로 은행에 들어간 문제는 그대로 다시 만들어져요. */
-  function addExt(key, fns, w, gen) { // gen 2 = 시드가 'Y' 로 시작할 때만(2세대 틀) — 이미 'X' 시드로 은행에 들어간 문제가 달라지지 않도록 틀 묶음을 세대로 나눠요
+  function addExt(key, fns, w, gen) { // gen 2 = 시드가 'Y'·'Z' 로 시작할 때(2세대 틀), gen 3 = 'Z' 로 시작할 때만(3세대 틀) — 이미 'X' 시드로 은행에 들어간 문제가 달라지지 않도록 틀 묶음을 세대로 나눠요
     const t = byKey[key]; if (!t) throw new Error('no topic ' + key);
     const n = Math.max(1, t.concept.length); // 개념 필터에서 새 틀이 모두 '1번 개념'으로 몰리지 않도록, 추가한 순서대로 개념에 고르게 나눠 붙여요
-    fns.forEach((fn, i) => t.gens.push({ w: w || 3, c: Math.min(n - 1, Math.floor((i * n) / fns.length)), when: gen === 2 ? (ctx) => ctx.ext2 : (ctx) => ctx.ext, fn }));
+    fns.forEach((fn, i) => t.gens.push({ w: w || 3, c: Math.min(n - 1, Math.floor((i * n) / fns.length)), when: gen === 3 ? (ctx) => ctx.ext3 : gen === 2 ? (ctx) => ctx.ext2 : (ctx) => ctx.ext, fn }));
   }
   PAL.engine = { addExt, defTopic, resolve, generate, make1, lesson, outline, topics, byKey, clean, solutionHtml, formalize, conceptOf, strip };
 })(typeof window !== 'undefined' ? window : globalThis);
