@@ -15,7 +15,7 @@ export function flattenItems(bid, items) {
     const list = it.area === 'problem' ? [d] : (Array.isArray(d.questions) ? d.questions : []);
     list.forEach((q, k) => {
       if (!q || !q.stem) return;
-      out.push({ id: `${bid}:${iid}:${k}`, area: it.area, title: d.title || '', unit: d.unit || '', tier: Math.max(0, Math.min(5, Number(d.difficulty) || 0)), no: q.no || '', passage: String(ctx || ''), stem: String(q.stem), choices: Array.isArray(q.choices) ? q.choices.map(String) : [], answer: q.answer == null ? '' : String(q.answer), explain: String(q.explain || ''), steps: Array.isArray(d.steps) ? d.steps.map(String) : [] });
+      out.push({ id: `${bid}:${iid}:${k}`, figKey: it.area === 'problem' && d.fig && d.fig.key ? String(d.fig.key) : '', area: it.area, title: d.title || '', unit: d.unit || '', tier: Math.max(0, Math.min(5, Number(d.difficulty) || 0)), no: q.no || '', passage: String(ctx || ''), stem: String(q.stem), choices: Array.isArray(q.choices) ? q.choices.map(String) : [], answer: q.answer == null ? '' : String(q.answer), explain: String(q.explain || ''), steps: Array.isArray(d.steps) ? d.steps.map(String) : [] });
     });
   });
   return out;
@@ -36,6 +36,12 @@ function wordProblem(q, mode, pool) {
     }
   }
   return Object.assign(base, { type: '단답형', stem: '다음 영어 단어의 뜻을 쓰세요.<br>' + head, choices: [], answer: br(q.answer) });
+}
+/** Realtime Database 에 조각으로 저장된 그림(배열 또는 {0:…,1:…}) → 이어 붙인 base64 문자열 */
+export function joinChunks(v) {
+  if (!v) return '';
+  const list = Array.isArray(v) ? v : Object.keys(v).sort((a, b) => Number(a) - Number(b)).map((k) => v[k]);
+  return list.filter((x) => typeof x === 'string').join('');
 }
 /** 문제지 문항 모양으로 바꾸기 (enbank.jsx 의 toEnProblem 과 같은 모양) */
 export function toEbProblem(q, opt) {

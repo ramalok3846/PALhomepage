@@ -1,5 +1,5 @@
 // Edu Book 가져오기 변환 시험: node palacademy/tests/edubook.test.mjs
-import assert from 'node:assert'; import { flattenItems, toEbProblem } from '../src/edubook-core.mjs';
+import assert from 'node:assert'; import { flattenItems, joinChunks, toEbProblem } from '../src/edubook-core.mjs';
 let pass = 0; const t = (n, f) => { try { f(); pass++; console.log('PASS', n); } catch (e) { console.log('FAIL', n, e.message); process.exitCode = 1; } };
 const items = {
   i2: { area: 'reading', ord: 2, d: { title: 'Passage 1', passage: 'Hello <world>.\n\nSecond.', questions: [{ no: '1', stem: 'What?', choices: ['a', 'b', 'c'], answer: '2', explain: '이유' }, { no: '2', stem: 'Why?', choices: [], answer: 'because', explain: '' }] } },
@@ -20,4 +20,7 @@ t('단어 뜻 쓰기(ko): 발음·품사 표시, 예문은 풀이로', () => { c
 t('단어 영어 쓰기(en): 뜻이 문제, 단어가 정답', () => { const p = toEbProblem(W[1], { wordMode: 'en' }); assert.ok(p.stem.includes('활발한')); assert.equal(p.answer, 'brisk'); });
 t('단어 객관식(choice): 보기 4개·정답 1개·같은 입력은 같은 보기', () => { const a = toEbProblem(W[0], { wordMode: 'choice', pool: W }), b = toEbProblem(W[0], { wordMode: 'choice', pool: W }); assert.equal(a.type, '객관식'); assert.equal(a.choices.length, 4); assert.equal(new Set(a.choices).size, 4); assert.equal(a.choices[Number(a.answer) - 1], '줄어들다'); assert.deepEqual(a.choices, b.choices); });
 t('단어 객관식: 단어가 4개 미만이면 뜻 쓰기로', () => { const p = toEbProblem(W[0], { wordMode: 'choice', pool: W.slice(0, 2) }); assert.equal(p.type, '단답형'); });
+
+t('그림 키: 문제만, d.fig.key 가 있을 때만', () => { const L2 = flattenItems('b3', { a: { area: 'problem', ord: 1, d: { stem: '그림 보고 답?', fig: { box: [0, 0, 1, 1], key: 'f_a' } } }, b: { area: 'problem', ord: 2, d: { stem: '그림 없음' } }, c: { area: 'reading', ord: 3, d: { passage: 'x', fig: { key: 'f_c' }, questions: [{ stem: 'q' }] } } }); assert.equal(L2[0].figKey, 'f_a'); assert.equal(L2[1].figKey, ''); assert.equal(L2[2].figKey, ''); });
+t('그림 조각 이어 붙이기: 배열 · 객체 · 숫자 순서 · 빈 값', () => { assert.equal(joinChunks(['ab', 'cd']), 'abcd'); assert.equal(joinChunks({ 10: 'z', 2: 'b', 0: 'a' }), 'abz'); assert.equal(joinChunks(null), ''); assert.equal(joinChunks([null, 'x', 5]), 'x'); });
 console.log(pass + ' 통과');
