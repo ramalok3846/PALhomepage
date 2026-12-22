@@ -1,0 +1,43 @@
+{
+ "updatedAt": "2026-12-22T06:01:48.823Z",
+ "total": 682,
+ "reviewed": 682,
+ "quarantined": 0,
+ "byLevel": {
+  "middle": {
+   "grammar": 292,
+   "vocab": 48,
+   "reading": 3
+  },
+  "high": {
+   "grammar": 207,
+   "vocab": 48,
+   "reading": 3
+  },
+  "elementary": {
+   "grammar": 30,
+   "vocab": 48,
+   "reading": 3
+  }
+ },
+ "byTopic": {
+  "middle|matter": 100,
+  "middle|force": 120,
+  "middle|energy": 95,
+  "high|force": 87,
+  "high|matter": 75,
+  "high|energy": 43,
+  "high|earth": 27,
+  "elementary|life": 25,
+  "elementary|matter": 24,
+  "elementary|force": 3,
+  "elementary|energy": 5,
+  "elementary|earth": 24,
+  "middle|life": 24,
+  "middle|earth": 4,
+  "high|life": 26
+ },
+ "days": {
+  "2026-12-22": 682
+ }
+}
