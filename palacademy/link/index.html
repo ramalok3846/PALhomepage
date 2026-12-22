@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학원에 학습 현황 연결 — PAL 아카데미</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/palmath/css/app.css">
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script type="module" src="/palmath/js/db.js"></script>
+<script src="/js/pal-academy-share.js"></script>
+<script src="/paledu/js/suite.js"></script>
+<noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+</head>
+<body>
+<main class="wrap narrow page" id="root"></main>
+<script>
+(async () => {
+  const { el, toast } = PalEdu, root = document.getElementById('root'), SUB = { math: 'PALMath 수학', english: 'PALEnglish 영어', science: 'PAL Science 과학' };
+  PalEdu.header('/palacademy/');
+  const code = (new URLSearchParams(location.search).get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  const u = await PalEdu.whenUser();
+  root.append(el('div', { class: 'kicker' }, 'PAL 아카데미'), el('h1', {}, '학원에 학습 현황 연결'));
+  if (!u) { root.append(el('div', { class: 'card empty' }, el('p', {}, '내 PAL 계정으로 로그인한 뒤 연결할 수 있어요.'), el('button', { class: 'btn btn-primary', onclick: () => PalSSO.login({ popup: true }) }, 'PAL 로그인'))); return; }
+  const mineBox = el('div', { class: 'sec' });
+  const taskBox = el('div', { class: 'sec' });
+
+  async function drawMine() {
+    const m = (await palDb.get('palacademy/plink/mine/' + u.uid)) || {}, ids = Object.keys(m);
+    mineBox.replaceChildren(el('h2', {}, '내가 연결한 학원'), ...(ids.length ? ids.map((aid) => { const L = m[aid]; return el('div', { class: 'card', style: 'margin:8px 0' }, el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;align-items:center' }, el('b', {}, L.aname || '학원'), el('span', { class: 'muted' }, (L.name || '') + ' 학생'), el('span', { class: 'pill' }, Object.keys(SUB).filter((k) => !L.scopes || L.scopes[k] !== false).map((k) => SUB[k].split(' ')[1]).join('·') + ' 공유'), el('span', { class: 'grow' }),
+      el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { await PalAcademyShare.pushAll(u.uid); toast('지금 학습 현황을 보냈어요'); } }, '지금 보내기'),
+      el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { if (!confirm('연결을 끊을까요? 학원에 보낸 학습 요약도 지워요.')) return; try { try { await PalAcademyShare.clear(u.uid, aid, L.sid); } catch (e) { /* 이미 지워졌어요 */ } try { await palDb.set('palacademy/plink/shares/' + aid + '/' + L.sid, null); } catch (e) { /* 학원이 이미 끊은 연결이에요 */ } await palDb.set('palacademy/plink/mine/' + u.uid + '/' + aid, null); toast('연결을 끊었어요'); drawMine(); } catch (e) { toast('지금은 연결을 끊을 수 없어요. 잠시 후 다시 시도해 주세요'); } } }, '연결 끊기'))); }) : [el('p', { class: 'muted' }, '아직 연결한 학원이 없어요.')]));
+  }
+
+  /** 내 과제: 연결한 학원마다, 나에게 배정된 과제와 제출 여부 */
+  async function drawTasks() {
+    const m = (await palDb.get('palacademy/plink/mine/' + u.uid)) || {}, rows = [];
+    for (const aid of Object.keys(m)) {
+      let list = null; try { list = await palDb.get('palacademy/plink/assign/' + aid); } catch (e) { list = null; }
+      for (const id of Object.keys(list || {})) { const a = list[id]; if (!(a.target && a.target.sids && a.target.sids[m[aid].sid])) continue; let r = null; try { r = await palDb.get('palacademy/plink/results/' + aid + '/' + id + '/' + m[aid].sid); } catch (e) { r = null; } rows.push({ aid, id, a, r, aname: m[aid].aname }); }
+    }
+    rows.sort((x, y) => y.a.createdAt - x.a.createdAt);
+    taskBox.replaceChildren(el('h2', {}, '내 과제'), ...(rows.length ? rows.map((x) => el('div', { class: 'card', style: 'margin:8px 0' }, el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;align-items:center' }, el('b', {}, x.a.title), el('span', { class: 'muted' }, x.aname + ' · ' + (x.a.n || '') + '문제' + (x.a.due ? ' · 기한 ' + new Date(x.a.due).toLocaleDateString('ko-KR') : '')), el('span', { class: 'grow' }),
+      x.r ? el('span', { class: 'pill' }, '제출 ' + x.r.correct + '/' + x.r.total) : el('a', { class: 'btn btn-primary btn-sm', href: '/palmath/assign/?a=' + x.aid + '&i=' + x.id }, '풀기')))) : [el('p', { class: 'muted' }, '받은 과제가 없어요.')]));
+  }
+
+  if (code) {
+    let c = null; try { c = await palDb.get('palacademy/plink/codes/' + code); } catch (e) { c = null; }
+    if (!c || !c.exp || c.exp < Date.now()) root.append(el('div', { class: 'card empty' }, el('p', {}, '연결 코드가 없거나 기한이 지났어요. 학원 선생님께 새 코드를 받아 주세요.')));
+    else {
+      const boxes = {}, ok = el('input', { type: 'checkbox' });
+      root.append(el('div', { class: 'card' }, el('h2', { style: 'margin-top:0' }, `${c.aname} 학원이 ${c.name} 학생의 학습 현황을 보려고 해요`),
+        el('p', { class: 'muted' }, '동의하면 아래 과목의 학습 요약(푼 문제 수·정답률·연속 학습일·XP·약한 단원·최근 학습 단원·지난 7일 푼 수)이 이 학원의 선생님께 보여요. ', el('b', {}, '문제 내용·내가 쓴 답·개인정보는 보내지 않아요.'), ' 언제든 아래에서 연결을 끊을 수 있고, 끊으면 보낸 요약도 지워져요.'),
+        el('div', { class: 'grid' }, Object.keys(SUB).map((k) => { boxes[k] = el('input', { type: 'checkbox', checked: true }); return el('label', { class: 'choice' }, boxes[k], el('span', { class: 'ctext' }, SUB[k] + ' 학습 현황 공유')); })),
+        el('label', { class: 'choice', style: 'margin-top:8px' }, ok, el('span', { class: 'ctext', style: 'font-size:.88rem' }, `내가 ${c.name} 학생 본인(또는 보호자)이고, 위 내용에 동의해요.`)),
+        el('div', { class: 'row', style: 'margin-top:12px' }, el('button', { class: 'btn btn-primary', onclick: async () => {
+          if (!ok.checked) return toast('동의에 체크해 주세요');
+          const scopes = {}; Object.keys(SUB).forEach((k) => { scopes[k] = boxes[k].checked; });
+          try {
+            await palDb.set('palacademy/plink/shares/' + c.aid + '/' + c.sid, { uid: u.uid, name: String(u.displayName || u.email || '학생').slice(0, 60), at: Date.now(), code, scopes });
+            await palDb.set('palacademy/plink/mine/' + u.uid + '/' + c.aid, { sid: c.sid, aname: c.aname, name: c.name, at: Date.now(), scopes });
+            await PalAcademyShare.pushAll(u.uid); toast('연결했어요! 학습 현황을 학원에 보냈어요'); history.replaceState(null, '', location.pathname); drawMine();
+          } catch (e) { toast('연결하지 못했어요. 코드가 이미 쓰였거나 기한이 지났을 수 있어요'); }
+        } }, '동의하고 연결하기'))));
+    }
+  } else root.append(el('p', { class: 'lead' }, '학원 선생님이 알려 준 연결 링크(또는 코드)로 들어오면 학습 현황을 학원에 공유할 수 있어요.'));
+  root.append(taskBox, mineBox); drawMine(); drawTasks();
+})();
+</script>
+</body>
+</html>
