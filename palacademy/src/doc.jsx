@@ -5,6 +5,7 @@ import { Big, Btn, Dialog, Drop, EqDialog, Editable, Field, Frame, Group, Icon, 
 import { deckFromOutline } from './slides.jsx';
 import { AiPanel, AiToggle, aiPanelDefault, rememberAiPanel } from './assist.jsx';
 import { EnBankDialog } from './enbank.jsx';
+import { EduBookDialog } from './edubook.jsx';
 import { BankDialog, Fig, figToPngs, gradeLabel, pickFromBank, shrinkFig } from './bank.jsx';
 
 export const TYPES = ['객관식', '단답형', '서술형', '증명', 'OX'];
@@ -320,7 +321,8 @@ export function DocEditor({ pid, initial, academy, onBack, onSave, onDelete, ope
       </div>
     </div>
     {eq && <EqDialog initial={eq.tex || ''} onClose={() => setEq(null)} onOk={(tex) => { if (eq.span) { eq.span.setAttribute('data-tex', tex); renderEq(eq.span, tex); const ed = eq.span.closest('[contenteditable="true"]'); if (ed) ed.dispatchEvent(new Event('input', { bubbles: true })); } else if (!insertEq(tex)) toast('수식을 넣을 위치를 먼저 클릭하세요.', 'err'); }} />}
-    {bankOn && (bankKind || (d.subject === '영어' ? 'en' : 'math')) === 'en'
+    {bankOn && bankKind === 'eb' ? <EduBookDialog have={d.problems.map((p) => p.bank).filter(Boolean)} kind="eb" onKind={setBankKind} onClose={() => setBankOn(false)} onInsert={insertBank} />
+      : bankOn && (bankKind || (d.subject === '영어' ? 'en' : 'math')) === 'en'
       ? <EnBankDialog have={d.problems.map((p) => p.bank).filter(Boolean)} kind="en" onKind={setBankKind} onClose={() => setBankOn(false)} onInsert={insertBank} />
       : bankOn && <BankDialog grade={d.grade || ''} have={d.problems.map((p) => p.bank).filter(Boolean)} kind="math" onKind={setBankKind} onClose={() => setBankOn(false)} onInsert={insertBank} />}
     {dlg && <AiDoc kind={dlg} d={d} sel={sel} onClose={() => setDlg(null)} onResult={(r, mode) => { if (mode === 'edit') { addProblems(r.problems, sel ? [sel.id] : d.problems.map((p) => p.id)); } else { applyMeta(r); addProblems(r.problems); } if (r.title && /^새 문서|^새 문제지|^제목 없음/.test(title)) setTitle(r.title); }} />}

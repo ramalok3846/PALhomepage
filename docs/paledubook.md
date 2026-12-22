@@ -94,7 +94,11 @@
 - 문제지(`data/{aid}/sets`)로 옮길 때: `Q.stem/choices/answer/explain` → 문제지 `stem/choices/answer/sols[0].body`, 리딩·리스닝은 지문을 `section`/개념 칸에.
 - 단어는 단어 시험지(뜻 쓰기)로.
 
+## PAL 아카데미 연동 (2026-12 완료: 문제은행 "내 Edu Book" 탭)
+- 아카데미 문제지 · 한글 · 워드 편집기의 문제은행 창에 **내 Edu Book** 탭이 있어요. 내 책을 고르면 문제 · 문법 · 리딩 · 리스닝의 문항(지문 포함)이 나오고, 골라서 문제지에 넣어요(읽기만 해요, 본인 책장만).
+- 변환: `palacademy/src/edubook-core.mjs` (`$수식$` 그대로 · 보기 있으면 객관식 · 단계별 풀이/해설 → 풀이). 시험: `node palacademy/tests/edubook.test.mjs`. 편집기 번들은 `npm run build:academy` 로 다시 만들어요.
+- 아직: 단어 → 단어 시험지, 문제 그림(`fig`) 가져오기.
+
 ## 남은 일
 - 수학 교재 (문제 영역은 이미 LaTeX 로 정리 가능 — 개념 · 단원 구조 · 그림 처리 다듬기)
-- PAL 아카데미 "Edu Book 에서 가져오기" 화면
 - 글자 읽기 규칙 시험: `node paledubook/tests/ocr.test.js` (단어장·문제·답지 나누기 19가지)
