@@ -48,6 +48,8 @@
       S.status = 'saving';
       await g.palDb.set(remotePath(S.uid), { json, updatedAt: S.doc.updatedAt, v: VERSION });
       S.status = 'saved';
+      // PAL 아카데미 학원에 연결(동의)해 둔 경우에만 학습 요약을 보내요 (js/pal-academy-share.js — 연결이 없으면 아무것도 보내지 않아요)
+      if (typeof document !== 'undefined') { try { const go = () => g.PalAcademyShare && g.PalAcademyShare.push('math', S.doc, S.uid); if (g.PalAcademyShare) go(); else { const sc = document.createElement('script'); sc.src = '/js/pal-academy-share.js'; sc.onload = go; document.head.appendChild(sc); } } catch (e) { /* 공유는 학습과 상관없이 조용히 건너뛰어요 */ } }
     } catch (e) { S.status = 'offline'; }
     emit();
   }
