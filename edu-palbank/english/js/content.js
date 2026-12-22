@@ -203,5 +203,62 @@
     { q: 'The word "counterproductive" in the passage most likely means', c: ['helpful', 'unrelated', 'having the opposite of the intended effect', 'very expensive'], a: 2, why: '공부하려고 밤을 새우는 것이 오히려 역효과(counterproductive)라는 뜻이에요.' }
   ]);
 
+
+  /* ===================== 추가 단원 (2026-12) ===================== */
+  vocab('e-v6', 'elementary', '날씨와 계절', [
+    ['sunny', '화창한', 'It is sunny today.'], ['rainy', '비 오는', 'Take an umbrella on a rainy day.'], ['cloudy', '구름 낀', 'The sky is cloudy.'],
+    ['windy', '바람 부는', 'It is windy, so I can fly a kite.'], ['snow', '눈', 'We made a snowman in the snow.'], ['spring', '봄', 'Flowers bloom in spring.'],
+    ['summer', '여름', 'We go swimming in summer.'], ['autumn', '가을', 'Leaves turn red in autumn.'], ['winter', '겨울', 'It is cold in winter.'], ['weather', '날씨', 'How is the weather today?']
+  ]);
+  grammar('e-g4', 'elementary', '의문문과 부정문', '일반동사 의문문은 Do/Does + 주어 + 동사원형? / 부정문은 do not(don\'t), does not(doesn\'t) + 동사원형. be동사는 be동사를 앞으로(Are you…?) 또는 뒤에 not을 붙여요.', [
+    { s: '___ you like pizza?', c: ['Are', 'Do', 'Does', 'Is'], a: 1, why: '일반동사 like 의 의문문은 Do you…? 예요.' },
+    { s: 'She ___ play the piano.', c: ['don\'t', 'doesn\'t', 'isn\'t', 'aren\'t'], a: 1, why: '주어가 she 이므로 doesn\'t + 동사원형.' },
+    { s: '___ he a teacher?', c: ['Do', 'Does', 'Is', 'Are'], a: 2, why: 'be동사 문장이므로 Is he…?' },
+    { s: 'I ___ like carrots.', c: ['am not', 'don\'t', 'doesn\'t', 'isn\'t'], a: 1, why: '일반동사 like 의 부정은 don\'t like.' },
+    { s: 'Does Tom ___ soccer after school?', c: ['plays', 'play', 'playing', 'to play'], a: 1, why: 'Does 뒤에는 동사원형.' },
+    { s: 'They ___ at home now.', c: ['isn\'t', 'aren\'t', 'doesn\'t', 'don\'t'], a: 1, why: 'they 의 be동사 부정은 aren\'t.' }
+  ]);
+  reading('e-r3', 'elementary', '독해: A Rainy Day', 'It was a rainy day. Ben could not play soccer outside. So he stayed home with his sister Amy. They drew pictures and made a paper boat. In the afternoon, the rain stopped, and a rainbow appeared in the sky. Ben and Amy ran outside to see it.', [
+    { q: 'Why could Ben not play soccer?', c: ['He was sick.', 'It was raining.', 'He had no ball.', 'He was at school.'], a: 1, why: 'It was a rainy day.' },
+    { q: 'What did Ben and Amy make?', c: ['A paper boat', 'A kite', 'A cake', 'A snowman'], a: 0, why: 'They drew pictures and made a paper boat.' },
+    { q: 'What appeared after the rain stopped?', c: ['Snow', 'A rainbow', 'A bird', 'Wind'], a: 1, why: 'a rainbow appeared in the sky.' }
+  ]);
+  vocab('m-v6', 'middle', '감정과 성격', [
+    ['curious', '호기심 많은', 'Children are curious about everything.'], ['honest', '정직한', 'An honest person tells the truth.'], ['shy', '수줍어하는', 'He is too shy to speak in class.'],
+    ['generous', '너그러운', 'She is generous and shares her lunch.'], ['anxious', '불안한', 'I felt anxious before the test.'], ['confident', '자신감 있는', 'Be confident when you speak.'],
+    ['lonely', '외로운', 'He felt lonely in the new town.'], ['grateful', '감사하는', 'I am grateful for your help.'], ['stubborn', '고집 센', 'My brother is stubborn.'], ['cheerful', '쾌활한', 'She is always cheerful.']
+  ]);
+  grammar('m-g4', 'middle', '비교급과 최상급', '비교급: 형용사-er / more + 형용사 + than. 최상급: the + 형용사-est / the most + 형용사. good-better-best, bad-worse-worst, many·much-more-most. 비교급 강조는 much, even, still, far.', [
+    { s: 'This bag is ___ than that one.', c: ['heavy', 'heavier', 'heaviest', 'more heavy'], a: 1, why: 'heavy → heavier (y → ier).' },
+    { s: 'She is the ___ student in our class.', c: ['smart', 'smarter', 'smartest', 'more smart'], a: 2, why: 'the 가 있으니 최상급 smartest.' },
+    { s: 'This book is ___ interesting than that one.', c: ['more', 'most', 'much', 'very'], a: 0, why: '긴 형용사의 비교급은 more + 형용사.' },
+    { s: 'Today is ___ colder than yesterday.', c: ['very', 'much', 'more', 'most'], a: 1, why: '비교급 강조는 much (very 는 쓸 수 없어요).' },
+    { s: 'He runs ___ than I do.', c: ['fast', 'faster', 'fastest', 'more fast'], a: 1, why: 'than 이 있으니 비교급.' },
+    { s: 'It was the ___ movie I have ever seen.', c: ['good', 'better', 'best', 'most good'], a: 2, why: 'good 의 최상급은 best.' }
+  ]);
+  reading('m-r3', 'middle', '독해: The Library Volunteer', 'Jisu started volunteering at the school library last month. At first, she only put books back on the shelves. But soon she began to recommend books to younger students. Many of them did not read much before, but now they visit the library every week. "I didn\'t expect that such a small thing could change someone," Jisu said. She plans to start a book club next semester.', [
+    { q: 'What did Jisu do at first?', c: ['She recommended books.', 'She put books back on the shelves.', 'She started a book club.', 'She wrote books.'], a: 1, why: 'At first, she only put books back on the shelves.' },
+    { q: 'What changed for the younger students?', c: ['They stopped reading.', 'They visit the library every week.', 'They became volunteers.', 'They moved to another school.'], a: 1, why: 'now they visit the library every week.' },
+    { q: 'What will Jisu do next semester?', c: ['Leave the library', 'Start a book club', 'Buy new books', 'Teach English'], a: 1, why: 'She plans to start a book club.' }
+  ]);
+  vocab('h-v6', 'high', '사회·환경 어휘', [
+    ['sustainable', '지속 가능한', 'We need sustainable energy sources.'], ['emission', '배출(량)', 'Carbon emissions must be reduced.'], ['biodiversity', '생물 다양성', 'Forests protect biodiversity.'],
+    ['inequality', '불평등', 'Income inequality is growing.'], ['implement', '시행하다', 'The school will implement a new policy.'], ['controversial', '논란이 많은', 'It is a controversial decision.'],
+    ['accumulate', '축적하다', 'Dust accumulates on old books.'], ['hypothesis', '가설', 'Scientists test a hypothesis with experiments.'], ['vulnerable', '취약한', 'Children are vulnerable to the disease.'], ['phenomenon', '현상', 'Rainbows are a natural phenomenon.']
+  ]);
+  grammar('h-g4', 'high', '관계대명사와 준동사 심화', '관계대명사 what = the thing(s) which (선행사 포함). 전치사 + 관계대명사(in which). 동명사는 enjoy, avoid, mind, finish, give up 뒤, to부정사는 want, decide, hope, plan 뒤에 와요. stop + -ing(~을 멈추다) / stop + to V(~하려고 멈추다).', [
+    { s: 'I can\'t believe ___ she said.', c: ['that', 'what', 'which', 'who'], a: 1, why: '선행사가 없고 "~하는 것"이므로 what.' },
+    { s: 'He avoided ___ the question.', c: ['answer', 'to answer', 'answering', 'answered'], a: 2, why: 'avoid 는 동명사를 목적어로 취해요.' },
+    { s: 'They decided ___ the plan.', c: ['changing', 'to change', 'change', 'changed'], a: 1, why: 'decide 는 to부정사를 목적어로 취해요.' },
+    { s: 'This is the house in ___ I was born.', c: ['that', 'which', 'what', 'where which'], a: 1, why: '전치사 뒤에는 which (that 은 불가).' },
+    { s: 'She stopped ___ to answer the phone.', c: ['to work', 'working', 'work', 'worked'], a: 1, why: '일하다가 멈추고 전화를 받으려는 뜻이 아니라, stop + -ing = 하던 일을 멈추다. ※ 문맥상 "전화를 받으려고 멈추다"는 stop to answer 이므로 working 은 "일을 멈췄다"는 뜻.' },
+    { s: 'The problem ___ we discussed yesterday is serious.', c: ['what', 'who', 'which', 'whose'], a: 2, why: '선행사 problem(사물) → which (또는 that).' }
+  ]);
+  reading('h-r3', 'high', '독해: The Value of Failure', 'Many people see failure as the opposite of success, but research suggests otherwise. In a study of entrepreneurs, those who had experienced a failed business were more likely to succeed in their next venture than first-time founders. Failure forces people to examine their assumptions and adjust their strategies. Of course, not every failure leads to growth; those who blame others tend to repeat the same mistakes. What matters, therefore, is not whether we fail but how we interpret and respond to it.', [
+    { q: 'What does the study suggest about entrepreneurs who failed before?', c: ['They never try again.', 'They are more likely to succeed next time.', 'They earn less money.', 'They avoid risk.'], a: 1, why: 'were more likely to succeed in their next venture.' },
+    { q: 'According to the passage, who tends to repeat the same mistakes?', c: ['Those who blame others', 'First-time founders', 'Researchers', 'Successful people'], a: 0, why: 'those who blame others tend to repeat the same mistakes.' },
+    { q: 'What is the main point of the passage?', c: ['Failure should be avoided.', 'How we respond to failure matters most.', 'Entrepreneurs never fail.', 'Research is unreliable.'], a: 1, why: '마지막 문장이 주제문이에요.' }
+  ]);
+
   PAL.content = { LEVELS, TYPES, units: U, unit: (id) => U.find((u) => u.id === id) || null, byLevel: (lv) => U.filter((u) => u.level === lv) };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8,7 +8,7 @@
   var SUBJECTS = {
     math: { name: 'PALMath', ko: '수학', path: '/palmath/', bank: '/palmath/bank/', don: 'palmath/problemdon', verifier: 'calc', logo: '/palmath/img/logo.svg' },
     english: { name: 'PALEnglish', ko: '영어', path: '/palenglish/', bank: '/edu-palbank/english/bank/', don: 'palenglish/problemdon', verifier: 'review', logo: '/edu-palbank/english/img/logo.svg' },
-    science: { name: 'PAL Science', ko: '과학', path: '/palscience/', bank: '/palscience/', don: 'palscience/problemdon', verifier: 'calc', logo: '/palmath/img/logo.svg' }
+    science: { name: 'PAL Science', ko: '과학', path: '/palscience/', bank: '/palscience/bank/', don: 'palscience/problemdon', verifier: 'calc', logo: '/palmath/img/logo.svg' }
   };
   var LINKS = [['/paledu/', 'PAL Edu'], ['/palmath/', '수학'], ['/palenglish/', '영어'], ['/palscience/', '과학'], ['/paledubook/', '에듀북'], ['/palacademy/', '아카데미']];
 

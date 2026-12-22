@@ -53,10 +53,10 @@ window.PalConnected = [
  },
  {
   "id": "palscience",
-  "name": "PAL Science",
-  "desc": "과학 문제은행",
+  "name": "PALScience",
+  "desc": "맞춤 과학 학습",
   "url": "/palscience/",
-  "image": ""
+  "image": "/brand/svc/palscience.svg"
  },
  {
   "id": "paledu",
@@ -99,6 +99,13 @@ window.PalConnected = [
   "desc": "친구·팀·오픈채팅, 음성·영상 통화까지",
   "url": "/purpletalk/",
   "image": "/brand/svc/purpletalk.svg"
+ },
+ {
+  "id": "palmail",
+  "name": "PAL Mail",
+  "desc": "PAL 아이디로 쓰는 메일",
+  "url": "/palmail/",
+  "image": "/brand/svc/palmail.svg"
  },
  {
   "id": "korail-lcd",

@@ -27,26 +27,41 @@ async function load(u) {
   return { profile: profile || {}, consent: consent || null, minor: minor || (consent && consent.minor === true ? { status: 'pending' } : null) };
 }
 
-// 아이디: 이메일 대신 아이디로 로그인할 수 있게 해요 (아이디 + 비밀번호). 이메일·비밀번호 로그인이 있는 계정만 아이디로 로그인돼요.
+// PAL 아이디: 아이디@ramalok.kr 로 로그인하고 PAL Mail 주소로도 써요. 구글로만 가입한 계정은 비밀번호를 함께 정해야 아이디로 로그인돼요.
 function idRow(u) {
-  const hasPw = providers(u).includes('password');
-  const val = h('span', { text: '불러오는 중…' }), msg = msgBox();
-  const btn = h('button', { type: 'button', class: 'mb-btn sm', text: '만들기' }), del = h('button', { type: 'button', class: 'mb-btn sm', text: '지우기', hidden: true });
+  const noPw = () => !providers(P().auth.currentUser || u).includes('password') && !!u.email;
+  const val = h('span', { text: '불러오는 중…' }), note = h('p', { class: 'sub', hidden: true }), msg = msgBox();
+  const btn = h('button', { type: 'button', class: 'mb-btn sm', text: '만들기' }), pwBtn = h('button', { type: 'button', class: 'mb-btn sm', text: '비밀번호 정하기', hidden: true }), del = h('button', { type: 'button', class: 'mb-btn sm', text: '지우기', hidden: true });
   let cur = '';
-  const paint = (id) => { cur = id || ''; val.textContent = cur || '아직 없어요'; btn.textContent = cur ? '바꾸기' : '만들기'; del.hidden = !cur; };
+  const paint = (id) => {
+    cur = id || ''; val.textContent = window.PalId.addr(cur) || '아직 없어요'; btn.textContent = cur ? '바꾸기' : '만들기'; del.hidden = !cur;
+    pwBtn.hidden = note.hidden = !(cur && noPw()); note.textContent = '비밀번호를 정하면 이 아이디로도 로그인할 수 있어요.';
+  };
+  const pwFields = () => { const a = h('input', { type: 'password', autocomplete: 'new-password' }), b = h('input', { type: 'password', autocomplete: 'new-password' }); return { a, b, el: h('div', null, h('label', { class: 'mb-f' }, h('span', { text: '아이디 로그인에 쓸 비밀번호 (6자 이상)' }), a), h('label', { class: 'mb-f' }, h('span', { text: '비밀번호 확인' }), b)) }; };
+  const pwBad = (f) => (f.a.value.length < 6 ? '비밀번호는 6자 이상으로 해 주세요.' : f.a.value !== f.b.value ? '비밀번호 두 칸이 달라요.' : '');
   if (window.PalId) window.PalId.get().then((j) => paint(j.ok ? j.id : '')).catch(() => { val.textContent = '불러오지 못했어요'; });
   btn.addEventListener('click', async () => {
-    const inp = h('input', { type: 'text', maxlength: 20, autocapitalize: 'none', spellcheck: 'false', value: cur, 'aria-label': '아이디', placeholder: '영문 소문자로 시작 4~20자' });
-    const out = h('div', { class: 'aa-note idh' }); window.PalId.hint(inp, out);
-    const body = h('div', null, h('label', { class: 'mb-f' }, h('span', { text: '새 아이디' }), inp, out), h('p', { class: 'sub', text: hasPw ? '이 아이디와 비밀번호로 로그인할 수 있어요.' : '이 계정은 이메일·비밀번호 로그인이 아직 없어요. 아이디로 로그인하려면 "계정 찾기 · 로그인 방법 통합"에서 비밀번호를 먼저 정해 주세요.' }));
-    if (!(await Mb.dialog({ title: cur ? '아이디 바꾸기' : '아이디 만들기', body, ok: '저장', validate: () => (window.PalId.RE.test(window.PalId.norm(inp.value)) ? '' : window.PalId.MSG.format) }))) return;
-    await guard(btn, async () => { const j = await window.PalId.set(window.PalId.norm(inp.value)); if (!j.ok) throw new Error(window.PalId.err(j)); paint(j.id); Mb.toast('아이디를 저장했어요.'); });
+    const inp = h('input', { type: 'text', maxlength: 31, autocapitalize: 'none', spellcheck: 'false', value: cur, 'aria-label': 'PAL 아이디', placeholder: '영문 소문자로 시작 4~20자' });
+    const out = h('div', { class: 'aa-note idh' }), full = h('p', { class: 'sub' }), f = noPw() ? pwFields() : null; window.PalId.hint(inp, out);
+    const show = () => { full.textContent = '내 주소: ' + (window.PalId.norm(inp.value) || '아이디') + '@' + window.PalId.DOMAIN; }; inp.addEventListener('input', show); show();
+    const body = h('div', null, h('label', { class: 'mb-f' }, h('span', { text: '새 아이디' }), inp, out), full, f ? f.el : null, h('p', { class: 'sub', text: f ? '비밀번호는 나중에 정해도 돼요. 비워 두면 아이디만 만들고, 로그인은 지금처럼 Google 로 해요.' : '지금 쓰는 비밀번호로 이 아이디에 로그인할 수 있어요.' }));
+    const bad = () => (!window.PalId.RE.test(window.PalId.norm(inp.value)) ? window.PalId.MSG.format : f && (f.a.value || f.b.value) ? pwBad(f) : '');
+    if (!(await Mb.dialog({ title: cur ? '아이디 바꾸기' : '아이디 만들기', body, ok: '저장', validate: bad }))) return;
+    await guard(btn, async () => {
+      const j = await window.PalId.set(window.PalId.norm(inp.value)); if (!j.ok) throw new Error(window.PalId.err(j)); paint(j.id);
+      if (f && f.a.value) { try { await P().linkPassword(f.a.value); } catch (e) { throw new Error('아이디는 만들었지만 비밀번호를 정하지 못했어요. ' + Mb.errText(e)); } paint(j.id); }
+      Mb.toast('아이디를 저장했어요.');
+    });
+  });
+  pwBtn.addEventListener('click', async () => {
+    const f = pwFields(); if (!(await Mb.dialog({ title: '비밀번호 정하기', body: f.el, ok: '저장', validate: () => pwBad(f) }))) return;
+    await guard(pwBtn, async () => { await P().linkPassword(f.a.value); paint(cur); Mb.toast('이제 아이디로도 로그인할 수 있어요.'); });
   });
   del.addEventListener('click', async () => {
     if (!(await Mb.dialog({ title: '아이디를 지울까요?', body: h('p', { text: '지우면 아이디로 로그인할 수 없고, 이메일이나 Google 로 로그인해요. 나중에 다시 만들 수 있어요.' }), ok: '지우기' }))) return;
     await guard(del, async () => { const j = await window.PalId.remove(); if (!j.ok) throw new Error(window.PalId.err(j)); paint(''); Mb.toast('아이디를 지웠어요.'); });
   });
-  return row('아이디', h('div', null, val, msg), h('div', { style: 'display:flex;gap:6px' }, btn, del));
+  return row('PAL 아이디', h('div', null, val, note, msg), h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, pwBtn, btn, del));
 }
 
 // ---------- 한눈에: 내 계정 요약 · 완성도 · 바로가기 ----------

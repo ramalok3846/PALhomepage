@@ -3,67 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PAL Science — 과학 문제은행</title>
-<meta name="description" content="기부된 과학 문제 중 계산으로 정답이 확인된 문제만 담는 문제은행. 문제를 기부하고 검증 결과를 확인하세요.">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/palmath/css/app.css">
-<link rel="stylesheet" href="/palmath/vendor/katex/katex.min.css">
-<script defer src="/palmath/vendor/katex/katex.min.js"></script>
-<script defer src="/palmath/vendor/katex/auto-render.min.js"></script>
+<title>PALScience — 맞춤 과학 학습</title>
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/icons.js"></script><script src="js/content.js"></script><script src="js/store.js"></script><script src="js/engine.js"></script>
 <script type="module" src="/js/firebase-init.js?v=20261214b"></script>
 <script src="/js/pal-sso.js?v=20261218b"></script>
-<script type="module" src="/palmath/js/db.js"></script>
+<script type="module" src="js/db.js"></script>
 <script src="/js/pal-analytics.js" defer></script>
-<script src="/js/view-guard.js?v=20261120b" defer></script>
-<script src="/paledu/js/suite.js"></script>
+<script src="/js/view-guard.js?v=20261129d" defer></script>
+<script src="js/app.js"></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 <script src="/js/pal-shield.js?v=20261218d"></script>
 </head>
 <body>
-<main class="wrap page" id="root"></main>
+<style>
+.lp-hero{position:relative;padding:64px 0 36px;display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center}
+.lp-hero:before,.lp-hero:after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.55}
+.lp-hero:before{width:380px;height:380px;background:#CDBDFF;left:-120px;top:-40px}.lp-hero:after{width:320px;height:320px;background:#F7C9E6;right:-80px;bottom:-60px}
+.lp-tag{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:#fff;border:1px solid var(--border);font-weight:800;font-size:.8rem;color:var(--primary-deep);box-shadow:0 6px 18px rgba(91,63,217,.1)}
+.lp-tag img{width:22px;height:22px}
+.lp-hero h1{font-size:clamp(2.2rem,5.6vw,3.7rem);line-height:1.14;letter-spacing:-.04em;margin:16px 0 0;font-weight:900}
+.lp-hero h1 .grad{background:linear-gradient(120deg,#7C5CFC,#E0457B 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lp-hero p.lead{color:var(--text-muted);margin:18px 0 26px;font-size:1.08rem;max-width:34em}
+.lp-art{display:grid;place-items:center}
+.lp-card{width:min(360px,92%);background:#fff;border:1px solid var(--border);border-radius:28px;padding:26px 22px;box-shadow:0 22px 34px rgba(91,63,217,.18);text-align:center}
+.lp-card .w{font-size:2.6rem;font-weight:900;color:var(--primary-deep);letter-spacing:-.02em}.lp-card .k{font-size:1.4rem;font-weight:800;margin-top:4px}.lp-card .ex{color:var(--text-muted);margin-top:10px}
+.lp-sec{margin:56px 0 0}.lp-sec h2{font-size:clamp(1.4rem,3vw,1.9rem);letter-spacing:-.03em;text-align:center;font-weight:900}
+.lp-sec .sub{text-align:center;color:var(--text-muted);margin:6px 0 22px}
+.lp-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.lp-step{background:#fff;border:1px solid var(--border);border-radius:20px;padding:20px 16px 18px}
+.lp-step .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#EDE8FF,#F9E6F4);color:var(--primary-deep);margin-bottom:10px}
+.lp-step h3{font-size:1.02rem;font-weight:800}.lp-step p{font-size:.88rem;color:var(--text-muted);margin-top:4px}
+.lp-cta{margin:64px 0 10px;border-radius:28px;padding:38px 22px;text-align:center;color:#fff;background:linear-gradient(135deg,#7C5CFC,#5B3FD9 55%,#B04FA8);box-shadow:0 22px 44px rgba(91,63,217,.28)}
+.lp-cta h2{font-size:clamp(1.4rem,3.4vw,2rem);font-weight:900}.lp-cta p{opacity:.9;margin:8px 0 20px}.lp-cta .btn{background:#fff;color:var(--primary-deep);border-color:#fff}.lp-cta .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+@media(max-width:860px){.lp-hero{grid-template-columns:1fr;text-align:center;padding-top:36px}.lp-art{order:-1}.lp-hero p.lead{margin-left:auto;margin-right:auto}.lp-hero .row{justify-content:center}.lp-steps{grid-template-columns:1fr 1fr}}
+</style>
+<main class="wrap">
+  <section class="lp-hero">
+    <div>
+      <span class="lp-tag"><img src="img/logo.svg" alt="">PALScience · 초·중·고</span>
+      <h1>과학을 <span class="grad">이해로,<br>오래 남게</span></h1>
+      <p class="lead">용어 카드와 개념 문제, 실험 자료를 읽는 탐구 문제까지. 초·중·고 물질·힘·생명·지구 핵심을 단원별로 익혀요. 틀린 문제는 오답노트에 모이고, 잊을 때쯤 복습 일정이 알려 줘요.</p>
+      <div class="row">
+        <button class="btn btn-primary btn-lg" id="btnLogin">PAL 계정으로 시작</button>
+        <button class="btn btn-ghost btn-lg" id="btnSignup">회원가입</button>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn btn-ghost btn-sm" id="btnGuest">게스트로 둘러보기</button></div>
+    </div>
+    <div class="lp-art" aria-hidden="true"><div class="lp-card"><div class="w">광합성</div><div class="k">식물이 빛으로 양분을 만드는 일</div><div class="ex">잎의 엽록체에서 일어나요.</div></div></div>
+  </section>
+  <section class="lp-sec"><h2>이렇게 공부해요</h2><p class="sub">카드로 익히고, 문제로 확인하고, 때맞춰 복습해요.</p><div class="lp-steps" id="steps"></div></section>
+  <section class="lp-cta"><h2>오늘부터 PALScience로 시작해요</h2><p>PAL 계정 하나로 바로 이용할 수 있어요.</p>
+    <div class="row" style="justify-content:center"><button class="btn btn-lg" id="btnLogin2">PAL 계정으로 시작</button><button class="btn btn-lg ghost" id="btnGuest2">게스트로 둘러보기</button></div></section>
+  <p class="faint" style="text-align:center;margin-top:30px;font-size:.82rem">PALScience는 PAL 서비스예요. 개인정보는 PAL 통합 계정(Firebase Auth)으로만 처리하고, 학습 기록은 본인만 볼 수 있어요. 게스트 기록은 이 기기에만 저장돼요.</p>
+</main>
 <script>
 (async () => {
-  const { el, toast } = PalEdu, root = document.getElementById('root');
-  PalEdu.header('/palscience/');
-  const LV = { elementary: '초등학교', middle: '중학교', high: '고등학교' };
-  let all = [];
-  try { const r = await fetch('/palscience/data/bank-donated.ndjson'); if (r.ok) all = (await r.text()).split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); } catch (e) { /* 아직 문제가 없어요 */ }
-  let q0 = []; try { q0 = new Set(((await (await fetch('/palscience/data/bank-quarantine.json')).json()).ids) || []); } catch (e) { q0 = new Set(); }
-  all = all.filter((x) => !q0.has(x.id));
-  const F = { level: '', cat: '', dedupe: '' }; let page = 0; const PER = 10;
-  const num = (s) => { s = String(s).trim().replace(/[,\s]/g, '').replace(/[−–]/g, '-'); const m = /^(-?\d+)\/(\d+)$/.exec(s); return m ? Number(m[1]) / Number(m[2]) : Number(s.replace(/[^\d.\-]/g, '')); };
-  const same = (d, r) => { if (d.kind === 'choice') return Number(r) === d.correct; const a = d.answer; const t = a.k === 'frac' ? a.n / a.d : a.v; const u = num(r); return Number.isFinite(u) && Math.abs(u - t) < Math.max(1e-6, Math.abs(t) * 1e-9); };
-  function filtered() {
-    let r = all.filter((x) => (!F.level || x.info[0] === F.level) && (!F.cat || String((x.cat || '1')[0]) === F.cat));
-    if (F.dedupe) { const seen = new Set(); r = r.filter((x) => { const k = x.info.join('|') + '|' + (x.cat || '').slice(1); if (seen.has(k)) return false; seen.add(k); return true; }); }
-    return r;
-  }
-  function card(d, i) {
-    const name = 'q' + i; let inp = null;
-    const body = el('div', {}, el('div', { class: 'ctext', html: d.stem }));
-    if (d.kind === 'choice') { inp = el('div', { class: 'choices' }, d.choices.map((c, k) => el('label', { class: 'choice' }, el('input', { type: 'radio', name, value: k }), el('span', { class: 'ctext', html: c })))); }
-    else { inp = el('input', { type: 'text', placeholder: '정답', 'aria-label': '정답' }); }
-    const fb = el('div', { class: 'feedback', hidden: true });
-    const btn = el('button', { class: 'btn btn-primary btn-sm', onclick: () => {
-      const r = d.kind === 'choice' ? (document.querySelector(`input[name="${name}"]:checked`) || {}).value : inp.value;
-      if (r === undefined || r === '') return toast('답을 먼저 골라 주세요');
-      const ok = same(d, r); fb.hidden = false; fb.innerHTML = (ok ? '<b>정답이에요!</b> ' : '<b>아쉬워요.</b> 정답: ' + d.answerText + ' ') + (d.solution || []).join(' '); renderMathInElement && renderMathInElement(fb, { delimiters: [{ left: '$', right: '$', display: false }] });
-    } }, '정답 확인');
-    return el('article', { class: 'card', style: 'margin:10px 0' }, el('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;margin-bottom:6px' }, el('span', { class: 'pill' }, (LV[d.info[0]] || '') + ' ' + d.info[1] + '학년'), el('span', { class: 'pill' }, d.info[4]), d.credit ? el('span', { class: 'muted', style: 'font-size:.8rem' }, '기부: ' + d.credit) : null), body, inp, el('div', { class: 'row', style: 'margin-top:8px' }, btn), fb);
-  }
-  function draw() {
-    const r = filtered(), pages = Math.max(1, Math.ceil(r.length / PER)); page = Math.min(page, pages - 1);
-    const sel = (key, label, opts) => el('label', { class: 'fld' }, el('span', { class: 'faint', style: 'font-size:.78rem' }, label), el('select', { onchange: (e) => { F[key] = e.target.value; page = 0; draw(); } }, opts.map(([v, t]) => el('option', { value: v, selected: F[key] === v }, t))));
-    root.replaceChildren(el('div', { class: 'kicker' }, 'PAL SCIENCE'), el('h1', {}, 'PAL Science 문제은행'),
-      el('p', { class: 'lead' }, '기부된 과학 문제 중 계산으로 정답이 독립 확인된 문제만 담아요. 지금은 시작 단계라 문제가 많지 않아요 — 문제를 기부해 주세요.'),
-      el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin:8px 0' }, el('a', { class: 'btn btn-primary btn-sm', href: '/paledu/donate/?subject=science' }, '문제 기부하기'), el('a', { class: 'btn btn-ghost btn-sm', href: PalEdu.academyUrl() }, '단체·학급 관리 (PAL 아카데미)'), el('a', { class: 'btn btn-ghost btn-sm', href: '/paledu/' }, 'PAL Edu 홈')),
-      el('div', { class: 'card' }, el('div', { class: 'setgrid' }, sel('level', '학교급', [['', '전체']].concat(Object.entries(LV))), sel('cat', '문제 성격', [['', '전체'], ['1', '기본 계산'], ['2', '문장형(독해)'], ['3', '서술형'], ['4', '창의·사고']]), sel('dedupe', '비슷한 문제', [['', '모두 보기'], ['1', '같은 틀은 하나만']]))),
-      el('p', { class: 'muted', style: 'margin:8px 2px' }, `${r.length.toLocaleString()}문제`),
-      r.length ? r.slice(page * PER, page * PER + PER).map((d, i) => card(d, page * PER + i)) : el('div', { class: 'card empty' }, '아직 문제가 없어요. 첫 문제를 기부해 보세요!'),
-      pages > 1 ? el('div', { class: 'row', style: 'justify-content:center;margin:14px 0;gap:10px' }, el('button', { class: 'btn btn-ghost btn-sm', disabled: page === 0, onclick: () => { page--; draw(); scrollTo(0, 0); } }, '이전'), el('span', { class: 'muted' }, `${page + 1} / ${pages}`), el('button', { class: 'btn btn-ghost btn-sm', disabled: page >= pages - 1, onclick: () => { page++; draw(); scrollTo(0, 0); } }, '다음')) : null);
-    const t = setInterval(() => { if (typeof renderMathInElement === 'function') { clearInterval(t); renderMathInElement(root, { delimiters: [{ left: '$', right: '$', display: false }] }); } }, 40); setTimeout(() => clearInterval(t), 4000);
-  }
-  draw();
+  const { $, el, icon } = PM;
+  const params = new URLSearchParams(location.search);
+  const nextUrl = () => (params.get('next') ? PM.BASE + params.get('next').replace(/^\//, '') : null);
+  $('#btnLogin').onclick = () => PM.login(nextUrl());
+  $('#btnSignup').onclick = () => PM.signup();
+  $('#btnGuest').onclick = () => PM.startGuest();
+  $('#btnGuest2').onclick = () => PM.startGuest(); $('#btnLogin2').onclick = () => $('#btnLogin').click();
+  $('#steps').append(...[['layers', '용어 카드', '핵심 용어의 뜻과 보기를 카드로 익혀요.'], ['edit', '문제 풀기', '개념·탐구 문제와 뜻 고르기·직접 쓰기로 확인해요.'], ['repeat', '오답·복습', '틀린 문제 모아 보기, 1·3·7·14·30일 복습.'], ['chart', '기록', '스트릭·XP·배지로 꾸준함을 확인해요.']].map(([i, t, d]) => el('div', { class: 'lp-step' }, el('div', { class: 'ic', html: icon(i, 24) }), el('h3', {}, t), el('p', {}, d))));
+  const u = await PM.boot({ require: false, nav: false });
+  if (u && !u.guest) { $('#btnLogin').textContent = '이어서 공부하기'; $('#btnLogin2').textContent = '이어서 공부하기'; $('#btnGuest2').hidden = true; $('#btnSignup').hidden = true; $('#btnGuest').hidden = true; $('#btnLogin').onclick = () => PM.go(params.get('next') ? params.get('next').replace(/^\//, '') : 'home/'); if (params.get('next')) PM.go(params.get('next').replace(/^\//, '')); }
+  else if (PM.guest) { $('#btnGuest').textContent = '게스트로 이어 하기'; }
 })();
 </script>
 </body>

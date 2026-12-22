@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>복습·오답 — PALScience</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/app.css">
+<script src="../js/icons.js"></script><script src="../js/content.js"></script><script src="../js/store.js"></script><script src="../js/engine.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script type="module" src="../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261129d" defer></script>
+<script src="../js/app.js"></script>
+<noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+</head>
+<body>
+<main class="wrap narrow page">
+  <h1>복습 · 오답노트</h1><p class="lead">틀린 문제를 다시 풀어 맞히면 오답노트에서 지워져요.</p>
+  <section class="sec" id="dueSec" hidden><h2>오늘 복습할 단원 <span class="pill due" id="dueCount"></span></h2><div class="chapters" id="dueList"></div></section>
+  <section class="sec"><h2>오답노트 <span class="pill" id="wc"></span></h2>
+    <div class="row" style="margin-bottom:12px"><button class="btn btn-primary btn-sm" id="redo">오답 다시 풀기 (최대 10개)</button></div>
+    <div id="quiz"></div><div id="wlist"></div></section>
+</main>
+<script>
+(async () => {
+  const { $, el } = PM;
+  const u = await PM.boot({ active: 'review/' });
+  if (!u) return;
+  const C = PAL.content, st = PAL.store;
+  function draw() {
+    const due = st.due(); $('#dueSec').hidden = !due.length; $('#dueCount').textContent = due.length + '개';
+    $('#dueList').replaceChildren(...due.slice(0, 6).map((p) => el('div', { class: 'chap' }, el('div', { class: 'grow' }, el('div', { class: 't' }, p.unit.title), el('div', { class: 's' }, `${C.LEVELS[p.unit.level].name} · ${C.TYPES[p.unit.type]} · 복습 ${p.stage}/5단계`), el('div', { class: 'acts' }, el('a', { class: 'btn btn-primary btn-sm', href: p.unit.id.indexOf('bank:') === 0 ? PM.url('bank/') : PM.url('study/', { unit: p.unit.id, step: 'practice' }) }, '복습하기'))))));
+    const w = st.get().wrong; $('#wc').textContent = w.length + '개'; $('#redo').disabled = !w.length;
+    $('#wlist').replaceChildren(...(w.length ? w.map((x) => el('div', { class: 'card soft', style: 'margin-bottom:10px' },
+      el('div', { class: 'row between' }, el('span', { class: 'pill' }, x.unit.title), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { st.removeWrong(x.id); draw(); } }, '지우기')),
+      x.q.passage ? el('div', { class: 'muted', style: 'font-size:.84rem;margin-top:6px' }, x.q.passage.slice(0, 90) + '…') : null,
+      el('div', { class: 'qstem', style: 'margin-top:6px' }, x.q.stem),
+      el('div', { style: 'margin-top:6px;font-size:.9rem' }, el('span', { class: 'muted' }, '내 답: ' + (x.mine || '-') + ' · '), el('b', {}, '정답: ' + x.q.answerText), el('span', { class: 'muted' }, ` · ${x.n}번 틀림`)),
+      el('div', { class: 'sol-text muted', style: 'font-size:.88rem' }, x.q.solution || ''))) : [el('div', { class: 'empty' }, '오답이 없어요. 멋져요!')]));
+  }
+  $('#redo').onclick = () => {
+    const pick = PAL.engine.shuffle(st.get().wrong).slice(0, 10);
+    if (!pick.length) return;
+    // 문제마다 원래 단원(_unit)을 달아 두면 기록이 그 단원에 남아요
+    const qs = pick.map((x) => Object.assign({}, x.q, { _unit: x.unit }));
+    const root = $('#quiz'), group = { id: 'review', title: '오답 복습', level: 'elementary', type: 'vocab' };
+    root.scrollIntoView({ behavior: 'smooth' });
+    PM.runQuiz(root, group, qs, { fromReview: true, retry: () => { location.reload(); }, onDone: () => { draw(); } });
+  };
+  draw(); st.onChange(() => {});
+})();
+</script>
+</body>
+</html>
