@@ -1,7 +1,16 @@
 /* 크리스마스 꾸미기 (js/pal-brand.js 가 기간·관리자 설정에 맞춰 켜요: <html data-xmas="a|b|c|d">) */
-/* 로고 칸 왼쪽 위에 산타 모자 */
-html[data-xmas][data-xmas-hat] .pal-newmark { overflow: visible !important; }
-html[data-xmas][data-xmas-hat] .pal-newmark::before { content: ""; position: absolute; left: -24%; top: -34%; width: 72%; height: 52%; background: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2022%22%3E%3Cg%20transform=%22translate(1%202)%20rotate(-10%2014%2012)%22%3E%3Cpath%20d=%22M2%2015%20C3%205%2012%20-1%2022%203%20C27%205%2028%2010%2026%2015%20Z%22%20fill=%22%23E23B43%22%20stroke=%22%23B42B33%22%20stroke-width=%22.8%22%20stroke-linejoin=%22round%22/%3E%3Cpath%20d=%22M14%203%20C17%201.5%2022%202.5%2024%206%22%20fill=%22none%22%20stroke=%22%23F26A70%22%20stroke-width=%221.2%22%20stroke-linecap=%22round%22%20opacity=%22.8%22/%3E%3Crect%20x=%220%22%20y=%2213%22%20width=%2230%22%20height=%227%22%20rx=%223.5%22%20fill=%22%23fff%22%20stroke=%22%23D9D9E6%22%20stroke-width=%22.7%22/%3E%3Ccircle%20cx=%223.2%22%20cy=%224.2%22%20r=%223.6%22%20fill=%22%23fff%22%20stroke=%22%23D9D9E6%22%20stroke-width=%22.7%22/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; z-index: 3; }
+/* 로고 칸을 크리스마스 아이콘으로 (파비콘과 같은 시안, 마크 굵기 동일) */
+html[data-xmas][data-xmas-hat] .pal-newmark.pal-newmark { background-color: transparent !important; background-repeat: no-repeat !important; background-position: center !important; background-size: 100% 100% !important; border-color: transparent !important; box-shadow: none !important; overflow: visible !important; }
+html[data-xmas][data-xmas-hat] .pal-newmark::before, html[data-xmas][data-xmas-hat] .pal-newmark::after { display: none !important; }
+html[data-xmas="a"][data-xmas-hat] .pal-newmark.pal-newmark { background-image: url("/brand/xmas/a.svg?v=20261228a") !important; }
+html[data-xmas="b"][data-xmas-hat] .pal-newmark.pal-newmark { background-image: url("/brand/xmas/b.svg?v=20261228a") !important; }
+html[data-xmas="c"][data-xmas-hat] .pal-newmark.pal-newmark { background-image: url("/brand/xmas/c.svg?v=20261228a") !important; }
+html[data-xmas="d"][data-xmas-hat] .pal-newmark.pal-newmark { background-image: url("/brand/xmas/d.svg?v=20261228a") !important; }
+html[data-xmas="e"][data-xmas-hat] .pal-newmark.pal-newmark { background-image: url("/brand/xmas/e.svg?v=20261228a") !important; }
+html[data-xmas="f"][data-xmas-hat] .pal-newmark.pal-newmark { background-image: url("/brand/xmas/f.svg?v=20261228a") !important; }
+html[data-xmas="g"][data-xmas-hat] .pal-newmark.pal-newmark { background-image: url("/brand/xmas/g.svg?v=20261228a") !important; }
+html[data-xmas="h"][data-xmas-hat] .pal-newmark.pal-newmark { background-image: url("/brand/xmas/h.svg?v=20261228a") !important; }
+
 /* 눈 내리는 효과 (관리자에서 켰을 때만) */
 .pal-snow { position: fixed; inset: 0; pointer-events: none; z-index: 800; overflow: hidden; }
 .pal-snow i { position: absolute; top: -10px; width: var(--s, 6px); height: var(--s, 6px); border-radius: 50%; background: #fff; opacity: var(--o, .8); box-shadow: 0 0 4px rgba(123, 108, 218, .45); animation: pal-snow-fall var(--d, 12s) linear var(--w, 0s) infinite; }
