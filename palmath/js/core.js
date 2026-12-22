@@ -198,6 +198,7 @@
       diff: spec.diff || ctx.diff || 1,
       topic: spec.topic || ctx.topic || '',
       hint: spec.hint || '',
+      cat: spec.cat || 0, // 문제 성격 표시(4 = 창의·사고). 지문·정답이 아니라서 문제 지문 해시(fp)에는 영향 없어요
       ans: ans, unit: ans.unit || '',
       kind: fmt,
       explain: spec.explain || ''

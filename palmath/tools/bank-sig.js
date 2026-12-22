@@ -25,6 +25,7 @@ function koreanOutsideMath(q) {
 }
 function catOf(q) {
   if (q.kind === 'essay') return 3;
+  if (q.cat) return q.cat; // 문제 틀이 직접 밝힌 성격(창의·사고 등)
   if ((q.tier || q.diff || 0) >= 4 || q.sub || q.kind === 'multi') return 4;
   if (koreanOutsideMath(q) >= 45) return 2;
   return 1;

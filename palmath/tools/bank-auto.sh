@@ -6,7 +6,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 for r in $(seq 1 "${ROUNDS:-1}"); do
-  T=$(mktemp -d); PREFIX="Y$(date -u +%y%m%d%H%M%S)r${r}-"  # Y 로 시작하는 시드는 새로 추가한 모든 문제 틀(X세대+Y세대)도 써요
+  T=$(mktemp -d); PREFIX="Z$(date -u +%y%m%d%H%M%S)r${r}-"  # Z 로 시작하는 시드는 새로 추가한 모든 문제 틀(X·Y·Z 세대)도 써요
   AL=""; if [ -n "${PERSONAL:-}" ]; then node palmath/tools/bank-grow.mjs - "$T/alloc.json" && AL="--alloc $T/alloc.json"; fi   # 이용 통계·개인 맞춤 배분
   RS=""; [ -n "${RETRY_SAT:-}" ] && [ "$r" = 1 ] && RS="--retry-sat 1"   # 한계 칸 다시 시도는 첫 라운드에서만
   FLOOR=$(node palmath/tools/bank-coverage.mjs --print-floor 1) || exit 1
