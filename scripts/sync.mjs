@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -123,6 +124,23 @@ generated['js/site-hosts.js'] = `/* 자동 생성 파일 — config/site.json �
  * 관리자 화면의 "연결된 서비스 가져오기" 버튼이 이 목록(+ 실제 페이지의 제목·설명·아이콘)을 카드로 넣어 줘요. */
 window.PalConnected = ${JSON.stringify(list, null, 1)};
 `;
+}
+
+// ---- 홈(PC·모바일) 정적 기본 화면 = 편집기 기본값(js/landing-render.js DEFAULT)에서 만들어요 ----
+// 정적 HTML 과 편집기 미리보기가 따로 놀아서 "미리보기와 실제 화면이 달랐던" 문제를 없애요. 기본 화면을 바꾸려면 landing-render.js 의 DEFAULT 를 고치고 npm run sync 를 해요.
+{
+  const L = createRequire(import.meta.url)(path.join(root, 'js/landing-render.js')).PalLanding;
+  const c = L.normalize(L.DEFAULT);
+  for (const f of ['site/index.html', 'mobile/index.html']) {
+    const fp = path.join(root, f); if (!fs.existsSync(fp)) continue;
+    let h = fs.readFileSync(fp, 'utf8');
+    if (!/data-ld-lp/.test(h)) continue;
+    h = h.replace(/<main>[\s\S]*?<\/main>/, () => '<main>\n' + L.mainHtml(c) + '\n</main>');
+    h = h.replace(/<footer class="ld-foot">[\s\S]*?<\/footer>/, () => L.footerHtml(c).trim());
+    const bh = L.bannerHtml(c);
+    if (bh) h = h.replace(/<div class="banner"[^\n]*<\/div>(?=\n<header)/, () => bh.trim());
+    generated[f] = h;
+  }
 }
 
 let dirty = [];
