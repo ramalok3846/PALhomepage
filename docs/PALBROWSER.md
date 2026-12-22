@@ -42,7 +42,7 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
    - 버전은 `version.txt`, 약관 버전은 `terms-version.txt`, 변경 내용은 `release-notes.txt`, 사용 중지할 버전은 `revoked.txt`(한 줄에 하나).
    - 서명 개인키 `keys\release-private.xml` 이 필요해요. **밖으로 내보내지 말고, 안전한 곳에 백업**하세요. 잃으면 새 키를 만들어 앱을 다시 배포해야 해요.
 2. 이 저장소에 `pal_browser/release.json`, `pal_browser/release.sig` 를 넣고 main 에 올려요 (사이트가 바로 보여 줘요).
-3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v3.4.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
+3. 파일 3개를 이 저장소의 **비공개 GitHub Release** 자산으로 올려요: `gh release create palbrowser-v3.5.0 PALbrowserSetup.exe PALbrowserSetup.apk PALbrowser-update.zip`
 4. Actions > **palbrowser-release** 를 태그와 함께 실행해요. 서명된 목록과 해시가 다르면 올리지 않고, 올리기 전에 기존 파일을 `releases/backup/` 으로 복사해요.
 - `/api/download?status=pal_browser` 로 세 파일의 "준비됨" 상태를 볼 수 있어요.
 
@@ -96,6 +96,11 @@ PALbrowser(Windows exe · Android apk)의 소개·다운로드·약관 페이지
 ## 확장 프로그램 (Windows, 내장 Edge 엔진)
 - 설정 › 브라우저 › 확장 프로그램에서 고른 확장을 불러와요. WebView2 에는 확장 툴바가 없어서 `src/Extensions.cs` 가 만들어요: 퍼즐 버튼(목록 · 툴바에 고정 · 옵션 페이지), 고정 아이콘, 팝업 창(`chrome-extension://<id>/<popup>`).
 - 팝업을 따로 띄우면 확장이 "현재 탭"을 팝업 자신으로 알아서, `chrome.tabs.query({active:true})` 가 보고 있는 페이지를 돌려주도록 보정 스크립트를 넣어요. 시험용 확장으로 탭 조회와 `tabs.sendMessage` 를 확인했어요. `activeTab` 만 의존하거나 브라우저 전용 API(사이드 패널 등)를 쓰는 확장은 일부만 동작할 수 있어요. Android 는 확장을 지원하지 않아요.
+
+## 팝업 · 알림 · 개발자 도구 (Windows, src/WebFeatures.cs)
+- `window.open` 에 크기·위치가 있으면 팝업 창(주소 표시), 없으면 새 탭. 둘 다 `e.NewWindow` 로 열어 `window.opener` 가 살아 있고, 자식 창이 열려 있는 동안 부모 탭은 잠재우지 않아요.
+- 알림: 허용을 직접 묻고 `NotificationReceived` 를 트레이 알림으로 보여 줘요. 허용한 사이트와 소리를 내는 탭은 잠재우지 않아요. 서비스 워커 푸시(앱을 닫은 뒤 오는 알림)는 안 돼요.
+- F12 / Ctrl+Shift+I 개발자 도구.
 
 ## 웹 엔진
 - Windows: 설정 › 브라우저 › 웹 엔진. 기본은 내장 Edge(WebView2). 설치돼 있으면 Chrome · Edge · Whale · Brave · Vivaldi · Opera · Firefox 의 **실제 창**으로 열 수 있고(Chromium 계열은 고른 프로필로), 설치되지 않은 브라우저는 목록에 나오지 않아요. 프로필(북마크 · 확장) 가져오기는 Chrome · Edge · Whale · Brave · Vivaldi. 다른 엔진으로 열면 AI 패널이 그 페이지를 읽을 수 없어요(내장 엔진에서만 돼요).
