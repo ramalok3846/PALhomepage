@@ -99,15 +99,15 @@
 
 /* ---------- 크리스마스 꾸미기 ----------
  * 파비콘(탭 아이콘)·홈 화면 아이콘을 크리스마스 시안(brand/xmas/a~d.svg)으로 바꾸고, 로고 칸에 산타 모자를 얹고, (켰다면) 눈을 내려요.
- * 기본: 2026-12-22 ~ 2027-01-31(한국 시간) 자동, 시안 A. 관리자 > 사이트 관리 > 크리스마스(settings/xmas)에서 시안·기간·켜기/끄기를 바꿔요.
- * 미리 보기: 주소 뒤에 ?xmas=a|b|c|d (켜기) 또는 ?xmas=off — 이 탭에서만 */
+ * 기본: 2026-12-22 ~ 2027-01-31(한국 시간) 자동, 시안은 날마다 a~h 를 돌려가며. 관리자 > 사이트 관리 > 크리스마스(settings/xmas)에서 시안·기간·켜기/끄기를 바꿔요.
+ * 미리 보기: 주소 뒤에 ?xmas=a~h (켜기) 또는 ?xmas=off — 이 탭에서만 */
 (function () {
   'use strict';
   if (window.__palXmas) return; window.__palXmas = true;
   var KEY = 'pal_xmas_cfg', FROM = Date.UTC(2026, 11, 21, 15, 0, 0), TO = Date.UTC(2027, 0, 31, 14, 59, 59);
   var root = document.documentElement, shown = '';
   var num = function (v) { v = Number(v); return v > 0 && isFinite(v) ? v : 0; };
-  function norm(v) { v = v && typeof v === 'object' ? v : {}; return { mode: v.mode === 'on' || v.mode === 'off' ? v.mode : 'auto', variant: /^[abcd]$/.test(v.variant) ? v.variant : 'a', from: num(v.from) || FROM, to: num(v.to) || TO, snow: v.snow === true, hat: v.hat !== false }; }
+  function norm(v) { v = v && typeof v === 'object' ? v : {}; return { mode: v.mode === 'on' || v.mode === 'off' ? v.mode : 'auto', variant: /^[a-hr]$/.test(v.variant) ? v.variant : 'r', from: num(v.from) || FROM, to: num(v.to) || TO, snow: v.snow === true, hat: v.hat !== false }; }
   function cfg() { var c = null; try { c = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return norm(c); }
   function preview() {
     var q = ''; try { q = new URLSearchParams(location.search).get('xmas') || ''; if (q) sessionStorage.setItem('pal_xmas_pv', q); q = sessionStorage.getItem('pal_xmas_pv') || ''; } catch (e) {}
@@ -116,7 +116,7 @@
   function state() {
     var c = cfg(), pv = preview();
     if (pv === 'off') return null;
-    if (/^[abcd]$/.test(pv)) { c.variant = pv; return c; }
+    if (/^[a-h]$/.test(pv)) { c.variant = pv; return c; }
     if (c.mode === 'off') return null;
     if (c.mode === 'on') return c;
     var n = Date.now(); return n >= c.from && n <= c.to ? c : null;
@@ -135,12 +135,15 @@
     var s = document.getElementById('pal-snow'); if (s) s.remove();
     shown = '';
   }
+  // 'r' = 날마다 다른 시안(a~h 를 한국 날짜 순서로 돌려요)
+  function pickVariant(v) { return v === 'r' ? 'abcdefgh'.charAt(Math.floor((Date.now() + 9 * 3600000) / 86400000) % 8) : v; }
   function on(c) {
     var head = document.head; if (!head) return;
+    c = { mode: c.mode, variant: pickVariant(c.variant), from: c.from, to: c.to, snow: c.snow, hat: c.hat };
     var sig = [c.variant, c.hat, c.snow].join();
     if (shown === sig) return; off(); shown = sig;
     root.setAttribute('data-xmas', c.variant); if (c.hat) root.setAttribute('data-xmas-hat', '');
-    if (!document.getElementById('pal-xmas-css')) { var k = document.createElement('link'); k.id = 'pal-xmas-css'; k.rel = 'stylesheet'; k.href = '/css/pal-xmas.css?v=20261222a'; head.appendChild(k); }
+    if (!document.getElementById('pal-xmas-css')) { var k = document.createElement('link'); k.id = 'pal-xmas-css'; k.rel = 'stylesheet'; k.href = '/css/pal-xmas.css?v=20261228a'; head.appendChild(k); }
     if (!head.querySelector('link[rel~="icon"][data-own-icon]')) { // 서비스가 자기 아이콘을 쓰는 페이지(PAL플레이스)는 그대로 둬요
       demote(); var l = document.createElement('link'); l.id = 'pal-xmas-icon'; l.rel = 'icon'; l.type = 'image/svg+xml'; l.href = '/brand/xmas/' + c.variant + '.svg?v=20261222a'; head.insertBefore(l, head.firstChild);
       if (typeof MutationObserver === 'function') { mo = new MutationObserver(function () { demote(); }); mo.observe(head, { childList: true }); }
