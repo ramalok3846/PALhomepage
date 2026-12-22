@@ -21,6 +21,7 @@
   /* ---------- 화면 색 (연한 색 테마) ----------
    * c = [포인트색, 진한색, 연한 면, 연한 선]  bg = 바탕. 연보라 포함. 직접 지정(custom)은 AC.customTheme 이 한 색으로 만들어요. */
   const THEMES = {
+    pal: { n: 'PAL 연보라(기본)', c: ['var(--pal-brand)', 'var(--pal-brand-deep)', 'var(--pal-tint)', 'var(--pal-brand-200)'], bg: '#F7F6FC' }, // PAL 공통 디자인(css/pal-theme.css) 값을 그대로 따라가요
     blue: { n: '기본 파랑', c: ['#2F5F9E', '#244B7F', '#EEF3F9', '#C9D7EA'], bg: '#F3F6FA' },
     sky: { n: '연한 하늘', c: ['#2A86B0', '#1F6A8D', '#EAF5FA', '#BFE0EE'], bg: '#F1F8FB' },
     mint: { n: '연한 민트', c: ['#2E8B78', '#226B5C', '#EAF6F3', '#BFE3DA'], bg: '#F1F8F6' },
@@ -50,18 +51,18 @@
     const main = '#' + c.map(hex2).join('').toUpperCase(), W = [255, 255, 255];
     return { n: '직접 지정', c: [main, mix(c, [0, 0, 0], 0.22), mix(c, W, 0.92), mix(c, W, 0.78)], bg: mix(c, W, 0.955), adjusted };
   };
-  const themeOf = (ui) => (ui && ui.accent === 'custom' && AC.parseColor(ui.custom) ? AC.customTheme(AC.parseColor(ui.custom)) : THEMES[ui && ui.accent] || THEMES.blue);
+  const themeOf = (ui) => (ui && ui.accent === 'custom' && AC.parseColor(ui.custom) ? AC.customTheme(AC.parseColor(ui.custom)) : THEMES[ui && ui.accent] || THEMES.pal);
   AC.applyTheme = (ui) => {
     ui = ui || {}; const t = themeOf(ui); const st = document.documentElement.style;
     ['--primary', '--primary-deep', '--primary-soft', '--primary-line'].forEach((k, i) => st.setProperty(k, t.c[i]));
-    if (ui.accent && ui.accent !== 'blue' && ui.soft !== false) st.setProperty('--bg', t.bg); else st.removeProperty('--bg');
+    if (ui.accent && ui.accent !== 'blue' && ui.accent !== 'pal' && ui.soft !== false) st.setProperty('--bg', t.bg); else st.removeProperty('--bg');
     document.documentElement.dataset.paSoft = ui.soft === false ? '0' : '1';
   };
   async function loadTheme() {
     let ui = null; try { ui = JSON.parse(localStorage.getItem(LSUI()) || 'null'); } catch (e) {}
     if (ui) AC.applyTheme(ui);
     try { const v = await db().get(P('ui')); if (v) { ui = v; localStorage.setItem(LSUI(), JSON.stringify(v)); } } catch (e) {}
-    AC.ui = ui || { accent: 'blue', soft: true }; AC.applyTheme(AC.ui);
+    AC.ui = ui || { accent: 'pal', soft: true }; AC.applyTheme(AC.ui);
   }
 
   /* ---------- 앱 전화 상태 · 수신 전화 ---------- */
@@ -253,7 +254,7 @@
   /* ================= 설정 › 출결 · 전화 ================= */
   AC.attendSettings = async (box) => {
     await AC.attendReady().catch(() => {});
-    const ui = Object.assign({ accent: 'blue', soft: true }, AC.ui || {}); const cfg = Object.assign({}, AC.KIOSK_DEF, (await db().get(P('kiosk')).catch(() => null)) || {});
+    const ui = Object.assign({ accent: 'pal', soft: true }, AC.ui || {}); const cfg = Object.assign({}, AC.KIOSK_DEF, (await db().get(P('kiosk')).catch(() => null)) || {});
     const n = (v, a, b, d) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d; };
     /* 1) 화면 색 */
     const sw = h('div.pa-swatches'); const cbox = h('div.pa-custom');
