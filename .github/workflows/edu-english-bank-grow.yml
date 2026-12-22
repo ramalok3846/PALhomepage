@@ -38,6 +38,8 @@ jobs:
           wc -l "$RUNNER_TEMP/src/"*
       - name: 오늘 분량 만들기
         run: node edu-palbank/english/tools/bank-auto.mjs --sentences "$RUNNER_TEMP/src/eng_sentences.tsv" --freq "$RUNNER_TEMP/src/freq.txt" --per "${{ github.event.inputs.per || '30' }}"
+      - name: 모호한 문제 자동 격리 (정답이 둘 이상 가능 · 정답이 문장에 보임)
+        run: node edu-palbank/english/tools/bank-audit.mjs
       - name: 무결성 검사
         run: node edu-palbank/english/tools/bank-check.mjs
       - name: 변경이 있으면 main 에 커밋
