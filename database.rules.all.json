@@ -3292,9 +3292,31 @@
           }
         }
       },
+      "problemdon": {
+        ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$id": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['createdAt','title','level','grade','items','status','nItems']) && newData.child('status').val() === 'pending' && !newData.child('result').exists() && newData.child('title').isString() && newData.child('title').val().length <= 120 && newData.child('items').isString() && newData.child('items').val().length <= 120000 && newData.child('nItems').isNumber() && newData.child('nItems').val() <= 50 && (!newData.child('chapter').exists() || (newData.child('chapter').isString() && newData.child('chapter').val().length <= 40)) && (!newData.child('credit').exists() || (newData.child('credit').isString() && newData.child('credit').val().length <= 30))"
+          }
+        }
+      },
       "$other": {
         ".read": false,
         ".write": false
+      }
+    },
+    "palenglish": {
+      "problemdon": {
+        ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$id": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['createdAt','title','level','grade','items','status','nItems']) && newData.child('status').val() === 'pending' && !newData.child('result').exists() && newData.child('title').isString() && newData.child('title').val().length <= 120 && newData.child('items').isString() && newData.child('items').val().length <= 120000 && newData.child('nItems').isNumber() && newData.child('nItems').val() <= 50 && (!newData.child('chapter').exists() || (newData.child('chapter').isString() && newData.child('chapter').val().length <= 40)) && (!newData.child('credit').exists() || (newData.child('credit').isString() && newData.child('credit').val().length <= 30))"
+          }
+        }
       }
     },
     "edupalbank": {

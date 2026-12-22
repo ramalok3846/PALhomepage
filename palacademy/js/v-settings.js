@@ -57,6 +57,8 @@
           AC.download(`${S.academy.name}-백업-${AC.ymd(new Date())}.json`, JSON.stringify(out, null, 1), 'application/json');
         }) }, 'JSON 백업 내려받기')),
       el('div', { class: 'card sec' }, el('h2', {}, 'PAL Math 연결'), el('p', { class: 'muted' }, 'PAL Math의 "단체(학원)" 기능에서는 학생이 직접 개념 학습·문제 풀이를 하고, 선생님이 숙제·시험지·OMR 채점을 관리해요. PAL 아카데미는 학원 운영(반·시간표·포인트·성적·문제지·수납)을 맡아요.'), el('a', { class: 'btn btn-ghost btn-sm', href: '/palmath/' }, 'PAL Math 열기')),
+      el('div', { class: 'card sec' }, el('h2', {}, 'PAL 과목 서비스 연결'), el('p', { class: 'muted' }, '수학·영어·과학 문제은행의 "단체" 기능은 모두 PAL 아카데미로 이어져요. 같은 PAL 계정으로 바로 열려요. 학생 숙제용 문제는 각 문제은행에서 고르고, 교재는 PAL Edu Book 에서 글로 정리해 문제 기부로 보낼 수 있어요.'),
+        el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, [['/palmath/bank/', '수학 문제은행'], ['/palenglish/', '영어'], ['/palscience/', '과학'], ['/paledubook/', 'PAL Edu Book'], ['/paledu/donate/', '문제 기부']].map(([h, t]) => el('a', { class: 'btn btn-ghost btn-sm', href: h }, t)))),
       isOwner() ? el('div', { class: 'card sec danger-zone' }, el('h2', {}, '학원 삭제'), el('p', { class: 'muted' }, '학원과 모든 데이터(학생·성적·수납 기록 포함)를 지워요. 되돌릴 수 없으니 먼저 백업해 주세요.'),
         el('button', { class: 'btn btn-danger', onclick: async () => {
           const typed = await AC.prompt1('학원 삭제', `정말 지우려면 학원 이름 "${S.academy.name}"을 그대로 입력해 주세요.`, '', S.academy.name);

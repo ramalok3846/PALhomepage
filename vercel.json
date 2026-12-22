@@ -282,6 +282,16 @@
       "permanent": true
     },
     {
+      "source": "/palenglish",
+      "destination": "/edu-palbank/english/",
+      "permanent": true
+    },
+    {
+      "source": "/palenglish/",
+      "destination": "/edu-palbank/english/",
+      "permanent": true
+    },
+    {
       "source": "/ktx",
       "destination": "/korail-lcd/",
       "permanent": true

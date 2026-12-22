@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문제 기부 — PAL Edu</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/palmath/css/app.css">
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script type="module" src="/palmath/js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261120b" defer></script>
+<script src="/paledu/js/suite.js"></script>
+<script src="/palmath/js/donate-parse.js"></script>
+<noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+</head>
+<body>
+<main class="wrap narrow page" id="root"></main>
+<script>
+(async () => {
+  const { el, SUBJECTS, toast } = PalEdu, root = document.getElementById('root');
+  PalEdu.header('/paledu/');
+  const STATUS = { verified: ['통과', 'ok'], review: ['사람 확인 대기', 'neutral'], rejected: ['반려', 'bad'] };
+  const LV = { elementary: ['초등학교', 6], middle: ['중학교', 3], high: ['고등학교', 3] };
+  const sub0 = new URLSearchParams(location.search).get('subject');
+  const u = await PalEdu.whenUser();
+  const fld = (l, c, h) => el('div', { class: 'fld' }, el('label', {}, l), c, h ? el('span', { class: 'faint', style: 'font-size:.78rem' }, h) : null);
+
+  root.append(el('div', { class: 'kicker' }, 'DONATE'), el('h1', {}, '문제 기부'),
+    el('p', { class: 'lead' }, '교재·문제를 붙여 넣거나 파일로 올리면 읽어서 검증소에 보관하고, 하루 한 번 검증한 뒤 결과를 아래 "내 기부 현황"에 그대로 보여 드려요. 통과한 문제만 문제은행에 들어가요.'));
+  if (!u) { root.append(el('div', { class: 'card empty' }, el('p', {}, '문제를 기부하려면 PAL 계정으로 로그인해 주세요.'), el('button', { class: 'btn btn-primary', onclick: () => PalSSO.login({ popup: true }) }, 'PAL 로그인'))); return; }
+
+  const subject = el('select', {}, Object.keys(SUBJECTS).map((k) => el('option', { value: k, selected: k === (sub0 || 'math') }, SUBJECTS[k].name + ' (' + SUBJECTS[k].ko + ')')));
+  const how = el('p', { class: 'muted', style: 'font-size:.85rem' });
+  const sync = () => { const s = SUBJECTS[subject.value]; how.textContent = s.verifier === 'calc' ? '이 과목은 식 계산·방정식을 엔진과 따로 독립 계산해서 정답이 맞는 것만 통과시켜요. 풀 수 없는 유형은 사람 확인 대기로 남고 은행에는 들어가지 않아요.' : '영어는 수학처럼 정답을 증명할 수 없어요. 구조·중복·개인정보를 검사한 뒤 사람(Claude) 검수로 넘기고, 검수 통과 전에는 은행에 넣지 않아요.'; };
+  subject.addEventListener('change', sync); sync();
+  const title = el('input', { type: 'text', maxlength: 120, placeholder: '예: 중1 정수 계산 문제 모음' });
+  const level = el('select', {}, Object.keys(LV).map((k) => el('option', { value: k, selected: k === 'middle' }, LV[k][0])));
+  const grade = el('select', {}, [1, 2, 3, 4, 5, 6].map((n) => el('option', { value: n }, n + '학년')));
+  const chapter = el('input', { type: 'text', maxlength: 40, placeholder: '단원 (선택)' });
+  const credit = el('input', { type: 'text', maxlength: 30, placeholder: '문제 아래에 보여 줄 이름 (비우면 표시 안 해요)' });
+  const ta = el('textarea', { rows: 9, style: 'width:100%;font-family:inherit', placeholder: '[문제] 다음을 계산하시오. $3 + 4 \\times 2$\n① 10  ② 11  ③ 14  ④ 12  ⑤ 9\n[정답] ②\n[풀이] 곱셈 먼저\n---\n[문제] 방정식 $2x + 3 = 11$ 의 해를 구하시오.\n[정답] 4' });
+  const file = el('input', { type: 'file', accept: '.txt,.md,.csv,.json,text/plain,application/json' });
+  const ok = el('input', { type: 'checkbox' }), prev = el('div'), hist = el('div');
+  let parsed = null;
+  file.addEventListener('change', () => { const f = file.files[0]; if (!f) return; if (f.size > 400000) { toast('파일이 너무 커요(400KB 이하)'); file.value = ''; return; } const r = new FileReader(); r.onload = () => { ta.value = String(r.result || ''); read(); }; r.readAsText(f, 'utf-8'); });
+  function read() {
+    parsed = PAL.donateParse.parse(ta.value);
+    prev.replaceChildren(el('p', {}, el('b', {}, parsed.items.length + '문제'), '를 읽었어요.'),
+      parsed.errors.length ? el('ul', { style: 'color:#C0392B;margin:4px 0 4px 18px;font-size:.9rem' }, parsed.errors.slice(0, 8).map((e) => el('li', {}, e))) : null,
+      el('ol', { style: 'margin:6px 0 0 18px;font-size:.9rem' }, parsed.items.slice(0, 3).map((x) => el('li', {}, x.stem.slice(0, 90) + (x.stem.length > 90 ? '…' : ''), ' → 정답 ', el('b', {}, x.answer.slice(0, 30))))));
+  }
+  async function refresh() {
+    const rows = [];
+    for (const k of Object.keys(SUBJECTS)) { try { const v = await palDb.get(SUBJECTS[k].don + '/' + u.uid); if (v) Object.keys(v).forEach((id) => rows.push(Object.assign({ id, subject: k }, v[id]))); } catch (e) { /* 규칙을 아직 게시하지 않은 과목은 건너뛰어요 */ } }
+    rows.sort((a, b) => b.createdAt - a.createdAt);
+    hist.replaceChildren(...(rows.length ? rows.map((d) => { const r = d.result; return el('div', { class: 'card', style: 'margin:8px 0' },
+      el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;align-items:center' }, el('b', {}, d.title), el('span', { class: 'pill' }, SUBJECTS[d.subject].ko), el('span', { class: 'muted', style: 'font-size:.82rem' }, (d.nItems || 0) + '문제'), el('span', { class: 'grow' }), el('span', { class: 'pill' }, r ? '통과 ' + r.summary.pass + ' · 확인 대기 ' + r.summary.review + ' · 반려 ' + r.summary.rejected : '검증 대기 중(하루 한 번)')),
+      r ? el('details', { style: 'margin-top:6px' }, el('summary', { class: 'muted', style: 'cursor:pointer' }, '문제별 결과'), el('ul', { style: 'margin:6px 0 0 18px' }, (r.items || []).map((x) => { const s = STATUS[x.status] || [x.status, '']; return el('li', { style: 'margin:3px 0;font-size:.9rem' }, el('b', {}, x.n + '번 '), el('span', { class: 'pill ' + s[1] }, s[0]), ' ' + (x.reason || '')); }))) : null); }) : [el('p', { class: 'muted' }, '아직 기부한 문제가 없어요.')]));
+  }
+  root.append(el('div', { class: 'card' }, el('div', { class: 'grid' },
+    fld('과목', subject), how, fld('기부 제목', title),
+    el('div', { class: 'setgrid' }, fld('학교급', level), fld('학년', grade), fld('단원(선택)', chapter)),
+    fld('문제 붙여 넣기 또는 파일(.txt .md .csv .json)', ta, '문제마다 [문제] [정답] (선택 [풀이]) 를 적고 사이는 --- 로 나눠요. JSON 도 돼요. 스캔한 교재는 PAL Edu Book 에서 글로 정리해 붙여 넣어 주세요.'),
+    file, el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: read }, '읽어 보기')), prev, fld('표시 이름(선택)', credit),
+    el('label', { class: 'choice' }, ok, el('span', { class: 'ctext', style: 'font-size:.88rem' }, '이 문제들의 저작권은 본인에게 있거나 이용 허락을 받았어요. 검증·수정·공개·활용에 동의하고, 학생 이름 같은 개인정보는 넣지 않았어요.')),
+    el('div', { class: 'row' }, el('button', { class: 'btn btn-primary', onclick: async () => {
+      read();
+      if (title.value.trim().length < 3) return toast('기부 제목을 입력해 주세요');
+      if (!parsed.items.length) return toast('읽을 수 있는 문제가 없어요. 형식을 확인해 주세요');
+      if (parsed.errors.length) return toast('고칠 부분이 있어요: ' + parsed.errors[0]);
+      if (!ok.checked) return toast('저작권 확인에 체크해 주세요');
+      const items = JSON.stringify(parsed.items); if (items.length > 110000) return toast('분량이 너무 많아요. 나눠서 보내 주세요');
+      const s = SUBJECTS[subject.value], lv = level.value;
+      const rec = { createdAt: Date.now(), title: title.value.trim(), level: lv, grade: Math.min(Number(grade.value), LV[lv][1]), chapter: chapter.value.trim(), credit: credit.value.trim(), nItems: parsed.items.length, items, status: 'pending' };
+      try { await palDb.push(s.don + '/' + u.uid, rec); toast('기부해 주셔서 고마워요! 검증소가 확인한 뒤 결과를 보여 드려요'); ta.value = ''; prev.replaceChildren(); parsed = null; refresh(); } catch (e) { toast('지금은 기부를 보낼 수 없어요. 잠시 후 다시 시도해 주세요'); }
+    } }, '기부하기')))),
+    el('h2', { style: 'margin-top:22px' }, '내 기부 현황'), el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: refresh }, '새로고침')), hist);
+  refresh();
+})();
+</script>
+</body>
+</html>
