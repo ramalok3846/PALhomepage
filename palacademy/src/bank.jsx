@@ -151,7 +151,7 @@ export function shrinkFig(file) {
 /** 수학 · 영어 전환 탭 (두 문제은행 창 맨 위) */
 export function BankTabs({ kind, onKind }) {
   if (!onKind) return null;
-  return <div className="bk-tabs">{[['math', '수학 (PAL Math)'], ['en', '영어 (PAL English)'], ['eb', '내 Edu Book']].map(([k, t]) => <button key={k} type="button" className={'bk-tab' + (kind === k ? ' on' : '')} onClick={() => onKind(k)}>{t}</button>)}</div>;
+  return <div className="bk-tabs">{[['math', '수학 (PAL Math)'], ['en', '영어 (PAL English)'], ['eb', '내 Edu Book'], ['all', '전체 보기']].map(([k, t]) => <button key={k} type="button" className={'bk-tab' + (kind === k ? ' on' : '')} onClick={() => onKind(k)}>{t}</button>)}</div>;
 }
 export function BankDialog({ grade, have, kind, onKind, onClose, onInsert }) {
   const d0 = guessLevel(grade);

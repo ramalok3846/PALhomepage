@@ -10,10 +10,12 @@ import { useState } from 'react';
 import { BankDialog, figToPngs } from './bank.jsx';
 import { EnBankDialog } from './enbank.jsx';
 import { EduBookDialog } from './edubook.jsx';
+import { AllBankDialog } from './allbank.jsx';
 
 /** 한글 · 워드 편집기에서 쓰는 문제은행 창 (수학 · 영어 탭). 고른 문항을 onInsert(문항들) 로 돌려줘요. */
 function BankPick({ kind: k0, grade, onInsert, onClose }) {
   const [kind, setKind] = useState(k0 || 'math');
+  if (kind === 'all') return <AllBankDialog have={[]} kind="all" onKind={setKind} onClose={onClose} onInsert={onInsert} />;
   if (kind === 'eb') return <EduBookDialog have={[]} kind="eb" onKind={setKind} onClose={onClose} onInsert={onInsert} />;
   return kind === 'en' ? <EnBankDialog have={[]} kind="en" onKind={setKind} onClose={onClose} onInsert={onInsert} /> : <BankDialog grade={grade || ''} have={[]} kind="math" onKind={setKind} onClose={onClose} onInsert={onInsert} />;
 }
