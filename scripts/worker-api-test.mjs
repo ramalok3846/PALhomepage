@@ -905,7 +905,7 @@ setAt('users/M2/consent', null);
   ok(last.status === 429, '이벤트: 한 시간 40건을 넘으면 429');
   await pb({ action: 'event', type: 'launch', version: '2.0.0' }, mintIdToken('PB3'));
 
-  r = await pb({ action: 'config' }); ok(r.status === 200 && r.body.logos.length === 4 && r.body.logoDefault === '', '설정: 로그인 없이 읽기(기본 로고 없음)');
+  r = await pb({ action: 'config' }); ok(r.status === 200 && r.body.logos.length === 8 && r.body.logoDefault === '', '설정: 로그인 없이 읽기(기본 로고 없음)');
   r = await pb({ action: 'admin-config-set', logoDefault: 'night' }, mintIdToken('PB1')); ok(r.status === 403 && r.body.error === 'not_admin', '관리자: 일반 회원 거절');
   r = await pb({ action: 'admin-config-set', logoDefault: 'night' }, mintIdToken('PBE')); ok(r.status === 403, '관리자: 편집 등급 거절(최고관리자만)');
   r = await pb({ action: 'admin-config-set', logoDefault: 'Bad Id!' }, mintIdToken('OWN')); ok(r.status === 400, '관리자: 목록에 없는 로고 거절');

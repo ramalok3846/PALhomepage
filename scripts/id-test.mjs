@@ -55,6 +55,7 @@ add('A1', 'Hong.Gil+x@gmail.com'); r = await call({ action: 'get' }, 'A1'); ok(r
 r = await call({ action: 'get' }, 'A1'); ok(r.body.id === 'hong_gil', '다시 불러도 그대로');
 add('A2', 'hong.gil@naver.com'); r = await call({ action: 'get' }, 'A2'); ok(r.body.id === 'hong_gil1', '겹치면 숫자를 붙여요');
 add('A3', 'admin@x.com'); r = await call({ action: 'get' }, 'A3'); ok(/^user\d{4,5}$/.test(r.body.id), '예약어는 피해요');
+add('A9', 'support2@x.com'); r = await call({ action: 'get' }, 'A9'); ok(/^user\d{4,5}$/.test(r.body.id), '고객지원 주소(support2)는 자동으로 만들지 않아요');
 add('A4', '1234@x.com'); r = await call({ action: 'get' }, 'A4'); ok(/^user\d{4,5}$/.test(r.body.id), '숫자뿐인 이메일');
 add('A5', 'new5@x.com', null); r = await call({ action: 'get' }, 'A5'); ok(r.body.id === '' && get('usernames/new5') === undefined, '약관 동의 전에는 만들지 않아요');
 add('A6', 'kid6@x.com'); put('minors/A6', { status: 'pending', birth: '2020-01-01' }); r = await call({ action: 'get' }, 'A6'); ok(r.body.id === '', '보호자 동의 대기는 만들지 않아요');
