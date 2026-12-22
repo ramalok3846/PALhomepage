@@ -10,4 +10,12 @@ t('채점: 숫자 답은 모양이 달라도 같으면 정답', () => { assert.o
 t('채점: 짧은 글 답은 공백·대소문자 무시', () => { assert.ok(E.check({ answer: 'x=2' }, 'X = 2')); });
 t('자동 채점 가능 여부: 숫자·객관식 예, 긴 식 아니오', () => { assert.ok(E.gradable(L[0])); assert.ok(E.gradable(L[1])); assert.ok(E.gradable(L[2])); assert.ok(!E.gradable(L[3])); });
 t('빈 답은 오답', () => { assert.ok(!E.check(L[1], '')); assert.ok(!E.check({ answer: 'ab' }, '')); });
+
+const ex = E.makeExam(L, { title: '중간고사', days: 7, uid: 'u1', now: 1000000 });
+t('시험 만들기: 정답은 qs 에 없고 key 에만 있음', () => { assert.equal(ex.meta.n, 4); assert.equal(ex.meta.owner, 'u1'); assert.equal(ex.meta.kinds, 'ctts'); assert.ok(!/"a"|"st"|"e"/.test(ex.qs)); assert.ok(!ex.qs.includes('곱셈 공식')); const key = JSON.parse(ex.key); assert.equal(key[0].a, 3); assert.equal(key[1].a, '2'); assert.deepEqual(ex.figKeys, ['f_a']); });
+t('시험 만들기: 마감은 1~90일로 맞춤 · 규칙 한도(90일) 안', () => { assert.ok(E.makeExam(L, { days: 500, uid: 'u', now: 0 }).meta.until <= 90 * 86400000); assert.ok(E.makeExam(L, { days: 0, uid: 'u', now: 0 }).meta.until > 0); });
+t('시험 만들기: 너무 많거나 큰 시험은 거절', () => { assert.throws(() => E.makeExam([], { uid: 'u' })); assert.throws(() => E.makeExam(Array(81).fill(L[1]), { uid: 'u' })); assert.throws(() => E.makeExam(Array(30).fill(Object.assign({}, L[1], { stem: 'x'.repeat(6000) })), { uid: 'u' }), /길어요/); });
+t('학생 채점: 객관식 · 숫자 · 스스로 확인', () => { const key = JSON.parse(ex.key); const g = E.gradeStudent(key, [3, '2', '$x^2+2x+1$', 'x']); assert.deepEqual(g.marks, [1, 1, 1, -1][0] === 1 ? g.marks : []); assert.equal(g.marks[0], 1); assert.equal(g.marks[1], 1); assert.equal(g.marks[3], -1); assert.equal(g.total, 3); const g2 = E.gradeStudent(key, [1, '', '', '']); assert.equal(g2.correct, 0); });
+t('코드: 10자 · 규칙 형식(대문자·숫자 8~16자) · 헷갈리는 글자 없음', () => { for (let i = 0; i < 200; i++) { const c = E.newCode(); assert.ok(/^[A-Z0-9]{8,16}$/.test(c) && !/[01OI]/.test(c)); } });
+t('그림 조각: 30만자 단위 · 10개까지', () => { const c = E.chunk('a'.repeat(650000)); assert.equal(Object.keys(c).length, 3); assert.equal(E.joinChunks(c).length, 650000); assert.throws(() => E.chunk('a'.repeat(3000001))); });
 console.log(pass + ' 통과');

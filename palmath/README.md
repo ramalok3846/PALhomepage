@@ -61,3 +61,9 @@ Firebase 규칙 게시, GitHub 권한·Secrets, 첫 수동 실행은 [`docs/PALM
 - PAL Edu Book 책장(`paledubook/users/{uid}`)에 정리한 **수학 문제**(area=problem)를 팔매스에서 풀고 시험지로 인쇄해요. 내 책장만 읽고(읽기 전용), 책 · 단원 · 난이도 · 검색으로 고른 뒤 ① 풀기(객관식 · 숫자 · 짧은 글은 자동 채점, 식 · 긴 답은 "정답 보기 → 맞았어요/틀렸어요" 스스로 확인) ② 시험지 인쇄(이름 · 점수 칸, 정답 · 풀이는 둘째 장 선택).
 - 변환 · 채점: `js/edubook-core.js` (수식 `$…$` 은 KaTeX 로 그려요, 그림은 `blobs/f_{iid}`). 시험: `node palmath/tests/edubook.test.js`.
 - 한계: 이 문제들은 팔매스 엔진이 만든 문제가 아니라 **고정 문제**예요 → PALMathBank 목록 · OMR · 시험 코드에는 들어가지 않고, 틀린 문제가 팔매스 오답노트에 쌓이지 않아요(이 화면 안에서 "틀린 문제 다시 풀기"만). 이 문제들을 시험 코드(같은 코드 = 같은 시험)로 나눠 주려면 Firebase 에 문제 내용을 올리고 읽기 규칙을 여는 작업이 따로 필요해요.
+
+### 시험 코드로 나눠 주기 (`palmath/ebexam/{코드}`)
+- 선생님: `/palmath/edubook/` 에서 문제를 골라 **시험 코드로 나눠 주기** → 코드 · 학생 링크 · 마감(1~90일). `/palmath/edubook/results/` 에서 제출 현황 · 자동 채점 표 · **정답 공개** · 시험 지우기.
+- 학생: `/palmath/edubook/exam/?code=코드` (로그인 없이). 이름 + 답 → 제출(한 번만). 정답 공개 뒤에는 같은 기기에서 내 채점 결과 · 정답 · 풀이를 봐요.
+- 정답(`key`)은 공개 전까지 서버가 학생에게 안 줘요. 규칙 · 한계: `docs/PALMATH-EBEXAM-RULES.md`. **규칙은 Firebase 콘솔에 게시해야 해요.**
+- 시험: `node palmath/tests/edubook.test.js`(변환 · 채점 · 코드) · 규칙은 `palmath/tests/ebexam-rules.test.mjs`(에뮬레이터 필요: `firebase emulators:exec --only database "node …"`, `firebase-tools` · `@firebase/rules-unit-testing` 필요).

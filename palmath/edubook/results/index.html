@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시험 결과 — PALMath</title>
+<link rel="icon" href="../../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/app.css">
+<script src="../../js/icons.js"></script><script src="../../js/core.js"></script><script src="../../js/store.js"></script><script src="../../js/edubook-core.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script type="module" src="../../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261120b" defer></script>
+<script src="../../js/app.js"></script>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+<style>table.rs{border-collapse:collapse;width:100%;font-size:.9rem}table.rs th,table.rs td{border:1px solid var(--border);padding:6px 8px;text-align:center}table.rs th{background:#F6F3FF}.m1{color:#22a06b;font-weight:800}.m0{color:#d33}.m2{color:#888}</style>
+</head>
+<body>
+<main class="wrap page" id="root"></main>
+<script>
+(async () => {
+  const { $, el } = PM, E = PAL.edubook, root = $('#root');
+  await PM.boot({ require: false, active: 'edubook/' });
+  const uid = (PM.user && PM.user.uid) || window.__ebUid || '', db = () => window.palDb, code = (new URLSearchParams(location.search).get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!uid) return root.replaceChildren(el('div', { class: 'card empty' }, el('p', {}, '시험 결과는 PAL 계정으로 로그인한 선생님만 볼 수 있어요.'), el('button', { class: 'btn btn-primary', onclick: () => PM.login() }, 'PAL 로그인')));
+  const fmt = (t) => new Date(t).toLocaleString('ko-KR');
+  async function list() {
+    let v = null; try { v = await db().get(`palmath/users/${uid}/ebexams`); } catch (e) { /* 아래 */ }
+    const rows = v ? Object.keys(v).map((c) => Object.assign({ code: c }, v[c])).sort((a, b) => b.at - a.at) : [];
+    root.replaceChildren(el('h1', {}, '내 시험 코드'), el('p', { class: 'lead' }, '내 에듀북 문제로 만든 시험의 코드와 결과예요.'), el('a', { class: 'btn btn-ghost btn-sm', href: '../' }, '← 내 에듀북 문제'),
+      el('div', { class: 'sec' }, rows.length ? rows.map((r) => el('a', { class: 'card', style: 'display:block;margin-top:8px', href: '?code=' + r.code }, el('b', {}, r.title), el('span', { class: 'muted' }, ` · ${r.code} · ${r.n}문제 · ${r.until > Date.now() ? '진행 중(' + fmt(r.until) + ' 까지)' : '마감'}`))) : el('div', { class: 'empty' }, '아직 만든 시험 코드가 없어요. 내 에듀북 문제에서 문제를 골라 "시험 코드로 나눠 주기"를 눌러요.')));
+  }
+  if (!code) return list();
+  const P = 'palmath/ebexam/' + code; let meta, keyT, ansV;
+  try { meta = await db().get(P + '/meta'); if (!meta) throw 0; if (meta.owner !== uid) return root.replaceChildren(el('div', { class: 'card empty' }, '이 시험의 결과는 만든 선생님만 볼 수 있어요.')); [keyT, ansV] = [await db().get(P + '/key'), await db().get(P + '/answers')]; }
+  catch (e) { return root.replaceChildren(el('div', { class: 'card empty' }, el('p', {}, '시험을 찾지 못했어요.'), el('a', { class: 'btn btn-ghost', href: './' }, '내 시험 코드로'))); }
+  const key = JSON.parse(keyT), link = location.origin + location.pathname.replace('results/', 'exam/') + '?code=' + code;
+  const subs = ansV ? Object.keys(ansV).map((sid) => { let a = []; try { a = JSON.parse(ansV[sid].a); } catch (e) { /* 깨진 답 */ } return Object.assign({ sid, answers: a }, ansV[sid], { g: E.gradeStudent(key, a) }); }).sort((x, y) => x.at - y.at) : [];
+  const total = subs.length ? Math.round(subs.reduce((s, x) => s + (x.g.total ? x.g.correct / x.g.total : 0), 0) / subs.length * 100) : 0;
+  async function set(path, v) { try { await db().set(P + path, v); location.reload(); } catch (e) { PM.toast('저장하지 못했어요', 'err'); } }
+  root.replaceChildren(el('a', { class: 'btn btn-ghost btn-sm', href: './' }, '← 내 시험 코드'), el('h1', { style: 'margin-top:8px' }, meta.title),
+    el('div', { class: 'card sec' }, el('div', { class: 'row', style: 'gap:14px;flex-wrap:wrap;align-items:center' }, el('b', { style: 'font-size:1.6rem;letter-spacing:.1em' }, code), el('span', { class: 'muted' }, `${meta.n}문제 · ${meta.until > Date.now() ? '진행 중 ~ ' + fmt(meta.until) : '마감 ' + fmt(meta.until)} · 제출 ${subs.length}명 · 평균 ${total}%`)),
+      el('p', { style: 'margin-top:8px;word-break:break-all' }, '학생 링크: ', el('a', { href: link, target: '_blank' }, link)),
+      el('div', { class: 'row', style: 'gap:8px;margin-top:8px;flex-wrap:wrap' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => navigator.clipboard && navigator.clipboard.writeText(link).then(() => PM.toast('링크를 복사했어요', 'ok')) }, '링크 복사'),
+        el('button', { class: 'btn ' + (meta.released ? 'btn-ghost' : 'btn-primary') + ' btn-sm', onclick: () => set('/meta/released', !meta.released) }, meta.released ? '정답 공개 끄기' : '정답 공개하기'),
+        el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { if (confirm('이 시험과 학생 제출을 모두 지울까요? 되돌릴 수 없어요.')) { db().set(P, null).then(() => db().set(`palmath/users/${uid}/ebexams/${code}`, null)).then(() => { location.href = './'; }).catch(() => PM.toast('지우지 못했어요', 'err')); } } }, '시험 지우기')),
+      el('p', { class: 'muted', style: 'font-size:.82rem;margin-top:6px' }, meta.released ? '정답이 공개된 상태예요. 학생은 자기 기기에서 채점 결과를 볼 수 있어요.' : '정답은 공개 전까지 학생에게 보이지 않아요.')),
+    el('div', { class: 'card sec', style: 'overflow-x:auto' }, subs.length ? el('table', { class: 'rs' }, el('thead', {}, el('tr', {}, el('th', {}, '이름'), el('th', {}, '점수'), ...key.map((k, i) => el('th', {}, i + 1)))), el('tbody', {}, subs.map((x) => el('tr', {}, el('td', {}, x.name), el('td', {}, x.g.total ? `${x.g.correct}/${x.g.total}` : '-'), ...x.g.marks.map((m) => el('td', { class: 'm' + (m === 1 ? 1 : m === 0 ? 0 : 2) }, m === 1 ? 'O' : m === 0 ? 'X' : '·')))))) : el('div', { class: 'empty' }, '아직 제출한 학생이 없어요.')),
+    el('p', { class: 'muted', style: 'font-size:.82rem' }, 'O 정답 · X 오답 · · 스스로 확인(점수에 넣지 않음). 점수는 자동 채점 문제만 세요.'));
+})();
+</script>
+</body>
+</html>
