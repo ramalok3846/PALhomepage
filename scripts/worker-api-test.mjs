@@ -929,6 +929,23 @@ setAt('users/M2/consent', null);
   r = await pb({ action: 'admin-config-set', logoMode: 'weekday' }, mintIdToken('OWN')); ok(r.status === 200 && r.body.logoMode === 'weekday', '자동 변경: 요일별 저장');
   r = await pb({ action: 'config' }); ok(r.body.logoMode === 'weekday' && r.body.logoAllowed.join() === 'pal,night', '자동 변경: 앱이 방식과 순환 목록을 읽음');
   for (const m of ['fixed', 'hour', 'day', 'week', 'month']) { r = await pb({ action: 'admin-config-set', logoMode: m }, mintIdToken('OWN')); ok(r.status === 200 && r.body.logoMode === m, '자동 변경: ' + m + ' 방식 저장'); }
+  // 관리자가 올리는 아이콘
+  {
+    const png = (w, h) => { const b = Buffer.alloc(64); Buffer.from('89504e470d0a1a0a', 'hex').copy(b); b.writeUInt32BE(13, 8); b.write('IHDR', 12); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b.toString('base64'); };
+    r = await pb({ action: 'admin-icon-upload', name: '새 로고', png: png(256, 256), apply: true }, mintIdToken('PBE')); ok(r.status === 403, '올리기: 편집 등급은 못 올림');
+    r = await pb({ action: 'admin-icon-upload', png: Buffer.from('<svg onload=alert(1)>').toString('base64') }, mintIdToken('OWN')); ok(r.status === 400 && r.body.error === 'invalid_image', '올리기: PNG 가 아니면 거절');
+    r = await pb({ action: 'admin-icon-upload', png: png(64, 64) }, mintIdToken('OWN')); ok(r.status === 400 && r.body.error === 'invalid_size', '올리기: 256×256 이 아니면 거절');
+    r = await pb({ action: 'admin-icon-upload', name: '새 로고', png: png(256, 256), apply: true }, mintIdToken('OWN'));
+    const id = r.body.id;
+    ok(r.status === 200 && /^c[a-z0-9]{8}$/.test(id) && r.body.logoDefault === id && r.body.logoLocked === true && r.body.logoMode === 'fixed' && r.body.logoAllowed.includes(id), '올리기: 바로 적용하면 기본 아이콘 + 잠금');
+    r = await pb({ action: 'config' }); ok(r.body.icons.length === 1 && r.body.icons[0].name === '새 로고' && r.body.icons[0].sha256.length === 64 && !JSON.stringify(r.body).includes(png(256, 256)), '올리기: 앱이 목록을 읽음(그림 데이터는 빼고)');
+    r = await pb({ action: 'icon', id }); ok(r.status === 200 && r.body.png === png(256, 256) && r.body.sha256 === crypto.createHash('sha256').update(Buffer.from(r.body.png, 'base64')).digest('hex'), '올리기: 그림을 내려받고 해시가 맞음');
+    r = await pb({ action: 'icon', id: 'cnothing1' }); ok(r.status === 404, '올리기: 없는 아이콘은 404');
+    r = await pb({ action: 'admin-icon-delete', id }, mintIdToken('PBE')); ok(r.status === 403, '삭제: 편집 등급은 못 지움');
+    r = await pb({ action: 'admin-icon-delete', id }, mintIdToken('OWN')); ok(r.status === 200 && r.body.logoDefault === '' && r.body.logoLocked === false && !r.body.logoAllowed.includes(id) && r.body.icons.length === 0, '삭제: 지우면 기본값·잠금·목록에서도 빠짐');
+    r = await pb({ action: 'admin-icon-upload', png: png(256, 256) }, mintIdToken('OWN')); ok(r.status === 200 && r.body.logoDefault === '' && r.body.icons.length === 1, '올리기: 적용을 끄면 목록에만 추가');
+    await pb({ action: 'admin-icon-delete', id: r.body.id }, mintIdToken('OWN'));
+  }
   // 계정별 내역
   r = await pb({ action: 'admin-user', uid: 'PB1' }, mintIdToken('OWN'));
   ok(r.status === 200 && r.body.user.email === 'pb1@x.com' && r.body.user.planName === '프로' && r.body.user.disabled === false && r.body.events.some((e) => e.type === 'tamper') && r.body.user.n.tamper === 1, '관리자: 계정별 상세(요금제·이벤트·횟수)');

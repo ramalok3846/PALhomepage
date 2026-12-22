@@ -68,17 +68,68 @@
     }).catch(fail);
   }
 
-  function logo() {
+  // 어떤 그림(jpg·png·ico·webp·gif·bmp·svg)이든 256×256 PNG 로: 비율을 지켜 가운데에 맞추고, 원하면 모서리를 둥글게
+  function toIconPng(file, round) {
+    return new Promise(function (resolve, reject) {
+      if (file.size > 10 * 1024 * 1024) return reject(new Error('too_big'));
+      var fr = new FileReader(); fr.onerror = function () { reject(new Error('read')); };
+      fr.onload = function () {
+        var url = String(fr.result);
+        if (/\.svg$/i.test(file.name)) url = url.replace(/^data:[^;,]*/, 'data:image/svg+xml'); else if (/\.ico$/i.test(file.name)) url = url.replace(/^data:[^;,]*/, 'data:image/x-icon');
+        var img = new Image(); img.onerror = function () { reject(new Error('decode')); };
+        img.onload = function () {
+          var w = img.naturalWidth || 256, h = img.naturalHeight || 256, k = Math.min(256 / w, 256 / h);
+          var cv = document.createElement('canvas'); cv.width = cv.height = 256; var g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+          if (round) { var r = 56; g.beginPath(); g.moveTo(r, 0); g.arcTo(256, 0, 256, 256, r); g.arcTo(256, 256, 0, 256, r); g.arcTo(0, 256, 0, 0, r); g.arcTo(0, 0, 256, 0, r); g.closePath(); g.clip(); }
+          g.drawImage(img, (256 - w * k) / 2, (256 - h * k) / 2, w * k, h * k);
+          resolve(cv.toDataURL('image/png').split(',')[1]);
+        };
+        img.src = url;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function uploadBox(done) {
+    var box = el('div', 'cl-item'); box.appendChild(el('h3', 'cl-title', '새 아이콘 올리기'));
+    box.appendChild(el('p', 'small', '그림 파일(JPG · PNG · ICO · WEBP · GIF · BMP · SVG)을 고르거나 끌어다 놓으면 바로 올라가요. 정사각형이 아니면 비율을 지켜 가운데에 맞춰요.'));
+    var drop = el('label', 'drop', '여기를 눌러 고르거나 파일을 끌어다 놓기'); var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,.ico'; inp.hidden = true; drop.appendChild(inp); box.appendChild(drop);
+    function check(text, on) { var l = el('label', 'small opt'); var c = document.createElement('input'); c.type = 'checkbox'; c.checked = on; l.appendChild(c); l.appendChild(document.createTextNode(' ' + text)); box.appendChild(l); return c; }
+    var apply = check('올리자마자 모든 사용자에게 적용 (기본 아이콘으로 지정하고 잠금)', true), round = check('모서리 둥글게', true);
+    var msg = el('p', 'small', ''); box.appendChild(msg);
+    function send(file) {
+      if (!file) return; msg.textContent = '올리는 중…'; drop.classList.add('busy');
+      var name = file.name.replace(/\.[^.]+$/, '').slice(0, 30);
+      toIconPng(file, round.checked).then(function (png) { return api({ action: 'admin-icon-upload', name: name, png: png, apply: apply.checked }); })
+        .then(function () { done(apply.checked ? '올리고 적용했어요. 켜져 있는 앱에는 1분 안에 반영돼요.' : '목록에 추가했어요. 아래에서 기본 아이콘으로 지정할 수 있어요.'); })
+        .catch(function (e) { drop.classList.remove('busy'); msg.textContent = e.message === 'decode' ? '이 파일은 그림으로 읽을 수 없어요.' : e.message === 'too_big' ? '10MB 이하의 파일만 올릴 수 있어요.' : e.message === 'too_many_icons' ? '아이콘이 30개예요. 안 쓰는 것을 지워 주세요.' : '올리지 못했어요.'; });
+    }
+    inp.addEventListener('change', function () { send(inp.files[0]); inp.value = ''; });
+    drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+    drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); send(e.dataTransfer.files[0]); });
+    return { box: box, msg: msg };
+  }
+
+  function logo(notice0) {
     loading();
     Promise.all([api({ action: 'admin-config-get' }), fetch('/pal_browser/release.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return {}; })]).then(function (res) {
       var c = res[0], rel = res[1] || {}; var logos = c.logos.slice();
       (rel.icons || []).forEach(function (x) { if (!logos.some(function (l) { return l.id === x.id; })) logos.push({ id: x.id, name: x.name || x.id, file: x.file }); });
+      (c.icons || []).forEach(function (x) { logos.push({ id: x.id, name: x.name, custom: true }); });
       view.textContent = '';
+      var up = uploadBox(function (text) { logo(text); }); view.appendChild(up.box); if (typeof notice0 === 'string') up.msg.textContent = notice0;
       var box = el('div', 'cl-item'); box.appendChild(el('h3', 'cl-title', '앱 아이콘 정책'));
-      box.appendChild(el('p', 'small', '앱은 열 때마다, 그리고 10분마다(Android는 앱을 닫아 둬도 15분마다) 이 정책을 확인해요. 고정 아이콘이 바뀌면 Windows 는 바로가기를 고친 뒤 앱을 한 번 다시 시작하고, 자동 변경은 앱을 닫지 않고 바꿔요.'));
+      box.appendChild(el('p', 'small', '앱은 열 때마다, 그리고 1분마다(Android는 앱을 닫아 둬도 15분마다) 이 정책을 확인해요. 고정 아이콘이 바뀌면 Windows 는 바로가기를 고친 뒤 앱을 한 번 다시 시작하고, 자동 변경은 앱을 닫지 않고 바꿔요.'));
       var state = { def: c.logoDefault || '', allowed: (c.logoAllowed || []).slice(), locked: !!c.logoLocked, mode: c.logoMode || 'fixed' };
       var grid = el('div', 'logo-row');
-      function img(l) { var i = document.createElement('img'); i.src = '/pal_browser/icons/' + (l.file ? l.file : l.id + '.svg'); i.width = 52; i.height = 52; i.alt = ''; return i; }
+      var pics = {};
+      function img(l) {
+        var i = document.createElement('img'); i.width = 52; i.height = 52; i.alt = '';
+        if (!l.custom) i.src = '/pal_browser/icons/' + (l.file ? l.file : l.id + '.svg');
+        else { pics[l.id] = pics[l.id] || api({ action: 'icon', id: l.id }).then(function (r) { return 'data:image/png;base64,' + r.png; }); pics[l.id].then(function (u) { i.src = u; }).catch(function () {}); }
+        return i;
+      }
       function draw() {
         grid.textContent = '';
         logos.forEach(function (l) {
@@ -92,7 +143,16 @@
             state.allowed = cur.length === logos.length ? [] : cur; draw();
           });
           lab.appendChild(cb); lab.appendChild(document.createTextNode(' 이용자가 고를 수 있음'));
-          card.appendChild(rb); card.appendChild(lab); grid.appendChild(card);
+          card.appendChild(rb); card.appendChild(lab);
+          if (l.custom) {
+            var del = el('button', 'btn small', '삭제'); del.type = 'button';
+            del.addEventListener('click', function () {
+              if (!window.confirm('"' + l.name + '" 아이콘을 지울까요? 쓰고 있던 앱은 기본 아이콘으로 돌아가요.')) return;
+              del.disabled = true; api({ action: 'admin-icon-delete', id: l.id }).then(function () { logo('삭제했어요.'); }).catch(function () { del.disabled = false; });
+            });
+            card.appendChild(del);
+          }
+          grid.appendChild(card);
         });
       }
       draw(); box.appendChild(grid);
@@ -108,10 +168,10 @@
       save.addEventListener('click', function () {
         if (state.locked && state.mode === 'fixed' && !state.def) { msg.textContent = ' 잠그려면 "기본 아이콘"을 먼저 지정하세요.'; return; }
         save.disabled = true;
-        api({ action: 'admin-config-set', logoDefault: state.def, logoAllowed: state.allowed, logoLocked: state.locked, logoMode: state.mode, notice: notice.value }).then(function () { msg.textContent = ' 저장했어요. 앱은 곧(최대 10분) 반영해요.'; }).catch(function () { msg.textContent = ' 저장하지 못했어요.'; }).then(function () { save.disabled = false; });
+        api({ action: 'admin-config-set', logoDefault: state.def, logoAllowed: state.allowed, logoLocked: state.locked, logoMode: state.mode, notice: notice.value }).then(function () { msg.textContent = ' 저장했어요. 켜져 있는 앱은 1분 안에 반영해요.'; }).catch(function () { msg.textContent = ' 저장하지 못했어요.'; }).then(function () { save.disabled = false; });
       });
       box.appendChild(save); box.appendChild(msg); view.appendChild(box);
-      view.appendChild(el('p', 'small', '새 아이콘을 만들어 올리려면 PALbrowser 소스의 icons-extra 폴더에 .ico 를 넣고 새 버전을 서명해서 올려요. 올린 아이콘은 이 목록에 자동으로 나타나요.'));
+      view.appendChild(el('p', 'small', '올린 아이콘은 Windows 의 바로가기 · 작업 표시줄 · 창 아이콘에 반영돼요. Android 는 홈 화면의 앱 아이콘 자체는 바꿀 수 없어서, 이용자가 앱 설정에서 만든 "PALbrowser 바로가기"와 알림에 반영돼요.'));
     }).catch(fail);
   }
 
@@ -135,7 +195,7 @@
       var outdated = users.filter(function (u) { return u.version && cmp(rel.latest, u.version) > 0; });
       if (outdated.length) { view.appendChild(el('h3', 'cl-title', '최신이 아닌 이용자')); view.appendChild(table(['계정', '버전', '마지막 이용'], outdated.map(function (u) { return [u.email || u.uid, 'v' + u.version, when(u.last)]; }), function (i) { userDetail(outdated[i].uid); })); }
       var how = el('div', 'cl-item'); how.appendChild(el('h3', 'cl-title', '앱이 점검하는 주기 (실행 중에도 계속)'));
-      how.appendChild(el('p', 'small', '파일 무결성 2분 · 서명된 서버 목록(새 버전·약관) 10분 · 계정·요금제·이용 기록 전송 5분 · 앱 설정(아이콘 정책·공지) 10분 · 런처 상태 15초. 자동 업데이트는 이용자 PC를 3분 넘게 쓰지 않을 때 적용돼요.'));
+      how.appendChild(el('p', 'small', '파일 무결성 2분 · 서명된 서버 목록(새 버전·약관) 10분 · 계정·요금제·이용 기록 전송 5분 · 앱 설정(아이콘 정책·공지) 1분 · 런처 상태 15초. 자동 업데이트는 이용자 PC를 3분 넘게 쓰지 않을 때 적용돼요.'));
       how.appendChild(el('p', 'small', '새 버전 올리는 방법: PALbrowser 소스에서 build-release.ps1 → pal_browser/release.json·release.sig 교체 → 비공개 GitHub Release 에 파일 3개 → Actions palbrowser-release 실행. 자세한 단계는 docs/PALBROWSER.md 에 있어요.'));
       var a = el('a', 'btn', '공개 업데이트 페이지 보기'); a.href = '/pal_browser/update'; a.target = '_blank'; how.appendChild(a); view.appendChild(how);
     }).catch(fail);
