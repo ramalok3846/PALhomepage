@@ -2,7 +2,7 @@
  *  · 이메일 오타 알림: gmial.com → gmail.com 처럼 흔한 오타를 눌러서 고쳐요
  *  · 비밀번호 칸: Caps Lock 이 켜져 있으면 알려 줘요
  *  · 가입: 비밀번호 강도 표시, 비밀번호 확인 일치 표시
- *  · 로그인: "이 기기에서 이메일 기억하기" (이메일만 이 브라우저에 저장, 비밀번호는 저장하지 않아요) */
+ *  · 로그인: "이 기기에서 이메일·아이디 기억하기" (이메일·아이디만 이 브라우저에 저장, 비밀번호는 저장하지 않아요) */
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
@@ -50,9 +50,9 @@
     var KEY = 'pal_last_email', saved = ''; try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
     var lab = document.createElement('label'); lab.className = 'aa-remember';
     var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!saved;
-    lab.appendChild(cb); lab.appendChild(document.createTextNode(' 이 기기에서 이메일 기억하기'));
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(' 이 기기에서 이메일·아이디 기억하기'));
     email.closest('.au-fld').after(lab);
-    if (saved && !email.value) email.value = saved;
+    if (saved && !email.value) { email.value = saved; document.dispatchEvent(new Event('pal-login-filled')); }
     if (submit) submit.addEventListener('click', function () { try { if (cb.checked && /^[^\s@]+(@[^\s@]+)?$/.test(email.value.trim())) localStorage.setItem(KEY, email.value.trim()); else localStorage.removeItem(KEY); } catch (e) {} }, true);
     cb.addEventListener('change', function () { if (!cb.checked) { try { localStorage.removeItem(KEY); } catch (e) {} } });
   }

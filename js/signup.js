@@ -150,6 +150,7 @@ $('#su-form').addEventListener('submit', async (e) => {
   if (!window.PalConsent.requiredOk(state)) return say('필수 약관에 모두 동의해 주세요.');
   if (!gate.valid()) return say('생년월일(만 14세 미만이면 보호자 정보)을 확인해 주세요.');
   if (!EMAIL_RE.test(email)) return say('이메일 형식이 올바르지 않아요.');
+  if (window.PalId && window.PalId.isAddr(email)) return say('@ramalok.kr 주소로는 가입할 수 없어요. 다른 이메일을 적고, PAL 아이디는 아래 칸에 적어 주세요.');
   { const w = window.PalId ? window.PalId.norm(($('#su-id') || {}).value) : ''; if (w && !window.PalId.RE.test(w)) return say(window.PalId.MSG.format); }
   if (pw.length < 6) return say('비밀번호는 6자 이상으로 해 주세요.');
   if (pw !== pw2) return say('비밀번호 두 칸이 달라요.');

@@ -383,3 +383,12 @@ body.ax-body {
 .lgg-m .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 800; background: var(--tint); color: var(--primary-deep); }
 .lgg-m .pill.ok { background: #E7F6EE; color: #067647; }
 .lgg-m .act { grid-column: 1 / -1; display: grid; gap: 8px; }
+
+/* 로그인 방법 고르기(PAL 아이디 · 이메일)와 입력칸 뒤에 붙는 @ramalok.kr */
+.au-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 14px; padding: 4px; border-radius: 12px; background: var(--tint); }
+.au-seg button { min-height: 44px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.au-seg button[aria-pressed=true] { background: var(--card); color: var(--primary-deep); box-shadow: 0 1px 3px rgba(30, 27, 58, .14); }
+.au-seg button:focus-visible { outline: 2px solid var(--ax-focus, var(--primary)); outline-offset: 1px; }
+.au-fld > .au-sfx { position: relative; display: block; margin: 0; }
+.au-sfx b { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .95rem; font-weight: 600; pointer-events: none; }
+.ax-card .au-fld .au-sfx:has(b:not([hidden])) input { padding-right: 116px; }
