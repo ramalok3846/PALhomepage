@@ -15,8 +15,46 @@
     return wp;
   }
   async function stop() { if (!wp) return; const p = wp; wp = null; try { (await p).terminate(); } catch (e) {} }
-  /** 그림(주소 · canvas) → 글 */
-  async function read(src, log) { onLog = log; const w = await worker(); const r = await w.recognize(src); onLog = null; return tidy(r.data.text || ''); }
+  /* ---------- 읽기 전 그림 손보기 (그림자 펴기 · 작은 글자 키우기) ---------- */
+  const toCanvas = (src) => new Promise((res, rej) => {
+    if (src && src.getContext) return res(src);
+    const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); res(c); };
+    im.onerror = () => rej(new Error('그림을 읽지 못했어요')); im.src = src;
+  });
+  /** 쪽 그림 → 읽기 좋은 회색 그림. ① 너무 작으면 키워요(가로 약 1800px 까지, 최대 3배) · 너무 크면 줄여요(3000px 넘으면)
+   *  ② 칸(약 24px)마다 밝은 쪽 90% 값으로 종이 밝기 지도를 만들고 부드럽게 한 뒤 나눠서 그림자 · 누런 종이를 없애요 ③ 글자(어두운 쪽)를 진하게 */
+  function prep(src) {
+    const w0 = src.width, h0 = src.height; let k = 1;
+    if (w0 < 1600) k = Math.min(3, 1800 / w0); else if (w0 > 3000) k = 2600 / w0;
+    const w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(src, 0, 0, w, h);
+    const im = cx.getImageData(0, 0, w, h), d = im.data, g = new Uint8ClampedArray(w * h);
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+    const C = 24, gw = Math.ceil(w / C), gh = Math.ceil(h / C), bg = new Float32Array(gw * gh), hist = new Uint32Array(256);
+    for (let by = 0; by < gh; by++) for (let bx = 0; bx < gw; bx++) {
+      hist.fill(0); let n = 0; const y1 = Math.min(h, (by + 1) * C), x1 = Math.min(w, (bx + 1) * C);
+      for (let y = by * C; y < y1; y++) for (let x = bx * C; x < x1; x++) { hist[g[y * w + x]]++; n++; }
+      let acc = 0, t = Math.floor(n * 0.9), v = 255; for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc > t) { v = i; break; } }
+      bg[by * gw + bx] = v;
+    }
+    const sm = new Float32Array(gw * gh); // 3×3 평균 두 번으로 부드럽게
+    let a = bg; for (let r = 0; r < 2; r++) { for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let s = 0, c = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < gh && xx >= 0 && xx < gw) { s += a[yy * gw + xx]; c++; } } sm[y * gw + x] = s / c; } a = Float32Array.from(sm); }
+    const out = cx.createImageData(w, h), o = out.data;
+    for (let y = 0; y < h; y++) {
+      const fy = Math.min(gh - 1, Math.max(0, y / C - 0.5)), y0 = Math.floor(fy), y1b = Math.min(gh - 1, y0 + 1), ty = fy - y0;
+      for (let x = 0; x < w; x++) {
+        const fx = Math.min(gw - 1, Math.max(0, x / C - 0.5)), x0 = Math.floor(fx), x1b = Math.min(gw - 1, x0 + 1), tx = fx - x0;
+        const b = (a[y0 * gw + x0] * (1 - tx) + a[y0 * gw + x1b] * tx) * (1 - ty) + (a[y1b * gw + x0] * (1 - tx) + a[y1b * gw + x1b] * tx) * ty;
+        let v = (g[y * w + x] / Math.max(40, b)) * 255; v = v >= 255 ? 255 : v < 0 ? 0 : v;
+        v = v < 160 ? v * 0.75 : v; // 글자(어두운 쪽)는 더 진하게
+        const j = (y * w + x) * 4; o[j] = o[j + 1] = o[j + 2] = v; o[j + 3] = 255;
+      }
+    }
+    cx.putImageData(out, 0, 0); return cv;
+  }
+  /** 그림(주소 · canvas) → 글. opt.raw 이면 손보지 않고 그대로 읽어요 */
+  async function read(src, log, opt) { onLog = log; const w = await worker(); const cv = await toCanvas(src); const r = await w.recognize((opt && opt.raw) ? cv : prep(cv)); onLog = null; return tidy(r.data.text || ''); }
 
   /* ---------- 글 다듬기 ---------- */
   const H = /[가-힣]/;
@@ -56,7 +94,21 @@
   const QSTART = /^(?:\[?\s*(\d{1,3})\s*\]|(\d{1,3})\s*[.)]|Q\s*(\d{1,3})[.):]?)\s+/;
   // 보기 표시: ①~⑥ · (1)~(6) — 글자 읽기가 ①을 ©·®·@ 로 잘못 읽는 일이 많아서 그것도 보기 표시로 봐요
   const MARK = /[①-⑥]|\(\s*[1-6@©®]\s*\)|\(\s*[@©®]|[©®@]\s*\)?/g;
+  /** 글자 읽기가 ①②③ 을 엉뚱하게 읽은 것(B · D · Q · (3) · 8) · B® · @®)을 '@'(번호 모르는 보기 표시)로 통일해요.
+   *  ①~⑥ · @ · © · ® 처럼 믿을 만한 표시가 2개 이상 있는 글에서만 바꿔요(보통 문장 속 B · D 를 건드리지 않도록). */
+  const SURE = /[①-⑥@©®]/g, NT = '\\(\\s*[0-9BDOQ]\\s*\\)|[0-9BDOQ]\\)|\\(\\s*[BDOQ]|[BDQ]|B®|@®|\\(\\s*[0-9]{2,3}\\s*\\)';
+  const NOISE = new RegExp('(^|[\\s(])(?:' + NT + ')(?=\\s|$)', 'g');
+  // 첫 보기 표시 앞(문제 끝)에서는 문장 끝(. ? ! : _ ) 줄바꿈) 바로 뒤에 있고 뒤에 말이 8단어 이하일 때만 보기 표시로 봐요
+  const HEAD = new RegExp('((?:^|[.?!:_)\\n])[ \\t]*)(?:' + NT + '|0\\d{2,3})(?=\\s)', 'g');
+  function fixMarks(t) {
+    t = String(t); const m0 = t.search(/[①-⑥@©®]/); if ((t.match(SURE) || []).length < 2) return t;
+    let head = t.slice(0, m0), tail = t.slice(m0).replace(NOISE, (m, pre) => pre.replace('(', '') + '@'), last = null, m;
+    HEAD.lastIndex = 0; while ((m = HEAD.exec(head))) last = m;
+    if (last && head.slice(last.index + last[0].length).trim().split(/\s+/).filter(Boolean).length <= 8) head = head.slice(0, last.index) + last[1] + '@' + head.slice(last.index + last[0].length);
+    return head + tail;
+  }
   function splitChoices(t) {
+    t = fixMarks(t);
     const ms = []; let m; MARK.lastIndex = 0; while ((m = MARK.exec(t))) ms.push({ i: m.index, n: m[0].length, k: circNum(m[0]).replace(/[^1-6]/g, '') });
     // 번호가 보이면 1부터 차례로 이어지는 것만, 번호를 못 읽은 표시(©·@)는 순서대로 채워요
     const seq = []; ms.forEach((x) => { if (!x.k || Number(x.k) === seq.length + 1) seq.push(x); else if (seq.length && Number(x.k) === seq.length) seq.push(x); });
@@ -67,8 +119,13 @@
   function parseProblems(text) {
     const lines = String(text).split('\n'); const before = [], qs = []; let cur = null;
     lines.forEach((ln) => {
-      const m = QSTART.exec(ln);
-      if (m) { cur = { no: m[1] || m[2] || m[3], body: [ln.slice(m[0].length)] }; qs.push(cur); }
+      let m = QSTART.exec(ln);
+      // 마침표가 빠졌거나 쉼표로 읽힌 번호("5 다음 중…" · "3, 밑줄…")도 바로 다음 번호이고 뒤에 한글·대문자가 오면 받아요
+      if (!m) { const L = /^(\d{1,3})\s*[,.]?\s*(?=[가-힣A-Z])/.exec(ln), want = cur ? Number(cur.no) + 1 : 1; if (L && Number(L[1]) === want) m = [L[0], L[1]]; }
+      const mn = m && Number(m[1] || m[2] || m[3]);
+      // 보기 줄 맨 앞 ①이 "0)" · "3)" 처럼 읽혀 새 문제로 오해하는 것을 막아요: 다음 번호가 아니고 믿을 만한 보기 표시가 2개 이상이면 이어지는 줄
+      const cont = m && cur && mn !== Number(cur.no) + 1 && (ln.match(SURE) || []).length >= 2;
+      if (m && !cont) { cur = { no: m[1] || m[2] || m[3], body: [ln.slice(m[0].length)] }; qs.push(cur); }
       else if (cur) cur.body.push(ln); else before.push(ln);
     });
     return { before: before.join('\n').trim(), problems: qs.map((q) => { const t = q.body.join('\n').replace(/\n(?!\n)/g, ' ').replace(/\n{2,}/g, '\n').trim(); const c = splitChoices(t); return { no: q.no, stem: c.stem, choices: c.choices, answer: '', explain: '' }; }).filter((q) => q.stem) };
@@ -136,5 +193,5 @@
     } }], { wide: true, sticky: true, nofocus: true }).then((v) => { stopped = true; stop(); return v; });
   }
 
-  PEB.ocr = { read, parse, parseWords, parseProblems, parseAnswers, run, stop };
+  PEB.ocr = { read, prep, parse, parseWords, parseProblems, parseAnswers, run, stop };
 })(window);
