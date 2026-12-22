@@ -94,6 +94,13 @@ window.PalConnected = [
   "image": "/brand/svc/purpletalk.svg"
  },
  {
+  "id": "palmail",
+  "name": "PAL Mail",
+  "desc": "PAL 아이디로 쓰는 메일",
+  "url": "/palmail/",
+  "image": "/brand/svc/palmail.svg"
+ },
+ {
   "id": "korail-lcd",
   "name": "코레일 열차 안내",
   "desc": "",

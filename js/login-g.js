@@ -64,22 +64,21 @@ const mk = (tag, text, cls) => { const e = document.createElement(tag); if (text
 const ID_ERR = { invalid_credentials: '아이디 또는 비밀번호가 맞지 않아요.', no_password_login: '이 아이디의 계정은 아직 이메일 비밀번호 로그인이 없어요. "비밀번호 설정"에서 메일로 링크를 받아 비밀번호를 정해 주세요.', too_many_attempts: '시도가 너무 많아요. 10분쯤 뒤에 다시 해 주세요.', user_disabled: '사용이 중지된 계정이에요. 고객지원에 문의해 주세요.', guardian_consent_required: '법정대리인의 동의가 아직 없어요. 보호자가 메일의 링크로 동의하면 로그인할 수 있어요.', server_error: '아이디 로그인을 처리하지 못했어요. 잠시 후 다시 해 주세요.' };
 $('#l-go').addEventListener('click', async () => {
   const v = $('#l-email').value.trim(), pw = $('#l-pw').value, b = $('#l-go');
-  const asId = !v.includes('@');
-  if (asId ? !(window.PalId && window.PalId.RE.test(v.toLowerCase())) : !EMAIL_RE.test(v)) return say(asId ? '아이디는 영문 소문자로 시작하는 4~20자예요. 이메일이라면 @ 까지 써 주세요.' : '이메일 형식이 올바르지 않아요.');
+  const asId = !v.includes('@') || window.PalId.isAddr(v); // @ramalok.kr 은 PAL 아이디예요
+  if (asId ? !(window.PalId && window.PalId.RE.test(window.PalId.norm(v))) : !EMAIL_RE.test(v)) return say(asId ? '아이디는 영문 소문자로 시작하는 4~20자예요. 이메일이라면 @ 까지 써 주세요.' : '이메일 형식이 올바르지 않아요.');
   if (!pw) return say('비밀번호를 입력해 주세요.');
   busy(b, true); say('');
   try {
     if (asId) {
-      const r = await fetch('/api/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'id_login', id: v.toLowerCase(), password: pw }), cache: 'no-store' });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.customToken) { say(ID_ERR[j.error] || ID_ERR.server_error); busy(b, false); return; }
+      const j = await window.PalId.login(v, pw).catch(() => ({}));
+      if (!j.customToken) { say(ID_ERR[j.error] || ID_ERR.server_error); busy(b, false); return; }
       await P.signInWithCustomToken(j.customToken);
     } else await P.signIn(v, pw);
     say('로그인됐어요. 이어서 이동해요…', true); toLogin(); return;
   } catch (e) {
     const bad = e && ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(e.code);
     say(errText(e) + (bad ? ' 구글로 가입한 계정이면 아직 비밀번호가 없을 수 있어요. 위 "비밀번호 설정" 탭에서 링크를 받아 비밀번호를 정해 주세요.' : ''));
-    if (bad && v.includes('@')) { $('#r-email').value = v; }
+    if (bad) { $('#r-email').value = v; }
   }
   busy(b, false);
 });
@@ -212,8 +211,8 @@ async function drawMerge() {
     act.append(pw, b);
   }));
   // 아이디
-  list.append(item('아이디 로그인', !!myId, myId ? `아이디 "${myId}" 와 비밀번호로 로그인할 수 있어요.` + (hasPw ? '' : ' (이메일 비밀번호 로그인을 먼저 연결해야 아이디로 로그인돼요)') : '이메일 대신 짧은 아이디로 로그인해요. 영문 소문자로 시작하는 4~20자.', (act) => {
-    const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 20; inp.value = myId; inp.placeholder = '아이디'; inp.autocapitalize = 'none'; inp.spellcheck = false; inp.style.cssText = 'height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)';
+  list.append(item('PAL 아이디 로그인', !!myId, myId ? `${window.PalId.addr(myId)} 와 비밀번호로 로그인할 수 있어요.` + (hasPw ? '' : ' (이메일 비밀번호 로그인을 먼저 연결해야 아이디로 로그인돼요)') : '아이디@ramalok.kr 로 로그인하고, PAL Mail 주소로도 써요. 영문 소문자로 시작하는 4~20자.', (act) => {
+    const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 31; inp.value = myId; inp.placeholder = '아이디 (@ramalok.kr 앞부분)'; inp.autocapitalize = 'none'; inp.spellcheck = false; inp.style.cssText = 'height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)';
     const hint = mk('div', '', 'aa-note idh'); if (window.PalId) window.PalId.hint(inp, hint);
     const b = mk('button', myId ? '아이디 바꾸기' : '아이디 만들기', 'au-btn'); b.type = 'button';
     b.onclick = async () => { const v = window.PalId.norm(inp.value); if (!window.PalId.RE.test(v)) return say(window.PalId.MSG.format); busy(b, true); say(''); const j = await window.PalId.set(v).catch(() => ({})); if (j.ok) say('아이디를 저장했어요.', true); else say(window.PalId.err(j)); await drawMerge(); };

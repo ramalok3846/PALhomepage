@@ -14,10 +14,15 @@
       return fetch('/api/account', { method: 'POST', headers: h, body: JSON.stringify(body), cache: 'no-store' });
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); });
   }
+  var DOMAIN = 'ramalok.kr'; // 아이디 = PAL 메일 주소의 앞부분 (lib/palmail-core.js 의 PALMAIL_DOMAIN 기본값과 같아요)
+  var norm = function (v) { v = String(v || '').trim().toLowerCase(); return v.slice(-DOMAIN.length - 1) === '@' + DOMAIN ? v.slice(0, -DOMAIN.length - 1) : v; }; // 아이디@ramalok.kr 로 적어도 아이디만 남겨요
   var timer = 0;
   g.PalId = {
     RE: RE, MSG: MSG,
-    norm: function (v) { return String(v || '').trim().toLowerCase(); },
+    DOMAIN: DOMAIN, norm: norm,
+    addr: function (id) { return id ? id + '@' + DOMAIN : ''; },
+    isAddr: function (v) { v = String(v || '').trim().toLowerCase(); return v.slice(-DOMAIN.length - 1) === '@' + DOMAIN; },
+    login: function (id, password) { return call({ action: 'login', id: norm(id), password: password }, false); }, // → { customToken } 또는 { error }
     check: function (id) { return call({ action: 'check', id: id }, true); },
     get: function () { return call({ action: 'get' }, true); },
     set: function (id) { return call({ action: 'set', id: id }, true); },
