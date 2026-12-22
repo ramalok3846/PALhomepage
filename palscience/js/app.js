@@ -54,7 +54,7 @@
   const speakBtn = (text, label) => el('button', { type: 'button', class: 'spk', 'aria-label': (label || '발음 듣기'), title: '발음 듣기', onclick: (e) => { e.preventDefault(); e.stopPropagation(); speak(text); }, html: icon('play', 16) });
 
   /* ---------- 라우팅·인증 ---------- */
-  const NAV = [['home/', '학습', 'book'], ['words/', '용어집', 'layers'], ['review/', '복습·오답', 'repeat'], ['streak/', '기록', 'chart']];
+  const NAV = [['home/', '학습', 'book'], ['bank/', '문제은행', 'file'], ['words/', '용어집', 'layers'], ['review/', '복습·오답', 'repeat'], ['streak/', '기록', 'chart']];
   /** 문제은행(기부 문제) · 단체(학급·학생·과제)는 PAL 아카데미 · 문제 기부는 PAL Edu 공통 기부함 */
   const hubUrl = () => (g.PalSSO && g.PalSSO.hub) || g.location.origin;
   const EXT = [[() => BASE + 'bank/', '문제은행'], [() => hubUrl() + '/palacademy/', '단체(아카데미)'], [() => '/paledu/donate/?subject=science', '문제 기부']];
