@@ -11,7 +11,7 @@
     return (auth ? token() : Promise.resolve(null)).then(function (t) {
       var h = { 'content-type': 'application/json' }; if (t) h.authorization = 'Bearer ' + t;
       body = Object.assign({}, body, { action: 'id_' + body.action });
-      return fetch('/api/account', { method: 'POST', headers: h, body: JSON.stringify(body), cache: 'no-store' });
+      return fetch('/api/account', { method: 'POST', headers: h, body: JSON.stringify(body), cache: 'no-store', keepalive: true }); // 화면을 떠나도 요청은 끝까지 보내요
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); });
   }
   var DOMAIN = 'ramalok.kr'; // 아이디 = PAL 메일 주소의 앞부분 (lib/palmail-core.js 의 PALMAIL_DOMAIN 기본값과 같아요)

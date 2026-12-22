@@ -97,6 +97,7 @@ async function exchange(user) {
 async function complete(user) {
   try { sessionStorage.removeItem(CTX_KEY); } catch (e) {}
   try { localStorage.setItem('pal_auth_hint', '1'); } catch (e) {} // 홈페이지가 돌아왔을 때 바로 로그인 상태를 표시하도록
+  if (PID) PID.get().catch(() => {}); // 아이디가 없으면 서버가 자동으로 만들어요 (기다리지 않아요)
   show('#lg-done');
   // 돌아갈 곳 버튼: 무슨 일이 생겨도 "원래 요청한 주소"로 돌아가는 길을 남겨 둬요 (이동이 안 되거나 창이 안 닫힐 때 누르는 버튼)
   const addr = window.PalServices ? window.PalServices.shown(target) : target.host;

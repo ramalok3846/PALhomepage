@@ -173,6 +173,7 @@ $('#su-form').addEventListener('submit', async (e) => {
     const wantId = window.PalId ? window.PalId.norm(($('#su-id') || {}).value) : '';
     if (wantId) { try { const ij = await window.PalId.set(wantId); if (!ij.ok) warn += ' (아이디는 만들지 못했어요: ' + window.PalId.err(ij) + ' 내 계정에서 다시 만들 수 있어요.)'; } catch (err) { warn += ' (아이디는 만들지 못했어요. 내 계정에서 다시 만들 수 있어요.)'; } }
     try { await saveConsent(cred.user.uid, 'email', av); } catch (err) { warn = ' (동의 기록은 다음 로그인 때 다시 확인해요)'; }
+    if (!wantId) warn += await autoId();
     let mailed = true;
     try { await P.sendVerificationEmail(); } catch (err) { mailed = false; }
     finish((mailed ? `${email} 로 인증 메일을 보냈어요. 메일의 링크를 눌러 인증을 마쳐 주세요.` : '가입이 완료됐어요.') + warn);
@@ -181,6 +182,9 @@ $('#su-form').addEventListener('submit', async (e) => {
     if (err && err.code === 'auth/email-already-in-use') offerGoogleLink(email, pw);
   }
 });
+
+// 아이디를 적지 않았으면 서버가 이메일 앞부분으로 만들어 줘요 (동의 기록을 저장한 뒤에 불러야 해요)
+async function autoId() { try { const j = await window.PalId.get(); return j.ok && j.id ? ` PAL 아이디는 ${window.PalId.addr(j.id)} 이에요. 내 계정에서 바꿀 수 있어요.` : ''; } catch (e) { return ''; } }
 
 async function googleSignup(linkPw) {
   if (blockG) return say(window.palSecurity.block('google').text);
@@ -209,6 +213,7 @@ async function googleSignup(linkPw) {
       const cur = (await get(ref(db, `users/${cred.user.uid}/consent`))).val();
       if (!window.PalConsent.isCurrent(cur)) await saveConsent(cred.user.uid, 'google', av);
     } catch (err) { warn = ' (동의 기록은 다음 로그인 때 다시 확인해요)'; }
+    warn += await autoId();
     finish(`${cred.user.email || 'Google 계정'} 으로 가입·로그인했어요.` + (linkPw ? ' 이제 이메일과 비밀번호로도 로그인할 수 있어요.' : '') + warn);
   } catch (err) { console.error(err); say(errText(err)); busy(false); }
 }
