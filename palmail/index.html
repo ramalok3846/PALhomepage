@@ -8,13 +8,13 @@
 <meta name="referrer" content="same-origin">
 <link rel="icon" type="image/svg+xml" href="/brand/svc/palmail.svg">
 <link rel="stylesheet" href="/css/pal-theme.css">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=20261222b">
 <script type="module" src="/js/firebase-init.js?v=20261214b"></script>
 <script src="/js/pal-sso.js?v=20261218b"></script>
 <script src="/js/pal-analytics.js" defer></script>
 <script src="/js/view-guard.js?v=20261129d" defer></script>
 <script src="/js/pal-shield.js?v=20261218d"></script>
-<script src="js/app.js" defer></script>
+<script src="js/app.js?v=20261222b" defer></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 </head>
 <body class="pal-body">
@@ -24,7 +24,7 @@
     <button class="ic only-m" id="btnMenu" type="button" aria-label="메일함 목록" aria-expanded="false"></button>
     <a class="brand" href="/palmail/"><img src="/brand/svc/palmail.svg" alt="" width="30" height="30"><b>PAL Mail</b></a>
     <label class="search"><span class="sr">메일 검색</span><input id="q" type="search" placeholder="보낸 사람, 제목, 내용 검색" autocomplete="off"></label>
-    <button class="ic only-m" id="btnWriteM" type="button" aria-label="메일 쓰기"></button>
+    <button class="only-m fab" id="btnWriteM" type="button">쓰기</button>
     <button class="ic" id="btnReload" type="button" aria-label="새 메일 확인"></button>
     <button class="ic" id="btnSet" type="button" aria-label="설정"></button>
   </header>
@@ -33,20 +33,21 @@
     <div id="folders"></div>
     <div class="side-foot"><div id="myAddr" class="addr"></div><div class="bar" aria-hidden="true"><i id="useBar"></i></div><small id="useTxt"></small><a href="/">PAL 홈</a></div>
   </nav>
-  <main class="list" aria-label="메일 목록"><div class="tools" id="tools"></div><div id="note"></div><ul id="rows"></ul></main>
+  <main class="list" aria-label="메일 목록"><div class="tools" id="tools"></div><div class="filters" id="filters" role="group" aria-label="골라 보기"></div><div id="note"></div><ul id="rows"></ul></main>
   <section class="read" id="read" aria-label="메일 내용"></section>
 </div>
 <form id="comp" class="comp" hidden aria-label="메일 쓰기" autocomplete="off">
-  <div class="comp-h"><b id="cTitle">새 메일</b><small id="cSaved" role="status"></small><button class="ic" type="button" id="cClose" aria-label="저장하고 닫기"></button></div>
-  <label class="f"><span>받는 사람</span><input id="cTo" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="PAL 아이디 또는 메일 주소, 쉼표로 여러 명"></label>
-  <label class="f"><span>참조</span><input id="cCc" inputmode="email" autocapitalize="off" spellcheck="false"></label>
+  <div class="comp-h"><b id="cTitle">새 메일</b><small id="cSaved" role="status"></small><button class="ic only-d" type="button" id="cBig" aria-label="크게 쓰기" aria-pressed="false"></button><button class="ic" type="button" id="cClose" aria-label="저장하고 닫기"></button></div>
+  <label class="f"><span>받는 사람</span><input id="cTo" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="PAL 아이디 또는 메일 주소, 쉼표로 여러 명"><button type="button" class="link" id="cCcOn">참조</button></label>
+  <label class="f" id="cCcRow"><span>참조</span><input id="cCc" inputmode="email" autocapitalize="off" spellcheck="false"></label>
   <label class="f"><span>제목</span><input id="cSub" maxlength="300"></label>
+  <ul id="cSug" class="sug" role="listbox" aria-label="주소 추천" hidden></ul>
   <textarea id="cText" aria-label="내용"></textarea>
   <div id="cFiles" class="files"></div>
   <p id="cErr" class="err" role="alert" hidden></p>
   <div class="comp-f"><button class="ds-btn ds-btn--primary" id="cSend" type="submit">보내기</button><button class="ds-btn" id="cAtt" type="button">파일 첨부</button><input id="cFile" type="file" multiple hidden><span class="sp"></span><button class="ds-btn" id="cDel" type="button">지우기</button></div>
 </form>
 <dialog id="dlg" class="dlg"></dialog>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"><span id="toastT"></span><button type="button" id="toastB" hidden></button></div>
 </body>
 </html>
