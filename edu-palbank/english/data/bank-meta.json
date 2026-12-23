@@ -1,23 +1,23 @@
 {
- "updatedAt": "2026-12-23T01:17:37.581Z",
- "total": 11907,
- "reviewed": 11737,
+ "updatedAt": "2026-12-23T09:50:35.805Z",
+ "total": 12003,
+ "reviewed": 11833,
  "quarantined": 70,
  "byLevel": {
   "elementary": {
    "vocab": 1824,
    "grammar": 2342,
-   "reading": 967
+   "reading": 999
   },
   "middle": {
    "vocab": 1642,
    "grammar": 1824,
-   "reading": 917
+   "reading": 949
   },
   "high": {
    "vocab": 251,
    "grammar": 1224,
-   "reading": 916
+   "reading": 948
   }
  },
  "byTopic": {
@@ -36,10 +36,10 @@
   "elementary|g-plural": 133,
   "elementary|g-compare": 125,
   "elementary|g-pos": 133,
-  "elementary|r-story": 248,
-  "elementary|r-dialog": 221,
-  "elementary|r-info": 341,
-  "elementary|r-essay": 157,
+  "elementary|r-story": 255,
+  "elementary|r-dialog": 223,
+  "elementary|r-info": 361,
+  "elementary|r-essay": 160,
   "middle|v-cloze": 1642,
   "middle|g-basic": 18,
   "middle|g-be": 150,
@@ -55,10 +55,10 @@
   "middle|g-plural": 70,
   "middle|g-compare": 63,
   "middle|g-pos": 118,
-  "middle|r-info": 347,
-  "middle|r-story": 203,
-  "middle|r-dialog": 182,
-  "middle|r-essay": 185,
+  "middle|r-info": 366,
+  "middle|r-story": 207,
+  "middle|r-dialog": 184,
+  "middle|r-essay": 192,
   "high|v-cloze": 251,
   "high|g-basic": 18,
   "high|g-be": 147,
@@ -74,10 +74,10 @@
   "high|g-wh": 6,
   "high|g-do": 3,
   "high|g-plural": 5,
-  "high|r-essay": 286,
-  "high|r-info": 327,
-  "high|r-story": 167,
-  "high|r-dialog": 136
+  "high|r-essay": 299,
+  "high|r-info": 342,
+  "high|r-story": 170,
+  "high|r-dialog": 137
  },
  "days": {
   "2026-12-11": 218,
@@ -92,6 +92,6 @@
   "2026-12-20": 1016,
   "2026-12-21": 675,
   "2026-12-22": 1488,
-  "2026-12-23": 450
+  "2026-12-23": 546
  }
 }
