@@ -12,6 +12,7 @@
 <script src="/js/pal-analytics.js" defer></script>
 <script src="/js/view-guard.js?v=20261120b" defer></script>
 <script src="/paledu/js/suite.js"></script>
+<script src="/js/pal-filetext.js"></script>
 <script src="/palmath/js/donate-parse.js"></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 <script src="/js/pal-shield.js?v=20261218d"></script>
@@ -42,10 +43,12 @@
   const chapter = el('input', { type: 'text', maxlength: 40, placeholder: '단원 (선택)' });
   const credit = el('input', { type: 'text', maxlength: 30, placeholder: '문제 아래에 보여 줄 이름 (비우면 표시 안 해요)' });
   const ta = el('textarea', { rows: 9, style: 'width:100%;font-family:inherit', placeholder: '[문제] 다음을 계산하시오. $3 + 4 \\times 2$\n① 10  ② 11  ③ 14  ④ 12  ⑤ 9\n[정답] ②\n[풀이] 곱셈 먼저\n---\n[문제] 방정식 $2x + 3 = 11$ 의 해를 구하시오.\n[정답] 4' });
-  const file = el('input', { type: 'file', accept: '.txt,.md,.csv,.json,text/plain,application/json' });
+  const file = el('input', { type: 'file', accept: PalFileText.ACCEPT + ',text/plain,application/json' }), fstat = el('div', { class: 'faint', style: 'font-size:.82rem;margin-top:4px' });
   const ok = el('input', { type: 'checkbox' }), prev = el('div'), hist = el('div');
   let parsed = null;
-  file.addEventListener('change', () => { const f = file.files[0]; if (!f) return; if (f.size > 400000) { toast('파일이 너무 커요(400KB 이하)'); file.value = ''; return; } const r = new FileReader(); r.onload = () => { ta.value = String(r.result || ''); read(); }; r.readAsText(f, 'utf-8'); });
+  file.addEventListener('change', () => { const f = file.files[0]; if (!f) return; fstat.style.color = ''; fstat.textContent = '파일 읽는 중…';
+    PalFileText.extract(f, { onProgress: (m) => { fstat.textContent = m; } }).then((r) => { ta.value = r.text; read(); fstat.textContent = '"' + f.name + '" 에서 ' + r.text.length.toLocaleString() + '자를 가져왔어요. ' + r.notes.join(' · ') + ' 정답이 없는 문제는 [정답] 줄을 직접 넣어 주세요.'; })
+      .catch((e) => { fstat.style.color = '#C0392B'; fstat.textContent = (e && e.message) || '파일을 읽지 못했어요'; file.value = ''; }); });
   function read() {
     parsed = PAL.donateParse.parse(ta.value);
     prev.replaceChildren(el('p', {}, el('b', {}, parsed.items.length + '문제'), '를 읽었어요.'),
@@ -63,8 +66,8 @@
   root.append(el('div', { class: 'card' }, el('div', { class: 'grid' },
     fld('과목', subject), how, fld('기부 제목', title),
     el('div', { class: 'setgrid' }, fld('학교급', level), fld('학년', grade), fld('단원(선택)', chapter)),
-    fld('문제 붙여 넣기 또는 파일(.txt .md .csv .json)', ta, '문제마다 [문제] [정답] (선택 [풀이]) 를 적고 사이는 --- 로 나눠요. JSON 도 돼요. 스캔한 교재는 PAL Edu Book 에서 글로 정리해 붙여 넣어 주세요.'),
-    file, el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: read }, '읽어 보기')), prev, fld('표시 이름(선택)', credit),
+    fld('문제 붙여 넣기 또는 파일(글 · 워드 · 한글 · 파워포인트 · 엑셀 · PDF · 사진)', ta, '문제마다 [문제] [정답] (선택 [풀이]) 를 적고 사이는 --- 로 나눠요. JSON 도 돼요. 스캔한 교재는 PAL Edu Book 에서 글로 정리해 붙여 넣어 주세요.'),
+    file, fstat, el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: read }, '읽어 보기')), prev, fld('표시 이름(선택)', credit),
     el('label', { class: 'choice' }, ok, el('span', { class: 'ctext', style: 'font-size:.88rem' }, '이 문제들의 저작권은 본인에게 있거나 이용 허락을 받았어요. 검증·수정·공개·활용에 동의하고, 학생 이름 같은 개인정보는 넣지 않았어요.')),
     el('div', { class: 'row' }, el('button', { class: 'btn btn-primary', onclick: async () => {
       read();

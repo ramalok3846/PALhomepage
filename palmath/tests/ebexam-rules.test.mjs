@@ -1,0 +1,41 @@
+// ebexam 규칙 시험 (Firebase 에뮬레이터): 사용법은 palmath/tests/README-rules.md
+// FIREBASE_TOOLS=<firebase-tools 가 설치된 폴더> node palmath/tests/ebexam-rules.test.mjs  (또는 firebase emulators:exec 로 감싸서 실행)
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const rules = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../database.rules.all.json'), 'utf8');
+const env = await initializeTestEnvironment({ projectId: 'demo-ebexam', database: { rules, host: '127.0.0.1', port: 9000 } });
+const T = env.authenticatedContext('teacher1').database(), O = env.authenticatedContext('teacher2').database(), S = env.unauthenticatedContext().database();
+const now = Date.now(), CODE = 'ABCD2345XY', P = 'palmath/ebexam/';
+const exam = (o = {}) => ({ meta: Object.assign({ title: '중간고사', n: 3, owner: 'teacher1', until: now + 86400000, at: now, released: false, kinds: 'ccs' }, o), qs: JSON.stringify([{ n: 1 }]), key: JSON.stringify([{ a: 1 }]), fig: { f_a: { 0: 'AAAA' } } });
+let pass = 0, fail = 0; const t = async (name, fn) => { try { await fn(); pass++; console.log('PASS', name); } catch (e) { fail++; console.log('FAIL', name, '\n   ', String(e.message).split('\n')[0]); } };
+await env.clearDatabase();
+await t('1. 선생님이 새 코드로 한 번에 만들기', () => assertSucceeds(T.ref(P + CODE).set(exam())));
+await t('2. 다른 계정이 같은 코드 덮어쓰기 거절', () => assertFails(O.ref(P + CODE).set(exam({ owner: 'teacher2' }))));
+await t('2b. 다른 계정이 지우기 거절', () => assertFails(O.ref(P + CODE).remove()));
+await t('2c. 비로그인이 새 코드 만들기 거절', () => assertFails(S.ref(P + 'ZZZZ99999A').set(exam())));
+await t('2d. 남의 이름(owner)으로 만들기 거절', () => assertFails(O.ref(P + 'OWNERFAKE1').set(exam({ owner: 'teacher1' }))));
+await t('3a. 학생: 마감 전 meta 읽기', () => assertSucceeds(S.ref(P + CODE + '/meta').get()));
+await t('3b. 학생: 마감 전 qs 읽기', () => assertSucceeds(S.ref(P + CODE + '/qs').get()));
+await t('3c. 학생: 마감 전 그림 읽기', () => assertSucceeds(S.ref(P + CODE + '/fig/f_a').get()));
+await t('3d. 학생: key 읽기 거절(공개 전)', () => assertFails(S.ref(P + CODE + '/key').get()));
+await t('3e. 학생: answers 읽기 거절', () => assertFails(S.ref(P + CODE + '/answers').get()));
+await t('3f. 선생님: key · answers 읽기', async () => { await assertSucceeds(T.ref(P + CODE + '/key').get()); await assertSucceeds(T.ref(P + CODE + '/answers').get()); });
+await t('4. 공개 후 학생이 key 읽기', async () => { await assertSucceeds(T.ref(P + CODE + '/meta/released').set(true)); await assertSucceeds(S.ref(P + CODE + '/key').get()); });
+await t('4b. 학생이 released 바꾸기 거절', () => assertFails(S.ref(P + CODE + '/meta/released').set(false)));
+await t('6a. 학생 제출 한 번 쓰기', () => assertSucceeds(S.ref(P + CODE + '/answers/stud-0001abc').set({ name: '김학생', a: '[1,"2"]', at: now })));
+await t('6b. 같은 칸 다시 쓰기(고치기) 거절', () => assertFails(S.ref(P + CODE + '/answers/stud-0001abc').set({ name: '김학생', a: '[2]', at: now })));
+await t('6c. 학생이 제출 지우기 거절', () => assertFails(S.ref(P + CODE + '/answers/stud-0001abc').remove()));
+await t('6d. 이름 21자 거절', () => assertFails(S.ref(P + CODE + '/answers/stud-0002abc').set({ name: 'x'.repeat(21), a: '[]', at: now })));
+await t('6e. 답 4001자 거절', () => assertFails(S.ref(P + CODE + '/answers/stud-0003abc').set({ name: 'a', a: 'x'.repeat(4001), at: now })));
+await t('6f. 모르는 항목(extra) 거절', () => assertFails(S.ref(P + CODE + '/answers/stud-0004abc').set({ name: 'a', a: '[]', at: now, x: 1 })));
+await t('6g. 선생님이 제출 읽기', async () => { const v = await assertSucceeds(T.ref(P + CODE + '/answers').get()); if (!v.exists()) throw new Error('제출이 안 보여요'); });
+await t('7a. ebexam 목록 읽기 거절', () => assertFails(S.ref('palmath/ebexam').get()));
+await t('7b. 소문자·짧은 코드 거절', async () => { await assertFails(T.ref(P + 'abcd2345xy').set(exam())); await assertFails(T.ref(P + 'SHORT1').set(exam())); });
+await t('8. 마감 90일 초과 거절', () => assertFails(T.ref(P + 'LONGEXAM001').set(exam({ until: now + 8000000000 }))));
+await t('8b. 문항 81개 거절 · qs 150001자 거절', async () => { await assertFails(T.ref(P + 'MANYQS00001').set(exam({ n: 81 }))); await assertFails(T.ref(P + 'BIGQS000001').set(Object.assign(exam(), { qs: 'x'.repeat(150001) }))); });
+await t('9. 마감 뒤 학생: qs 읽기 · 제출 거절, meta 는 읽기 가능', async () => {
+  await assertSucceeds(T.ref(P + 'PASTEXAM001').set(exam({ until: now + 1500 }))); await new Promise((r) => setTimeout(r, 2200));
+  await assertFails(S.ref(P + 'PASTEXAM001/qs').get()); await assertFails(S.ref(P + 'PASTEXAM001/answers/stud-0009abc').set({ name: 'a', a: '[]', at: Date.now() })); await assertSucceeds(S.ref(P + 'PASTEXAM001/meta').get()); await assertSucceeds(T.ref(P + 'PASTEXAM001/qs').get()); });
+await t('10. 선생님이 시험 지우기', () => assertSucceeds(T.ref(P + CODE).remove()));
+await t('11. 기존 omr 규칙은 그대로(비로그인 meta 쓰기 가능)', () => assertSucceeds(S.ref('palmath/omr/OMRTEST123/meta').set({ title: 't', n: 2, kinds: 'cc' })));
+console.log(`\n${pass} 통과 / ${fail} 실패`); await env.cleanup(); process.exit(fail ? 1 : 0);

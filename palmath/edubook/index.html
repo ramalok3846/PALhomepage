@@ -71,7 +71,7 @@
       el('div', { class: 'row between', style: 'margin-top:12px;flex-wrap:wrap;gap:8px' }, el('span', { class: 'muted' }, S.qs.length ? `수학 문제 ${r.length}개 · 선택 ${n}개` : (S.bid && !S.qs.length ? '문제를 불러오는 중이거나, 이 책에는 수학 "문제"가 없어요.' : '')),
         el('div', { class: 'row', style: 'gap:8px' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { r.forEach((x) => S.pick.add(x.id)); draw(); } }, '보이는 문제 모두 선택'), n ? el('button', { class: 'btn btn-ghost btn-sm', onclick: () => { S.pick.clear(); draw(); } }, '선택 해제') : null,
           el('button', { class: 'btn btn-primary btn-sm', disabled: !r.length, onclick: () => start(n ? S.qs.filter((x) => S.pick.has(x.id)) : r) }, n ? `선택한 ${n}문제 풀기` : '보이는 문제 풀기'),
-          el('button', { class: 'btn btn-ghost btn-sm', disabled: !r.length, onclick: () => printSheet(n ? S.qs.filter((x) => S.pick.has(x.id)) : r) }, '시험지 인쇄'))));
+          el('button', { class: 'btn btn-ghost btn-sm', disabled: !r.length, onclick: () => printSheet(n ? S.qs.filter((x) => S.pick.has(x.id)) : r) }, '시험지 인쇄'), el('button', { class: 'btn btn-ghost btn-sm', disabled: !r.length, onclick: () => share(n ? S.qs.filter((x) => S.pick.has(x.id)) : r) }, '시험 코드로 나눠 주기'), el('a', { class: 'btn btn-ghost btn-sm', href: 'results/' }, '내 시험 코드'))));
     root.replaceChildren(...shown.map((q, i) => {
       const on = S.pick.has(q.id), d = el('div', { class: 'eb-q' + (on ? ' on' : ''), onclick: () => { if (on) S.pick.delete(q.id); else S.pick.add(q.id); draw(); } }, el('input', { type: 'checkbox', checked: on, tabindex: -1 }), el('span', { class: 'no' }, S.page * PER + i + 1),
         el('div', { class: 'grow' }, el('div', { html: html(q.stem) }), q.choices.length ? el('div', { class: 'meta', html: q.choices.map((c, k) => '①②③④⑤⑥⑦⑧'[k] + ' ' + html(c)).join('&nbsp;&nbsp; ') }) : null, el('div', { class: 'meta' }, [q.unit, '★'.repeat(q.tier), E.gradable(q) ? '자동 채점' : '스스로 확인'].filter(Boolean).join(' · '))));
@@ -115,6 +115,26 @@
     }
     sheet.append(head, body); if (withKey) sheet.append(key); tex(sheet);
     document.body.classList.add('printing'); setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 300);
+  }
+  /* ---------- 시험 코드로 나눠 주기 (palmath/ebexam/{코드}) ---------- */
+  async function shrinkFig(src) {
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('그림을 읽지 못했어요')); i.src = src; });
+    const k = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.8).split(',')[1];
+  }
+  async function share(list) {
+    if (!confirm('학생들에게 시험 코드로 나눠 줄게요.\n\n· 코드를 아는 사람은 누구나 마감 전까지 문제를 볼 수 있어요.\n· 시판 교재의 문제를 나눠 주는 일의 저작권은 올리는 사람(나)에게 책임이 있어요.\n· 정답은 내가 "정답 공개"를 누르기 전까지 학생에게 보이지 않아요.\n\n계속할까요?')) return;
+    const title = prompt('시험 이름', (S.books.find((b) => b.id === S.bid) || {}).title || '수학 시험'); if (title === null) return;
+    const days = prompt('며칠 동안 열어 둘까요? (1~90일)', '7'); if (days === null) return;
+    try {
+      const ex = E.makeExam(list, { title, days, uid }), code = E.newCode(), fig = {};
+      for (const k of ex.figKeys) { const src = await figOf(k); if (!src) throw new Error('그림을 읽지 못했어요. 잠시 후 다시 해 보세요'); fig[k] = E.chunk(await shrinkFig(src)); }
+      const rec = { meta: ex.meta, qs: ex.qs, key: ex.key }; if (ex.figKeys.length) rec.fig = fig;
+      await db().set('palmath/ebexam/' + code, rec);
+      try { await db().set(`palmath/users/${uid}/ebexams/${code}`, { title: ex.meta.title, n: ex.meta.n, at: ex.meta.at, until: ex.meta.until }); } catch (e) { /* 목록에만 안 보여요 */ }
+      const link = location.origin + PM.BASE.replace(location.origin, '') + 'edubook/exam/?code=' + code;
+      PM.modal('시험 코드를 만들었어요', el('div', {}, el('p', { style: 'font-size:2rem;font-weight:900;letter-spacing:.12em;text-align:center;margin:8px 0' }, code), el('p', { class: 'muted' }, `${ex.meta.n}문제 · ${new Date(ex.meta.until).toLocaleString('ko-KR')} 까지`), el('p', {}, '학생 링크: ', el('a', { href: link, target: '_blank', style: 'word-break:break-all' }, link)), el('div', { class: 'row', style: 'gap:8px;margin-top:10px' }, el('button', { class: 'btn btn-primary btn-sm', onclick: () => navigator.clipboard && navigator.clipboard.writeText(link).then(() => PM.toast('링크를 복사했어요', 'ok')) }, '링크 복사'), el('a', { class: 'btn btn-ghost btn-sm', href: 'results/?code=' + code }, '결과 보기'))));
+    } catch (e) { PM.toast('나눠 주지 못했어요: ' + (e.message || e), 'err'); }
   }
   loadBook(S.books[0].id);
 })();

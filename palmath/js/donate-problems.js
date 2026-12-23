@@ -30,15 +30,18 @@
     var chapter = el('input', { type: 'text', maxlength: 40, placeholder: '예: 정수와 유리수 (비워도 돼요)' });
     var credit = el('input', { type: 'text', maxlength: 30, placeholder: '문제 아래에 보여 줄 이름 (비우면 표시 안 해요)' });
     var ta = el('textarea', { rows: 9, placeholder: '[문제] 다음을 계산하시오. $3 + 4 \\times 2$\n① 10  ② 11  ③ 14  ④ 12  ⑤ 9\n[정답] ②\n[풀이] 곱셈 먼저: $4 \\times 2 = 8$, $3 + 8 = 11$\n---\n[문제] 방정식 $2x + 3 = 11$ 의 해를 구하시오.\n[정답] 4', style: 'width:100%;font-family:inherit' });
-    var file = el('input', { type: 'file', accept: '.txt,.md,.csv,.json,text/plain,application/json' });
+    var file = el('input', { type: 'file', accept: (g.PalFileText ? g.PalFileText.ACCEPT : '.txt,.md,.csv,.json') + ',text/plain,application/json' }), fstat = el('div', { class: 'faint', style: 'font-size:.82rem;margin-top:4px' });
     var ok = el('input', { type: 'checkbox' });
     var prev = el('div', { style: 'margin-top:8px' }), hist = el('div', { style: 'margin-top:10px' });
     var fld = function (l, c, h) { return el('div', { class: 'fld' }, el('label', {}, l), c, h ? el('span', { class: 'faint', style: 'font-size:.78rem' }, h) : null); };
 
     file.addEventListener('change', function () {
-      var f = file.files[0]; if (!f) return;
-      if (f.size > 400000) { PM.toast('파일이 너무 커요(400KB 이하). 나눠서 보내 주세요'); file.value = ''; return; }
-      var r = new FileReader(); r.onload = function () { ta.value = String(r.result || ''); read(); }; r.readAsText(f, 'utf-8');
+      var f = file.files[0]; if (!f) return; fstat.textContent = ''; fstat.style.color = '';
+      if (!g.PalFileText) { PM.toast('파일 읽기 도구를 불러오지 못했어요. 새로고침해 주세요'); return; }
+      fstat.textContent = '파일 읽는 중…';
+      g.PalFileText.extract(f, { onProgress: function (m) { fstat.textContent = m; } }).then(function (r) {
+        ta.value = r.text; read(); fstat.textContent = '"' + f.name + '" 에서 ' + r.text.length.toLocaleString() + '자를 가져왔어요. ' + r.notes.join(' · ') + ' 정답이 없는 문제는 [정답] 줄을 직접 넣어 주세요.';
+      }).catch(function (e) { fstat.style.color = '#C0392B'; fstat.textContent = (e && e.message) || '파일을 읽지 못했어요'; file.value = ''; });
     });
     function read() {
       parsed = g.PAL.donateParse.parse(ta.value);
@@ -57,8 +60,8 @@
       el('div', { class: 'card' }, el('div', { class: 'grid' },
         fld('기부 제목', title),
         el('div', { class: 'setgrid' }, fld('학교급', level), fld('학년', grade), fld('단원(선택)', chapter)),
-        fld('문제 붙여 넣기 또는 파일(.txt .md .csv .json)', ta, '문제마다 [문제] [정답] (선택 [풀이]) 를 적고 문제 사이는 --- 로 나눠요. JSON 도 돼요. 스캔한 교재는 PAL Edu Book 에서 글로 정리한 뒤 붙여 넣어 주세요.'),
-        file, el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: read }, '읽어 보기')), prev,
+        fld('문제 붙여 넣기 또는 파일(글 · 워드 · 한글 · 파워포인트 · 엑셀 · PDF · 사진)', ta, '문제마다 [문제] [정답] (선택 [풀이]) 를 적고 문제 사이는 --- 로 나눠요. JSON 도 돼요. 파일을 고르면 글로 바꿔 위 칸에 넣어 줘요(내 기기 안에서만 읽고 서버에 올리지 않아요). 사진·스캔 PDF 는 글자 읽기라 틀릴 수 있으니 꼭 확인해 주세요. 소리·영상(mp3 mp4 mkv)은 글이 없어서 안 돼요.'),
+        file, fstat, el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: read }, '읽어 보기')), prev,
         fld('표시 이름(선택)', credit),
         el('label', { class: 'choice' }, ok, el('span', { class: 'ctext', style: 'font-size:.88rem' }, '이 문제들의 저작권은 본인에게 있거나 이용 허락을 받았어요. PALMath가 검증·수정·공개·활용하는 데 동의해요. 학생 이름 같은 개인정보는 넣지 않았어요.')),
         el('div', { class: 'row' }, el('button', { class: 'btn btn-primary', onclick: function () {
@@ -71,6 +74,6 @@
           var rec = { createdAt: Date.now(), title: title.value.trim(), level: level.value, grade: Math.min(Number(grade.value), LV[level.value].grades), chapter: chapter.value.trim(), credit: credit.value.trim(), nItems: parsed.items.length, items: items, status: 'pending' };
           g.palDb.push('palmath/problemdon/' + PM.user.uid, rec).then(function () { PM.toast('기부해 주셔서 고마워요! 검증소가 확인한 뒤 결과를 아래에 보여 드려요'); ta.value = ''; prev.replaceChildren(); parsed = null; refresh(); }).catch(function () { PM.toast('지금은 기부를 보낼 수 없어요. 잠시 후 다시 시도해 주세요'); });
         } }, '기부하기'))),
-        el('h3', { style: 'margin-top:14px' }, '내 기부 현황'), el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: refresh }, '새로고침')), hist)));
+        el('h3', { style: 'margin-top:14px' }, '내 기부 현황'), el('div', { class: 'row' }, el('button', { class: 'btn btn-ghost btn-sm', onclick: refresh }, '새로고침')), hist));
   };
 })(typeof window !== 'undefined' ? window : globalThis);

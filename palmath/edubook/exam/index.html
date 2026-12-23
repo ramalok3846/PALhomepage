@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시험 — PALMath</title>
+<link rel="icon" href="../../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<script defer src="../../vendor/katex/katex.min.js"></script>
+<script defer src="../../vendor/katex/auto-render.min.js"></script>
+<script src="../../js/icons.js"></script><script src="../../js/core.js"></script><script src="../../js/store.js"></script><script src="../../js/edubook-core.js"></script>
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261218b"></script>
+<script type="module" src="../../js/db.js"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261120b" defer></script>
+<script src="../../js/app.js"></script>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+<style>.q{padding:14px;border:1px solid var(--border);border-radius:14px;background:#fff;margin-top:10px}.q .no{font-weight:800;color:var(--primary-deep)}.q img{max-width:100%;max-height:260px;border-radius:8px;margin:8px 0}.ch{display:grid;gap:6px;margin-top:8px}.ch label{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border:1px solid var(--border);border-radius:12px;cursor:pointer}.ch label.on{border-color:var(--primary);background:#F6F3FF}.ok{border-color:#22a06b!important;background:#E8F7EF!important}.bad{border-color:#d33!important;background:#FDECEC!important}.sol{margin-top:8px;padding:9px 11px;border-radius:10px;background:#F6F3FF;font-size:.9rem}</style>
+</head>
+<body>
+<main class="wrap narrow page" id="root"></main>
+<script>
+(async () => {
+  const { $, el } = PM, E = PAL.edubook, root = $('#root');
+  await PM.boot({ require: false, nav: false, tour: false });
+  const code = (new URLSearchParams(location.search).get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), P = 'palmath/ebexam/' + code, db = () => window.palDb;
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>'), KO = '①②③④⑤⑥⑦⑧';
+  const LS = (k) => 'palmath:eb:' + code + ':' + k, lget = (k) => { try { return JSON.parse(localStorage.getItem(LS(k)) || 'null'); } catch (e) { return null; } }, lset = (k, v) => { try { localStorage.setItem(LS(k), JSON.stringify(v)); } catch (e) { /* 저장 공간 없음 */ } };
+  const msg = (t, sub) => root.replaceChildren(el('div', { class: 'card empty' }, el('h2', {}, t), sub ? el('p', { class: 'muted' }, sub) : null, el('div', { class: 'row', style: 'justify-content:center;margin-top:12px' }, el('button', { class: 'btn btn-primary', onclick: () => { const c = prompt('시험 코드'); if (c) location.href = '?code=' + encodeURIComponent(c); } }, '다른 코드 입력'))));
+  if (code.length < 8) return msg('시험 코드를 입력해 주세요', '선생님이 알려 준 코드(영문 대문자·숫자 8~16자)를 넣어요.');
+  let meta; try { meta = await db().get(P + '/meta'); } catch (e) { return msg('시험을 불러오지 못했어요', '잠시 후 다시 시도해 주세요.'); }
+  if (!meta) return msg('없는 시험 코드예요', '코드를 다시 확인해 주세요.');
+  const open = meta.until > Date.now(), mine = lget('ans');
+  const figs = new Map(), figOf = (k) => { if (!figs.has(k)) figs.set(k, db().get(P + '/fig/' + k).then((v) => { const b = E.joinChunks(v); return b ? 'data:image/jpeg;base64,' + b : ''; }).catch(() => '')); return figs.get(k); };
+  async function load() { const [qsT, keyT] = [await db().get(P + '/qs'), meta.released ? await db().get(P + '/key').catch(() => null) : null]; return { qs: JSON.parse(qsT), key: keyT ? JSON.parse(keyT) : null }; }
+  let data; try { data = open || mine ? await load() : null; } catch (e) { data = mine && lget('qsdata') ? { qs: lget('qsdata'), key: null } : null; if (!data) return msg('문제를 불러오지 못했어요', '마감됐거나 네트워크 문제일 수 있어요.'); }
+  if (!open && !mine) return msg('마감된 시험이에요', meta.title);
+  const card = (q, i, answers, key, marks) => {
+    const done = !!key, box = el('div', { class: 'q' }, el('div', {}, el('span', { class: 'no' }, (i + 1) + '. '), el('span', { html: esc(q.s) })));
+    if (q.f) figOf(q.f).then((src) => { if (src) box.insertBefore(el('img', { src, alt: '문제 그림' }), box.children[1] || null); });
+    if (q.c) box.append(el('div', { class: 'ch' }, q.c.map((c, k) => { const l = el('label', { class: done ? (key[i].a === k + 1 ? 'ok' : (Number(answers[i]) === k + 1 ? 'bad' : '')) : '' }, el('input', { type: 'radio', name: 'q' + i, value: k + 1, disabled: done, checked: Number(answers[i]) === k + 1, onchange: () => { answers[i] = k + 1; box.querySelectorAll('label').forEach((x) => x.classList.remove('on')); l.classList.add('on'); } }), el('span', { html: '<b>' + KO[k] + '</b> ' + esc(c) })); if (Number(answers[i]) === k + 1 && !done) l.classList.add('on'); return l; })));
+    else box.append(el('input', { type: 'text', value: answers[i] || '', disabled: done, placeholder: '답', style: 'margin-top:8px;max-width:320px', oninput: (e) => { answers[i] = e.target.value; } }));
+    if (done) { const m = marks[i], k = key[i]; box.append(el('div', { class: 'sol' }, el('b', {}, m === 1 ? '정답 ' : m === 0 ? '오답 ' : '스스로 확인 '), el('span', { html: '정답: ' + (k.k === 'c' ? KO[k.a - 1] + ' ' + esc(q.c[k.a - 1]) : esc(k.a)) }), (k.st && k.st.length) || k.e ? el('div', { style: 'margin-top:6px', html: esc((k.st && k.st.length) ? k.st.join('\n') : k.e) }) : null)); }
+    return box;
+  };
+  function draw() {
+    const answers = mine ? mine.a : (draw.ans = draw.ans || []), key = data && data.key, g = key && mine ? E.gradeStudent(key, answers) : null;
+    const head = el('div', {}, el('div', { class: 'kicker' }, 'PALMath 시험'), el('h1', {}, meta.title), el('p', { class: 'muted' }, `${meta.n}문제 · ${new Date(meta.until).toLocaleString('ko-KR')} 까지`));
+    if (mine) {
+      root.replaceChildren(head, el('div', { class: 'card sec' }, el('b', {}, mine.name + ' 학생, 제출했어요 ✅'), g ? el('p', {}, `자동 채점 ${g.correct} / ${g.total}문제 맞았어요. (스스로 확인 문제는 점수에 넣지 않았어요)`) : el('p', { class: 'muted' }, meta.released ? '정답을 불러오는 중이에요…' : '선생님이 정답을 공개하면 이 화면(같은 기기)에서 내 채점 결과를 볼 수 있어요.'), el('button', { class: 'btn btn-ghost btn-sm', onclick: () => location.reload() }, '새로고침')), ...data.qs.map((q, i) => card(q, i, answers, g ? key : null, g ? g.marks : null)));
+    } else {
+      const name = el('input', { type: 'text', maxlength: 20, placeholder: '이름 (20자 이하)', style: 'max-width:240px', value: lget('name') || '' });
+      root.replaceChildren(head, el('div', { class: 'card sec' }, el('label', {}, '이름 ', name)), ...data.qs.map((q, i) => card(q, i, answers, null, null)), el('div', { class: 'row', style: 'margin-top:16px' }, el('button', { class: 'btn btn-primary btn-lg', onclick: async (ev) => {
+        const nm = name.value.trim(); if (!nm) return PM.toast('이름을 입력해 주세요');
+        const blanks = data.qs.filter((q, i) => answers[i] === undefined || answers[i] === '').length; if (blanks && !confirm(`아직 답하지 않은 문제가 ${blanks}개 있어요. 그래도 제출할까요? (한 번 제출하면 고칠 수 없어요)`)) return; if (!blanks && !confirm('제출하면 고칠 수 없어요. 제출할까요?')) return;
+        ev.target.disabled = true; const sid = lget('sid') || E.newCode().toLowerCase() + E.newCode().toLowerCase(); lset('sid', sid);
+        try { await db().set(P + '/answers/' + sid, { name: nm, a: JSON.stringify(data.qs.map((q, i) => (answers[i] === undefined ? '' : answers[i]))).slice(0, 4000), at: Date.now() }); lset('name', nm); lset('qsdata', data.qs); lset('ans', { name: nm, a: data.qs.map((q, i) => (answers[i] === undefined ? '' : answers[i])) }); location.reload(); }
+        catch (e) { ev.target.disabled = false; PM.toast('제출하지 못했어요. 마감됐거나 이미 제출했을 수 있어요.', 'err'); } } }, '제출하기')));
+    }
+    PM.typeset(root);
+  }
+  if (mine && meta.released && !data.key) { try { data.key = JSON.parse(await db().get(P + '/key')); } catch (e) { /* 아직 */ } }
+  draw();
+})();
+</script>
+</body>
+</html>
