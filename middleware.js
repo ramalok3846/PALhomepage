@@ -156,6 +156,7 @@ const SITE = {
     "/palattend/",
     "/purpletalk/",
     "/palmail/",
+    "/paldrive/",
     "/korail-lcd/",
     "/dronegame/",
     "/3dpill/"
@@ -190,6 +191,7 @@ const SITE = {
     "/palparents",
     "/purpletalk",
     "/palmail",
+    "/paldrive",
     "/korail-lcd",
     "/dronegame",
     "/3dpill"

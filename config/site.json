@@ -149,6 +149,7 @@
     "/palattend/",
     "/purpletalk/",
     "/palmail/",
+    "/paldrive/",
     "/korail-lcd/",
     "/dronegame/",
     "/3dpill/"
@@ -183,6 +184,7 @@
     "/palparents",
     "/purpletalk",
     "/palmail",
+    "/paldrive",
     "/korail-lcd",
     "/dronegame",
     "/3dpill"

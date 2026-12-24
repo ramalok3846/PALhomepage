@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PAL Drive — PAL 계정 파일 저장소</title>
+<meta name="description" content="PAL 계정으로 파일을 올리고 내려받아요">
+<meta name="referrer" content="same-origin">
+<link rel="icon" type="image/svg+xml" href="/brand/svc/paldrive.svg">
+<link rel="stylesheet" href="/css/pal-theme.css">
+<link rel="stylesheet" href="css/app.css?v=20261224a">
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261224a"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261129d" defer></script>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+<script src="js/app.js?v=20261224a" defer></script>
+<noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
+</head>
+<body class="pal-body">
+<div id="gate" class="gate"><p role="status">드라이브를 여는 중이에요…</p></div>
+<div id="app" class="app" hidden>
+  <header class="top">
+    <a class="brand" href="/paldrive/"><img src="/brand/svc/paldrive.svg" alt="" width="30" height="30"><b>PAL Drive</b></a>
+    <span class="sp"></span><a href="/">PAL 홈</a>
+    <button class="ds-btn" id="btnOut" type="button">로그아웃</button>
+  </header>
+  <main>
+    <div class="use"><div class="bar" aria-hidden="true"><i id="useBar"></i></div><small id="useTxt"></small></div>
+    <div class="tools">
+      <button class="ds-btn ds-btn--primary" id="btnUp" type="button">파일 올리기</button>
+      <button class="ds-btn" id="btnDir" type="button">새 폴더</button>
+      <input id="file" type="file" multiple hidden>
+    </div>
+    <nav id="path" class="path" aria-label="현재 폴더"></nav>
+    <ul id="ups" class="ups" aria-live="polite"></ul>
+    <ul id="rows" class="rows"></ul>
+  </main>
+</div>
+<dialog id="dlg" class="dlg"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

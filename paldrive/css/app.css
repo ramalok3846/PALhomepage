@@ -1,0 +1,37 @@
+/* PAL Drive 화면 — 색·간격은 /css/pal-theme.css 변수만 써요 */
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+.gate { min-height: 100dvh; display: grid; place-items: center; padding: var(--pal-s4); }
+.gate-card { width: min(440px, 100%); }
+.gate-card img { display: block; margin-bottom: var(--pal-s4); }
+.gate-card h1 { font-size: var(--pal-fs-2xl); }
+.gate-card p, .gate-card ul { margin: 0 0 var(--pal-s4); color: var(--pal-muted); }
+.gate-card ul { padding-left: 1.2em; font-size: var(--pal-fs-sm); }
+.gate-card .ds-btn { width: 100%; text-decoration: none; } .gate-card .ds-btn + .ds-btn { margin-top: var(--pal-s2); }
+
+.top { display: flex; align-items: center; gap: var(--pal-s3); min-height: 64px; padding: 0 var(--pal-s4); border-bottom: 1px solid var(--pal-line); background: var(--pal-surface); }
+.pal-body .brand { display: flex; align-items: center; gap: var(--pal-s2); color: var(--pal-ink); text-decoration: none; font-size: var(--pal-fs-lg); white-space: nowrap; }
+.sp { flex: 1; }
+main { max-width: var(--pal-container); margin: 0 auto; padding: var(--pal-s4) var(--pal-gutter); }
+.use { color: var(--pal-muted); font-size: var(--pal-fs-xs); }
+.bar { height: 6px; margin-bottom: var(--pal-s1); border-radius: var(--pal-r-pill); background: var(--pal-line); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--pal-brand); }
+.tools { display: flex; flex-wrap: wrap; gap: var(--pal-s2); margin: var(--pal-s4) 0; }
+.path { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pal-s1); margin-bottom: var(--pal-s2); color: var(--pal-faint); }
+.link { min-height: 40px; padding: 0 var(--pal-s2); border: 0; border-radius: var(--pal-r-xs); background: none; color: var(--pal-brand-deep); font: inherit; font-size: var(--pal-fs-sm); cursor: pointer; } .link:hover { background: var(--pal-tint); }
+.link.danger { color: var(--pal-danger); }
+.ups, .rows { list-style: none; margin: 0; padding: 0; }
+.ups li { display: flex; justify-content: space-between; gap: var(--pal-s3); padding: var(--pal-s2) 0; color: var(--pal-muted); font-size: var(--pal-fs-sm); overflow-wrap: anywhere; }
+.rows { border: 1px solid var(--pal-line); border-radius: var(--pal-r); background: var(--pal-surface); overflow: hidden; }
+.rows li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pal-s2); padding: var(--pal-s2) var(--pal-s3); }
+.rows li + li { border-top: 1px solid var(--pal-line); }
+.name { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: var(--pal-s3); min-height: 44px; border: 0; background: none; color: var(--pal-ink); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.name svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--pal-muted); stroke-width: 1.8; stroke-linejoin: round; }
+.name small { display: block; color: var(--pal-faint); font-size: var(--pal-fs-xs); }
+.acts { display: flex; margin-left: auto; }
+.rows li.empty { justify-content: center; padding: var(--pal-s4); color: var(--pal-muted); }
+.dlg { width: min(400px, calc(100% - 32px)); padding: var(--pal-s4); border: 1px solid var(--pal-line); border-radius: var(--pal-r); background: var(--pal-surface); color: var(--pal-ink); }
+.dlg::backdrop { background: var(--pal-overlay); }
+.dlg h2 { margin: 0 0 var(--pal-s3); font-size: var(--pal-fs-lg); }
+.dlg input { width: 100%; height: 44px; padding: 0 var(--pal-s3); border: 1px solid var(--pal-line); border-radius: var(--pal-r-sm); background: var(--pal-bg); color: var(--pal-ink); font: inherit; }
+.dlg div { display: flex; justify-content: flex-end; gap: var(--pal-s2); margin-top: var(--pal-s4); }
+.toast { position: fixed; left: 50%; bottom: var(--pal-s4); transform: translateX(-50%); max-width: calc(100% - 32px); padding: var(--pal-s2) var(--pal-s4); border-radius: var(--pal-r-sm); background: var(--pal-ink); color: var(--pal-bg); font-size: var(--pal-fs-sm); z-index: var(--pal-z-toast); } .toast:empty { display: none; }
