@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PAL Drive — PAL 계정 파일 저장소</title>
+<meta name="description" content="PAL 계정으로 파일을 올리고 내려받아요">
+<meta name="referrer" content="same-origin">
+<link rel="icon" type="image/svg+xml" href="/brand/svc/paldrive.svg">
+<link rel="stylesheet" href="/css/pal-theme.css">
+<link rel="stylesheet" href="css/app.css?v=20261224e">
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261224a"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/js/view-guard.js?v=20261129d" defer></script>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+<script src="/js/pal-filetext.js" defer></script>
+<script src="js/view.js?v=20261224e" defer></script>
+<script src="js/app.js?v=20261224e" defer></script>
+<noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
+</head>
+<body class="pal-body">
+<div id="gate" class="gate"><p role="status">드라이브를 여는 중이에요…</p></div>
+<div id="app" class="app" hidden>
+  <header class="top">
+    <a class="brand" href="/paldrive/"><img src="/brand/svc/paldrive.svg" alt="" width="30" height="30"><b>PAL Drive</b></a>
+    <input id="q" class="search" type="search" placeholder="파일 이름 검색" aria-label="파일 이름 검색" autocomplete="off">
+    <nav class="top-links"><a id="adminLink" href="/paldrive/admin" hidden>관리</a><a href="/">PAL 홈</a><button class="link" id="btnOut" type="button">로그아웃</button></nav>
+  </header>
+  <aside class="side">
+    <div class="create">
+      <button class="ds-btn ds-btn--primary" id="btnUp" type="button">＋ 파일 올리기</button>
+      <button class="ds-btn" id="btnDir" type="button">새 폴더</button>
+    </div>
+    <nav class="places" aria-label="위치">
+      <button type="button" id="btnHome">내 드라이브</button>
+      <button type="button" id="btnShared">공유받음</button>
+      <button type="button" id="btnTrash">휴지통</button>
+    </nav>
+    <div class="use"><div class="bar" aria-hidden="true"><i id="useBar"></i></div><small id="useTxt"></small></div>
+    <input id="file" type="file" multiple hidden>
+  </aside>
+  <main>
+    <div class="head">
+      <nav id="path" class="path" aria-label="현재 폴더"></nav>
+      <select id="sort" aria-label="정렬"><option value="name">이름순</option><option value="new">최신순</option><option value="size">큰 파일순</option></select>
+    </div>
+    <ul id="ups" class="ups" aria-live="polite"></ul>
+    <ul id="rows" class="rows"></ul>
+  </main>
+  <div class="drop-hint" aria-hidden="true">여기에 놓으면 올려요</div>
+</div>
+<dialog id="dlg" class="dlg"></dialog>
+<dialog id="menu" class="menu"></dialog>
+<dialog id="share" class="share" aria-label="공유"></dialog>
+<dialog id="view" class="view" aria-label="미리보기"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

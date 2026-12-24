@@ -108,6 +108,13 @@ window.PalConnected = [
   "image": "/brand/svc/palmail.svg"
  },
  {
+  "id": "paldrive",
+  "name": "PAL Drive",
+  "desc": "PAL 계정 파일 저장소",
+  "url": "/paldrive/",
+  "image": "/brand/svc/paldrive.svg"
+ },
+ {
   "id": "korail-lcd",
   "name": "코레일 열차 안내",
   "desc": "",

@@ -1,0 +1,234 @@
+/* PAL Drive 화면 — 목록은 POST /api/paldrive (lib/paldrive-core.js), 파일 내용은 서명 링크로 저장소와 직접 주고받아요. 이름은 textContent 로만 보여요. */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props, ...kids) => {
+    const n = document.createElement(tag);
+    Object.entries(props || {}).forEach(([k, v]) => { if (v == null || v === false) return; if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k === 'class') n.className = v; else n.setAttribute(k, v); });
+    kids.flat().forEach((c) => { if (c != null && c !== false) n.append(c); }); return n;
+  };
+  const icon = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS(s.namespaceURI, 'path'); p.setAttribute('d', d); s.append(p); return s; };
+  const FOLDER = 'M3 6h6l2 3h10v10H3z', FILE = 'M6 3h8l4 4v14H6zM14 3v4h4';
+  const ICONS = { dir: FOLDER, image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', video: 'M4 5h16v14H4zM10 9l5 3-5 3z', audio: 'M9 18V6l10-2v12M9 18a3 2 0 1 1-3-2 3 2 0 0 1 3 2zM19 16a3 2 0 1 1-3-2 3 2 0 0 1 3 2z', pdf: FILE, doc: FILE + 'M9 12h6M9 16h6', text: FILE + 'M9 12h6M9 16h6', file: FILE };
+  const fileIcon = (i) => { const k = i.dir ? 'dir' : i.view || 'file'; return el('span', { class: 'fi fi-' + k }, icon(ICONS[k] || FILE)); };
+  /** 항목의 ⋮ 메뉴 */
+  function menu(title, list) {
+    const d = $('menu');
+    d.replaceChildren(el('b', {}, title), ...list.filter(Boolean).map(([label, fn, cls]) => el('button', { type: 'button', class: cls, onclick: () => { d.close(); fn(); } }, label)));
+    d.onclick = (e) => { if (e.target === d) d.close(); }; d.showModal();
+  }
+  const S = { items: [], used: 0, limit: 0, fileLimit: 0, trashDays: 30, dir: '', trash: false, shared: false, inbox: [], q: '', block: [], warn: [], sort: 'name' };
+  const fmtSize = (n) => (n < 1024 ? n + 'B' : n < 1048576 ? Math.round(n / 1024) + 'KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + 'MB' : (n / 1073741824).toFixed(2) + 'GB');
+  let tt = 0;
+  const toast = (m) => { $('toast').textContent = m; clearTimeout(tt); tt = setTimeout(() => { $('toast').textContent = ''; }, 4000); };
+
+  const MSG = { invalid_token: '로그인이 풀렸어요. 다시 로그인해 주세요.', missing_token: '로그인이 풀렸어요. 다시 로그인해 주세요.', server_misconfigured: '이 주소에서는 드라이브 서버가 설정되지 않았어요.' };
+  async function api(action, data) {
+    let r, j = {};
+    try {
+      const token = await window.palAuth.getIdToken();
+      r = await fetch('/api/paldrive', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify({ ...data, action }) });
+      j = await r.json().catch(() => ({}));
+    } catch (e) { throw new Error('인터넷 연결을 확인해 주세요.'); }
+    if (!r.ok) throw new Error(j.message || MSG[j.error] || '처리하지 못했어요. 잠시 뒤 다시 해 주세요.');
+    return j;
+  }
+  const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
+
+  /** 확인/입력 창. input 이 null 이면 확인만 (true/null), 아니면 적은 글 */
+  function ask(title, ok, input, lines) {
+    return new Promise((done) => {
+      const d = $('dlg'), box = input == null ? null : el('input', { maxlength: '120', 'aria-label': title });
+      if (box) box.value = input;
+      let out = null;
+      const form = el('form', { onsubmit: (e) => { e.preventDefault(); out = box ? box.value.trim() : true; d.close(); } }, el('h2', {}, title), (lines || []).map((l) => el('p', {}, l)), box,
+        el('div', {}, el('button', { type: 'button', class: 'ds-btn', onclick: () => d.close() }, '취소'), el('button', { type: 'submit', class: 'ds-btn ds-btn--primary' }, ok)));
+      d.replaceChildren(form); d.onclose = () => done(out); d.showModal(); if (box) box.select();
+    });
+  }
+
+  async function load() { const r = await api('list'); Object.assign(S, { items: r.items, used: r.used, limit: r.limit, fileLimit: r.fileLimit, trashDays: r.trashDays, block: r.block || [], warn: r.warn || [] }); $('adminLink').hidden = !r.admin; if (S.dir && !alive(byId(S.dir))) S.dir = ''; render(); }
+  const byId = (id) => S.items.find((i) => i.id === id);
+  const chainOf = (i) => { const c = []; for (let p = i; p && c.length < 20; p = byId(p.parent)) c.unshift(p); return c; }; // 맨 위 폴더부터 자기까지
+  const alive = (i) => !!i && !chainOf(i).some((x) => x.trashedAt);
+  const go = (id) => { S.dir = id; S.trash = false; S.shared = false; S.q = ''; $('q').value = ''; render(); };
+
+  const extOf = (n) => { const k = n.lastIndexOf('.'); return k < 0 ? '' : n.slice(k + 1).toLowerCase(); };
+  const download = guard(async (i) => {
+    let r = await api('download', { id: i.id, shared: !!i.from });
+    if (r.warn) { // 한 번 알리고, 무시하면 받을 수 있어요
+      if (!(await ask(`주의: ${i.name}`, '무시하고 내려받기', null, r.warn))) return;
+      r = await api('download', { id: i.id, shared: !!i.from, ack: true });
+    } const a = el('a', { href: r.url, rel: 'noopener' }); document.body.append(a); a.click(); a.remove(); });
+  const rename = guard(async (i) => { // 파일은 확장자를 빼고 고쳐요
+    const k = i.dir ? -1 : i.name.lastIndexOf('.'), base = k < 0 ? i.name : i.name.slice(0, k), ext = k < 0 ? '' : i.name.slice(k);
+    const next = await ask('이름 바꾸기', '바꾸기', base, ext ? [`확장자 ${ext} 는 그대로예요.`] : null);
+    if (!next || next === base) return;
+    await api('rename', { id: i.id, name: next + ext }); await load();
+  });
+  const toTrash = guard(async (i) => { await api('trash', { id: i.id }); await load(); toast('휴지통으로 옮겼어요.'); });
+  const restore = guard(async (i) => { const r = await api('restore', { id: i.id }); await load(); toast(r.moved ? '원래 폴더가 없어서 내 드라이브로 꺼냈어요.' : '복원했어요.'); });
+  const remove = guard(async (i) => {
+    if (!(await ask(`"${i.name}" ${i.dir ? '폴더와 그 안의 모든 것을' : '파일을'} 완전히 지울까요? 되돌릴 수 없어요.`, '완전히 지우기', null))) return;
+    await api('remove', { id: i.id }); await load(); toast('지웠어요.');
+  });
+  const emptyTrash = guard(async () => {
+    if (!(await ask('휴지통을 비울까요? 되돌릴 수 없어요.', '비우기', null))) return;
+    await api('empty'); await load(); toast('휴지통을 비웠어요.');
+  });
+  const preview = guard(async (i) => {
+    const r = await api('preview', { id: i.id, shared: !!i.from }), d = $('view'), body = el('div', { class: 'view-b' });
+    d.replaceChildren(el('div', { class: 'view-h' }, el('b', {}, i.name),
+      r.tab && el('a', { class: 'link', href: r.url, target: '_blank', rel: 'noopener noreferrer' }, '새 탭'),
+      el('button', { type: 'button', class: 'link', onclick: () => download(i) }, '내려받기'),
+      el('button', { type: 'button', class: 'link', onclick: () => d.close() }, '닫기')), body);
+    d.onclose = () => d.replaceChildren(); d.showModal();
+    await window.PalDriveView(body, { ...r, name: i.name, size: i.size });
+  });
+  const open = (i) => (i.dir ? go(i.id) : i.view ? preview(i) : download(i));
+  const loadShared = async () => { S.inbox = (await api('inbox')).items; render(); };
+  const leave = guard(async (i, block) => {
+    if (!(await ask(block ? `${i.from} 님을 차단할까요? 이 사람이 공유한 것이 모두 빠지고 앞으로도 받지 않아요.` : `"${i.name}" 을(를) 목록에서 뺄까요?`, block ? '차단' : '빼기', null))) return;
+    await api('leave', { id: i.id, block }); await loadShared();
+  });
+
+  /** 공유 창: 링크 만들기 · PAL 아이디로 공유 */
+  function shareBox(id) {
+    const d = $('share'), i = byId(id);
+    if (!i) return d.close();
+    const redo = async () => { await load(); shareBox(id); };
+    const linkUrl = i.link && `${location.origin}/paldrive/share.html#${i.link.t}`;
+    const days = el('select', { 'aria-label': '링크 유효 기간' }, [1, 7, 30].map((n) => el('option', { value: String(n) }, n + '일')));
+    days.value = '7';
+    const make = guard(async () => { await api('link', { id, days: Number(days.value) }); await redo(); });
+    const to = el('input', { placeholder: 'PAL 아이디', 'aria-label': '공유할 PAL 아이디', autocapitalize: 'off', spellcheck: 'false', maxlength: '40' });
+    const add = guard(async () => { if (!to.value.trim()) return; await api('share', { id, to: to.value }); await redo(); toast('공유했어요.'); });
+    d.replaceChildren(el('div', { class: 'view-h' }, el('b', {}, i.name), el('button', { type: 'button', class: 'link', onclick: () => d.close() }, '닫기')),
+      el('section', {}, el('h3', {}, '링크로 공유'), el('p', {}, '링크를 가진 사람은 로그인 없이 보고 받을 수 있어요.'),
+        linkUrl ? [el('input', { readonly: 'readonly', value: linkUrl, 'aria-label': '공유 링크', onfocus: (e) => e.target.select() }), el('p', {}, `${new Date(i.link.until).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })}까지`),
+          el('div', { class: 'row' },
+            el('button', { type: 'button', class: 'ds-btn ds-btn--primary', onclick: async () => { try { await navigator.clipboard.writeText(linkUrl); toast('링크를 복사했어요.'); } catch (e) { toast('주소를 길게 눌러 복사해 주세요.'); } } }, '링크 복사'),
+            el('a', { class: 'ds-btn', href: '/palmail/#drive=' + i.link.t + '&name=' + encodeURIComponent(i.name) }, 'PAL Mail로 보내기'),
+            el('button', { type: 'button', class: 'link danger', onclick: guard(async () => { await api('unlink', { id }); await redo(); }) }, '링크 끊기'))]
+          : el('div', { class: 'row' }, days, el('button', { type: 'button', class: 'ds-btn ds-btn--primary', onclick: make }, '링크 만들기'))),
+      el('section', {}, el('h3', {}, 'PAL 아이디로 공유'),
+        el('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); add(); } }, to, el('button', { type: 'submit', class: 'ds-btn' }, '공유')),
+        el('ul', {}, i.to.map((p) => el('li', {}, el('span', {}, p.id), el('button', { type: 'button', class: 'link danger', onclick: guard(async () => { await api('unshare', { id, toUid: p.uid }); await redo(); }) }, '빼기'))))));
+    if (!d.open) d.showModal();
+  }
+
+  function render() {
+    $('useBar').style.width = Math.min(100, S.used / S.limit * 100) + '%';
+    $('useTxt').textContent = `${fmtSize(S.limit)} 중 ${fmtSize(S.used)} 사용 · 파일당 ${fmtSize(S.fileLimit)}`;
+    const q = S.q.trim().toLowerCase(), act = (label, fn, cls) => el('button', { type: 'button', class: 'link ' + (cls || ''), onclick: fn }, label);
+    $('btnUp').hidden = $('btnDir').hidden = S.trash || S.shared;
+    for (const [id, on] of [['btnHome', !S.trash && !S.shared], ['btnShared', S.shared], ['btnTrash', S.trash]]) $(id).setAttribute('aria-current', String(on));
+    $('sort').hidden = S.trash || S.shared;
+    const order = { name: (a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }), new: (a, b) => b.at - a.at, size: (a, b) => b.size - a.size }[S.sort];
+    let list;
+    if (S.shared) list = S.inbox;
+    else if (S.trash) list = S.items.filter((i) => i.trashedAt && !(byId(i.parent) && !alive(byId(i.parent)))).sort((a, b) => b.trashedAt - a.trashedAt);
+    else list = S.items.filter((i) => alive(i) && (q ? i.name.toLowerCase().includes(q) : i.parent === S.dir)).sort((a, b) => (b.dir - a.dir) || order(a, b));
+    if (S.shared) $('path').replaceChildren(act('내 드라이브', () => go('')), '›', el('b', {}, '공유받은 파일'));
+    else if (S.trash) $('path').replaceChildren(act('내 드라이브', () => go('')), '›', el('b', {}, '휴지통'), el('small', {}, `${S.trashDays}일이 지나면 완전히 지워져요`), list.length ? act('휴지통 비우기', emptyTrash, 'danger') : '');
+    else if (q) $('path').replaceChildren(el('b', {}, `검색 결과 ${list.length}개`));
+    else $('path').replaceChildren(act('내 드라이브', () => go('')), ...chainOf(byId(S.dir)).flatMap((f) => ['›', act(f.name, () => go(f.id))]));
+    const where = (i) => (i.from ? ' · ' + i.from + ' 님이 공유' : q && !S.trash ? ' · ' + ['내 드라이브', ...chainOf(i).slice(0, -1).map((x) => x.name)].join(' › ') : '');
+    const acts = (i) => (S.shared ? [[i.view && '미리보기', () => preview(i)], ['내려받기', () => download(i)], ['목록에서 빼기', () => leave(i, false)], ['보낸 사람 차단', () => leave(i, true), 'danger']]
+      : S.trash ? [['복원', () => restore(i)], ['완전 삭제', () => remove(i), 'danger']]
+        : [[(i.dir || i.view) && (i.dir ? '열기' : '미리보기'), () => open(i)], !i.dir && ['내려받기', () => download(i)], !i.dir && ['공유', () => shareBox(i.id)], ['이름 바꾸기', () => rename(i)], ['휴지통으로', () => toTrash(i), 'danger']]).filter((a) => a && a[0]);
+    const empty = () => el('li', { class: 'empty' }, el('span', { class: 'fi fi-dir' }, icon(S.trash ? FILE : FOLDER)),
+      el('span', {}, S.shared ? '공유받은 파일이 없어요.' : S.trash ? '휴지통이 비어 있어요.' : q ? '찾는 파일이 없어요.' : '비어 있어요. 파일을 올리거나 여기로 끌어다 놓으세요.'),
+      !S.shared && !S.trash && !q && el('button', { type: 'button', class: 'ds-btn ds-btn--primary', onclick: () => $('file').click() }, '파일 올리기'));
+    $('rows').replaceChildren(...(list.length ? list.map((i) => el('li', {},
+      el('button', { type: 'button', class: 'name', onclick: () => (S.trash ? toast('복원한 뒤에 열 수 있어요.') : open(i)) }, fileIcon(i),
+        el('span', {}, i.name, !S.shared && !S.trash && (i.link || (i.to && i.to.length)) ? el('span', { class: 'badge' }, '공유 중') : null,
+          el('small', {}, `${new Date(i.at).toLocaleDateString('ko-KR')}${i.dir ? '' : ' · ' + fmtSize(i.size)}${where(i)}`))),
+      el('button', { type: 'button', class: 'more', 'aria-label': i.name + ' 메뉴', onclick: () => menu(i.name, acts(i)) }, '⋮')))
+      : [empty()]));
+  }
+
+  const put = (url, headers, file, onPct) => new Promise((ok, no) => {
+    const x = new XMLHttpRequest(); x.open('PUT', url);
+    Object.entries(headers).forEach(([k, v]) => x.setRequestHeader(k, v));
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onPct(Math.floor(e.loaded / e.total * 100)); };
+    x.onload = () => (x.status >= 200 && x.status < 300 ? ok() : no(new Error('저장소가 업로드를 거절했어요.')));
+    x.onerror = () => no(new Error('저장소에 연결하지 못했어요.'));
+    x.send(file);
+  });
+  let queue = Promise.resolve(); // 여러 번 올려도 한 번에 하나씩
+  const upload = (files) => { const dir = S.dir; queue = queue.then(() => send(files, dir)); return queue; };
+  async function send(files, dir) {
+    const blocked = files.filter((f) => S.block.includes(extOf(f.name))), risky = files.filter((f) => S.warn.includes(extOf(f.name)));
+    if (blocked.length) await ask('올릴 수 없는 파일이 있어요', '확인', null, blocked.map((f) => `${f.name} — .${extOf(f.name)} 파일은 보안상 차단돼요.`));
+    files = files.filter((f) => !blocked.includes(f));
+    if (risky.length && !(await ask('주의가 필요한 파일이에요', '무시하고 올리기', null, [...risky.map((f) => f.name), '실행되면 기기를 바꿀 수 있는 형식이에요. 믿을 수 있는 파일만 올리세요.']))) files = files.filter((f) => !risky.includes(f));
+    for (const f of files) { // 한 번에 하나씩
+      const state = el('span', {}, '0%'), row = el('li', {}, el('span', {}, f.name), state);
+      $('ups').append(row);
+      let id = '';
+      try {
+        if (f.size > S.fileLimit) throw new Error(`파일 하나는 ${fmtSize(S.fileLimit)}까지예요.`);
+        const r = await api('upload', { name: f.name, size: f.size, type: f.type, parent: dir }); id = r.id;
+        await put(r.url, r.headers, f, (p) => { state.textContent = p + '%'; });
+        await api('done', { id }); row.remove();
+      } catch (e) {
+        state.textContent = e.message; setTimeout(() => row.remove(), 8000);
+        if (id) await api('remove', { id }).catch(() => {});
+      }
+      await load().catch((e) => toast(e.message));
+    }
+  }
+
+  const gate = (...kids) => { $('app').hidden = true; $('gate').hidden = false; $('gate').replaceChildren(el('div', { class: 'ds-card gate-card' }, el('img', { src: '/brand/svc/paldrive.svg', alt: '', width: '48', height: '48' }), ...kids)); };
+  const here = () => location.origin + '/paldrive/';
+  const btn = (label, fn) => el('button', { type: 'button', class: 'ds-btn ds-btn--primary', onclick: fn }, label);
+  function showLogin() {
+    gate(el('h1', {}, 'PAL Drive'), el('p', {}, '내 파일을 어디서나. 로그인하면 바로 이 화면으로 돌아와요.'),
+      el('ul', {}, el('li', {}, '올린 파일은 PAL 서버(Firebase)에 저장돼요. 종단 간 암호화는 아니에요.'), el('li', {}, '삭제한 파일은 휴지통에 30일 있다가 지워지고, 탈퇴하면 모든 파일이 지워져요.')),
+      el('a', { class: 'ds-btn ds-btn--primary', href: '/login?redirect=' + encodeURIComponent(here()) + '&service=paldrive' }, 'Google · 이메일로 로그인'),
+      el('a', { class: 'ds-btn', href: '/signup?redirect=' + encodeURIComponent(here()) }, '가입하기'));
+  }
+
+  async function start() {
+    const ok = window.palAuth || await new Promise((res) => { window.addEventListener('pal-firebase-ready', () => res(true), { once: true }); setTimeout(() => res(!!window.palAuth), 8000); });
+    if (!ok) return gate(el('h1', {}, '연결하지 못했어요'), el('p', {}, '인터넷 연결을 확인한 뒤 다시 열어 주세요.'), btn('다시 열기', () => location.reload()));
+    let user = await new Promise((res) => { let d = false; window.palAuth.onAuthStateChanged((u) => { if (!d) { d = true; res(u); } }); setTimeout(() => { if (!d) { d = true; res(null); } }, 6000); });
+    if (!user) user = await new Promise((res) => { window.addEventListener('pal-sso-signed-in', () => res(window.palAuth.currentUser()), { once: true }); setTimeout(() => res(null), 1800); });
+    if (!user) return showLogin();
+    const uid = user.uid; window.palAuth.onAuthStateChanged((u) => { if (!u || u.uid !== uid) location.reload(); });
+    try { await load(); } catch (e) { return gate(el('h1', {}, '드라이브를 열지 못했어요'), el('p', {}, e.message), btn('다시 시도', () => location.reload()), el('a', { class: 'ds-btn', href: '/' }, 'PAL 홈으로')); }
+    $('gate').hidden = true; $('app').hidden = false;
+    $('btnUp').onclick = () => $('file').click();
+    $('q').oninput = (e) => { S.q = e.target.value; if (S.q) { S.trash = false; S.shared = false; } render(); };
+    $('btnHome').onclick = () => go('');
+    try { S.sort = localStorage.getItem('paldrive_sort') || 'name'; } catch (e) {}
+    $('sort').value = S.sort; S.sort = $('sort').value || 'name';
+    $('sort').onchange = (e) => { S.sort = e.target.value; try { localStorage.setItem('paldrive_sort', S.sort); } catch (err) {} render(); };
+    render();
+    $('btnShared').onclick = guard(async () => { go(S.dir); S.shared = true; await loadShared(); });
+    $('btnTrash').onclick = () => { go(S.dir); S.trash = true; render(); };
+    // 끌어다 놓기: 파일이 아닌 곳에 놓아도 브라우저가 파일을 열지 않게 창 전체에서 받아요
+    const hasFiles = (e) => [...(e.dataTransfer ? e.dataTransfer.types : [])].includes('Files');
+    const canDrop = () => !S.trash && !S.shared && !$('dlg').open && !$('view').open && !$('share').open && !$('menu').open;
+    let depth = 0; const hint = (on) => document.body.classList.toggle('dropping', on);
+    window.addEventListener('dragenter', (e) => { if (hasFiles(e) && canDrop()) { depth++; hint(true); } });
+    window.addEventListener('dragleave', (e) => { if (hasFiles(e) && depth && !--depth) hint(false); });
+    window.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = canDrop() ? 'copy' : 'none'; } });
+    window.addEventListener('drop', guard(async (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault(); depth = 0; hint(false);
+      if (!canDrop()) return;
+      const items = [...e.dataTransfer.items].filter((x) => x.kind === 'file');
+      const dirs = items.filter((x) => x.webkitGetAsEntry && x.webkitGetAsEntry() && x.webkitGetAsEntry().isDirectory);
+      const files = items.filter((x) => !dirs.includes(x)).map((x) => x.getAsFile()).filter(Boolean);
+      if (dirs.length) toast('폴더는 끌어다 놓을 수 없어요. 파일을 골라 올려 주세요.');
+      if (files.length) await upload(files);
+    }));
+    $('file').onchange = guard(async (e) => { const l = [...e.target.files]; e.target.value = ''; await upload(l); });
+    $('btnDir').onclick = guard(async () => { const name = await ask('새 폴더', '만들기', ''); if (!name) return; await api('mkdir', { name, parent: S.dir }); await load(); });
+    $('btnOut').onclick = async () => { try { await window.PalSSO.logout({ page: true, redirect: here(), service: 'paldrive' }); } catch (e) { location.href = '/logout'; } };
+    window.addEventListener('beforeunload', (e) => { if ($('ups').childElementCount) e.preventDefault(); });
+  }
+  start();
+})();

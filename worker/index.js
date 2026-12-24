@@ -215,6 +215,8 @@ const SITE = {
       "/pal_browser/link": "/pal_browser/link.html",
       "/pal_browser/admin": "/pal_browser/admin.html",
       "/sso-bridge": "/site/sso-bridge.html",
+      "/paldrive/admin": "/paldrive/admin.html",
+      "/paldrive/share": "/paldrive/share.html",
       "/integration": "/site/integration.html",
       "/notice": "/site/notice.html",
       "/pal-ad-test": "/site/pal-ad-test.html",
@@ -282,6 +284,7 @@ const SITE = {
     "/palattend/",
     "/purpletalk/",
     "/palmail/",
+    "/paldrive/",
     "/korail-lcd/",
     "/dronegame/",
     "/3dpill/"
@@ -316,6 +319,7 @@ const SITE = {
     "/palparents",
     "/purpletalk",
     "/palmail",
+    "/paldrive",
     "/korail-lcd",
     "/dronegame",
     "/3dpill"

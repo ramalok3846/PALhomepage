@@ -1,0 +1,55 @@
+# PAL Drive (`/paldrive/`)
+
+PAL 계정으로 파일을 올리고 내려받는 저장소예요. 지금은 3단계: 올리기(끌어다 놓기) · 내려받기 · 폴더 · 이름 바꾸기 · 휴지통 · 검색(이름) · 미리보기 · 공유(링크 · PAL 아이디 · PAL Mail) · 사용량.
+
+## 한도 (`lib/paldrive-core.js` 의 `LIMIT`)
+1인당 1GB · 파일 하나 100MB · 하루 업로드 2GB · 파일과 폴더 합쳐 1000개 · 폴더 10단계. 삭제하면 휴지통으로 가고 30일 뒤(그 사용자가 다시 들어올 때) 완전히 지워져요. 휴지통도 용량에 들어가요. 
+
+## 미리보기
+| 종류 | 형식 | 비고 |
+|---|---|---|
+| 사진 | png jpg jpeg webp gif bmp svg | SVG 는 `<img>` 로만 (스크립트가 돌지 않게) |
+| PDF | pdf | 휴대폰에서 안 보이면 "새 탭" |
+| 동영상 · 오디오 | mp4 webm mkv · m4a aac mp3 | 브라우저가 못 푸는 코덱(특히 mkv)은 내려받기 |
+| 글 · 문서 | txt md csv json 등 · doc docx pptx xlsx odt odp ods hwp hwpx | 글만 보여요(모양·그림 없음). 20MB 까지. `/js/pal-filetext.js` 를 같이 써요. **CORS 에 GET 이 필요해요** |
+
+## 공유
+- **링크**: 파일만, 1·7·30일. 로그인 없이 열려요(`paldrive/share.html#토큰`). 링크 하나는 하루 50번까지. 이메일 인증한 회원만.
+- **PAL 아이디**: 파일 하나에 20명, 하루 30번. 받은 사람은 목록에서 빼거나 보낸 사람을 차단할 수 있어요.
+- 만 14세 미만은 공유하거나 받을 수 없어요. 폴더 공유는 없어요. 휴지통에 넣으면 공유가 멈추고, 완전히 지우면 끊겨요.
+- 문제 링크를 급히 막으려면 Firebase 콘솔에서 `paldrive/links/{토큰}` 을 지워요.
+
+## 파일 검사 · 차단 · 경고 (`lib/paldrive-policy.js`)
+- 관리자(보안 권한)는 **`/paldrive/admin`** 에서 차단·경고 확장자, 큰 파일 경고 크기, 파일 최대 크기, 1인당 용량을 바꿔요. 저장: `paldrive/config`.
+- 차단: 기본 목록(scr vbs lnk ps1 등), 문서·사진으로 위장한 실행 파일, EICAR 시험 서명, (켰다면) VirusTotal 3곳 이상 악성.
+- 경고(무시 가능): exe msi apk bat js 등, 암호 압축, 큰 파일, VirusTotal 일부 의심. exe · apk · zip · 7z 는 차단하지 않아요.
+- **한계:** 백신 프로그램 수준의 검사가 아니에요. 새로 만든 악성코드와 압축 파일 안은 잡지 못해요.
+- VirusTotal(선택): 환경변수 `VIRUSTOTAL_API_KEY`. 저장소가 알려 주는 MD5 만 보내요. **무료 공개 API 는 상업적 이용이 금지**이고 하루 500건이에요.
+- 파일 확장자는 이름 바꾸기로 바꿀 수 없어요.
+
+## 구성
+- 화면 `paldrive/`, 서버 `lib/paldrive-core.js`(`/api/paldrive`, Vercel 은 `api/[ai].js`, Worker 는 `lib/worker-api.mjs`)
+- 파일: Firebase Storage `paldrive/{uid}/{번호}` — 브라우저가 서명 링크로 직접 주고받아요(올리기 15분, 받기 60초)
+- 목록: RTDB `paldrive/users/{uid}` — 서버만 읽고 써요. **규칙을 다시 게시하지 않아도 돼요.** (최고관리자는 규칙상 DB 전체를 읽을 수 있어 파일 이름은 볼 수 있어요)
+- 끝내지 못한 업로드는 1시간 뒤, 그 사용자가 다시 들어올 때 정리해요. 탈퇴하면 파일까지 지워요.
+- 테스트: `npm run test:paldrive` (가짜 DB · 저장소. 실제 Firebase 업로드는 아래 설정 뒤에 확인해야 해요)
+
+## 설정
+1. Firebase 가 Blaze 요금제인지 확인하고 예산 알림을 걸어요. (알림은 요금을 막지 않아요)
+2. 환경변수(Vercel 은 **Preview 와 Production 둘 다**, Cloudflare Worker 도): `FIREBASE_PROJECT_ID` `FIREBASE_CLIENT_EMAIL` `FIREBASE_PRIVATE_KEY` `FIREBASE_STORAGE_BUCKET`
+3. **CORS** — PUT 이 없으면 업로드가, GET 이 없으면 글·문서 미리보기가 실패해요. Google Cloud Console 의 Cloud Shell 에서 (`버킷이름` 은 `FIREBASE_STORAGE_BUCKET` 값).
+   이 명령은 기존 CORS 설정을 **덮어써요**. 먼저 확인하고, 이미 있으면 그 항목을 파일에 같이 넣어요.
+   ```bash
+   gcloud storage buckets describe gs://버킷이름 --format="default(cors_config)"
+   ```
+   ```bash
+   echo '[{"origin":["*"],"method":["PUT","GET"],"responseHeader":["Content-Type","x-goog-content-length-range"],"maxAgeSeconds":3600}]' > cors.json
+   ```
+   ```bash
+   gcloud storage buckets update gs://버킷이름 --cors-file=cors.json
+   ```
+   `origin: *` 여도 서명 링크가 있어야 올릴 수 있어요.
+
+## 정식 공개 전에
+- 개인정보처리방침 · 이용약관에 파일 저장 항목 추가
+- 공유 링크 신고 창구 (지금은 고객지원 링크)
