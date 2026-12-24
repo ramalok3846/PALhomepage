@@ -7,6 +7,7 @@ const require = createRequire(import.meta.url);
 const drive = require('../lib/paldrive-core.js');
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+const contents = new Map();
 const env = { FIREBASE_PROJECT_ID: 'p', FIREBASE_CLIENT_EMAIL: 'svc@p.iam.gserviceaccount.com', FIREBASE_PRIVATE_KEY: privateKey, FIREBASE_STORAGE_BUCKET: 'b' };
 const db = fakeDb(), files = new Map();
 let now = Date.parse('2026-12-24T03:00:00Z');
@@ -24,18 +25,22 @@ function verify(url, method, headers) {
   return createVerify('RSA-SHA256').update(sts).verify(publicKey, u.searchParams.get('X-Goog-Signature'), 'hex');
 }
 const keyOf = (url) => decodeURIComponent(new URL(url).pathname.slice(3));
+let gen = 0, vtBad = 0;
 const doFetch = async (url, o) => {
+  if (url.startsWith('https://www.virustotal.com/')) return { ok: vtBad > 0, status: vtBad ? 200 : 404, json: async () => ({ data: { attributes: { last_analysis_stats: { malicious: vtBad } } } }) };
   assert.ok(verify(url, o.method, {}), 'signature ' + o.method);
   const k = keyOf(url);
   if (o.method === 'DELETE') return { ok: files.delete(k), status: 404, headers: new Headers() };
-  return files.has(k) ? { ok: true, status: 200, headers: new Headers({ 'content-length': String(files.get(k)) }) } : { ok: false, status: 404, headers: new Headers() };
+  if (!files.has(k)) return { ok: false, status: 404, headers: new Headers() };
+  if (o.method === 'GET') { const c = contents.get(k) || new Uint8Array(1); return { ok: true, status: 206, arrayBuffer: async () => c.slice().buffer }; }
+  return { ok: true, status: 200, headers: new Headers({ 'content-length': String(files.get(k)), 'x-goog-generation': String(++gen), 'x-goog-hash': 'crc32c=AAAAAA==,md5=1B2M2Y8AsgTpgAmY7PhCfg==' }) };
 };
 const handler = drive.createHandler(admin, () => env, () => now, { fetch: doFetch });
 const call = (uid, body) => new Promise((done) => {
   const res = { c: 200, setHeader() {}, status(c) { this.c = c; return this; }, json(b) { done({ s: this.c, ...b }); } };
   handler({ method: 'POST', headers: uid ? { authorization: 'Bearer ' + uid } : {}, body }, res);
 });
-const put = (r, n) => { assert.ok(verify(r.url, 'PUT', r.headers), 'put signature'); files.set(keyOf(r.url), n); };
+const put = (r, n, body) => { assert.ok(verify(r.url, 'PUT', r.headers), 'put signature'); files.set(keyOf(r.url), n); contents.set(keyOf(r.url), body || new Uint8Array(1)); };
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('PASS', name); };
 
 await t('로그인 없으면 401', async () => assert.equal((await call('', { action: 'list' })).s, 401));
@@ -63,7 +68,9 @@ await t('남의 파일은 못 봐요', async () => {
 });
 await t('이름 · 크기 · 용량 제한', async () => {
   assert.equal((await call('A', { action: 'rename', id: file, name: '  ' })).s, 400);
-  assert.equal((await call('A', { action: 'rename', id: file, name: 'a/b' })).s, 200);
+  assert.equal((await call('A', { action: 'rename', id: file, name: 'a/b' })).error, 'ext_locked');
+  assert.equal((await call('A', { action: 'rename', id: file, name: 'a/b.pdf.exe' })).error, 'ext_locked');
+  assert.equal((await call('A', { action: 'rename', id: file, name: 'a/b.PDF. ' })).s, 200);
   assert.equal((await call('A', { action: 'upload', name: 'big', size: drive.LIMIT.file + 1 })).s, 413);
   for (let i = 0; i < 10; i++) assert.equal((await call('C', { action: 'upload', name: 'f', size: drive.LIMIT.file })).s, 200);
   assert.equal((await call('C', { action: 'upload', name: 'f', size: drive.LIMIT.file })).error, 'drive_full');
@@ -163,6 +170,39 @@ await t('계정 병합 · 삭제해도 저장소와 공유가 정리돼요', asy
   assert.equal(files.size, 0);
   assert.equal((await db.ref(`paldrive/links/${l.token}`).get()).val(), null);
   assert.equal((await call('G', { action: 'inbox' })).items.length, 0);
+});
+const full = async (who, name, body, size) => { const n = size || body.length; const r = await call(who, { action: 'upload', name, size: n }); if (r.s !== 200) return r; put(r, n, body); return { ...(await call(who, { action: 'done', id: r.id })), id: r.id }; };
+const bytes = (...a) => { const b = new Uint8Array(64); b.set(a); return b; };
+const EXE = bytes(0x4d, 0x5a, 0x90);
+await t('exe · apk · zip · 7z 는 올라가고, 실행 형식만 내려받을 때 한 번 경고', async () => {
+  for (const [name, body, warns] of [['setup.exe', EXE, 1], ['app.apk', bytes(0x50, 0x4b, 3, 4), 1], ['a.zip', bytes(0x50, 0x4b, 3, 4), 0], ['a.7z', bytes(0x37, 0x7a, 0xbc, 0xaf), 0], ['noext', bytes(1), 0], ['mz.txt', new TextEncoder().encode('MZ is a text that starts with letters'), 0]]) {
+    const u = await full('P', name, body); assert.equal(u.s, 200, name);
+    const d = await call('P', { action: 'download', id: u.id });
+    assert.equal((d.warn || []).length, warns, name); assert.equal(!d.url, !!warns, name);
+    const d2 = await call('P', { action: 'download', id: u.id, ack: true });
+    assert.ok(d2.url && verify(d2.url, 'GET', {}), name); assert.ok(new URL(d2.url).searchParams.get('generation'), '검사한 버전에 고정');
+  }
+});
+await t('차단: 목록 · 위장 실행 파일 · EICAR · VirusTotal', async () => {
+  for (const n of ['x.scr', 'x.VBS', 'x.lnk. ']) assert.equal((await call('P', { action: 'upload', name: n, size: 1 })).error, 'blocked', n);
+  const before = files.size;
+  assert.equal((await full('P', 'photo.jpg', EXE)).error, 'blocked');
+  assert.equal((await full('P', 'e.txt', new TextEncoder().encode('X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'))).error, 'blocked');
+  env.VIRUSTOTAL_API_KEY = 'k'; vtBad = 5;
+  assert.equal((await full('P', 'v.zip', bytes(1))).error, 'blocked');
+  vtBad = 0; delete env.VIRUSTOTAL_API_KEY;
+  assert.equal(files.size, before, '차단한 파일은 저장소에 남지 않아요');
+});
+await t('관리자만 정책을 바꿔요 · 바꾸면 이미 올린 파일에도 적용', async () => {
+  assert.equal((await call('P', { action: 'setPolicy', policy: {} })).s, 403);
+  await db.ref('admins/Z').set(true);
+  const u = await full('P', 'keep.zip', bytes(1));
+  const r = await call('Z', { action: 'setPolicy', policy: { block: 'zip, .scr', warn: '', fileMB: 9999, totalGB: 2, warnMB: 10 } });
+  assert.deepEqual(r.policy, { block: ['zip', 'scr'], warn: [], warnMB: 10, fileMB: 500, totalGB: 2 });
+  assert.equal((await call('P', { action: 'download', id: u.id, ack: true })).error, 'blocked');
+  assert.deepEqual((await call('P', { action: 'list' })).warn, []);
+  await db.ref('paldrive/config').remove();
+  for (const k of [...files.keys()]) if (k.startsWith('paldrive/P/')) files.delete(k);
 });
 await t('탈퇴하면 파일과 목록을 지워요', async () => {
   const r = await call('A', { action: 'upload', name: 'q', size: 1 }); put(r, 1);

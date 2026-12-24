@@ -142,6 +142,14 @@
       "destination": "/site/sso-bridge"
     },
     {
+      "source": "/paldrive/admin",
+      "destination": "/paldrive/admin"
+    },
+    {
+      "source": "/paldrive/share",
+      "destination": "/paldrive/share"
+    },
+    {
       "source": "/integration",
       "destination": "/site/integration"
     },
@@ -489,6 +497,16 @@
     {
       "source": "/sso-bridge.html",
       "destination": "/sso-bridge",
+      "permanent": true
+    },
+    {
+      "source": "/paldrive/admin.html",
+      "destination": "/paldrive/admin",
+      "permanent": true
+    },
+    {
+      "source": "/paldrive/share.html",
+      "destination": "/paldrive/share",
       "permanent": true
     },
     {

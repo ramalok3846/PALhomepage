@@ -69,3 +69,10 @@ body.dropping main { outline: 2px dashed var(--pal-brand); outline-offset: -4px;
 .share-page h1 { margin: 0; font-size: var(--pal-fs-xl); overflow-wrap: anywhere; }
 .toast { position: fixed; left: 50%; bottom: var(--pal-s4); transform: translateX(-50%); max-width: calc(100% - 32px); padding: var(--pal-s2) var(--pal-s4); border-radius: var(--pal-r-sm); background: var(--pal-ink); color: var(--pal-bg); font-size: var(--pal-fs-sm); z-index: var(--pal-z-toast); } .toast:empty { display: none; }
 .pal-body a.ds-btn--primary { color: var(--pal-on-brand); }
+.dlg p { margin: 0 0 var(--pal-s2); color: var(--pal-muted); font-size: var(--pal-fs-sm); overflow-wrap: anywhere; }
+.warn { margin: 0; padding: var(--pal-s3) var(--pal-s3) var(--pal-s3) var(--pal-s6); border-radius: var(--pal-r); background: var(--pal-warn-bg); color: var(--pal-warn); font-size: var(--pal-fs-sm); }
+.top a[hidden] { display: none; }
+.admin { max-width: var(--pal-container-narrow); }
+.admin label { display: block; margin-bottom: var(--pal-s4); font-weight: var(--pal-fw-med); }
+.admin label small { display: block; color: var(--pal-muted); font-weight: var(--pal-fw); }
+.admin textarea, .admin input { display: block; width: 100%; margin-top: var(--pal-s1); padding: var(--pal-s3); border: 1px solid var(--pal-line); border-radius: var(--pal-r-sm); background: var(--pal-surface); color: var(--pal-ink); font: var(--pal-fs-sm)/var(--pal-lh) var(--pal-mono); }

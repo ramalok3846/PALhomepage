@@ -9,7 +9,7 @@
   };
   const icon = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS(s.namespaceURI, 'path'); p.setAttribute('d', d); s.append(p); return s; };
   const FOLDER = 'M3 6h6l2 3h10v10H3z', FILE = 'M6 3h8l4 4v14H6zM14 3v4h4';
-  const S = { items: [], used: 0, limit: 0, fileLimit: 0, trashDays: 30, dir: '', trash: false, shared: false, inbox: [], q: '' };
+  const S = { items: [], used: 0, limit: 0, fileLimit: 0, trashDays: 30, dir: '', trash: false, shared: false, inbox: [], q: '', block: [], warn: [] };
   const fmtSize = (n) => (n < 1024 ? n + 'B' : n < 1048576 ? Math.round(n / 1024) + 'KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + 'MB' : (n / 1073741824).toFixed(2) + 'GB');
   let tt = 0;
   const toast = (m) => { $('toast').textContent = m; clearTimeout(tt); tt = setTimeout(() => { $('toast').textContent = ''; }, 4000); };
@@ -28,25 +28,36 @@
   const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
 
   /** 확인/입력 창. input 이 null 이면 확인만 (true/null), 아니면 적은 글 */
-  function ask(title, ok, input) {
+  function ask(title, ok, input, lines) {
     return new Promise((done) => {
       const d = $('dlg'), box = input == null ? null : el('input', { maxlength: '120', 'aria-label': title });
       if (box) box.value = input;
       let out = null;
-      const form = el('form', { onsubmit: (e) => { e.preventDefault(); out = box ? box.value.trim() : true; d.close(); } }, el('h2', {}, title), box,
+      const form = el('form', { onsubmit: (e) => { e.preventDefault(); out = box ? box.value.trim() : true; d.close(); } }, el('h2', {}, title), (lines || []).map((l) => el('p', {}, l)), box,
         el('div', {}, el('button', { type: 'button', class: 'ds-btn', onclick: () => d.close() }, '취소'), el('button', { type: 'submit', class: 'ds-btn ds-btn--primary' }, ok)));
       d.replaceChildren(form); d.onclose = () => done(out); d.showModal(); if (box) box.select();
     });
   }
 
-  async function load() { const r = await api('list'); Object.assign(S, { items: r.items, used: r.used, limit: r.limit, fileLimit: r.fileLimit, trashDays: r.trashDays }); if (S.dir && !alive(byId(S.dir))) S.dir = ''; render(); }
+  async function load() { const r = await api('list'); Object.assign(S, { items: r.items, used: r.used, limit: r.limit, fileLimit: r.fileLimit, trashDays: r.trashDays, block: r.block || [], warn: r.warn || [] }); $('adminLink').hidden = !r.admin; if (S.dir && !alive(byId(S.dir))) S.dir = ''; render(); }
   const byId = (id) => S.items.find((i) => i.id === id);
   const chainOf = (i) => { const c = []; for (let p = i; p && c.length < 20; p = byId(p.parent)) c.unshift(p); return c; }; // 맨 위 폴더부터 자기까지
   const alive = (i) => !!i && !chainOf(i).some((x) => x.trashedAt);
   const go = (id) => { S.dir = id; S.trash = false; S.shared = false; S.q = ''; $('q').value = ''; render(); };
 
-  const download = guard(async (i) => { const r = await api('download', { id: i.id, shared: !!i.from }); const a = el('a', { href: r.url, rel: 'noopener' }); document.body.append(a); a.click(); a.remove(); });
-  const rename = guard(async (i) => { const name = await ask('이름 바꾸기', '바꾸기', i.name); if (!name || name === i.name) return; await api('rename', { id: i.id, name }); await load(); });
+  const extOf = (n) => { const k = n.lastIndexOf('.'); return k < 0 ? '' : n.slice(k + 1).toLowerCase(); };
+  const download = guard(async (i) => {
+    let r = await api('download', { id: i.id, shared: !!i.from });
+    if (r.warn) { // 한 번 알리고, 무시하면 받을 수 있어요
+      if (!(await ask(`주의: ${i.name}`, '무시하고 내려받기', null, r.warn))) return;
+      r = await api('download', { id: i.id, shared: !!i.from, ack: true });
+    } const a = el('a', { href: r.url, rel: 'noopener' }); document.body.append(a); a.click(); a.remove(); });
+  const rename = guard(async (i) => { // 파일은 확장자를 빼고 고쳐요
+    const k = i.dir ? -1 : i.name.lastIndexOf('.'), base = k < 0 ? i.name : i.name.slice(0, k), ext = k < 0 ? '' : i.name.slice(k);
+    const next = await ask('이름 바꾸기', '바꾸기', base, ext ? [`확장자 ${ext} 는 그대로예요.`] : null);
+    if (!next || next === base) return;
+    await api('rename', { id: i.id, name: next + ext }); await load();
+  });
   const toTrash = guard(async (i) => { await api('trash', { id: i.id }); await load(); toast('휴지통으로 옮겼어요.'); });
   const restore = guard(async (i) => { const r = await api('restore', { id: i.id }); await load(); toast(r.moved ? '원래 폴더가 없어서 내 드라이브로 꺼냈어요.' : '복원했어요.'); });
   const remove = guard(async (i) => {
@@ -136,6 +147,10 @@
   let queue = Promise.resolve(); // 여러 번 올려도 한 번에 하나씩
   const upload = (files) => { const dir = S.dir; queue = queue.then(() => send(files, dir)); return queue; };
   async function send(files, dir) {
+    const blocked = files.filter((f) => S.block.includes(extOf(f.name))), risky = files.filter((f) => S.warn.includes(extOf(f.name)));
+    if (blocked.length) await ask('올릴 수 없는 파일이 있어요', '확인', null, blocked.map((f) => `${f.name} — .${extOf(f.name)} 파일은 보안상 차단돼요.`));
+    files = files.filter((f) => !blocked.includes(f));
+    if (risky.length && !(await ask('주의가 필요한 파일이에요', '무시하고 올리기', null, [...risky.map((f) => f.name), '실행되면 기기를 바꿀 수 있는 형식이에요. 믿을 수 있는 파일만 올리세요.']))) files = files.filter((f) => !risky.includes(f));
     for (const f of files) { // 한 번에 하나씩
       const state = el('span', {}, '0%'), row = el('li', {}, el('span', {}, f.name), state);
       $('ups').append(row);

@@ -19,6 +19,14 @@ PAL 계정으로 파일을 올리고 내려받는 저장소예요. 지금은 3�
 - 만 14세 미만은 공유하거나 받을 수 없어요. 폴더 공유는 없어요. 휴지통에 넣으면 공유가 멈추고, 완전히 지우면 끊겨요.
 - 문제 링크를 급히 막으려면 Firebase 콘솔에서 `paldrive/links/{토큰}` 을 지워요.
 
+## 파일 검사 · 차단 · 경고 (`lib/paldrive-policy.js`)
+- 관리자(보안 권한)는 **`/paldrive/admin`** 에서 차단·경고 확장자, 큰 파일 경고 크기, 파일 최대 크기, 1인당 용량을 바꿔요. 저장: `paldrive/config`.
+- 차단: 기본 목록(scr vbs lnk ps1 등), 문서·사진으로 위장한 실행 파일, EICAR 시험 서명, (켰다면) VirusTotal 3곳 이상 악성.
+- 경고(무시 가능): exe msi apk bat js 등, 암호 압축, 큰 파일, VirusTotal 일부 의심. exe · apk · zip · 7z 는 차단하지 않아요.
+- **한계:** 백신 프로그램 수준의 검사가 아니에요. 새로 만든 악성코드와 압축 파일 안은 잡지 못해요.
+- VirusTotal(선택): 환경변수 `VIRUSTOTAL_API_KEY`. 저장소가 알려 주는 MD5 만 보내요. **무료 공개 API 는 상업적 이용이 금지**이고 하루 500건이에요.
+- 파일 확장자는 이름 바꾸기로 바꿀 수 없어요.
+
 ## 구성
 - 화면 `paldrive/`, 서버 `lib/paldrive-core.js`(`/api/paldrive`, Vercel 은 `api/[ai].js`, Worker 는 `lib/worker-api.mjs`)
 - 파일: Firebase Storage `paldrive/{uid}/{번호}` — 브라우저가 서명 링크로 직접 주고받아요(올리기 15분, 받기 60초)
