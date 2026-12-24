@@ -35,7 +35,7 @@ main { max-width: var(--pal-container); margin: 0 auto; padding: var(--pal-s4) v
 .dlg input { width: 100%; height: 44px; padding: 0 var(--pal-s3); border: 1px solid var(--pal-line); border-radius: var(--pal-r-sm); background: var(--pal-bg); color: var(--pal-ink); font: inherit; }
 .dlg div { display: flex; justify-content: flex-end; gap: var(--pal-s2); margin-top: var(--pal-s4); }
 .search { flex: 1 1 180px; min-width: 0; height: 44px; padding: 0 var(--pal-s4); border: 1px solid var(--pal-line); border-radius: var(--pal-r); background: var(--pal-surface); color: var(--pal-ink); font: inherit; }
-#btnTrash[aria-pressed=true] { background: var(--pal-tint); color: var(--pal-brand-deep); }
+#btnTrash[aria-pressed=true], #btnShared[aria-pressed=true] { background: var(--pal-tint); color: var(--pal-brand-deep); }
 .path small { margin-left: var(--pal-s2); color: var(--pal-muted); }
 .path b { color: var(--pal-ink); }
 body.dropping main { outline: 2px dashed var(--pal-brand); outline-offset: -4px; background: var(--pal-tint); }
@@ -45,6 +45,27 @@ body.dropping main { outline: 2px dashed var(--pal-brand); outline-offset: -4px;
 .view-h { display: flex; align-items: center; gap: var(--pal-s1); padding: var(--pal-s1) var(--pal-s3); border-bottom: 1px solid var(--pal-line); }
 .view-h b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .view-h a { display: inline-flex; align-items: center; text-decoration: none; }
-.view img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
-.view iframe { flex: 1; width: 100%; border: 0; }
+/* 미리보기 본문 (공유 링크 화면도 같이 써요) */
+.view-b { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow: auto; }
+.view-b img, .view-b video { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.view-b audio { width: calc(100% - 32px); margin: var(--pal-s4) auto; }
+.view-b iframe { flex: 1; width: 100%; border: 0; }
+.view-b pre { flex: 1; min-height: 0; margin: 0; padding: var(--pal-s4); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--pal-fs-sm)/var(--pal-lh) var(--pal-mono); tab-size: 4; }
+.view-b p { margin: 0; padding: var(--pal-s2) var(--pal-s4); text-align: center; color: var(--pal-muted); font-size: var(--pal-fs-sm); }
+.share { width: min(440px, calc(100% - 24px)); padding: 0; border: 1px solid var(--pal-line); border-radius: var(--pal-r); background: var(--pal-surface); color: var(--pal-ink); }
+.share::backdrop { background: var(--pal-overlay); }
+.share section { padding: var(--pal-s3) var(--pal-s4); }
+.share section + section { border-top: 1px solid var(--pal-line); }
+.share h3 { margin: 0 0 var(--pal-s1); font-size: var(--pal-fs); }
+.share p { margin: 0 0 var(--pal-s2); color: var(--pal-muted); font-size: var(--pal-fs-sm); }
+.share input, .share select { flex: 1; min-width: 0; width: 100%; height: 44px; padding: 0 var(--pal-s3); border: 1px solid var(--pal-line); border-radius: var(--pal-r-sm); background: var(--pal-bg); color: var(--pal-ink); font: inherit; }
+.share select { flex: none; width: auto; }
+.share .row { display: flex; flex-wrap: wrap; gap: var(--pal-s2); align-items: center; }
+.share ul { list-style: none; margin: var(--pal-s2) 0 0; padding: 0; }
+.share li { display: flex; justify-content: space-between; align-items: center; }
+.share-page { min-height: 100dvh; display: flex; flex-direction: column; }
+.share-page main { flex: 1; width: 100%; display: flex; flex-direction: column; gap: var(--pal-s3); }
+.share-page .view-b { flex: none; height: 70dvh; border: 1px solid var(--pal-line); border-radius: var(--pal-r); background: var(--pal-surface); }
+.share-page h1 { margin: 0; font-size: var(--pal-fs-xl); overflow-wrap: anywhere; }
 .toast { position: fixed; left: 50%; bottom: var(--pal-s4); transform: translateX(-50%); max-width: calc(100% - 32px); padding: var(--pal-s2) var(--pal-s4); border-radius: var(--pal-r-sm); background: var(--pal-ink); color: var(--pal-bg); font-size: var(--pal-fs-sm); z-index: var(--pal-z-toast); } .toast:empty { display: none; }
+.pal-body a.ds-btn--primary { color: var(--pal-on-brand); }

@@ -1,9 +1,23 @@
 # PAL Drive (`/paldrive/`)
 
-PAL 계정으로 파일을 올리고 내려받는 저장소예요. 지금은 2단계: 올리기(끌어다 놓기) · 내려받기 · 폴더 · 이름 바꾸기 · 휴지통 · 검색(이름) · 사진·PDF 미리보기 · 사용량.
+PAL 계정으로 파일을 올리고 내려받는 저장소예요. 지금은 3단계: 올리기(끌어다 놓기) · 내려받기 · 폴더 · 이름 바꾸기 · 휴지통 · 검색(이름) · 미리보기 · 공유(링크 · PAL 아이디 · PAL Mail) · 사용량.
 
 ## 한도 (`lib/paldrive-core.js` 의 `LIMIT`)
-1인당 1GB · 파일 하나 100MB · 하루 업로드 2GB · 파일과 폴더 합쳐 1000개 · 폴더 10단계. 삭제하면 휴지통으로 가고 30일 뒤(그 사용자가 다시 들어올 때) 완전히 지워져요. 휴지통도 용량에 들어가요. 미리보기는 png · jpg · gif · webp · bmp · pdf 만 (SVG · HTML 은 막아요).
+1인당 1GB · 파일 하나 100MB · 하루 업로드 2GB · 파일과 폴더 합쳐 1000개 · 폴더 10단계. 삭제하면 휴지통으로 가고 30일 뒤(그 사용자가 다시 들어올 때) 완전히 지워져요. 휴지통도 용량에 들어가요. 
+
+## 미리보기
+| 종류 | 형식 | 비고 |
+|---|---|---|
+| 사진 | png jpg jpeg webp gif bmp svg | SVG 는 `<img>` 로만 (스크립트가 돌지 않게) |
+| PDF | pdf | 휴대폰에서 안 보이면 "새 탭" |
+| 동영상 · 오디오 | mp4 webm mkv · m4a aac mp3 | 브라우저가 못 푸는 코덱(특히 mkv)은 내려받기 |
+| 글 · 문서 | txt md csv json 등 · doc docx pptx xlsx odt odp ods hwp hwpx | 글만 보여요(모양·그림 없음). 20MB 까지. `/js/pal-filetext.js` 를 같이 써요. **CORS 에 GET 이 필요해요** |
+
+## 공유
+- **링크**: 파일만, 1·7·30일. 로그인 없이 열려요(`paldrive/share.html#토큰`). 링크 하나는 하루 50번까지. 이메일 인증한 회원만.
+- **PAL 아이디**: 파일 하나에 20명, 하루 30번. 받은 사람은 목록에서 빼거나 보낸 사람을 차단할 수 있어요.
+- 만 14세 미만은 공유하거나 받을 수 없어요. 폴더 공유는 없어요. 휴지통에 넣으면 공유가 멈추고, 완전히 지우면 끊겨요.
+- 문제 링크를 급히 막으려면 Firebase 콘솔에서 `paldrive/links/{토큰}` 을 지워요.
 
 ## 구성
 - 화면 `paldrive/`, 서버 `lib/paldrive-core.js`(`/api/paldrive`, Vercel 은 `api/[ai].js`, Worker 는 `lib/worker-api.mjs`)
@@ -15,13 +29,13 @@ PAL 계정으로 파일을 올리고 내려받는 저장소예요. 지금은 2�
 ## 설정
 1. Firebase 가 Blaze 요금제인지 확인하고 예산 알림을 걸어요. (알림은 요금을 막지 않아요)
 2. 환경변수(Vercel 은 **Preview 와 Production 둘 다**, Cloudflare Worker 도): `FIREBASE_PROJECT_ID` `FIREBASE_CLIENT_EMAIL` `FIREBASE_PRIVATE_KEY` `FIREBASE_STORAGE_BUCKET`
-3. **CORS** — 없으면 업로드만 실패해요. Google Cloud Console 의 Cloud Shell 에서 (`버킷이름` 은 `FIREBASE_STORAGE_BUCKET` 값).
+3. **CORS** — PUT 이 없으면 업로드가, GET 이 없으면 글·문서 미리보기가 실패해요. Google Cloud Console 의 Cloud Shell 에서 (`버킷이름` 은 `FIREBASE_STORAGE_BUCKET` 값).
    이 명령은 기존 CORS 설정을 **덮어써요**. 먼저 확인하고, 이미 있으면 그 항목을 파일에 같이 넣어요.
    ```bash
    gcloud storage buckets describe gs://버킷이름 --format="default(cors_config)"
    ```
    ```bash
-   echo '[{"origin":["*"],"method":["PUT"],"responseHeader":["Content-Type","x-goog-content-length-range"],"maxAgeSeconds":3600}]' > cors.json
+   echo '[{"origin":["*"],"method":["PUT","GET"],"responseHeader":["Content-Type","x-goog-content-length-range"],"maxAgeSeconds":3600}]' > cors.json
    ```
    ```bash
    gcloud storage buckets update gs://버킷이름 --cors-file=cors.json
@@ -30,4 +44,4 @@ PAL 계정으로 파일을 올리고 내려받는 저장소예요. 지금은 2�
 
 ## 정식 공개 전에
 - 개인정보처리방침 · 이용약관에 파일 저장 항목 추가
-- 공유(3단계)를 만들면 신고 · 차단 필요
+- 공유 링크 신고 창구 (지금은 고객지원 링크)

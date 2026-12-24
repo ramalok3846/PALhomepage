@@ -10,7 +10,7 @@ const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 20
 const env = { FIREBASE_PROJECT_ID: 'p', FIREBASE_CLIENT_EMAIL: 'svc@p.iam.gserviceaccount.com', FIREBASE_PRIVATE_KEY: privateKey, FIREBASE_STORAGE_BUCKET: 'b' };
 const db = fakeDb(), files = new Map();
 let now = Date.parse('2026-12-24T03:00:00Z');
-const admin = () => ({ database: () => db, auth: () => ({ verifyIdToken: async (t) => ({ uid: t }) }) });
+const admin = () => ({ database: () => db, auth: () => ({ verifyIdToken: async (t) => ({ uid: t, email_verified: t !== 'N' }) }) });
 
 /** 가짜 저장소: 서명(헤더 포함)까지 확인해요 */
 function verify(url, method, headers) {
@@ -102,13 +102,67 @@ await t('휴지통 · 복원 · 비우기 · 30일 뒤 자동 삭제', async () 
   assert.equal((await call('D', { action: 'list' })).items.length, 0);
   assert.equal(files.size, 0);
 });
-await t('미리보기는 사진 · PDF 만', async () => {
-  const up = async (name, type) => { const r = await call('E', { action: 'upload', name, size: 1, type }); put(r, 1); await call('E', { action: 'done', id: r.id }); return r.id; };
-  const img = await call('E', { action: 'preview', id: await up('a.JPG', '') });
-  assert.equal(img.type, 'image/jpeg'); assert.ok(verify(img.url, 'GET', {}));
+const up = async (who, name, type) => { const r = await call(who, { action: 'upload', name, size: 1, type }); put(r, 1); await call(who, { action: 'done', id: r.id }); return r.id; };
+await t('미리보기 형식 · SVG 는 이미지로만', async () => {
+  const img = await call('E', { action: 'preview', id: await up('E', 'a.JPG', '') });
+  assert.equal(img.kind, 'image'); assert.ok(verify(img.url, 'GET', {}));
   assert.equal(new URL(img.url).searchParams.get('response-content-type'), 'image/jpeg');
-  for (const [n, ty] of [['a.svg', 'image/svg+xml'], ['a.html', 'text/html']]) assert.equal((await call('E', { action: 'preview', id: await up(n, ty) })).error, 'no_preview');
-  for (const k of [...files.keys()]) files.delete(k);
+  const svg = await call('E', { action: 'preview', id: await up('E', 'a.svg', 'text/html') });
+  assert.equal(svg.tab, false); assert.match(new URL(svg.url).searchParams.get('response-content-disposition'), /^attachment/);
+  for (const [n, k] of [['v.mkv', 'video'], ['v.mp4', 'video'], ['s.m4a', 'audio'], ['t.txt', 'text'], ['d.doc', 'doc'], ['d.docx', 'doc']]) assert.equal((await call('E', { action: 'preview', id: await up('E', n) })).kind, k, n);
+  assert.equal((await call('E', { action: 'preview', id: await up('E', 'x.exe') })).error, 'no_preview');
+});
+await db.ref('usernames').set({ alice: 'F', bobby: 'G', child: 'K' });
+await db.ref('users/F/username').set('alice');
+await db.ref('minors/K').set({ status: 'approved', birth: '2020-01-01' });
+await t('공유 링크: 로그인 없이 열기 · 기간 · 끊기 · 휴지통', async () => {
+  const id = await up('F', 'p.png');
+  assert.equal((await call('N', { action: 'link', id: await up('N', 'n.txt') })).error, 'email_unverified');
+  const l = await call('F', { action: 'link', id, days: 1 });
+  const o = await call('', { action: 'open', token: l.token });
+  assert.equal(o.name, 'p.png'); assert.ok(verify(o.url, 'GET', {})); assert.equal(o.view.kind, 'image');
+  await call('F', { action: 'trash', id });
+  assert.equal((await call('', { action: 'open', token: l.token })).s, 404);
+  await call('F', { action: 'restore', id });
+  for (let i = 1; i < drive.LIMIT.linkOpens; i++) await call('', { action: 'open', token: l.token });
+  assert.equal((await call('', { action: 'open', token: l.token })).s, 429);
+  now += 864e5 + 1;
+  assert.equal((await call('', { action: 'open', token: l.token })).s, 404);
+  const l2 = await call('F', { action: 'link', id });
+  await call('F', { action: 'unlink', id });
+  assert.equal((await call('', { action: 'open', token: l2.token })).s, 404);
+  assert.equal((await call('', { action: 'open', token: '../x' })).s, 404);
+});
+await t('PAL 아이디 공유 · 빼기 · 차단 · 어린이', async () => {
+  const id = await up('F', 'h.txt');
+  assert.equal((await call('F', { action: 'share', id, to: 'child' })).error, 'cannot_share');
+  assert.equal((await call('F', { action: 'share', id, to: 'nobody' })).error, 'cannot_share');
+  assert.equal((await call('F', { action: 'share', id, to: 'bobby@ramalok.kr' })).s, 200);
+  assert.equal((await call('G', { action: 'inbox' })).items[0].from, 'alice');
+  assert.equal((await call('G', { action: 'download', id, shared: true })).s, 200);
+  assert.equal((await call('H', { action: 'download', id, shared: true })).s, 404);
+  for (const action of ['rename', 'trash', 'remove', 'share']) assert.equal((await call('G', { action, id, name: 'x', to: 'alice' })).s, 404, action);
+  await call('F', { action: 'unshare', id, toUid: 'G' });
+  assert.equal((await call('G', { action: 'download', id, shared: true })).s, 404);
+  await call('F', { action: 'share', id, to: 'bobby' });
+  await call('G', { action: 'leave', id, block: true });
+  assert.equal((await call('G', { action: 'inbox' })).items.length, 0);
+  assert.equal((await call('F', { action: 'share', id, to: 'bobby' })).error, 'cannot_share');
+});
+await t('계정 병합 · 삭제해도 저장소와 공유가 정리돼요', async () => {
+  await db.ref('paldrive/users/G/blocked').remove();
+  for (const k of [...files.keys()]) if (!k.startsWith('paldrive/F/')) files.delete(k);
+  const id = await up('F', 'm.txt'); await call('F', { action: 'share', id, to: 'bobby' });
+  const l = await call('F', { action: 'link', id });
+  await drive.moveDrive(db, 'F', 'M');
+  assert.equal((await call('F', { action: 'list' })).items.length, 0);
+  assert.equal((await call('', { action: 'open', token: l.token })).s, 200);
+  const d = await call('G', { action: 'download', id, shared: true });
+  assert.ok(files.has(keyOf(d.url)), '저장소 위치는 그대로');
+  await drive.closeDrive(db, env, 'M', doFetch, () => now);
+  assert.equal(files.size, 0);
+  assert.equal((await db.ref(`paldrive/links/${l.token}`).get()).val(), null);
+  assert.equal((await call('G', { action: 'inbox' })).items.length, 0);
 });
 await t('탈퇴하면 파일과 목록을 지워요', async () => {
   const r = await call('A', { action: 'upload', name: 'q', size: 1 }); put(r, 1);

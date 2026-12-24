@@ -354,6 +354,15 @@
   }
   async function enter(me) { S.me = me; await load(); $('gate').hidden = true; $('app').hidden = false; wire(); closeRead(); render(); }
 
+  /** PAL Drive 의 "PAL Mail로 보내기": 링크를 넣은 새 메일을 열어요. 받는 사람은 비워 두고, 보내기는 직접 눌러야 해요 */
+  function fromDrive() {
+    const p = new URLSearchParams(location.hash.slice(1)), t = p.get('drive') || '';
+    if (!/^[a-f0-9]{32}$/.test(t)) return;
+    history.replaceState(null, '', location.pathname);
+    const name = (p.get('name') || '파일').replace(/[\u0000-\u001f]+/g, ' ').slice(0, 120);
+    compose({ subject: `[PAL Drive] ${name}`, text: `${name}\n${location.origin}/paldrive/share.html#${t}\n${sig()}` });
+  }
+
   async function boot() {
     const ok = window.palAuth || await new Promise((res) => { window.addEventListener('pal-firebase-ready', () => res(true), { once: true }); setTimeout(() => res(!!window.palAuth), 8000); });
     if (!ok) return gate(el('h1', {}, '연결하지 못했어요'), el('p', {}, '인터넷 연결을 확인한 뒤 다시 열어 주세요.'), btn('다시 열기', () => location.reload(), 'ds-btn ds-btn--primary'));
@@ -361,7 +370,7 @@
     if (!user) user = await new Promise((res) => { window.addEventListener('pal-sso-signed-in', () => res(window.palAuth.currentUser()), { once: true }); setTimeout(() => res(null), 1800); });
     if (!user) return showLogin();
     const uid = user.uid; window.palAuth.onAuthStateChanged((u) => { if (!u || u.uid !== uid) location.reload(); });
-    try { const me = await api('status'); if (me.active) await enter(me); else showStart(me); }
+    try { const me = await api('status'); if (me.active) { await enter(me); fromDrive(); } else showStart(me); }
     catch (e) { gate(el('h1', {}, '메일함을 열지 못했어요'), el('p', {}, e.message), btn('다시 시도', () => location.reload(), 'ds-btn ds-btn--primary'), el('a', { class: 'ds-btn', href: '/' }, 'PAL 홈으로')); }
   }
   boot();
