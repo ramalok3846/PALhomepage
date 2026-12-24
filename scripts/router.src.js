@@ -23,6 +23,26 @@ function palRoute(input) {
   var M = S.mobile || {};
   var isMobileHost = !!M.enabled && (has(S.hosts.mobile || [], host) || startsWithAny(S.hosts.mobilePrefixes || [], host));
 
+  // ---- 서비스 전용 서브도메인 (drive. · mail.): 첫 화면이 그 서비스예요 ----
+  var services = S.hosts.services || {};
+  if (services[host]) {
+    var svc = services[host];
+    if (Object.prototype.hasOwnProperty.call(svc.pages, p)) return { kind: 'rewrite', path: svc.pages[p], force: true };
+    var inner = servicePath(svc, p); // /paldrive/admin → /admin 처럼 짧은 주소로
+    if (inner) return redirect(inner, 308);
+    var isFile = lastSeg(p).indexOf('.') > 0 && !/\.html$/.test(p); // 파일만 통과 (다른 서비스 화면은 대표 주소에서)
+    if (startsWithAny(S.apiPrefixes, p) || (isFile && (startsWithAny(S.assetPrefixes, p) || has(S.rootFiles, p)))) return { kind: 'pass' };
+    // 로그인·계정·약관 같은 나머지 화면은 대표 주소에서 열어요
+    return { kind: 'redirect', to: 'https://' + svc.main + p + search, status: 302 };
+  }
+  var moved = Object.keys(services);
+  for (var s = 0; s < moved.length; s++) {
+    var sv = services[moved[s]];
+    if (!sv.move || !has(sv.from, host)) continue;
+    var to = p === sv.base ? '/' : servicePath(sv, p);
+    if (to) return { kind: 'redirect', to: 'https://' + moved[s] + to + search, status: 302 };
+  }
+
   // ---- 관리자 도메인: 관리자 화면 전용 ----
   if (isAdminHost) {
     if (p === '/' || p === '/admin' || p === '/admin.html') return { kind: 'rewrite', path: adminFile, force: true };
@@ -107,6 +127,12 @@ function palRoute(input) {
   if (startsWithAny(S.assetPrefixes, p) || startsWithAny(S.apiPrefixes, p) || has(S.rootFiles, p)) return { kind: 'pass' };
   return { kind: 'notfound' };
 
+  /** 서비스 폴더 안의 "화면" 주소면 서브도메인에서의 짧은 주소를, 아니면(파일 등) '' */
+  function servicePath(sv, x) {
+    if (x.indexOf(sv.base + '/') !== 0) return '';
+    var rest = x.slice(sv.base.length).replace(/\.html$/, '').replace(/\/index$/, '/');
+    return Object.prototype.hasOwnProperty.call(sv.pages, rest) ? rest : '';
+  }
   function matchesPreview(h) {
     for (var k = 0; k < S.previewHosts.regex.length; k++) if (new RegExp(S.previewHosts.regex[k]).test(h)) return true;
     return false;
