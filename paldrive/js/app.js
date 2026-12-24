@@ -17,7 +17,7 @@
     d.replaceChildren(el('b', {}, title), ...list.filter(Boolean).map(([label, fn, cls]) => el('button', { type: 'button', class: cls, onclick: () => { d.close(); fn(); } }, label)));
     d.onclick = (e) => { if (e.target === d) d.close(); }; d.showModal();
   }
-  const S = { items: [], used: 0, limit: 0, fileLimit: 0, trashDays: 30, dir: '', trash: false, shared: false, inbox: [], q: '', block: [], warn: [], sort: 'name' };
+  const S = { items: [], used: 0, limit: 0, fileLimit: 0, trashDays: 30, dir: '', trash: false, shared: false, inbox: [], q: '', block: [], warn: [], sort: 'name', features: {}, linkMaxDays: 30 };
   const fmtSize = (n) => (n < 1024 ? n + 'B' : n < 1048576 ? Math.round(n / 1024) + 'KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + 'MB' : (n / 1073741824).toFixed(2) + 'GB');
   let tt = 0;
   const toast = (m) => { $('toast').textContent = m; clearTimeout(tt); tt = setTimeout(() => { $('toast').textContent = ''; }, 4000); };
@@ -47,7 +47,8 @@
     });
   }
 
-  async function load() { const r = await api('list'); Object.assign(S, { items: r.items, used: r.used, limit: r.limit, fileLimit: r.fileLimit, trashDays: r.trashDays, block: r.block || [], warn: r.warn || [] }); $('adminLink').hidden = !r.admin; if (S.dir && !alive(byId(S.dir))) S.dir = ''; render(); }
+  async function load() { const r = await api('list'); Object.assign(S, { items: r.items, used: r.used, limit: r.limit, fileLimit: r.fileLimit, trashDays: r.trashDays, block: r.block || [], warn: r.warn || [], features: r.features || {}, linkMaxDays: r.linkMaxDays || 30, notice: r.notice || '' }); $('adminLink').hidden = !r.admin;
+    $('notice').textContent = S.notice; $('notice').hidden = !S.notice; if (S.dir && !alive(byId(S.dir))) S.dir = ''; render(); }
   const byId = (id) => S.items.find((i) => i.id === id);
   const chainOf = (i) => { const c = []; for (let p = i; p && c.length < 20; p = byId(p.parent)) c.unshift(p); return c; }; // 맨 위 폴더부터 자기까지
   const alive = (i) => !!i && !chainOf(i).some((x) => x.trashedAt);
@@ -85,7 +86,7 @@
     d.onclose = () => d.replaceChildren(); d.showModal();
     await window.PalDriveView(body, { ...r, name: i.name, size: i.size });
   });
-  const open = (i) => (i.dir ? go(i.id) : i.view ? preview(i) : download(i));
+  const open = (i) => (i.dir ? go(i.id) : i.view && S.features.preview !== false ? preview(i) : download(i));
   const loadShared = async () => { S.inbox = (await api('inbox')).items; render(); };
   const leave = guard(async (i, block) => {
     if (!(await ask(block ? `${i.from} 님을 차단할까요? 이 사람이 공유한 것이 모두 빠지고 앞으로도 받지 않아요.` : `"${i.name}" 을(를) 목록에서 뺄까요?`, block ? '차단' : '빼기', null))) return;
@@ -98,22 +99,22 @@
     if (!i) return d.close();
     const redo = async () => { await load(); shareBox(id); };
     const linkUrl = i.link && `${location.origin}/paldrive/share.html#${i.link.t}`;
-    const days = el('select', { 'aria-label': '링크 유효 기간' }, [1, 7, 30].map((n) => el('option', { value: String(n) }, n + '일')));
-    days.value = '7';
+    const days = el('select', { 'aria-label': '링크 유효 기간' }, [1, 7, 30].filter((n) => n <= S.linkMaxDays || n === 1).map((n) => el('option', { value: String(n) }, n + '일')));
+    days.value = S.linkMaxDays >= 7 ? '7' : '1';
     const make = guard(async () => { await api('link', { id, days: Number(days.value) }); await redo(); });
     const to = el('input', { placeholder: 'PAL 아이디', 'aria-label': '공유할 PAL 아이디', autocapitalize: 'off', spellcheck: 'false', maxlength: '40' });
     const add = guard(async () => { if (!to.value.trim()) return; await api('share', { id, to: to.value }); await redo(); toast('공유했어요.'); });
-    d.replaceChildren(el('div', { class: 'view-h' }, el('b', {}, i.name), el('button', { type: 'button', class: 'link', onclick: () => d.close() }, '닫기')),
-      el('section', {}, el('h3', {}, '링크로 공유'), el('p', {}, '링크를 가진 사람은 로그인 없이 보고 받을 수 있어요.'),
+    d.replaceChildren(...[el('div', { class: 'view-h' }, el('b', {}, i.name), el('button', { type: 'button', class: 'link', onclick: () => d.close() }, '닫기')),
+      S.features.shareLink !== false && el('section', {}, el('h3', {}, '링크로 공유'), el('p', {}, '링크를 가진 사람은 로그인 없이 보고 받을 수 있어요.'),
         linkUrl ? [el('input', { readonly: 'readonly', value: linkUrl, 'aria-label': '공유 링크', onfocus: (e) => e.target.select() }), el('p', {}, `${new Date(i.link.until).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })}까지`),
           el('div', { class: 'row' },
             el('button', { type: 'button', class: 'ds-btn ds-btn--primary', onclick: async () => { try { await navigator.clipboard.writeText(linkUrl); toast('링크를 복사했어요.'); } catch (e) { toast('주소를 길게 눌러 복사해 주세요.'); } } }, '링크 복사'),
             el('a', { class: 'ds-btn', href: '/palmail/#drive=' + i.link.t + '&name=' + encodeURIComponent(i.name) }, 'PAL Mail로 보내기'),
             el('button', { type: 'button', class: 'link danger', onclick: guard(async () => { await api('unlink', { id }); await redo(); }) }, '링크 끊기'))]
           : el('div', { class: 'row' }, days, el('button', { type: 'button', class: 'ds-btn ds-btn--primary', onclick: make }, '링크 만들기'))),
-      el('section', {}, el('h3', {}, 'PAL 아이디로 공유'),
+      S.features.shareUser !== false && el('section', {}, el('h3', {}, 'PAL 아이디로 공유'),
         el('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); add(); } }, to, el('button', { type: 'submit', class: 'ds-btn' }, '공유')),
-        el('ul', {}, i.to.map((p) => el('li', {}, el('span', {}, p.id), el('button', { type: 'button', class: 'link danger', onclick: guard(async () => { await api('unshare', { id, toUid: p.uid }); await redo(); }) }, '빼기'))))));
+        el('ul', {}, i.to.map((p) => el('li', {}, el('span', {}, p.id), el('button', { type: 'button', class: 'link danger', onclick: guard(async () => { await api('unshare', { id, toUid: p.uid }); await redo(); }) }, '빼기')))))].filter(Boolean));
     if (!d.open) d.showModal();
   }
 
@@ -121,7 +122,9 @@
     $('useBar').style.width = Math.min(100, S.used / S.limit * 100) + '%';
     $('useTxt').textContent = `${fmtSize(S.limit)} 중 ${fmtSize(S.used)} 사용 · 파일당 ${fmtSize(S.fileLimit)}`;
     const q = S.q.trim().toLowerCase(), act = (label, fn, cls) => el('button', { type: 'button', class: 'link ' + (cls || ''), onclick: fn }, label);
-    $('btnUp').hidden = $('btnDir').hidden = S.trash || S.shared;
+    $('btnUp').hidden = S.trash || S.shared || S.features.upload === false;
+    $('btnDir').hidden = S.trash || S.shared;
+    $('btnShared').hidden = S.features.shareUser === false;
     for (const [id, on] of [['btnHome', !S.trash && !S.shared], ['btnShared', S.shared], ['btnTrash', S.trash]]) $(id).setAttribute('aria-current', String(on));
     $('sort').hidden = S.trash || S.shared;
     const order = { name: (a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }), new: (a, b) => b.at - a.at, size: (a, b) => b.size - a.size }[S.sort];
@@ -136,7 +139,7 @@
     const where = (i) => (i.from ? ' · ' + i.from + ' 님이 공유' : q && !S.trash ? ' · ' + ['내 드라이브', ...chainOf(i).slice(0, -1).map((x) => x.name)].join(' › ') : '');
     const acts = (i) => (S.shared ? [[i.view && '미리보기', () => preview(i)], ['내려받기', () => download(i)], ['목록에서 빼기', () => leave(i, false)], ['보낸 사람 차단', () => leave(i, true), 'danger']]
       : S.trash ? [['복원', () => restore(i)], ['완전 삭제', () => remove(i), 'danger']]
-        : [[(i.dir || i.view) && (i.dir ? '열기' : '미리보기'), () => open(i)], !i.dir && ['내려받기', () => download(i)], !i.dir && ['공유', () => shareBox(i.id)], ['이름 바꾸기', () => rename(i)], ['휴지통으로', () => toTrash(i), 'danger']]).filter((a) => a && a[0]);
+        : [[(i.dir || (i.view && S.features.preview !== false)) && (i.dir ? '열기' : '미리보기'), () => open(i)], !i.dir && ['내려받기', () => download(i)], !i.dir && (S.features.shareLink !== false || S.features.shareUser !== false) && ['공유', () => shareBox(i.id)], ['이름 바꾸기', () => rename(i)], ['휴지통으로', () => toTrash(i), 'danger']]).filter((a) => a && a[0]);
     const empty = () => el('li', { class: 'empty' }, el('span', { class: 'fi fi-dir' }, icon(S.trash ? FILE : FOLDER)),
       el('span', {}, S.shared ? '공유받은 파일이 없어요.' : S.trash ? '휴지통이 비어 있어요.' : q ? '찾는 파일이 없어요.' : '비어 있어요. 파일을 올리거나 여기로 끌어다 놓으세요.'),
       !S.shared && !S.trash && !q && el('button', { type: 'button', class: 'ds-btn ds-btn--primary', onclick: () => $('file').click() }, '파일 올리기'));

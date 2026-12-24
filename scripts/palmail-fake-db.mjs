@@ -9,7 +9,7 @@ export function fakeDb(tree = {}) {
   const ref = (p) => ({
     get: async () => snap(get(p)), set: async (v) => set(p, v), remove: async () => set(p, null),
     update: async (o) => { Object.keys(o).forEach((k) => set((p ? p + '/' : '') + k, o[k])); },
-    push: async () => {},
+    push: async (v) => { const key = 'k' + String(Object.keys(get(p) || {}).length).padStart(6, '0'); if (v !== undefined) set(p + '/' + key, v); return { key }; },
     transaction: async (fn) => { const next = fn(get(p)); if (next === undefined) return { committed: false }; set(p, next); return { committed: true, snapshot: snap(next) }; },
     limitToLast: (n) => ({ get: async () => { const v = get(p); return snap(v ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-n)) : null); } }),
   });
