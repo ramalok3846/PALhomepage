@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PAL Mail — PAL 아이디로 쓰는 메일</title>
-<script src="/js/pal-move.js?v=20261224g"></script>
+<script src="/js/pal-move.js?v=20261225a"></script>
 <meta name="description" content="PAL 아이디로 쓰는 메일">
 <meta name="referrer" content="same-origin">
 <link rel="icon" type="image/svg+xml" href="/brand/svc/palmail.svg">
 <link rel="stylesheet" href="/css/pal-theme.css">
-<link rel="stylesheet" href="/palmail/css/app.css?v=20261224g">
+<link rel="stylesheet" href="/palmail/css/app.css?v=20261225a">
 <script type="module" src="/js/firebase-init.js?v=20261214b"></script>
 <script src="/js/pal-sso.js?v=20261224a"></script>
 <script src="/js/pal-analytics.js" defer></script>
 <script src="/js/view-guard.js?v=20261129d" defer></script>
 <script src="/js/pal-shield.js?v=20261218d"></script>
-<script src="/palmail/js/app.js?v=20261224g" defer></script>
+<script src="/palmail/js/app.js?v=20261225a" defer></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 </head>
 <body class="pal-body">
@@ -42,7 +42,8 @@
   <div class="comp-h"><b id="cTitle">새 메일</b><small id="cSaved" role="status"></small><button class="ic only-d" type="button" id="cBig" aria-label="크게 쓰기" aria-pressed="false"></button><button class="ic" type="button" id="cClose" aria-label="저장하고 닫기"></button></div>
   <label class="f"><span>받는 사람</span><input id="cTo" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="PAL 아이디 또는 메일 주소, 쉼표로 여러 명"><button type="button" class="link" id="cCcOn">참조</button></label>
   <label class="f" id="cCcRow"><span>참조</span><input id="cCc" inputmode="email" autocapitalize="off" spellcheck="false"></label>
-  <label class="f"><span>제목</span><input id="cSub" maxlength="300"></label>
+  <label class="f"><span>제목</span><input id="cSub" maxlength="300"><button type="button" class="imp" id="cImp" aria-pressed="false" aria-label="중요 메일로 표시" title="중요 메일로 표시">!</button></label>
+  <label class="indiv"><input type="checkbox" id="cEach"> 개별 발송 <small>받는 사람은 자기 주소만 보여요 (참조도 각각 보내요)</small></label>
   <ul id="cSug" class="sug" role="listbox" aria-label="주소 추천" hidden></ul>
   <textarea id="cText" aria-label="내용"></textarea>
   <div id="cFiles" class="files"></div>

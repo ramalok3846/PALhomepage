@@ -12,7 +12,7 @@ const db = fakeDb({ users: { A: { username: 'alice' }, B: { username: 'bob_1' },
 const env = { FIREBASE_PROJECT_ID: 'p', FIREBASE_CLIENT_EMAIL: 'e', FIREBASE_PRIVATE_KEY: 'k' };
 let now = Date.parse('2026-12-22T03:00:00Z'), ext = [], extStatus = 202;
 const admin = { auth: () => ({ verifyIdToken: async (t) => { if (!/^[A-Z]$/.test(t)) throw new Error('bad'); return { uid: t, name: '이름' + t, email_verified: t !== 'B' }; } }), database: () => db };
-const h = pm.createHandler(() => admin, () => env, () => now, { fetch: async (u, o) => { ext.push({ u, b: JSON.parse(o.body) }); return new Response('{}', { status: extStatus }); } });
+const h = pm.createHandler(() => admin, () => env, () => now, { sleep: async () => {}, fetch: async (u, o) => { ext.push({ u, b: JSON.parse(o.body) }); return new Response('{}', { status: extStatus }); } });
 const raw = async (req) => { let out; await h(req, { setHeader() {}, status(c) { this.c = c; return this; }, json(b) { out = { s: this.c, ...b }; } }); return out; };
 const call = (u, action, d) => { now += 1000; return raw({ method: 'POST', headers: u ? { authorization: 'Bearer ' + u } : {}, body: { ...d, action } }); };
 const boxOf = async (u, f) => (await call(u, 'list')).items.filter((i) => i.folder === f);
@@ -22,6 +22,11 @@ r = await call('A', 'status'); ok(r.s === 200 && !r.active && r.id === 'alice', 
 r = await call('A', 'list'); ok(r.error === 'not_started', '시작 전에는 메일함 없음');
 r = await call('A', 'open'); ok(!r.active, '동의 없이 시작 안 됨', r);
 for (const u of 'ABK') { r = await call(u, 'open', { agree: true }); ok(r.active && r.address.endsWith('@ramalok.kr'), u + ' 시작', r); }
+ok((await call('A', 'status')).external.why !== '' && !(await call('A', 'status')).external.agreed, '외부 메일은 동의 전에는 꺼져 있어요');
+ok((await call('A', 'agreeExternal', { agree: true, version: 'x' })).error === 'agree_required', '버전이 다르면 동의 거절');
+for (const u of 'AB') ok((await call(u, 'agreeExternal', { agree: true, version: '2026-12-25' })).s === 200, u + ' 외부 메일 동의');
+ok((await call('K', 'agreeExternal', { agree: true, version: '2026-12-25' })).error === 'external_minor', '14세 미만은 동의 불가');
+await db.ref('palmail/config').set({ extDay: 20 });
 ok((await call('W', 'open', { agree: true })).error === 'address_reserved', '도메인 관리용 주소(webmaster)는 못 가져요');
 ok((await call('N', 'open', { agree: true })).error === 'no_id', '아이디 없으면 안내');
 ok((await call('P', 'status')).error === 'guardian_consent_required', '보호자 동의 대기 계정은 막음');
@@ -80,6 +85,21 @@ await recv({ from: 'bob_1@ramalok.kr', auth: 'evil.com; dmarc=pass', more: ['Aut
 ok((await recv({ to: 'nobody@ramalok.kr' })).rej && (await recv({ to: 'webmaster@ramalok.kr' })).rej && (await recv({ to: 'kid_1@ramalok.kr' })).rej && (await recv({ size: 9e6 })).rej, '없는 주소 · 관리용 주소 · 14세 미만 · 큰 메일 거절');
 ok(!(await recv({ to: 'alice+shop@ramalok.kr' })).rej, '아이디+태그 주소');
 globalThis.fetch = realFetch;
+
+// ---- 동의 · 개별 발송 · 중요 표시 · 관리자 설정 ----
+now += 864e5; env.PALMAIL_EXTERNAL = 'on'; env.SENDGRID_API_KEY = 'x'; delete env.RESEND_API_KEY;
+await db.ref('palmail/boxes/A/meta/extAgreed').remove();
+ok((await call('A', 'send', { to: 'x@gmail.com', text: 'x' })).error === 'terms_required', '동의 전에는 외부 발송 불가');
+globalThis.fetch = async (u, o) => { const x = await raw({ method: 'POST', headers: o.headers, body: Buffer.from(o.body) }); const { s, ...b } = x; return new Response(JSON.stringify(b), { status: s }); };
+ok((await recv()).rej, '동의 전에는 외부 메일 반송'); globalThis.fetch = realFetch;
+await call('A', 'agreeExternal', { agree: true, version: '2026-12-25' });
+let n0 = ext.length; r = await call('A', 'send', { to: 'x@gmail.com, y@naver.com', cc: 'bob_1', subject: '개별', text: 'x', individual: true, important: true });
+ok(r.s === 200 && ext.length === n0 + 2 && ext.slice(n0).every((e) => e.b.personalizations[0].to.length === 1 && !e.b.personalizations[0].cc && e.b.headers['X-Priority'] === '1'), '개별 발송: 한 사람에 한 통 · 중요 헤더', r);
+[m] = await boxOf('B', 'inbox'); let got = await call('B', 'get', { id: m.id }); ok(m.important && got.body.to.join() === 'bob_1@ramalok.kr' && !got.body.cc.length, '회원도 자기 주소만 보임', got.body);
+[m] = await boxOf('A', 'sent'); ok(m.individual && m.to.length === 3, '보낸 메일함에는 전체 목록');
+ok((await call('A', 'adminConfig')).error === 'forbidden', '설정은 관리자만');
+await db.ref('admins/A').set(true); r = await call('A', 'adminConfig'); ok(r.config.intDay === 50 && r.config.to === 10, '기본 한도', r);
+ok((await call('A', 'setAdminConfig', { config: { intDay: 1 } })).error === 'reauth_required', '오래된 로그인으로는 못 바꿔요');
 
 // ---- 주소 재사용 방지 · 탈퇴 · 통합 ----
 db.tree.users.A.username = 'alice2'; r = await call('A', 'status'); ok(r.address === 'alice2@ramalok.kr' && r.addresses.length === 2, '아이디를 바꾸면 새 주소 + 예전 주소 유지', r);

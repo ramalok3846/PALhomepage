@@ -123,6 +123,11 @@ html, body { height: 100%; }
 .drive-list { display: flex; flex-direction: column; gap: var(--pal-s2); max-height: 45dvh; margin-top: var(--pal-s3); overflow-y: auto; } .drive-list .file { flex: none; text-align: left; }
 .dlg.wide { width: min(900px, calc(100vw - 32px)); }
 .pv-img { display: block; max-width: 100%; max-height: 65dvh; margin: 0 auto; } .pv-pdf { width: 100%; height: 65dvh; border: 0; } .pv-text { max-height: 65dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--pal-fs-sm); }
+.imp { flex: none; width: 36px; height: 36px; border: 1px solid var(--pal-line); border-radius: var(--pal-r-sm); background: none; color: var(--pal-muted); font: inherit; font-weight: var(--pal-fw-bold); cursor: pointer; }
+.imp[aria-pressed=true] { border-color: var(--pal-danger); background: var(--pal-danger-bg); color: var(--pal-danger); }
+.imp-mark { color: var(--pal-danger); font-weight: var(--pal-fw-bold); }
+.indiv { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pal-s2); padding: var(--pal-s2) var(--pal-s4); border-bottom: 1px solid var(--pal-line); font-size: var(--pal-fs-sm); cursor: pointer; } .indiv input { width: 18px; height: 18px; accent-color: var(--pal-brand); } .indiv small { color: var(--pal-muted); }
+.pick-l input { flex: none; }
 @media print {
   .top, .side, .list, .read-t, .read-f, .toast, .comp, .fab { display: none !important; }
   html, body, .app, .read, .app.reading .read { display: block; height: auto; overflow: visible; margin: 0; border: 0; }

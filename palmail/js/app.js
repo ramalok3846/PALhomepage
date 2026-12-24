@@ -115,7 +115,7 @@
   function renderRow(i) {
     return el('li', { class: `row${i.read ? '' : ' un'}${S.sel === i.id ? ' sel' : ''}${S.picked.has(i.id) ? ' pick' : ''}` },
       el('label', {}, avatar(nameOf(i), i.folder === 'sent' || i.folder === 'drafts' ? nameOf(i) : i.from), el('input', { type: 'checkbox', 'data-k': 'c' + i.id, 'aria-label': '선택: ' + (i.subject || '(제목 없음)'), checked: S.picked.has(i.id), onchange: (e) => { if (e.target.checked) S.picked.add(i.id); else S.picked.delete(i.id); render(); } })),
-      el('button', { type: 'button', class: 'open', 'data-k': 'o' + i.id, onclick: () => openMail(i.id) }, !i.read && el('span', { class: 'sr' }, '안 읽음. '), el('span', { class: 'l1' }, el('span', { class: 'who' }, whoOf(i)), i.files ? el('span', { class: 'clip', title: `첨부 ${i.files}개` }, icon('clip'), el('span', { class: 'sr' }, `첨부 ${i.files}개`)) : null, el('time', {}, fmtDate(i.at))), el('span', { class: 'sub' }, chips(i), i.subject || '(제목 없음)'), el('span', { class: 'snip' }, i.snippet || '')),
+      el('button', { type: 'button', class: 'open', 'data-k': 'o' + i.id, onclick: () => openMail(i.id) }, !i.read && el('span', { class: 'sr' }, '안 읽음. '), el('span', { class: 'l1' }, el('span', { class: 'who' }, whoOf(i)), i.files ? el('span', { class: 'clip', title: `첨부 ${i.files}개` }, icon('clip'), el('span', { class: 'sr' }, `첨부 ${i.files}개`)) : null, el('time', {}, fmtDate(i.at))), el('span', { class: 'sub' }, i.important && el('b', { class: 'imp-mark', title: '중요' }, '! '), chips(i), i.subject || '(제목 없음)'), el('span', { class: 'snip' }, i.snippet || '')),
       el('div', { class: 'quick' }, i.folder !== 'drafts' && i.folder !== 'trash' && el('span', { class: 'hov' }, icBtn('trash', i.folder === 'spam' ? '완전히 지우기' : '휴지통으로 보내기', () => (i.folder === 'spam' ? wipe([i.id]) : act([i.id], { folder: 'trash' }, '휴지통으로 옮겼어요.', true).then(() => { if (S.sel === i.id) { closeRead(); render(); } }))), icBtn(i.read ? 'unread' : 'read', i.read ? '안 읽음으로 표시' : '읽음으로 표시', () => act([i.id], { read: !i.read }))),
         i.folder !== 'drafts' && (() => { const b = icBtn('star', '별표', () => act([i.id], { star: !i.star }).then(() => { if (S.open && S.open.item.id === i.id) renderRead(S.images); }), i.star ? 'on' : ''); b.setAttribute('aria-pressed', String(!!i.star)); b.dataset.k = 's' + i.id; return b; })()));
   }
@@ -132,7 +132,8 @@
     $('filters').hidden = S.folder === 'drafts';
     $('filters').replaceChildren(...FILTERS.map(([k, name]) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(S.f === k), onclick: () => { S.f = k; S.picked.clear(); render(); } }, name)));
     $('tools').replaceChildren(...tools);
-    $('note').textContent = S.me.problem || (S.folder === 'trash' ? '휴지통의 메일은 30일 뒤에 지워져요.' : '');
+    const note = S.me.problem || (S.folder === 'trash' ? '휴지통의 메일은 30일 뒤에 지워져요.' : '');
+    $('note').replaceChildren(...(note ? [note] : S.me.external.why === 'terms' ? ['외부 메일(Gmail·네이버 등)은 약관에 동의해야 주고받을 수 있어요. ', btn('확인하고 켜기', consent, 'link')] : []));
     const top = $('rows').scrollTop, fk = $('rows').contains(document.activeElement) ? document.activeElement.dataset.k : ''; let day = '';
     $('rows').replaceChildren(...rows.flatMap((i) => { const d = dayName(i.at), head = d !== day ? el('li', { class: 'day' }, d) : null; day = d; return [head, renderRow(i)].filter(Boolean); }),
     ...(rows.length ? [] : [el('li', { class: 'empty' }, icon(S.folder.startsWith('label:') ? 'tag' : S.folder), el('b', {}, S.q ? '찾는 메일이 없어요' : S.f !== 'all' ? '해당하는 메일이 없어요' : S.folder === 'inbox' ? '받은 메일이 없어요' : '비어 있어요'), S.folder === 'inbox' && !S.q && S.f === 'all' ? el('span', {}, S.me.address + ' 로 메일을 받을 수 있어요.') : null)]),
@@ -142,6 +143,18 @@
   }
   async function load() { const r = await api('list', { n: S.n }); S.items = r.items; S.more = r.more && S.n < 2000; }
   async function refresh() { const [me] = await Promise.all([api('status'), load()]); S.me = me; render(); }
+
+  // ---------- 외부 메일 약관 동의 ----------
+  function consent() {
+    const ck = el('input', { type: 'checkbox' });
+    const go = btn('동의하고 켜기', guard(async () => { await api('agreeExternal', { agree: true, version: S.me.external.version }); d.close(); S.me = await api('status'); render(); toast('외부 메일을 켰어요.'); }), 'ds-btn ds-btn--primary');
+    go.disabled = true; ck.onchange = () => { go.disabled = !ck.checked; };
+    const d = dialog([el('h2', {}, '외부 메일 이용 동의'),
+      el('p', {}, '보내는 메일(주소·제목·내용·첨부)은 발송 업체 Resend 를, 받는 메일은 Cloudflare 를 거쳐요. 서버가 국외에 있어 개인정보가 국외로 이전돼요.'),
+      el('p', {}, '광고·스팸·피싱·사칭 메일은 보낼 수 없고, 어기면 이용이 제한돼요. 하루에 보낼 수 있는 수가 정해져 있어요. 동의하지 않아도 PAL 회원끼리는 그대로 쓸 수 있어요.'),
+      el('p', {}, el('a', { href: '/palmail/terms.html', target: '_blank', rel: 'noopener' }, '외부 메일 이용 약관 전문'), ' · ', el('a', { href: '/privacy', target: '_blank', rel: 'noopener' }, '개인정보처리방침')),
+      el('label', { class: 'pick-l' }, ck, '약관과 개인정보 국외 이전 내용을 확인했고 동의해요.')], [btn('나중에', () => d.close()), go]);
+  }
 
   // ---------- 라벨 ----------
   function pickLabels(ids) {
@@ -214,7 +227,7 @@
     const r = await api('get', { id });
     if (S.sel !== id) return;
     put([id], { read: true });
-    if (r.item.folder === 'drafts') { S.sel = null; render(); return compose({ draftId: id, replyId: r.body.references, to: r.body.to.join(', '), cc: r.body.cc.join(', '), subject: r.item.subject, text: r.body.text }); }
+    if (r.item.folder === 'drafts') { S.sel = null; render(); return compose({ draftId: id, replyId: r.body.references, to: r.body.to.join(', '), cc: r.body.cc.join(', '), subject: r.item.subject, text: r.body.text, important: r.item.important, individual: r.item.individual }); }
     S.open = r; render(); renderRead(false);
   });
   /** 글 메일: 주소(http)는 눌러서 열 수 있게, 아래쪽 인용문은 접어서 보여요. 모두 textContent 라서 태그는 실행되지 않아요. */
@@ -245,8 +258,8 @@
     const files = b.atts.filter((a) => !a.cid || !b.html);
     $('read').replaceChildren(
       el('div', { class: 'read-t' }, icBtn('back', '목록으로', () => { closeRead(); render(); }, 'only-n'), ...moveBtns([i.id], i.folder, () => { closeRead(); render(); }).filter(Boolean), icBtn('unread', '안 읽음으로 표시', async () => { await act([i.id], { read: false }); closeRead(); render(); }), star, icBtn('print', '인쇄', () => window.print(), 'only-d'), el('span', { class: 'sp' }), icBtn('up', '이전 메일', () => step(-1)), icBtn('down', '다음 메일', () => step(1))),
-      el('article', { class: 'read-b' }, el('h1', {}, i.subject || '(제목 없음)'), labelsOf(i).length ? el('div', { class: 'tags' }, chips(i)) : null,
-        el('div', { class: 'meta' }, avatar(i.fromName || i.from, i.from), el('div', {}, el('b', {}, i.fromName || i.from), ` <${i.from}>`, el('br'), '받는 사람: ' + (b.to.join(', ') || '표시 안 됨'), ...(b.cc.length ? [el('br'), '참조: ' + b.cc.join(', ')] : []), ...(b.replyTo && b.replyTo !== i.from ? [el('br'), '답장 받을 주소: ' + b.replyTo] : [])), el('time', {}, fmtDate(i.at, true))),
+      el('article', { class: 'read-b' }, el('h1', {}, i.important && el('span', { class: 'imp-mark', title: '중요' }, '! '), i.subject || '(제목 없음)'), labelsOf(i).length ? el('div', { class: 'tags' }, chips(i)) : null,
+        el('div', { class: 'meta' }, avatar(i.fromName || i.from, i.from), el('div', {}, el('b', {}, i.fromName || i.from), ` <${i.from}>`, el('br'), (b.individual && i.folder === 'sent' ? '받는 사람(개별 발송): ' : '받는 사람: ') + (b.to.join(', ') || '표시 안 됨'), ...(b.cc.length ? [el('br'), '참조: ' + b.cc.join(', ')] : []), ...(b.replyTo && b.replyTo !== i.from ? [el('br'), '답장 받을 주소: ' + b.replyTo] : [])), el('time', {}, fmtDate(i.at, true))),
         ...notes, b.html ? htmlFrame(b.html, inline, images) : textBody(b.text || ''),
         el('div', { class: 'files' }, files.map((a) => el('span', { class: 'att' }, el('button', { type: 'button', class: 'file', title: '내려받기', onclick: () => saveFile(i.id, a) }, icon('clip'), a.name + ' ', el('small', {}, fmtSize(a.size))), viewType(a) && icBtn('eye', a.name + ' 미리보기', () => preview(i.id, a))))),
         el('div', { class: 'read-f' }, btn('답장', () => reply(false), 'ds-btn ds-btn--primary'), b.to.length + b.cc.length > 1 && btn('모두에게 답장', () => reply(true)), btn('전달', forward),
@@ -269,7 +282,8 @@
 
   // ---------- 쓰기 ----------
   const C = { draftId: '', replyId: '', files: [], dirty: false, timer: 0, saving: null, sending: false, seq: 0 };
-  const fields = () => ({ to: $('cTo').value, cc: $('cCc').value, subject: $('cSub').value, text: $('cText').value });
+  const impOn = () => $('cImp').getAttribute('aria-pressed') === 'true';
+  const fields = () => ({ to: $('cTo').value, cc: $('cCc').value, subject: $('cSub').value, text: $('cText').value, important: impOn(), individual: $('cEach').checked });
   // 주소 추천: 주고받은 메일에 나온 사람들 (최근 순)
   function contacts() {
     const m = new Map(), own = S.me.addresses, add = (a, n) => { if (a && a.includes('@') && !own.includes(a) && !/^(no-?reply|mailer-daemon|palmail)@/i.test(a) && (!m.has(a) || (!m.get(a) && n))) m.set(a, n || ''); };
@@ -300,7 +314,7 @@
   async function flush() {
     if (!W) return; const w = W; W = null; clearTimeout(w.timer);
     try { const r = await api('send', w.data); toast(r.failed.length ? '일부에게 전달하지 못했어요: ' + r.failed.join(', ') : '보냈어요.'); }
-    catch (x) { if ($('comp').hidden) { await compose({ ...w.o, error: x.message }); } else toast('보내지 못했어요: ' + x.message + ' 쓴 글은 임시 보관에 있어요.'); }
+    catch (x) { if (x.code === 'terms_required') consent(); if ($('comp').hidden) { await compose({ ...w.o, error: x.message }); } else toast('보내지 못했어요: ' + x.message + ' 쓴 글은 임시 보관에 있어요.'); }
     refresh().catch(() => {});
   }
   const unsend = () => { if (!W) return; const w = W; W = null; clearTimeout(w.timer); toast('보내기를 취소했어요.'); compose(w.o); };
@@ -312,6 +326,7 @@
     menu(false); C.seq++;
     Object.assign(C, { draftId: o.draftId || '', replyId: o.replyId || '', files: o.files || [], dirty: false });
     $('cTitle').textContent = o.title || '새 메일'; $('cSaved').textContent = ''; $('cErr').hidden = true;
+    $('cImp').setAttribute('aria-pressed', String(!!o.important)); $('cEach').checked = !!o.individual;
     $('cTo').value = o.to || ''; $('cCc').value = o.cc || ''; $('cSub').value = o.subject || ''; $('cText').value = o.text === undefined ? sig() : o.text;
     sugOff(); ccShow(!!$('cCc').value); renderFiles(); $('comp').hidden = false;
     if (o.error) { C.dirty = true; $('cErr').textContent = o.error; $('cErr').hidden = false; }
@@ -343,10 +358,13 @@
   const ask = (title, text, yes) => new Promise((res) => { let ok = false; const d = dialog([el('h2', {}, title), el('p', {}, text)], [btn('취소', () => d.close()), btn(yes, () => { ok = true; d.close(); }, 'ds-btn ds-btn--primary')]); d.addEventListener('close', () => res(ok), { once: true }); });
   function settings() {
     const me = S.me, ta = el('textarea', { maxlength: '1000', 'aria-label': '서명' }); ta.value = me.signature;
-    const ext = me.external, why = { minor: '만 14세 미만 회원은 PAL 회원끼리만 주고받을 수 있어요.', off: '아직 준비 중이에요. 지금은 PAL 회원끼리 주고받을 수 있어요.', unverified: '내 계정에서 이메일 인증을 하면 쓸 수 있어요.' };
+    const ext = me.external, why = { terms: '약관에 동의하면 쓸 수 있어요.', minor: '만 14세 미만 회원은 PAL 회원끼리만 주고받을 수 있어요.', off: '아직 준비 중이에요. 지금은 PAL 회원끼리 주고받을 수 있어요.', unverified: '내 계정에서 이메일 인증을 하면 쓸 수 있어요.' };
     const bl = me.blocked.map((a) => { const r = el('div', { class: 'bl' }, a, btn('풀기', guard(async () => { await api('block', { address: a, on: false }); me.blocked = me.blocked.filter((x) => x !== a); r.remove(); }), 'link')); return r; });
     const d = dialog([el('h2', {}, '설정'), el('h3', {}, '내 주소'), el('p', {}, me.addresses.join(', ')), el('p', {}, '내 계정에서 아이디를 바꾸면 새 주소가 생기고, 예전 주소로 온 메일도 계속 받아요.'),
-      el('h3', {}, '외부 메일'), el('p', {}, '보내기: ' + (ext.send ? '쓸 수 있어요.' : why[ext.why])), el('p', {}, '받기: ' + (ext.receive ? '쓸 수 있어요.' : ext.why === 'minor' ? why.minor : why.off)),
+      el('h3', {}, '외부 메일'), el('p', {}, '보내기: ' + (ext.send ? '쓸 수 있어요.' : why[ext.why])), el('p', {}, '받기: ' + (ext.receive ? '쓸 수 있어요.' : ext.why === 'minor' ? why.minor : ext.why === 'terms' ? why.terms : why.off)),
+      ext.why === 'terms' && btn('약관 확인하고 켜기', () => { d.close(); consent(); }),
+      el('p', {}, `하루 발송 한도: PAL 회원 ${me.limits.intDay}명 · 외부 ${me.limits.extDay}명`),
+      me.admin && el('p', {}, el('a', { href: 'https://drive.ramalok.kr/admin' }, '관리자 설정')),
       el('h3', {}, '서명'), ta, el('h3', {}, '화면'),
       el('label', { class: 'set-l' }, '목록 간격', el('select', { onchange: (e) => { PREF.density = e.target.value; savePref(); } }, [['roomy', '넓게'], ['compact', '좁게']].map(([v, t]) => el('option', { value: v, selected: PREF.density === v ? 'selected' : null }, t)))),
       el('label', { class: 'set-l' }, '보내기 취소 시간', el('select', { onchange: (e) => { PREF.undo = Number(e.target.value); savePref(); } }, [0, 5, 10, 30].map((n) => el('option', { value: String(n), selected: PREF.undo === n ? 'selected' : null }, n ? n + '초' : '바로 보내기')))),
@@ -363,6 +381,7 @@
     $('btnReload').onclick = guard(async () => { await refresh(); toast('새로 확인했어요.'); });
     $('btnWriteM').prepend(icon('drafts')); $('cBig').append(icon('big'));
     $('cBig').onclick = () => { const on = $('comp').classList.toggle('big'); $('cBig').setAttribute('aria-pressed', String(on)); };
+    $('cImp').onclick = () => { $('cImp').setAttribute('aria-pressed', String(!impOn())); $('cImp').dispatchEvent(new Event('input', { bubbles: true })); };
     $('cCcOn').onclick = () => { ccShow(true); $('cCc').focus(); };
     [$('cTo'), $('cCc')].forEach((x) => {
       Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-controls': 'cSug', 'aria-expanded': 'false' }).forEach(([k, v]) => x.setAttribute(k, v));
