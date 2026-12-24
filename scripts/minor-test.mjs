@@ -43,7 +43,7 @@ ok(/유료 결제.{0,20}를 이용할 수 없/.test(t) && /유료 결제.{0,20}�
 ok(!/1시간 동안 화면|일정 시간\(1시간\)/.test(t + p), '자동 로그아웃 시간을 1시간으로 못박은 문구 없음');
 ok(!/동의한 것으로 보며, LAGO에는 별도 절차 없이/.test(t) && !/LAGO의 약관에도 동의한 것으로 보며/.test(p), '다른 서비스 약관에 "동의한 것으로 보는" 간주 동의 문구 없음');
 const mk = [t, p, r].join('\n').match(/【입력 필요[^】]*】/g) || [];
-ok(mk.length >= 6, `운영자가 채워야 할 자리(【입력 필요】)가 표시돼 있음: ${mk.length}곳`);
+ok(mk.length === 0, `운영자 정보 등 빈칸(【입력 필요】)이 남아 있지 않음: ${mk.length}곳`);
 for (const [id, d] of Object.entries(dr)) ok(d.title && d.body && d.updated, `${id}: 제목·본문·수정일 있음`);
 
 // 3) Firebase 규칙: minors 노드

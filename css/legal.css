@@ -31,3 +31,6 @@
 @media print { .bg, .lg-top, .lg-foot { display: none !important; } .lg-card { box-shadow: none; border: 0; background: #fff; } }
 
 .lg-card li, .lg-card p, .lg-card dd { overflow-wrap: anywhere; }
+.lg-sum { padding: 6px 18px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--tint); }
+.lg-sum h3 { margin: 14px 0 6px; font-size: 1rem; }
+.lg-sum .lg-table td { background: var(--card-soft); }
