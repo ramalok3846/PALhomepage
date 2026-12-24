@@ -63,6 +63,16 @@
     });
   }
 
+  // 다른 창(팝업·새 탭)에서 한 로그인이 이 창의 저장소에 반영될 때까지 기다려요 (보통 1초 안쪽). 시간 안에 안 오면 null.
+  function waitUser(P, ms) {
+    return new Promise(function (res) {
+      var done = false, un = null, t = null;
+      function fin(u) { if (done) return; done = true; clearTimeout(t); try { if (typeof un === 'function') un(); } catch (e) {} res(u); }
+      t = setTimeout(function () { fin(P.currentUser()); }, ms);
+      try { un = P.onAuthStateChanged(function (u) { if (u) fin(u); }); if (done && typeof un === 'function') un(); } catch (e) { fin(P.currentUser()); }
+    });
+  }
+
   function loginUrl(o) {
     var q = new URLSearchParams();
     q.set('redirect', (o.redirect && safeTarget(o.redirect)) ? new URL(o.redirect, location.origin).href : location.href);
@@ -130,12 +140,14 @@
         var hubOrigin1 = new URL(HUB).origin, done = false, got = false;
         function finish(fn, v) { if (done) return; done = true; window.removeEventListener('message', onMsg); clearInterval(iv); fn(v); }
         // 허브 로그인을 이 주소로 끌어와요 (창이 결과를 못 보냈거나 토큰이 없을 때의 대비)
-        function pullFromHub() {
+        // (같은 주소면 저장소를 함께 써서 곧 따라오고, 다른 서브도메인이면 숨은 창으로 끌어와요)
+        function pullFromHub(ms) {
           ss(NOPULL, null); ss(TRY, null);
           return ready().then(function (P) {
             if (P.currentUser()) return P.currentUser();
+            if (isHub) return waitUser(P, ms);
             if (!sameSite) return null;
-            return sync().then(function () { return P.currentUser(); });
+            return sync().then(function () { return P.currentUser() || waitUser(P, Math.min(ms, 2000)); });
           });
         }
         function onMsg(e) {
@@ -147,12 +159,12 @@
             if (cur && cur.uid === (e.data.user && e.data.user.uid)) return null;
             ss(NOPULL, null);
             if (e.data.customToken) return P.signInWithCustomToken(e.data.customToken).then(function () { window.dispatchEvent(new Event('pal-sso-signed-in')); });
-            return pullFromHub();
+            return pullFromHub(6000);
           }).then(function () { return ready(); }).then(function (P) {
             if (!P.currentUser()) throw new Error('session_not_connected');
             finish(resolve, { user: e.data.user, idToken: e.data.idToken });
           }, function (er) { // 토큰으로 못 들어갔으면 허브에서 한 번 더 끌어와 봐요
-            pullFromHub().then(function (u) { if (u) finish(resolve, { user: pub(u) }); else finish(reject, er); }, function () { finish(reject, er); });
+            pullFromHub(6000).then(function (u) { if (u) finish(resolve, { user: pub(u) }); else finish(reject, er); }, function () { finish(reject, er); });
           });
         }
         window.addEventListener('message', onMsg);
@@ -160,7 +172,7 @@
           if (!w.closed || got) return;
           // 창이 결과 없이 닫혔어요 — 그래도 허브에서 로그인이 됐을 수 있어서 확인해요
           clearInterval(iv); got = true;
-          pullFromHub().then(function (u) { finish(resolve, u ? { user: pub(u) } : null); }, function () { finish(resolve, null); });
+          pullFromHub(1800).then(function (u) { finish(resolve, u ? { user: pub(u) } : null); }, function () { finish(resolve, null); });
         }, 600);
       });
     },

@@ -63,6 +63,9 @@ const err = (c) => ({
   'auth/popup-blocked': '팝업이 차단됐어요. 팝업을 허용하고 다시 눌러 주세요.',
   'auth/unauthorized-domain': '이 주소에서는 Google 로그인을 쓸 수 없어요. (Firebase 승인된 도메인에 없어요)',
   'auth/user-disabled': '사용이 중지된 계정이에요. 문의해 주세요.',
+  'auth/web-storage-unsupported': '이 브라우저는 로그인 저장(쿠키·저장소)이 꺼져 있어요. 쿠키를 허용하거나 Chrome·Safari 에서 열어 주세요.',
+  'auth/operation-not-supported-in-this-environment': '이 화면에서는 Google 로그인을 열 수 없어요. Chrome·Safari 에서 열어 주세요.',
+  'auth/internal-error': 'Google 로그인 창을 열지 못했어요. 새로고침한 뒤 다시 하거나, 아이디·이메일로 로그인해 주세요.',
   'auth/account-exists-with-different-credential': '이 이메일은 다른 방법(이메일·비밀번호)으로 가입된 계정이에요.'
 }[c] || '문제가 생겼어요. 잠시 후 다시 시도해 주세요.' + (c ? ` (${c})` : ''));
 
@@ -84,7 +87,7 @@ window.addEventListener('pal-idle-logout', () => { const n = $('#lg-note'); n.hi
 
 // ---------- 로그인 완료 → 호출한 곳으로 ----------
 async function exchange(user) {
-  if (!handoff) return null;
+  if (!handoff && !popupMode) return null;
   try {
     const idToken = await user.getIdToken();
     const r = await fetch('/api/sso-exchange', { method: 'POST', headers: { Authorization: 'Bearer ' + idToken, 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store' });
@@ -311,8 +314,11 @@ $('#lg-form').addEventListener('submit', async (e) => {
   }
   busy(false);
 });
+// 앱 안 브라우저(카카오톡·네이버·인스타그램 등)에서는 Google 이 로그인을 막아요 → 미리 알려 줘요
+const inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(navigator.userAgent || '');
 $('#lg-google').addEventListener('click', async () => {
   if (busyNow || googleOff || (!loginAllowed && !adminMode)) return; // Google 이 막혀 있으면 관리자 화면에서 열어도 Google 로그인은 열지 않아요 (이메일로 로그인)
+  if (inApp) return say('앱 안 브라우저(카카오톡 등)에서는 Google 로그인이 막혀요. 오른쪽 위 메뉴의 "다른 브라우저로 열기"를 누르거나, 아이디·이메일로 로그인해 주세요.');
   busy(true); say('');
   try { const c = await P.signInWithGoogle(); if (await stopIfBlocked((c && c.user) || P.currentUser(), 'google')) { busy(false); return; } await afterLogin((c && c.user) || P.currentUser(), 'google'); }
   catch (er) {
