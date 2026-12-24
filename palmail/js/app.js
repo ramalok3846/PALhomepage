@@ -9,13 +9,16 @@
   };
   const PATHS = {
     menu: 'M4 7h16M4 12h16M4 17h16', reload: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', x: 'M6 6l12 12M18 6L6 18', back: 'M15 5l-7 7 7 7',
-    inbox: 'M4 13l3-8h10l3 8v6H4zM4 13h5l1 3h4l1-3h5', star: 'M12 4l2.5 5.2 5.5.8-4 4 1 5.6-5-2.7-5 2.7 1-5.6-4-4 5.5-.8z', sent: 'M4 12l16-8-6 16-3-6z', drafts: 'M5 19h3L19 8l-3-3L5 16z', spam: 'M12 4l9 16H3zM12 10v4M12 17v.1', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', unread: 'M4 6h16v12H4zM4 7l8 6 8-6', read: 'M4 10l8-6 8 6v9H4zM4 10l8 5 8-5', undo: 'M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2', clip: 'M8 12l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l8-8', big: 'M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6',
+    inbox: 'M4 13l3-8h10l3 8v6H4zM4 13h5l1 3h4l1-3h5', star: 'M12 4l2.5 5.2 5.5.8-4 4 1 5.6-5-2.7-5 2.7 1-5.6-4-4 5.5-.8z', sent: 'M4 12l16-8-6 16-3-6z', drafts: 'M5 19h3L19 8l-3-3L5 16z', spam: 'M12 4l9 16H3zM12 10v4M12 17v.1', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', unread: 'M4 6h16v12H4zM4 7l8 6 8-6', read: 'M4 10l8-6 8 6v9H4zM4 10l8 5 8-5', undo: 'M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2', clip: 'M8 12l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l8-8', big: 'M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', archive: 'M4 5h16v4H4zM5 9v10h14V9M9 13h6', tag: 'M4 5v7l8 8 8-8-8-8H5zM8 9v.1', print: 'M7 8V4h10v4M7 17H4V9h16v8h-3M7 14h10v6H7z', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   };
   const icon = (n) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS(s.namespaceURI, 'path'); p.setAttribute('d', PATHS[n]); s.append(p); return s; };
   const icBtn = (n, label, fn, cls) => el('button', { type: 'button', class: 'ic ' + (cls || ''), 'aria-label': label, title: label, onclick: fn }, icon(n));
   const btn = (label, fn, cls) => el('button', { type: 'button', class: cls || 'ds-btn', onclick: fn }, label);
-  const FOLD = [['inbox', '받은 메일'], ['star', '별표'], ['sent', '보낸 메일'], ['drafts', '임시 보관'], ['spam', '스팸'], ['trash', '휴지통']];
+  const FOLD = [['inbox', '받은 메일'], ['star', '별표'], ['sent', '보낸 메일'], ['drafts', '임시 보관'], ['archive', '보관함'], ['spam', '스팸'], ['trash', '휴지통']];
   const S = { me: null, items: [], more: false, n: 300, folder: 'inbox', q: '', f: 'all', sel: null, picked: new Set(), open: null };
+  const PREF = (() => { let p = {}; try { p = JSON.parse(localStorage.getItem('palmail_pref')) || {}; } catch (e) {} return { density: p.density === 'compact' ? 'compact' : 'roomy', undo: [0, 5, 10, 30].includes(p.undo) ? p.undo : 5, notify: p.notify === true }; })();
+  const savePref = () => { try { localStorage.setItem('palmail_pref', JSON.stringify(PREF)); } catch (e) {} document.documentElement.dataset.density = PREF.density; };
+  savePref();
   const fmtSize = (n) => (n < 1024 ? n + 'B' : n < 1048576 ? Math.round(n / 1024) + 'KB' : (n / 1048576).toFixed(1) + 'MB');
   const fmtDate = (t, full) => { const d = new Date(t), now = new Date(); if (full) return d.toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }); if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }); return d.getFullYear() === now.getFullYear() ? `${d.getMonth() + 1}월 ${d.getDate()}일` : d.toLocaleDateString('ko-KR'); };
   let tt = 0;
@@ -60,18 +63,23 @@
   }
 
   // ---------- 목록 ----------
-  const inFolder = (i, f) => (f === 'star' ? i.star && i.folder !== 'trash' && i.folder !== 'spam' : i.folder === f);
+  const inFolder = (i, f) => (f.startsWith('label:') ? !!(i.labels || {})[f.slice(6)] && i.folder !== 'trash' && i.folder !== 'spam' : f === 'star' ? i.star && i.folder !== 'trash' && i.folder !== 'spam' : i.folder === f);
   const whoOf = (i) => (i.folder === 'sent' || i.folder === 'drafts' ? '받는 사람: ' + ((i.to || []).join(', ') || '없음') : i.fromName || i.from);
   function visible() {
     const q = S.q.trim().toLowerCase();
     const f = (i) => S.f === 'all' || i.id === S.sel || S.picked.has(i.id) || (S.f === 'unread' ? !i.read : i.files > 0); // 방금 연 메일은 읽음이 돼도 목록에 남겨 둬요
     return S.items.filter((i) => inFolder(i, S.folder) && f(i) && (!q || [i.from, i.fromName, (i.to || []).join(' '), i.subject, i.snippet].join(' ').toLowerCase().includes(q)));
   }
+  const labelsOf = (i) => (S.me.labels || []).filter((l) => (i.labels || {})[l.id]);
+  const chips = (i) => labelsOf(i).map((l) => el('span', { class: 'tag tag' + l.color }, l.name));
+  const folderName = (f) => (f.startsWith('label:') ? ((S.me.labels || []).find((l) => l.id === f.slice(6)) || {}).name || '라벨' : FOLD.find((x) => x[0] === f)[1]);
+  const goFolder = (id) => { S.folder = id; S.f = 'all'; S.picked.clear(); closeRead(); menu(false); render(); };
   function renderSide() {
     $('folders').replaceChildren(...FOLD.map(([id, name]) => {
       const n = id === 'inbox' || id === 'spam' ? S.items.filter((i) => i.folder === id && !i.read).length : id === 'drafts' ? S.items.filter((i) => i.folder === id).length : 0;
-      return el('button', { type: 'button', class: 'fold', 'aria-current': String(S.folder === id), onclick: () => { S.folder = id; S.f = 'all'; S.picked.clear(); closeRead(); menu(false); render(); } }, icon(id), el('span', {}, name), n ? el('b', {}, String(n)) : null);
-    }));
+      return el('button', { type: 'button', class: 'fold', 'aria-current': String(S.folder === id), onclick: () => goFolder(id) }, icon(id), el('span', {}, name), n ? el('b', {}, String(n)) : null);
+    }), el('div', { class: 'side-h' }, el('span', {}, '라벨'), btn('관리', editLabels, 'link')),
+    ...(S.me.labels || []).map((l) => el('button', { type: 'button', class: 'fold', 'aria-current': String(S.folder === 'label:' + l.id), onclick: () => goFolder('label:' + l.id) }, el('i', { class: 'dot tag' + l.color, 'aria-hidden': 'true' }), el('span', {}, l.name))));
     const un = S.items.filter((i) => i.folder === 'inbox' && !i.read).length;
     document.title = (un ? `(${un}) ` : '') + 'PAL Mail';
     $('myAddr').textContent = S.me.address;
@@ -92,11 +100,12 @@
     S.picked.clear(); closeRead(); await refresh(); toast('완전히 지웠어요.');
   });
   const moveBtns = (ids, folder, done) => {
+    const label = (S.me.labels || []).length && folder !== 'drafts' && folder !== 'trash' && folder !== 'spam' && icBtn('tag', '라벨', () => pickLabels(ids));
     const mv = (f, msg, undo) => async () => { await act(ids, { folder: f }, msg, undo); if (done) done(); };
     if (folder === 'trash') return [icBtn('undo', '복원', mv('inbox', '되돌렸어요.')), icBtn('trash', '완전히 지우기', () => wipe(ids))];
     if (folder === 'spam') return [icBtn('inbox', '스팸 아님', mv('inbox', '받은 메일로 옮겼어요.')), icBtn('trash', '완전히 지우기', () => wipe(ids))];
     if (folder === 'drafts') return [icBtn('trash', '지우기', () => wipe(ids))];
-    return [folder === 'inbox' && icBtn('spam', '스팸으로 보내기', mv('spam', '스팸으로 옮겼어요.', true)), icBtn('trash', '휴지통으로 보내기', mv('trash', '휴지통으로 옮겼어요.', true))];
+    return [label, folder === 'inbox' && icBtn('archive', '보관', mv('archive', '보관함으로 옮겼어요.', true)), folder === 'archive' && icBtn('inbox', '받은 메일로', mv('inbox', '받은 메일로 옮겼어요.')), folder === 'inbox' && icBtn('spam', '스팸으로 보내기', mv('spam', '스팸으로 옮겼어요.', true)), icBtn('trash', '휴지통으로 보내기', mv('trash', '휴지통으로 옮겼어요.', true))];
   };
   // 보낸 사람 동그라미: 이름 첫 글자. 색은 테마 색 네 가지 중에서 주소마다 늘 같은 걸 써요
   const nameOf = (i) => (i.folder === 'sent' || i.folder === 'drafts' ? (i.to || [])[0] || '?' : i.fromName || i.from || '?');
@@ -106,7 +115,7 @@
   function renderRow(i) {
     return el('li', { class: `row${i.read ? '' : ' un'}${S.sel === i.id ? ' sel' : ''}${S.picked.has(i.id) ? ' pick' : ''}` },
       el('label', {}, avatar(nameOf(i), i.folder === 'sent' || i.folder === 'drafts' ? nameOf(i) : i.from), el('input', { type: 'checkbox', 'data-k': 'c' + i.id, 'aria-label': '선택: ' + (i.subject || '(제목 없음)'), checked: S.picked.has(i.id), onchange: (e) => { if (e.target.checked) S.picked.add(i.id); else S.picked.delete(i.id); render(); } })),
-      el('button', { type: 'button', class: 'open', 'data-k': 'o' + i.id, onclick: () => openMail(i.id) }, !i.read && el('span', { class: 'sr' }, '안 읽음. '), el('span', { class: 'l1' }, el('span', { class: 'who' }, whoOf(i)), i.files ? el('span', { class: 'clip', title: `첨부 ${i.files}개` }, icon('clip'), el('span', { class: 'sr' }, `첨부 ${i.files}개`)) : null, el('time', {}, fmtDate(i.at))), el('span', { class: 'sub' }, i.subject || '(제목 없음)'), el('span', { class: 'snip' }, i.snippet || '')),
+      el('button', { type: 'button', class: 'open', 'data-k': 'o' + i.id, onclick: () => openMail(i.id) }, !i.read && el('span', { class: 'sr' }, '안 읽음. '), el('span', { class: 'l1' }, el('span', { class: 'who' }, whoOf(i)), i.files ? el('span', { class: 'clip', title: `첨부 ${i.files}개` }, icon('clip'), el('span', { class: 'sr' }, `첨부 ${i.files}개`)) : null, el('time', {}, fmtDate(i.at))), el('span', { class: 'sub' }, chips(i), i.subject || '(제목 없음)'), el('span', { class: 'snip' }, i.snippet || '')),
       el('div', { class: 'quick' }, i.folder !== 'drafts' && i.folder !== 'trash' && el('span', { class: 'hov' }, icBtn('trash', i.folder === 'spam' ? '완전히 지우기' : '휴지통으로 보내기', () => (i.folder === 'spam' ? wipe([i.id]) : act([i.id], { folder: 'trash' }, '휴지통으로 옮겼어요.', true).then(() => { if (S.sel === i.id) { closeRead(); render(); } }))), icBtn(i.read ? 'unread' : 'read', i.read ? '안 읽음으로 표시' : '읽음으로 표시', () => act([i.id], { read: !i.read }))),
         i.folder !== 'drafts' && (() => { const b = icBtn('star', '별표', () => act([i.id], { star: !i.star }).then(() => { if (S.open && S.open.item.id === i.id) renderRead(S.images); }), i.star ? 'on' : ''); b.setAttribute('aria-pressed', String(!!i.star)); b.dataset.k = 's' + i.id; return b; })()));
   }
@@ -114,8 +123,9 @@
     renderSide();
     const rows = visible(), ids = [...S.picked];
     const all = el('input', { type: 'checkbox', 'aria-label': '모두 선택', checked: !!rows.length && rows.every((r) => S.picked.has(r.id)), onchange: (e) => { S.picked = new Set(e.target.checked ? rows.slice(0, 200).map((r) => r.id) : []); render(); } });
-    const tools = [all, el('b', {}, ids.length ? `${ids.length}개 선택` : FOLD.find((f) => f[0] === S.folder)[1])];
-    if (ids.length) { if (S.folder !== 'drafts') { const un = S.items.some((r) => S.picked.has(r.id) && !r.read); tools.push(icBtn(un ? 'read' : 'unread', un ? '읽음으로 표시' : '안 읽음으로 표시', () => act(ids, { read: un }))); } tools.push(...moveBtns(ids, S.folder).filter(Boolean)); }
+    const tools = [all, el('b', {}, ids.length ? `${ids.length}개 선택` : folderName(S.folder))];
+    const picked = S.folder.startsWith('label:') ? 'all' : S.folder;
+    if (ids.length) { if (S.folder !== 'drafts') { const un = S.items.some((r) => S.picked.has(r.id) && !r.read); tools.push(icBtn(un ? 'read' : 'unread', un ? '읽음으로 표시' : '안 읽음으로 표시', () => act(ids, { read: un }))); } tools.push(...moveBtns(ids, picked === 'all' ? 'archive-label' : picked).filter(Boolean)); }
     else if (rows.length && !S.q && (S.folder === 'trash' || S.folder === 'spam')) tools.push(btn('비우기', () => wipe(rows.map((r) => r.id)), 'link'));
     else if (S.folder === 'inbox' && !S.q && rows.some((r) => !r.read)) tools.push(btn('모두 읽음', () => { const un = rows.filter((r) => !r.read).map((r) => r.id); act(un, { read: true }, `${un.length}개를 읽음으로 표시했어요.`); }, 'link'));
     $('app').classList.toggle('picking', ids.length > 0);
@@ -125,7 +135,7 @@
     $('note').textContent = S.me.problem || (S.folder === 'trash' ? '휴지통의 메일은 30일 뒤에 지워져요.' : '');
     const top = $('rows').scrollTop, fk = $('rows').contains(document.activeElement) ? document.activeElement.dataset.k : ''; let day = '';
     $('rows').replaceChildren(...rows.flatMap((i) => { const d = dayName(i.at), head = d !== day ? el('li', { class: 'day' }, d) : null; day = d; return [head, renderRow(i)].filter(Boolean); }),
-    ...(rows.length ? [] : [el('li', { class: 'empty' }, icon(S.folder), el('b', {}, S.q ? '찾는 메일이 없어요' : S.f !== 'all' ? '해당하는 메일이 없어요' : S.folder === 'inbox' ? '받은 메일이 없어요' : '비어 있어요'), S.folder === 'inbox' && !S.q && S.f === 'all' ? el('span', {}, S.me.address + ' 로 메일을 받을 수 있어요.') : null)]),
+    ...(rows.length ? [] : [el('li', { class: 'empty' }, icon(S.folder.startsWith('label:') ? 'tag' : S.folder), el('b', {}, S.q ? '찾는 메일이 없어요' : S.f !== 'all' ? '해당하는 메일이 없어요' : S.folder === 'inbox' ? '받은 메일이 없어요' : '비어 있어요'), S.folder === 'inbox' && !S.q && S.f === 'all' ? el('span', {}, S.me.address + ' 로 메일을 받을 수 있어요.') : null)]),
     ...(S.more ? [el('li', { class: 'empty' }, btn('이전 메일 더 불러오기', guard(async () => { S.n = Math.min(2000, S.n + 300); await refresh(); })))] : []));
     $('rows').scrollTop = top;
     if (fk) { const f = $('rows').querySelector(`[data-k="${fk}"]`); if (f) f.focus({ preventScroll: true }); }
@@ -133,8 +143,55 @@
   async function load() { const r = await api('list', { n: S.n }); S.items = r.items; S.more = r.more && S.n < 2000; }
   async function refresh() { const [me] = await Promise.all([api('status'), load()]); S.me = me; render(); }
 
+  // ---------- 라벨 ----------
+  function pickLabels(ids) {
+    const d = dialog([el('h2', {}, '라벨'), ...S.me.labels.map((l) => {
+      const c = el('input', { type: 'checkbox' }); c.checked = ids.every((k) => ((S.items.find((i) => i.id === k) || {}).labels || {})[l.id]);
+      c.onchange = guard(async () => { await mark(ids, { label: l.id, on: c.checked }); S.items.forEach((i) => { if (!ids.includes(i.id)) return; i.labels = { ...i.labels, [l.id]: c.checked }; if (S.open && S.open.item.id === i.id) S.open.item.labels = i.labels; }); render(); if (S.open && ids.includes(S.open.item.id)) renderRead(S.images); });
+      return el('label', { class: 'pick-l' }, c, el('i', { class: 'dot tag' + l.color }), l.name);
+    })], [btn('라벨 관리', () => { d.close(); editLabels(); }), btn('닫기', () => d.close(), 'ds-btn ds-btn--primary')]);
+  }
+  function editLabels() {
+    const list = el('div'), row = (l) => {
+      const name = el('input', { type: 'text', maxlength: '20', 'aria-label': '라벨 이름', placeholder: '라벨 이름' }); name.value = l.name || '';
+      const color = el('select', { 'aria-label': '색' }, ['보라', '초록', '주황', '빨강', '파랑', '회색'].map((t, n) => el('option', { value: String(n) }, t))); color.value = String(l.color || 0);
+      const r = el('div', { class: 'label-row' }, name, color, btn('삭제', () => r.remove(), 'link')); r.data = () => ({ id: l.id, name: name.value, color: Number(color.value) }); return r;
+    };
+    list.append(...(S.me.labels || []).map(row));
+    const d = dialog([el('h2', {}, '라벨 관리'), el('p', {}, '라벨을 지워도 메일은 남아요.'), list, btn('+ 라벨 추가', () => { if (list.children.length < 20) { list.append(row({})); list.lastChild.firstChild.focus(); } }, 'link')],
+      [btn('취소', () => d.close()), btn('저장', guard(async () => { S.me.labels = (await api('labels', { labels: [...list.children].map((r) => r.data()) })).labels; if (S.folder.startsWith('label:') && !S.me.labels.some((l) => 'label:' + l.id === S.folder)) S.folder = 'inbox'; d.close(); render(); if (S.open) renderRead(S.images); toast('저장했어요.'); }), 'ds-btn ds-btn--primary')]);
+  }
+
+  // ---------- 첨부 미리보기 (그림·PDF·글) ----------
+  const viewType = (a) => (/^image\/(png|jpeg|gif|webp|bmp)$/.test(a.type) ? 'img' : a.type === 'application/pdf' ? 'pdf' : /^text\//.test(a.type) || /\.(txt|md|csv|log|json)$/i.test(a.name) ? 'text' : '');
+  const preview = guard(async (id, a) => {
+    const kind = viewType(a), r = await api('att', { id, n: a.n }), bytes = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
+    let url = '', node;
+    if (kind === 'text') node = el('pre', { class: 'pv-text' }, new TextDecoder().decode(bytes.subarray(0, 300000))); // textContent 로만 보여요
+    else { url = URL.createObjectURL(new Blob([bytes], { type: kind === 'pdf' ? 'application/pdf' : a.type })); node = kind === 'img' ? el('img', { class: 'pv-img', src: url, alt: a.name }) : el('iframe', { class: 'pv-pdf', src: url, title: a.name }); }
+    const d = dialog([el('h2', {}, a.name), node], [btn('내려받기', () => saveFile(id, a)), btn('닫기', () => d.close(), 'ds-btn ds-btn--primary')]);
+    d.classList.add('wide'); d.addEventListener('close', () => { d.classList.remove('wide'); if (url) URL.revokeObjectURL(url); }, { once: true });
+  });
+
+  // ---------- PAL Drive 에서 첨부 (링크) ----------
+  const driveApi = async (data) => {
+    const r = await fetch('/api/paldrive', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (await window.palAuth.getIdToken()) }, body: JSON.stringify(data) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.message || 'PAL Drive 를 열지 못했어요.'); return j;
+  };
+  const fromDrivePick = guard(async () => {
+    const r = await driveApi({ action: 'list' }), files = r.items.filter((i) => !i.dir && !i.pending && !i.trashedAt).sort((a, b) => b.at - a.at);
+    const q = el('input', { type: 'search', placeholder: '파일 이름 검색', 'aria-label': '파일 이름 검색' }), list = el('div', { class: 'drive-list' });
+    const d = dialog([el('h2', {}, 'PAL Drive에서 첨부'), el('p', {}, '7일 동안 열 수 있는 링크를 메일에 넣어요. 링크를 아는 사람은 누구나 받을 수 있어요.'), q, list], [btn('닫기', () => d.close())]);
+    const draw = () => list.replaceChildren(...files.filter((f) => f.name.toLowerCase().includes(q.value.trim().toLowerCase())).slice(0, 50).map((f) => el('button', { type: 'button', class: 'file', onclick: guard(async () => {
+      const l = await driveApi({ action: 'link', id: f.id, days: 7 }), t = $('cText');
+      t.value = `${t.value.replace(/\s+$/, '')}\n\n[PAL Drive] ${f.name} (${fmtSize(f.size)})\nhttps://www.ramalok.kr/paldrive/share#${l.token}\n`;
+      t.dispatchEvent(new Event('input', { bubbles: true })); d.close(); toast('링크를 넣었어요.');
+    }) }, f.name + ' ', el('small', {}, fmtSize(f.size)))), ...(files.length ? [] : [el('p', {}, 'PAL Drive에 파일이 없어요.')]));
+    q.oninput = draw; draw();
+  });
+
   // ---------- 읽기 ----------
-  function closeRead() { S.sel = null; S.open = null; $('app').classList.remove('reading'); $('read').replaceChildren(el('div', { class: 'empty' }, icon('unread'), el('b', {}, '읽을 메일을 골라 주세요'), el('span', { class: 'keys' }, '단축키: C 쓰기 · R 답장 · J/K 다음·이전 · / 검색'))); }
+  function closeRead() { S.sel = null; S.open = null; $('app').classList.remove('reading'); $('read').replaceChildren(el('div', { class: 'empty' }, icon('unread'), el('b', {}, '읽을 메일을 골라 주세요'), el('span', { class: 'keys' }, '단축키: C 쓰기 · R 답장 · E 보관 · J/K 다음·이전 · / 검색'))); }
   /** 외부 HTML 메일: 위험한 태그를 빼고, 스크립트를 막은 iframe + CSP 안에서만 보여요. 외부 그림은 눌러야 불러와요(읽음 추적 방지). */
   function htmlFrame(html, inline, images) {
     const d = new DOMParser().parseFromString(html, 'text/html');
@@ -187,11 +244,11 @@
     if (b.skipped.length) notes.push(el('div', { class: 'ds-note ds-note--warn' }, '너무 커서 저장하지 못한 첨부 파일이 있어요: ' + b.skipped.join(', ')));
     const files = b.atts.filter((a) => !a.cid || !b.html);
     $('read').replaceChildren(
-      el('div', { class: 'read-t' }, icBtn('back', '목록으로', () => { closeRead(); render(); }, 'only-n'), ...moveBtns([i.id], i.folder, () => { closeRead(); render(); }).filter(Boolean), icBtn('unread', '안 읽음으로 표시', async () => { await act([i.id], { read: false }); closeRead(); render(); }), star, el('span', { class: 'sp' }), icBtn('up', '이전 메일', () => step(-1)), icBtn('down', '다음 메일', () => step(1))),
-      el('article', { class: 'read-b' }, el('h1', {}, i.subject || '(제목 없음)'),
+      el('div', { class: 'read-t' }, icBtn('back', '목록으로', () => { closeRead(); render(); }, 'only-n'), ...moveBtns([i.id], i.folder, () => { closeRead(); render(); }).filter(Boolean), icBtn('unread', '안 읽음으로 표시', async () => { await act([i.id], { read: false }); closeRead(); render(); }), star, icBtn('print', '인쇄', () => window.print(), 'only-d'), el('span', { class: 'sp' }), icBtn('up', '이전 메일', () => step(-1)), icBtn('down', '다음 메일', () => step(1))),
+      el('article', { class: 'read-b' }, el('h1', {}, i.subject || '(제목 없음)'), labelsOf(i).length ? el('div', { class: 'tags' }, chips(i)) : null,
         el('div', { class: 'meta' }, avatar(i.fromName || i.from, i.from), el('div', {}, el('b', {}, i.fromName || i.from), ` <${i.from}>`, el('br'), '받는 사람: ' + (b.to.join(', ') || '표시 안 됨'), ...(b.cc.length ? [el('br'), '참조: ' + b.cc.join(', ')] : []), ...(b.replyTo && b.replyTo !== i.from ? [el('br'), '답장 받을 주소: ' + b.replyTo] : [])), el('time', {}, fmtDate(i.at, true))),
         ...notes, b.html ? htmlFrame(b.html, inline, images) : textBody(b.text || ''),
-        el('div', { class: 'files' }, files.map((a) => el('button', { type: 'button', class: 'file', onclick: () => saveFile(i.id, a) }, icon('clip'), a.name + ' ', el('small', {}, fmtSize(a.size))))),
+        el('div', { class: 'files' }, files.map((a) => el('span', { class: 'att' }, el('button', { type: 'button', class: 'file', title: '내려받기', onclick: () => saveFile(i.id, a) }, icon('clip'), a.name + ' ', el('small', {}, fmtSize(a.size))), viewType(a) && icBtn('eye', a.name + ' 미리보기', () => preview(i.id, a))))),
         el('div', { class: 'read-f' }, btn('답장', () => reply(false), 'ds-btn ds-btn--primary'), b.to.length + b.cc.length > 1 && btn('모두에게 답장', () => reply(true)), btn('전달', forward),
           !mine && btn(blocked ? '차단 풀기' : '보낸 사람 차단', guard(async () => { if (!blocked && !(await ask('차단할까요?', `${i.from} 이 보내는 메일은 앞으로 스팸으로 가요.`, '차단'))) return; await api('block', { address: i.from, on: !blocked }); S.me = await api('status'); toast(blocked ? '차단을 풀었어요.' : '차단했어요.'); renderRead(images); })))));
     $('app').classList.add('reading'); $('read').scrollTop = 0;
@@ -290,7 +347,11 @@
     const bl = me.blocked.map((a) => { const r = el('div', { class: 'bl' }, a, btn('풀기', guard(async () => { await api('block', { address: a, on: false }); me.blocked = me.blocked.filter((x) => x !== a); r.remove(); }), 'link')); return r; });
     const d = dialog([el('h2', {}, '설정'), el('h3', {}, '내 주소'), el('p', {}, me.addresses.join(', ')), el('p', {}, '내 계정에서 아이디를 바꾸면 새 주소가 생기고, 예전 주소로 온 메일도 계속 받아요.'),
       el('h3', {}, '외부 메일'), el('p', {}, '보내기: ' + (ext.send ? '쓸 수 있어요.' : why[ext.why])), el('p', {}, '받기: ' + (ext.receive ? '쓸 수 있어요.' : ext.why === 'minor' ? why.minor : why.off)),
-      el('h3', {}, '서명'), ta, ...(bl.length ? [el('h3', {}, '차단한 주소'), ...bl] : [])],
+      el('h3', {}, '서명'), ta, el('h3', {}, '화면'),
+      el('label', { class: 'set-l' }, '목록 간격', el('select', { onchange: (e) => { PREF.density = e.target.value; savePref(); } }, [['roomy', '넓게'], ['compact', '좁게']].map(([v, t]) => el('option', { value: v, selected: PREF.density === v ? 'selected' : null }, t)))),
+      el('label', { class: 'set-l' }, '보내기 취소 시간', el('select', { onchange: (e) => { PREF.undo = Number(e.target.value); savePref(); } }, [0, 5, 10, 30].map((n) => el('option', { value: String(n), selected: PREF.undo === n ? 'selected' : null }, n ? n + '초' : '바로 보내기')))),
+      'Notification' in window && el('label', { class: 'set-l' }, '새 메일 알림 (이 기기)', el('input', { type: 'checkbox', checked: PREF.notify && Notification.permission === 'granted' ? 'checked' : null, onchange: async (e) => { PREF.notify = e.target.checked && (await Notification.requestPermission()) === 'granted'; e.target.checked = PREF.notify; savePref(); if (!PREF.notify && Notification.permission === 'denied') toast('브라우저 설정에서 알림을 허용해 주세요.'); } })),
+      ...(bl.length ? [el('h3', {}, '차단한 주소'), ...bl] : [])],
     [btn('로그아웃', async () => { d.close(); if (!$('comp').hidden && !(await closeComp())) return; await flush(); try { await window.PalSSO.logout({ page: true, redirect: here(), service: 'palmail' }); } catch (e) { location.href = '/logout'; } }), btn('닫기', () => d.close()), btn('저장', guard(async () => { await api('settings', { signature: ta.value }); me.signature = ta.value; d.close(); toast('저장했어요.'); }), 'ds-btn ds-btn--primary')]);
   }
   const menu = (on) => { $('app').classList.toggle('menu', on); $('btnMenu').setAttribute('aria-expanded', String(on)); };
@@ -319,12 +380,12 @@
       if (inComp && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); return comp.requestSubmit(); }
       if (e.key === 'Escape') { if (inComp) return closeComp(); if (e.target === $('q')) { $('q').value = S.q = ''; $('q').blur(); return render(); } if (S.open) { closeRead(); render(); } return; }
       if (e.ctrlKey || e.metaKey || e.altKey || inComp || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
-      const k = { c: () => compose({}), '/': () => $('q').focus(), j: () => step(1), k: () => step(-1), r: () => S.open && reply(false) }[e.key.toLowerCase()];
+      const k = { c: () => compose({}), '/': () => $('q').focus(), j: () => step(1), k: () => step(-1), r: () => S.open && reply(false), e: () => { const i = S.items.find((x) => x.id === S.sel); if (i && i.folder === 'inbox') act([i.id], { folder: 'archive' }, '보관함으로 옮겼어요.', true).then(() => { closeRead(); render(); }); } }[e.key.toLowerCase()];
       if (k) { e.preventDefault(); k(); }
     });
     $('btnSet').onclick = settings; $('btnWrite').onclick = $('btnWriteM').onclick = () => compose({});
     $('q').oninput = (e) => { S.q = e.target.value; S.picked.clear(); render(); };
-    $('cClose').onclick = closeComp; $('cAtt').onclick = () => $('cFile').click();
+    $('cClose').onclick = closeComp; $('cAtt').onclick = () => $('cFile').click(); $('cDrive').onclick = fromDrivePick;
     $('cFile').onchange = async (e) => {
       const list = [...e.target.files]; e.target.value = ''; await addFiles(list);
     };
@@ -340,15 +401,15 @@
         if (!f.text.trim() && !C.files.length) throw new Error('내용을 적어 주세요.');
         await flush(); C.dirty = true; await saveDraft();
         const o = { ...f, title: $('cTitle').textContent, replyId: C.replyId, draftId: C.draftId, files: C.files, focus: 'cText' };
-        W = { o, data: { ...f, files: C.files.map(({ name, type, data }) => ({ name, type, data })), replyId: C.replyId || undefined, draftId: C.draftId || undefined }, timer: setTimeout(flush, 5000) };
-        $('comp').hidden = true; C.dirty = false; C.seq++; toast('메일을 보내는 중이에요.', ['보내기 취소', unsend, 5000]);
+        W = { o, data: { ...f, files: C.files.map(({ name, type, data }) => ({ name, type, data })), replyId: C.replyId || undefined, draftId: C.draftId || undefined }, timer: setTimeout(flush, PREF.undo * 1000) };
+        $('comp').hidden = true; C.dirty = false; C.seq++; toast('메일을 보내는 중이에요.', PREF.undo ? ['보내기 취소', unsend, PREF.undo * 1000] : null);
         refresh().catch(() => {});
       } catch (x) { C.dirty = true; $('cErr').textContent = x.message; $('cErr').hidden = false; }
       finally { C.sending = false; $('cSend').disabled = false; $('cSend').textContent = '보내기'; }
     };
     window.addEventListener('beforeunload', (e) => { if (W || (!$('comp').hidden && (C.dirty || C.files.length))) { flush(); e.preventDefault(); } });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
-    const poll = () => { if (document.visibilityState === 'visible' && !S.picked.size) { const had = new Set(S.items.map((i) => i.id)); load().then(() => { render(); const n = S.items.filter((i) => i.folder === 'inbox' && !i.read && !had.has(i.id)).length; if (n) toast(`새 메일 ${n}개가 왔어요.`); }).catch(() => {}); } };
+    const poll = () => { if ((document.visibilityState === 'visible' || PREF.notify) && !S.picked.size) { const had = new Set(S.items.map((i) => i.id)); load().then(() => { render(); const n = S.items.filter((i) => i.folder === 'inbox' && !i.read && !had.has(i.id)).length; if (n) { toast(`새 메일 ${n}개가 왔어요.`); if (PREF.notify && window.Notification && Notification.permission === 'granted') try { new Notification('PAL Mail', { body: `새 메일 ${n}개가 왔어요.`, icon: '/brand/svc/palmail-180.png', tag: 'palmail' }); } catch (e) {} } }).catch(() => {}); } };
     let last = Date.now(); setInterval(() => { last = Date.now(); poll(); }, 60000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 20000) { last = Date.now(); poll(); } });
   }

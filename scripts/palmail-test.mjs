@@ -43,6 +43,14 @@ await call('B', 'mark', { ids: [m.id], folder: 'trash' }); ok((await boxOf('B', 
 await call('B', 'mark', { ids: [m.id], folder: 'inbox' }); ok((await boxOf('B', 'inbox')).some((i) => i.id === m.id), '복원');
 ok((await call('B', 'delete', { ids: [m.id] })).n === 0, '받은 메일은 바로 완전 삭제 안 됨');
 await call('B', 'mark', { ids: [m.id], folder: 'trash' }); now += 31 * 864e5; await call('B', 'list'); ok(!db.tree.palmail.boxes.B.body[m.id] && !(db.tree.palmail.boxes.B.att || {})[m.id], '30일 지난 휴지통 비움 (첨부 포함)');
+await call('A', 'send', { to: 'bob_1', text: '보관 시험' }); m = (await boxOf('B', 'inbox')).find((i) => i.snippet === '보관 시험');
+await call('B', 'mark', { ids: [m.id], folder: 'archive' }); ok((await boxOf('B', 'archive')).length === 1, '보관함');
+await call('B', 'mark', { ids: [m.id], folder: 'trash' }); await call('B', 'mark', { ids: [m.id], folder: 'inbox' }); ok((await boxOf('B', 'archive')).length === 1, '보관함에서 버린 메일은 보관함으로 복원');
+await call('B', 'mark', { ids: [m.id], folder: 'inbox' });
+r = await call('B', 'labels', { labels: [{ name: ' 학교 ', color: 99 }, { name: '' }] }); const lid = r.labels[0].id; ok(r.labels.length === 1 && r.labels[0].name === '학교' && r.labels[0].color === 5, '라벨 만들기', r);
+await call('B', 'mark', { ids: [m.id], label: lid }); ok((await boxOf('B', 'inbox')).find((i) => i.id === m.id).labels[lid] && (await call('B', 'status')).labels.length === 1, '라벨 붙이기');
+ok((await call('B', 'mark', { ids: [m.id], label: 'lnothing1' })).error === 'bad_label', '없는 라벨 거절');
+await call('B', 'mark', { ids: [m.id], label: lid, on: false }); ok(!((await boxOf('B', 'inbox')).find((i) => i.id === m.id).labels || {})[lid], '라벨 떼기');
 r = await call('A', 'draft', { to: 'bob_1', subject: '초안', text: '1' }); const d1 = r.id; r = await call('A', 'draft', { id: d1, to: 'bob_1', subject: '초안', text: '2' });
 ok(r.id === d1 && (await boxOf('A', 'drafts')).length === 1, '임시 보관은 한 통으로'); await call('A', 'send', { to: 'bob_1', text: '2', draftId: d1 }); ok(!(await boxOf('A', 'drafts')).length, '보내면 임시 보관 정리');
 const sum = (u) => Object.values(db.tree.palmail.boxes[u].list).reduce((a, i) => a + i.size, 0); ok(sum('A') === db.tree.palmail.boxes.A.bytes && sum('B') === db.tree.palmail.boxes.B.bytes, '사용량 계산이 맞음');

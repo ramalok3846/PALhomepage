@@ -35,13 +35,7 @@ function palRoute(input) {
     // 로그인·계정·약관 같은 나머지 화면은 대표 주소에서 열어요
     return { kind: 'redirect', to: 'https://' + svc.main + p + search, status: 302 };
   }
-  var moved = Object.keys(services);
-  for (var s = 0; s < moved.length; s++) {
-    var sv = services[moved[s]];
-    if (!sv.move || !has(sv.from, host)) continue;
-    var to = p === sv.base ? '/' : servicePath(sv, p);
-    if (to) return { kind: 'redirect', to: 'https://' + moved[s] + to + search, status: 302 };
-  }
+  // 예전 주소(www/paldrive 등) → 새 주소 이동은 관리자 설정에 따라 화면에서 해요 (js/pal-move.js)
 
   // ---- 관리자 도메인: 관리자 화면 전용 ----
   if (isAdminHost) {

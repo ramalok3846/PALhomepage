@@ -75,6 +75,25 @@
         el('p', {}, '로그인한 지 12시간이 지나면 다시 로그인해야 바꿀 수 있어요. 등급은 PAL 관리자 화면에서 바꿔요.')));
   }
 
+  async function moves() {
+    const r = await api('redirects'), box = {};
+    const chk = (label, on) => { const i = el('input', { type: 'checkbox' }); i.checked = on; return [el('label', { class: 'chk' }, i, el('span', {}, label)), i]; };
+    const cards = [['drive', 'PAL Drive', 'drive.ramalok.kr', [['home', '첫 화면 (/paldrive)'], ['share', '공유 링크 화면'], ['admin', '관리 화면']]], ['mail', 'PAL Mail', 'mail.ramalok.kr', [['home', '첫 화면 (/palmail)']]]].map(([svc, name, host, pages]) => {
+      const c = r.rules[svc], mode = el('select', {}, [['auto', '자동 (새 주소가 열릴 때만)'], ['on', '항상 이동'], ['off', '이동 안 함']].map(([v, t]) => el('option', { value: v }, t))); mode.value = c.mode;
+      const from = [['www', 'www.ramalok.kr'], ['apex', 'ramalok.kr'], ['m', 'm.ramalok.kr']].map(([k, t]) => [k, ...chk(t, c.from[k])]);
+      const pg = pages.map(([k, t]) => [k, ...chk(t, c.pages[k])]);
+      const [ql, q] = chk('? 뒤의 값 유지', c.keepQuery), [hl, h] = chk('# 뒤의 값 유지 (공유 링크·메일 첨부 링크에 필요)', c.keepHash);
+      const state = el('p', {}, '새 주소를 확인하는 중…'), probe = new Image();
+      probe.onload = () => { state.textContent = `https://${host} 가 열려요.`; };
+      probe.onerror = () => { state.textContent = `아직 https://${host} 가 열리지 않아요. DNS·Vercel 도메인 연결을 확인해 주세요.`; };
+      probe.src = `https://${host}/brand/svc/pal${svc}.svg?probe=${Date.now()}`;
+      box[svc] = () => ({ mode: mode.value, from: Object.fromEntries(from.map(([k, , i]) => [k, i.checked])), pages: Object.fromEntries(pg.map(([k, , i]) => [k, i.checked])), keepQuery: q.checked, keepHash: h.checked });
+      return card(`${name} → ${host}`, state, el('label', {}, el('span', {}, '이동 방식'), mode), el('h3', {}, '어느 주소에서'), from.map((x) => x[1]), el('h3', {}, '어느 화면을'), pg.map((x) => x[1]), el('h3', {}, '주소 값'), ql, hl);
+    });
+    $('view').replaceChildren(...cards, el('p', { class: 'warn' }, '잘못 설정해 화면이 안 열리면 주소 뒤에 ?stay=1 을 붙여 들어오세요.'),
+      el('div', { class: 'bar-actions' }, btn('저장', async () => { if (Object.values(box).some((f) => f().mode === 'on') && !(await sure('"항상 이동"은 새 주소가 안 열리면 화면이 끊겨요. 저장할까요?', '저장'))) return; await api('setRedirects', { rules: { drive: box.drive(), mail: box.mail() } }); say('저장했어요.'); }, 'ds-btn ds-btn--primary')));
+  }
+
   let found = '';
   async function users() {
     const q = el('input', { type: 'text', placeholder: 'PAL 아이디, 이메일 또는 UID', 'aria-label': '사용자 찾기' }), out = el('div');
@@ -119,7 +138,7 @@
     try { me = await api('adminMe'); } catch (e) { say(e.message); return; }
     $('who').textContent = `${me.me.email || me.me.uid} · ${me.me.label}`;
     const vtState = el('p', { class: 'warn' }, me.virusTotal ? `API 키가 연결돼 있어요. 오늘 ${me.vtToday}건 조회했어요.` : 'API 키가 없어서 지금은 조회하지 않아요. Vercel 환경변수 VIRUSTOTAL_API_KEY 를 넣고 재배포해 주세요.');
-    const TABS = [['개요', overview, me.can.settings || me.can.users], ['설정', () => settings(SETTINGS), me.can.settings], ['바이러스 검사', () => settings(VT, vtState), me.can.settings],
+    const TABS = [['개요', overview, me.can.settings || me.can.users], ['설정', () => settings(SETTINGS), me.can.settings], ['주소 이동', moves, me.can.settings], ['바이러스 검사', () => settings(VT, vtState), me.can.settings],
       ['사용자', users, me.can.users], ['공유 링크', links, me.can.users], ['기록', logs, me.can.settings]].filter((x) => x[2]);
     if (!TABS.length) { say('PAL Drive를 관리할 권한이 없어요. (보안 설정 또는 계정 관리 권한이 필요해요)'); return; }
     const open = guard(async (i) => { say(''); [...$('tabs').children].forEach((c, n) => c.setAttribute('aria-current', String(n === i))); $('view').replaceChildren(); await TABS[i][1](); });
