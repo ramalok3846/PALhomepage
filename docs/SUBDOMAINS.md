@@ -8,4 +8,9 @@
 2. **Cloudflare** → `ramalok.kr` → DNS → Vercel 이 알려 주는 CNAME 을 이름 `drive`, `mail` 로 추가. 인증서가 발급될 때까지는 "DNS only"(회색 구름)가 안전해요.
 3. **Firebase** → Authentication → Settings → 승인된 도메인에 두 주소 추가.
 4. 두 주소에서 첫 화면·로그인·파일 올리기를 확인.
-5. `move` 를 `true` 로 바꾸고 `npm run sync` → 기존 `ramalok.kr/paldrive`, `/palmail` 이 새 주소로 넘어가요. (공유 링크의 `#토큰` 은 브라우저가 유지해요)
+
+## 기존 주소 → 새 주소 이동
+`PAL Drive 관리` → **주소 이동** 탭 (보안 설정 권한). 코드: `lib/pal-redirects.js`, `js/pal-move.js`.
+- 방식: **자동**(기본 — 새 주소가 실제로 열릴 때만 이동) · 항상 · 끄기
+- 서비스(드라이브·메일)별로 출발 주소(www·ramalok.kr·m), 옮길 화면, `?` 값과 `#` 값 유지 여부를 정해요.
+- 주소 뒤에 `?stay=1` 을 붙이면 이동하지 않아요 (설정을 잘못했을 때 빠져나오는 길).

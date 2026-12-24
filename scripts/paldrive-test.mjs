@@ -263,6 +263,14 @@ await t('사용자 제한 · 파일 삭제 · 링크 끊기 · 기록', async ()
   assert.ok((await call('Z', { action: 'adminStats' })).users >= 0);
   for (const k of [...files.keys()]) files.delete(k);
 });
+await t('기존 주소 이동 설정: 공개 읽기 · 관리자만 변경', async () => {
+  let r = await call('', { action: 'siteRedirects' });
+  assert.equal(r.rules.drive.mode, 'auto'); assert.equal(r.rules.drive.pages.admin, false);
+  assert.equal((await call('P', { action: 'setRedirects', rules: {} })).s, 403);
+  await call('Z', { action: 'setRedirects', rules: { mail: { mode: 'off', from: { m: false } }, drive: { mode: 'evil' } } });
+  r = await call('', { action: 'siteRedirects' });
+  assert.equal(r.rules.mail.mode, 'off'); assert.equal(r.rules.mail.from.m, false); assert.equal(r.rules.drive.mode, 'auto');
+});
 await t('탈퇴하면 파일과 목록을 지워요', async () => {
   const r = await call('A', { action: 'upload', name: 'q', size: 1 }); put(r, 1);
   await drive.closeDrive(db, env, 'A', doFetch, () => now);
