@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>아이 관리 — PAL</title>
+<meta name="description" content="법정대리인이 아이의 PAL Mail 외부 메일을 관리하는 페이지입니다.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#7B6CDA">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261217">
+<script>
+(function(){try{var m=localStorage.getItem("pal_theme");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="/css/home.css?v=20261124b">
+<link rel="stylesheet" href="/css/widgets.css?v=20261129c">
+<link rel="stylesheet" href="/css/auth.css?v=20261217a">
+<link rel="stylesheet" href="/css/landing.css?v=20261221f">
+<style>#gm-list .au-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#gm-list input{flex:1 1 100%;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--line, #ccc);border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:16px;box-sizing:border-box}#gm-list button{flex:0 0 auto}#gm-manage select,#gm-manage input[type=text],#gm-manage input[type=number]{width:100%;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;padding:0 12px;border:1px solid #ccc;border-radius:10px;background:transparent;color:inherit}.ax,.ax-main,.ax-card{min-width:0;max-width:100%;box-sizing:border-box}</style>
+<noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
+<script src="/js/pal-shield.js?v=20261218d"></script>
+<script src="/js/pal-brand.js?v=20261228b" defer></script>
+</head>
+<body class="ax-body ld" data-ld-tab="none" data-ld-home="/" data-ld-noconsult>
+<div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+<header class="top"><div class="top-in">
+  <a class="brand" href="/" aria-label="PAL 홈"><span class="mark" aria-hidden="true">P</span><span class="brand-name">PAL</span></a>
+  <div class="top-r">
+    <nav class="ld-nav" aria-label="주요 메뉴" data-ld-nav data-about="/" data-about-label="홈"></nav>
+  </div>
+</div></header>
+<div class="ax">
+  <aside class="ax-side" aria-label="PAL 소개">
+    <a class="ax-brand" href="/" aria-label="PAL 홈"><span class="ax-mark" aria-hidden="true">P</span><span class="ax-word">PAL</span></a>
+    <div class="ax-copy">
+      <p class="ax-eyebrow">보호자 확인</p>
+      <h2>아이의 메일은<br>보호자가 정해요</h2>
+      <ul class="ax-points">
+        <li><i class="ax-ico ic-mail" aria-hidden="true"></i><div><b>이메일로 본인 확인</b><span>동의 요청을 받은 메일의 링크로 확인해요.</span></div></li>
+        <li><i class="ax-ico ic-shield" aria-hidden="true"></i><div><b>필요한 정보만</b><span>동의에 꼭 필요한 정보만 받고, 탈퇴하면 지워요.</span></div></li>
+        <li><i class="ax-ico ic-clock" aria-hidden="true"></i><div><b>언제든 철회</b><span>고객지원으로 동의 철회·열람·삭제를 요청할 수 있어요.</span></div></li>
+      </ul>
+    </div>
+    <p class="ax-foot"><a href="/integration">통합 안내</a> · <a href="/terms">이용약관</a> · <a href="/privacy">개인정보처리방침</a></p>
+  </aside>
+  <main class="ax-main">
+    <div class="ax-card su-card" id="gd-card">
+      <h1 id="gd-h1">아이 관리</h1>
+      <p class="au-sub" id="gd-sub">만 14세 미만 아이의 PAL Mail 외부 메일과 PAL Drive 사용을 보호자가 정해요.</p>
+      <div class="au-msg" id="gd-msg" role="alert"></div>
+      <div id="gd-loading"><p class="au-sub">확인하는 중이에요…</p></div>
+      <form id="gd-email-form" hidden novalidate>
+        <p class="au-sub">가입 동의 때 쓴 <b>보호자 이메일</b>을 적어 주세요. 그 주소로 확인 링크를 보내요.</p>
+        <label class="au-fld fic fic-mail"><span>보호자 이메일</span><input id="gd-email" type="email" autocomplete="email" inputmode="email" required></label>
+        <button class="au-btn pri go" type="submit">확인 메일 받기</button>
+      </form>
+      <div id="gm-manage" hidden>
+        <dl class="au-kv" id="gm-summary"></dl>
+        <label class="cs-item gd-chk"><label><input type="checkbox" id="gm-on"><span><b>외부 메일 허용</b> — 아래 허용 주소하고만 주고받아요. 끄면 PAL 회원끼리만 쓸 수 있어요.</span></label></label>
+        <div class="gd-box">
+          <h3>허용 주소 (가족·선생님 등, 최대 20개)</h3>
+          <div id="gm-list"></div>
+          <button class="au-btn" type="button" id="gm-add">+ 주소 추가</button>
+        </div>
+        <div class="gd-box">
+          <h3>PAL Drive (파일 저장·공유)</h3>
+          <label class="au-fld"><span>사용 범위</span><select id="dr-mode"><option value="basic">기본 — 자기 파일만, 공유 없음</option><option value="allow">모두 허용 — 공유·링크까지</option><option value="partial">부분 허용 — 항목별로 정하기</option><option value="block">차단 — 드라이브 사용 안 함</option></select></label>
+          <div id="dr-detail" hidden>
+            <p><b>할 수 있는 것</b></p>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-upload"><span>올리기·폴더 만들기</span></label></label>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-preview"><span>미리보기</span></label></label>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-download"><span>내려받기</span></label></label>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-remove"><span>지우기·휴지통</span></label></label>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-shareIn"><span>PAL 회원이 공유한 파일 받기</span></label></label>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-shareOut"><span>PAL 회원에게 공유하기</span></label></label>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-link"><span>링크 만들기 (링크를 아는 누구나 열 수 있어요)</span></label></label>
+            <p><b>허용할 파일 종류</b></p>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-t-image"><span>사진·그림</span></label></label>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-t-video"><span>동영상</span></label></label>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-t-audio"><span>음악·녹음</span></label></label>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-t-doc"><span>문서</span></label></label>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-t-archive"><span>압축 파일</span></label></label>
+            <label class="cs-item gd-chk"><label><input type="checkbox" id="dr-t-program"><span>프로그램 파일 (exe·apk 등)</span></label></label>
+            <label class="au-fld"><span>공유를 주고받을 친구 PAL 아이디 (쉼표로 구분, 비우면 아무와도 안 돼요)</span><input id="dr-friends" type="text" autocapitalize="off" spellcheck="false"></label>
+            <label class="au-fld"><span>저장 공간 (GB, 0 = 기본)</span><input id="dr-totalGB" type="number" min="0" max="10" step="0.1"></label>
+            <label class="au-fld"><span>파일 하나 최대 (MB, 0 = 기본)</span><input id="dr-fileMB" type="number" min="0" max="500"></label>
+          </div>
+        </div>
+        <div id="gm-agree">
+          <div class="gd-box">
+            <h3>외부 메일·파일 공유를 허용하면</h3>
+            <ul class="gd-list">
+              <li><b>전달</b> 보내는 메일은 Resend, 받는 메일은 Cloudflare를 거쳐요(국외 이전: 일본·미국 등). 저장은 Google Firebase예요.</li>
+              <li><b>제한</b> 허용 주소가 아니거나 보낸 주소가 확인되지 않은 메일은 반송해요.</li>
+              <li><b>열람</b> 이 화면에서 아이의 메일 내용은 볼 수 없어요.</li>
+              <li><b>철회</b> 언제든 이 화면에서 끌 수 있어요.</li>
+            </ul>
+            <p class="gd-links"><a href="/palmail/terms" target="_blank" rel="noopener">외부 메일 이용 약관</a> · <a href="/privacy" target="_blank" rel="noopener">개인정보처리방침</a></p>
+          </div>
+          <label class="cs-item gd-chk"><label><input type="checkbox" id="gm-c"><span><span class="cs-tag req">필수</span>저는 법정대리인이며, 위 내용과 개인정보 국외 이전에 동의합니다.</span></label></label>
+          <label class="au-fld fic fic-user"><span>법정대리인 이름 (서명)</span><input id="gm-name" type="text" maxlength="60" autocomplete="name"></label>
+        </div>
+        <div class="au-row"><button class="au-btn pri" type="button" id="gm-save">저장</button><button class="au-btn" type="button" id="gm-out">끝내기</button></div>
+      </div>
+      <div id="gd-done" class="su-done" hidden>
+        <h2 class="ax-h2" id="gd-done-title"></h2>
+        <p id="gd-done-text"></p>
+        <a class="au-btn" href="/">홈으로</a>
+      </div>
+    </div>
+  </main>
+</div>
+<footer class="ld-foot"><nav aria-label="약관 및 정책"><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a><a href="/refund">환불 정책</a><a href="/support">고객지원</a></nav><p>© <span class="yr">2026</span> PAL. All rights reserved.</p></footer>
+<script src="/js/connected-services.js?v=20261216a"></script>
+<script src="/js/landing.js?v=20261227b"></script>
+
+<script>window.PAL_ALLOW_MINOR = true;</script>
+<script type="module" src="/js/guardian-mail.js?v=20261225c"></script>
+</body>
+</html>

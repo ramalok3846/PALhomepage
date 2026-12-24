@@ -94,6 +94,8 @@
       card.appendChild(meta);
     }
     var titled = secs.filter(function (s) { return s.title; });
+    var intro = secs.length > 1 && !secs[0].title ? secs[0] : null; // 첫 ## 앞의 내용 = 핵심 요약
+    if (intro) { var top = el('section', 'lg-sec lg-sum'); intro.nodes.forEach(function (x) { top.appendChild(x); }); card.appendChild(top); secs = secs.slice(1); }
     if (titled.length > 1) {
       var nav = el('nav', 'lg-toc'); nav.setAttribute('aria-label', '목차');
       var ol = el('ol'); titled.forEach(function (s, n) { var li = el('li'), a = el('a', null, s.title); a.href = '#s' + (n + 1); li.appendChild(a); ol.appendChild(li); });
@@ -102,7 +104,7 @@
     var n = 0;
     secs.forEach(function (s) {
       var sec = el('section', 'lg-sec');
-      if (s.title) { n++; sec.id = 's' + n; sec.appendChild(el('h2', null, s.title)); }
+      if (s.title) { n++; sec.id = 's' + n; sec.appendChild(el('h2', null, (intro ? n + '. ' : '') + s.title)); }
       s.nodes.forEach(function (x) { sec.appendChild(x); });
       card.appendChild(sec);
     });
@@ -135,7 +137,7 @@
     card.querySelectorAll('section.lg-sec').forEach(function (sec) {
       Array.prototype.forEach.call(sec.children, function (c) {
         var tag = c.tagName.toLowerCase();
-        if (tag === 'h2') out.push('', '## ' + c.textContent.trim(), '');
+        if (tag === 'h2') out.push('', '## ' + c.textContent.trim().replace(/^\d+\.\s+/, ''), '');
         else if (tag === 'h3') out.push('', '### ' + inlineMd(c), '');
         else if (tag === 'p') out.push(inlineMd(c), '');
         else if (tag === 'ul' || tag === 'ol') { Array.prototype.forEach.call(c.children, function (li, i) { out.push((tag === 'ol' ? (i + 1) + '. ' : '- ') + inlineMd(li)); }); out.push(''); }

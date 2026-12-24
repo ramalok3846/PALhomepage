@@ -166,6 +166,10 @@
       "destination": "/site/guardian"
     },
     {
+      "source": "/guardian-mail",
+      "destination": "/site/guardian-mail"
+    },
+    {
       "source": "/console",
       "destination": "/pal-console/"
     },
@@ -527,6 +531,11 @@
     {
       "source": "/guardian.html",
       "destination": "/guardian",
+      "permanent": true
+    },
+    {
+      "source": "/guardian-mail.html",
+      "destination": "/guardian-mail",
       "permanent": true
     },
     {

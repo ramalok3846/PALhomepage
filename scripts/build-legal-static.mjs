@@ -55,15 +55,17 @@ function sections(body) {
 const PLACEHOLDER = /【입력 필요[^】]*】/g;
 function article(d0) {
   const d = { ...d0, body: d0.body.replace(PLACEHOLDER, '(표시 준비 중)') };
-  const secs = sections(d.body); const titled = secs.filter((s) => s.title);
+  let secs = sections(d.body); const titled = secs.filter((s) => s.title);
   let h = '<article class="lg-card">\n';
   if (d.tag) h += `    <span class="lg-tag">${esc(d.tag)}</span>\n`;
   h += `    <h1>${esc(d.title)}</h1>\n`;
   if (d.lead) h += `    <p class="lg-lead">${esc(d.lead)}</p>\n`;
   if (d.effective || d.updated) h += `    <div class="lg-meta">${d.effective ? `<span><b>시행일</b> ${esc(d.effective)}</span>` : ''}${d.updated ? `<span><b>최종 수정일</b> ${esc(d.updated)}</span>` : ''}</div>\n`;
+  const intro = secs.length > 1 && !secs[0].title ? secs[0] : null; // 첫 ## 앞의 내용 = 핵심 요약
+  if (intro) { h += `    <section class="lg-sec lg-sum">${intro.html}</section>\n`; secs = secs.slice(1); }
   if (titled.length > 1) h += '    <nav class="lg-toc" aria-label="목차"><ol>' + titled.map((s, n) => `<li><a href="#s${n + 1}">${esc(s.title)}</a></li>`).join('') + '</ol></nav>\n';
   let n = 0;
-  for (const s of secs) { if (s.title) { n++; h += `    <section class="lg-sec" id="s${n}"><h2>${esc(s.title)}</h2>${s.html}</section>\n`; } else h += `    <section class="lg-sec">${s.html}</section>\n`; }
+  for (const s of secs) { if (s.title) { n++; h += `    <section class="lg-sec" id="s${n}"><h2>${intro ? n + '. ' : ''}${esc(s.title)}</h2>${s.html}</section>\n`; } else h += `    <section class="lg-sec">${s.html}</section>\n`; }
   return h + '  </article>';
 }
 let bad = 0;
