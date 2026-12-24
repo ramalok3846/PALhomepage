@@ -19,6 +19,24 @@ const run = (r, host, p, env) => r({ url: new URL('https://' + host + p), host, 
 const D = { general: 'ramalok.kr', general2: 'palhomepage.vercel.app', www: 'www.ramalok.kr', admin: 'admin.ramalok.kr', admin2: 'adminpalhomepage.vercel.app' };
 for (const [name, r] of Object.entries(routers)) {
   const t = (host, p, exp, msg, env) => { const got = run(r, host, p, env); const okk = Object.entries(exp).every(([k, v]) => got[k] === v); ok(okk, `[${name}] ${host}${p} → ${JSON.stringify(got)} ${okk ? '' : '(기대 ' + JSON.stringify(exp) + ')'} — ${msg}`); };
+  // 서비스 전용 서브도메인
+  t('drive.ramalok.kr', '/', { kind: 'rewrite', path: '/paldrive/index.html' }, '드라이브 첫 화면');
+  t('drive.ramalok.kr', '/share', { kind: 'rewrite', path: '/paldrive/share.html' }, '공유 화면');
+  t('drive.ramalok.kr', '/admin', { kind: 'rewrite', path: '/paldrive/admin.html' }, '드라이브 관리');
+  t('drive.ramalok.kr', '/paldrive/admin', { kind: 'redirect', to: 'https://drive.ramalok.kr/admin' }, '짧은 주소로');
+  t('drive.ramalok.kr', '/paldrive/js/app.js', { kind: 'pass' }, '에셋 통과');
+  t('drive.ramalok.kr', '/api/paldrive', { kind: 'pass' }, 'API 통과');
+  t('drive.ramalok.kr', '/login', { kind: 'redirect', to: 'https://www.ramalok.kr/login' }, '로그인은 대표 주소');
+  t('drive.ramalok.kr', '/palmail/', { kind: 'redirect', to: 'https://www.ramalok.kr/palmail/' }, '다른 서비스는 대표 주소');
+  t('mail.ramalok.kr', '/', { kind: 'rewrite', path: '/palmail/index.html' }, '메일 첫 화면');
+  t('www.ramalok.kr', '/paldrive/', { kind: 'pass' }, 'move=false 면 기존 주소 유지');
+  {
+    const src = fs.readFileSync(path.join(root, name === 'vercel' ? 'middleware.js' : 'worker/index.js'), 'utf8');
+    const code = src.slice(src.indexOf('// <sync:router>'), src.indexOf('// </sync:router>')).replace(/"move": false/g, '"move": true') + '\n;palRoute;';
+    const on = vm.runInNewContext(code, { URL, URLSearchParams });
+    const go = (p) => run(on, 'www.ramalok.kr', p).to;
+    ok(go('/paldrive/') === 'https://drive.ramalok.kr/' && go('/paldrive/share') === 'https://drive.ramalok.kr/share' && go('/palmail/') === 'https://mail.ramalok.kr/' && !go('/paldrive/js/app.js'), `[${name}] move=true 면 화면만 새 주소로`);
+  }
   // 일반 도메인
   for (const h of [D.general, D.general2, D.www]) {
     t(h, '/', { kind: 'rewrite', path: '/site/index.html' }, '일반 도메인 루트는 홈페이지');

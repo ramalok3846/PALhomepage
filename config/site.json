@@ -6,6 +6,11 @@
       "www.ramalok.kr",
       "palhomepage.vercel.app"
     ],
+    "_services": "서비스 전용 서브도메인. move=true 로 바꾸면 기존 주소(from)의 그 서비스 화면이 새 주소로 넘어가요 — DNS·Vercel 도메인 연결을 확인한 뒤에 켜세요 (docs/SUBDOMAINS.md)",
+    "services": {
+      "drive.ramalok.kr": { "base": "/paldrive", "move": false, "from": ["ramalok.kr", "www.ramalok.kr", "m.ramalok.kr"], "main": "www.ramalok.kr", "pages": { "/": "/paldrive/index.html", "/admin": "/paldrive/admin.html", "/share": "/paldrive/share.html" } },
+      "mail.ramalok.kr": { "base": "/palmail", "move": false, "from": ["ramalok.kr", "www.ramalok.kr", "m.ramalok.kr"], "main": "www.ramalok.kr", "pages": { "/": "/palmail/index.html" } }
+    },
     "admin": [
       "admin.ramalok.kr",
       "adminpalhomepage.vercel.app"
