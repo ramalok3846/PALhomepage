@@ -271,6 +271,30 @@ await t('기존 주소 이동 설정: 공개 읽기 · 관리자만 변경', asy
   r = await call('', { action: 'siteRedirects' });
   assert.equal(r.rules.mail.mode, 'off'); assert.equal(r.rules.mail.from.m, false); assert.equal(r.rules.drive.mode, 'auto');
 });
+await t('자녀 보호: 기본 · 차단 · 부분 허용', async () => {
+  const set = (v) => db.ref('paldrive/guardian/K').set(v);
+  await db.ref('minors/K').set({ status: 'approved', birth: '2015-01-01' });
+  await db.ref('usernames').update({ pal_q: 'Q', pal_k: 'K' }); await db.ref('users/K/username').set('pal_k'); await db.ref('users/Q/username').set('pal_q');
+  const a = await full('K', 'a.png', bytes(1));
+  assert.equal((await call('K', { action: 'link', id: a.id })).error, 'share_minor');
+  await set({ mode: 'block' });
+  assert.equal((await call('K', { action: 'list' })).error, 'guardian_blocked');
+  await set({ mode: 'partial', upload: true, download: false, types: { video: false }, shareIn: true, friends: ['pal_q'], fileMB: 1 });
+  assert.equal((await call('K', { action: 'download', id: a.id })).error, 'guardian_limited');
+  assert.equal((await call('K', { action: 'upload', name: 'm.mp4', size: 1 })).error, 'guardian_limited');
+  assert.equal((await call('K', { action: 'upload', name: 'b.png', size: 2 * 1024 * 1024 })).error, 'file_too_big');
+  const q = await full('Q', 'q.png', bytes(1));
+  assert.equal((await call('Q', { action: 'share', id: q.id, to: 'pal_k' })).s, 200);
+  assert.equal((await call('K', { action: 'inbox' })).items.length, 1);
+  await set({ mode: 'partial', shareIn: true, friends: [] });
+  assert.equal((await call('K', { action: 'inbox' })).items.length, 0);
+  assert.equal((await call('Q', { action: 'share', id: q.id, to: 'pal_k' })).error, 'cannot_share');
+  await set({ mode: 'allow' });
+  assert.equal((await call('K', { action: 'link', id: a.id })).s, 200);
+  await db.ref('minors/K').remove();
+  await drive.closeDrive(db, env, 'K', doFetch, () => now); await drive.closeDrive(db, env, 'Q', doFetch, () => now);
+  for (const k of [...files.keys()]) files.delete(k);
+});
 await t('탈퇴하면 파일과 목록을 지워요', async () => {
   const r = await call('A', { action: 'upload', name: 'q', size: 1 }); put(r, 1);
   await drive.closeDrive(db, env, 'A', doFetch, () => now);

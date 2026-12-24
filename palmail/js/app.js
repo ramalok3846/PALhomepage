@@ -133,7 +133,7 @@
     $('filters').replaceChildren(...FILTERS.map(([k, name]) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(S.f === k), onclick: () => { S.f = k; S.picked.clear(); render(); } }, name)));
     $('tools').replaceChildren(...tools);
     const note = S.me.problem || (S.folder === 'trash' ? '휴지통의 메일은 30일 뒤에 지워져요.' : '');
-    $('note').replaceChildren(...(note ? [note] : S.me.external.why === 'terms' ? ['외부 메일(Gmail·네이버 등)은 약관에 동의해야 주고받을 수 있어요. ', btn('확인하고 켜기', consent, 'link')] : []));
+    $('note').replaceChildren(...(note ? [note] : S.me.external.why === 'terms' ? ['외부 메일(Gmail·네이버 등)은 약관에 동의해야 주고받을 수 있어요. ', btn('확인하고 켜기', consent, 'link')] : S.me.external.why === 'guardian' ? ['외부 메일은 보호자가 허용해야 주고받을 수 있어요. ', btn('보호자에게 요청', askGuardian, 'link')] : []));
     const top = $('rows').scrollTop, fk = $('rows').contains(document.activeElement) ? document.activeElement.dataset.k : ''; let day = '';
     $('rows').replaceChildren(...rows.flatMap((i) => { const d = dayName(i.at), head = d !== day ? el('li', { class: 'day' }, d) : null; day = d; return [head, renderRow(i)].filter(Boolean); }),
     ...(rows.length ? [] : [el('li', { class: 'empty' }, icon(S.folder.startsWith('label:') ? 'tag' : S.folder), el('b', {}, S.q ? '찾는 메일이 없어요' : S.f !== 'all' ? '해당하는 메일이 없어요' : S.folder === 'inbox' ? '받은 메일이 없어요' : '비어 있어요'), S.folder === 'inbox' && !S.q && S.f === 'all' ? el('span', {}, S.me.address + ' 로 메일을 받을 수 있어요.') : null)]),
@@ -143,6 +143,16 @@
   }
   async function load() { const r = await api('list', { n: S.n }); S.items = r.items; S.more = r.more && S.n < 2000; }
   async function refresh() { const [me] = await Promise.all([api('status'), load()]); S.me = me; render(); }
+
+  // ---------- 만 14세 미만: 보호자에게 요청 ----------
+  const askGuardian = guard(async () => {
+    const c = S.me.child;
+    if (!c.guardianEmail) throw new Error('보호자 이메일이 없어요. 고객지원으로 문의해 주세요.');
+    if (!(await ask('보호자에게 메일을 보낼까요?', `${c.guardianEmail} 로 아이 관리 링크를 보내요.`, '보내기'))) return;
+    await window.palAuth.sendEmailLink(c.guardianEmail, `https://${location.hostname.endsWith('ramalok.kr') ? 'www.ramalok.kr' : location.host}/guardian-mail?c=${encodeURIComponent(c.uid)}`);
+    toast('보호자에게 메일을 보냈어요.');
+  });
+  const childInfo = (c) => [el('p', {}, c.external ? '보호자가 허용한 주소: ' + (c.allow.map((x) => (x.label ? x.label + ' ' : '') + x.address).join(', ') || '아직 없어요') : '보호자 허용 전이에요.'), btn('보호자에게 자녀 보호 설정 메일 보내기', () => { $('dlg').close(); askGuardian(); })];
 
   // ---------- 외부 메일 약관 동의 ----------
   function consent() {
@@ -358,10 +368,11 @@
   const ask = (title, text, yes) => new Promise((res) => { let ok = false; const d = dialog([el('h2', {}, title), el('p', {}, text)], [btn('취소', () => d.close()), btn(yes, () => { ok = true; d.close(); }, 'ds-btn ds-btn--primary')]); d.addEventListener('close', () => res(ok), { once: true }); });
   function settings() {
     const me = S.me, ta = el('textarea', { maxlength: '1000', 'aria-label': '서명' }); ta.value = me.signature;
-    const ext = me.external, why = { terms: '약관에 동의하면 쓸 수 있어요.', minor: '만 14세 미만 회원은 PAL 회원끼리만 주고받을 수 있어요.', off: '아직 준비 중이에요. 지금은 PAL 회원끼리 주고받을 수 있어요.', unverified: '내 계정에서 이메일 인증을 하면 쓸 수 있어요.' };
+    const ext = me.external, why = { guardian: '보호자가 허용하면 쓸 수 있어요.', terms: '약관에 동의하면 쓸 수 있어요.', minor: '만 14세 미만 회원은 PAL 회원끼리만 주고받을 수 있어요.', off: '아직 준비 중이에요. 지금은 PAL 회원끼리 주고받을 수 있어요.', unverified: '내 계정에서 이메일 인증을 하면 쓸 수 있어요.' };
     const bl = me.blocked.map((a) => { const r = el('div', { class: 'bl' }, a, btn('풀기', guard(async () => { await api('block', { address: a, on: false }); me.blocked = me.blocked.filter((x) => x !== a); r.remove(); }), 'link')); return r; });
     const d = dialog([el('h2', {}, '설정'), el('h3', {}, '내 주소'), el('p', {}, me.addresses.join(', ')), el('p', {}, '내 계정에서 아이디를 바꾸면 새 주소가 생기고, 예전 주소로 온 메일도 계속 받아요.'),
-      el('h3', {}, '외부 메일'), el('p', {}, '보내기: ' + (ext.send ? '쓸 수 있어요.' : why[ext.why])), el('p', {}, '받기: ' + (ext.receive ? '쓸 수 있어요.' : ext.why === 'minor' ? why.minor : ext.why === 'terms' ? why.terms : why.off)),
+      el('h3', {}, '외부 메일'), el('p', {}, '보내기: ' + (ext.send ? '쓸 수 있어요.' : why[ext.why])), el('p', {}, '받기: ' + (ext.receive ? '쓸 수 있어요.' : ext.why === 'guardian' || ext.why === 'terms' ? why[ext.why] : why.off)),
+      ...(me.child ? childInfo(me.child) : []),
       ext.why === 'terms' && btn('약관 확인하고 켜기', () => { d.close(); consent(); }),
       el('p', {}, `하루 발송 한도: PAL 회원 ${me.limits.intDay}명 · 외부 ${me.limits.extDay}명`),
       me.admin && el('p', {}, el('a', { href: 'https://drive.ramalok.kr/admin' }, '관리자 설정')),
