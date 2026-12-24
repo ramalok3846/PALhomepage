@@ -103,7 +103,7 @@ export function init(ctx) {
       draft = await fromStatic(); dirtyFlag = true; render(); toast('기본 내용을 불러왔어요. 게시하기 전까지 공개 페이지는 그대로예요.');
     }));
 
-    const btnDraft = h('button', { type: 'button', class: 'btn btn-ghost', text: '2026-11 개정안 불러오기' });
+    const btnDraft = h('button', { type: 'button', class: 'btn btn-ghost', text: '2026-12 개정안 불러오기' });
     btnDraft.addEventListener('click', () => guard(btnDraft, async () => {
       if (!(await askConfirm({ title: '개정안을 불러올까요?', message: '편집 중인 내용이 개정안(만 14세 미만 법정대리인 동의, 쿠키·국외 이전 안내, 통합 운영 문구 정리 등)으로 바뀌어요. 게시하기 전까지 공개 페이지는 그대로예요. 불러온 뒤 【입력 필요】 표시를 모두 채워야 게시할 수 있어요.' }))) return;
       const r = await fetch('/js/legal-drafts.json?_=' + Date.now(), { cache: 'no-store' });

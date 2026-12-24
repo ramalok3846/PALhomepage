@@ -94,6 +94,23 @@
       el('div', { class: 'bar-actions' }, btn('저장', async () => { if (Object.values(box).some((f) => f().mode === 'on') && !(await sure('"항상 이동"은 새 주소가 안 열리면 화면이 끊겨요. 저장할까요?', '저장'))) return; await api('setRedirects', { rules: { drive: box.drive(), mail: box.mail() } }); say('저장했어요.'); }, 'ds-btn ds-btn--primary')));
   }
 
+  async function mail() {
+    const call = async (data) => {
+      const r = await fetch('/api/palmail', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (await window.palAuth.getIdToken()) }, body: JSON.stringify(data) });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.message || 'PAL Mail 설정을 불러오지 못했어요.'); return j;
+    };
+    const r = await call({ action: 'adminConfig' }), inputs = {};
+    const field = (k, label, help) => { const i = el('input', { type: 'number', min: String(r.bounds[k][0]), max: String(r.bounds[k][1]), required: 'required' }); i.value = r.config[k]; inputs[k] = i; return el('label', {}, el('span', {}, label, help && el('small', {}, help)), i); };
+    const ext = el('input', { type: 'checkbox' }); ext.checked = r.config.external;
+    $('view').replaceChildren(el('form', { onsubmit: guard(async (e) => {
+      e.preventDefault();
+      await call({ action: 'setAdminConfig', config: { external: ext.checked, ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])) } }); say('저장했어요.');
+    }) }, el('p', { class: 'warn' }, `${r.ready ? '발송 서비스가 연결돼 있어요.' : '발송 서비스 환경변수가 없어요.'} ${r.inbound ? '받기도 연결돼 있어요.' : '받기 비밀값이 없어요.'} 오늘 외부 발송 ${r.extToday}통.`),
+      card('외부 메일', el('label', { class: 'chk' }, ext, el('span', {}, '외부 메일 주고받기 사용', el('small', {}, '끄면 PAL 회원끼리만 주고받아요.'))), field('extDay', '회원 1인당 하루 외부 발송 (명)'), field('extTotal', '전체 하루 외부 발송 (통)', 'Resend 무료 요금제는 하루 100통이에요.'), field('inDay', '회원 1인당 하루 외부 수신 (통)')),
+      card('PAL 회원끼리', field('intDay', '회원 1인당 하루 발송 (명)'), field('to', '한 번에 받는 사람 (명)')),
+      el('div', { class: 'bar-actions' }, el('button', { class: 'ds-btn ds-btn--primary', type: 'submit' }, '저장'))));
+  }
+
   let found = '';
   async function users() {
     const q = el('input', { type: 'text', placeholder: 'PAL 아이디, 이메일 또는 UID', 'aria-label': '사용자 찾기' }), out = el('div');
@@ -138,7 +155,7 @@
     try { me = await api('adminMe'); } catch (e) { say(e.message); return; }
     $('who').textContent = `${me.me.email || me.me.uid} · ${me.me.label}`;
     const vtState = el('p', { class: 'warn' }, me.virusTotal ? `API 키가 연결돼 있어요. 오늘 ${me.vtToday}건 조회했어요.` : 'API 키가 없어서 지금은 조회하지 않아요. Vercel 환경변수 VIRUSTOTAL_API_KEY 를 넣고 재배포해 주세요.');
-    const TABS = [['개요', overview, me.can.settings || me.can.users], ['설정', () => settings(SETTINGS), me.can.settings], ['주소 이동', moves, me.can.settings], ['바이러스 검사', () => settings(VT, vtState), me.can.settings],
+    const TABS = [['개요', overview, me.can.settings || me.can.users], ['설정', () => settings(SETTINGS), me.can.settings], ['PAL Mail', mail, me.can.settings], ['주소 이동', moves, me.can.settings], ['바이러스 검사', () => settings(VT, vtState), me.can.settings],
       ['사용자', users, me.can.users], ['공유 링크', links, me.can.users], ['기록', logs, me.can.settings]].filter((x) => x[2]);
     if (!TABS.length) { say('PAL Drive를 관리할 권한이 없어요. (보안 설정 또는 계정 관리 권한이 필요해요)'); return; }
     const open = guard(async (i) => { say(''); [...$('tabs').children].forEach((c, n) => c.setAttribute('aria-current', String(n === i))); $('view').replaceChildren(); await TABS[i][1](); });
