@@ -11,7 +11,10 @@ const contents = new Map();
 const env = { FIREBASE_PROJECT_ID: 'p', FIREBASE_CLIENT_EMAIL: 'svc@p.iam.gserviceaccount.com', FIREBASE_PRIVATE_KEY: privateKey, FIREBASE_STORAGE_BUCKET: 'b' };
 const db = fakeDb(), files = new Map();
 let now = Date.parse('2026-12-24T03:00:00Z');
-const admin = () => ({ database: () => db, auth: () => ({ verifyIdToken: async (t) => ({ uid: t, email_verified: t !== 'N' }) }) });
+const admin = () => ({ database: () => db, auth: () => ({
+  verifyIdToken: async (t) => ({ uid: t, email: t + '@x.kr', email_verified: t !== 'N', auth_time: t === 'Old' ? 1 : Math.floor(now / 1000) }),
+  getUser: async (u) => ({ uid: u, email: u + '@x.kr' }), getUserByEmail: async (e) => ({ uid: e.split('@')[0] }),
+}) });
 
 /** 가짜 저장소: 서명(헤더 포함)까지 확인해요 */
 function verify(url, method, headers) {
@@ -26,8 +29,9 @@ function verify(url, method, headers) {
 }
 const keyOf = (url) => decodeURIComponent(new URL(url).pathname.slice(3));
 let gen = 0, vtBad = 0;
+let vtCalls = 0;
 const doFetch = async (url, o) => {
-  if (url.startsWith('https://www.virustotal.com/')) return { ok: vtBad > 0, status: vtBad ? 200 : 404, json: async () => ({ data: { attributes: { last_analysis_stats: { malicious: vtBad } } } }) };
+  if (url.startsWith('https://www.virustotal.com/')) return vtCalls++,  { ok: vtBad > 0, status: vtBad ? 200 : 404, json: async () => ({ data: { attributes: { last_analysis_stats: { malicious: vtBad } } } }) };
   assert.ok(verify(url, o.method, {}), 'signature ' + o.method);
   const k = keyOf(url);
   if (o.method === 'DELETE') return { ok: files.delete(k), status: 404, headers: new Headers() };
@@ -198,11 +202,66 @@ await t('관리자만 정책을 바꿔요 · 바꾸면 이미 올린 파일에�
   await db.ref('admins/Z').set(true);
   const u = await full('P', 'keep.zip', bytes(1));
   const r = await call('Z', { action: 'setPolicy', policy: { block: 'zip, .scr', warn: '', fileMB: 9999, totalGB: 2, warnMB: 10 } });
-  assert.deepEqual(r.policy, { block: ['zip', 'scr'], warn: [], warnMB: 10, fileMB: 500, totalGB: 2 });
+  const { block, warn, warnMB, fileMB, totalGB } = r.policy;
+  assert.deepEqual({ block, warn, warnMB, fileMB, totalGB }, { block: ['zip', 'scr'], warn: [], warnMB: 10, fileMB: 500, totalGB: 2 });
   assert.equal((await call('P', { action: 'download', id: u.id, ack: true })).error, 'blocked');
   assert.deepEqual((await call('P', { action: 'list' })).warn, []);
   await db.ref('paldrive/config').remove();
   for (const k of [...files.keys()]) if (k.startsWith('paldrive/P/')) files.delete(k);
+});
+await t('관리자 권한 · 재로그인 · 등급', async () => {
+  for (const action of ['adminMe', 'policy', 'adminStats', 'adminFind', 'adminWipe', 'adminLog']) assert.equal((await call('P', { action })).s, 403, action);
+  await db.ref('admins').update({ Old: true, V: true, S: true });
+  await db.ref('adminRoles/V').set({ grade: 'viewer' });
+  await db.ref('adminRoles/S').set({ grade: 'support' });
+  assert.equal((await call('V', { action: 'policy' })).s, 403);
+  assert.equal((await call('S', { action: 'setPolicy', policy: {} })).s, 403);
+  assert.equal((await call('Old', { action: 'setPolicy', policy: {} })).error, 'reauth_required');
+  assert.equal((await call('Old', { action: 'policy' })).s, 200);
+  assert.equal((await call('S', { action: 'adminFind', q: 'Z' })).error, 'protected_admin');
+  assert.equal((await call('Z', { action: 'adminMe' })).me.grade, 'owner');
+});
+await t('기능 끄기 · 점검 · VirusTotal 방식과 한도', async () => {
+  const set = (policy) => call('Z', { action: 'setPolicy', policy });
+  const a = await full('Q', 'a.png', bytes(1)); const l = await call('Q', { action: 'link', id: a.id });
+  await set({ shareLink: false, preview: false, upload: false });
+  for (const body of [{ action: 'link', id: a.id }, { action: 'preview', id: a.id }, { action: 'upload', name: 'b.txt', size: 1 }]) assert.equal((await call('Q', body)).error, 'feature_off', body.action);
+  assert.equal((await call('', { action: 'open', token: l.token })).s, 404);
+  await set({ shareLink: true, preview: true, upload: true, service: false, notice: '점검' });
+  assert.equal((await call('Q', { action: 'list' })).message, '점검');
+  assert.equal((await call('Z', { action: 'list' })).s, 200);
+  env.VIRUSTOTAL_API_KEY = 'k'; vtBad = 0;
+  await set({ service: true, notice: '', vtMode: 'risky' });
+  let n = vtCalls; await full('Q', 'p.png', bytes(1)); assert.equal(vtCalls, n, '사진은 조회하지 않음');
+  await full('Q', 'p.zip', bytes(1)); assert.equal(vtCalls, n + 1);
+  await db.ref('paldrive/stats/vt').remove();
+  await set({ vtMode: 'all', vtDaily: 1, vtFail: 'warn' });
+  await full('Q', 'q.png', bytes(1));
+  const over = await full('Q', 'r.png', bytes(1));
+  assert.match((await call('Q', { action: 'download', id: over.id })).warn[0], /검사를 하지 못한/);
+  delete env.VIRUSTOTAL_API_KEY;
+});
+await t('사용자 제한 · 파일 삭제 · 링크 끊기 · 기록', async () => {
+  await db.ref('paldrive/config').remove();
+  const a = await full('Q', 's.png', bytes(1)); const l = await call('Q', { action: 'link', id: a.id });
+  const f = await call('Z', { action: 'adminFind', q: 'Q' });
+  assert.equal(f.user.uid, 'Q'); assert.ok(f.files.some((x) => x.name === 's.png')); assert.ok(!('url' in f.files[0]));
+  await call('Z', { action: 'adminSetUser', uid: 'Q', status: 'readonly', totalGB: 3 });
+  assert.equal((await call('Q', { action: 'mkdir', name: 'x' })).error, 'readonly');
+  assert.equal((await call('Q', { action: 'list' })).limit, 3 * 1024 ** 3);
+  await call('Z', { action: 'adminSetUser', uid: 'Q', status: 'blocked' });
+  assert.equal((await call('Q', { action: 'list' })).error, 'suspended');
+  assert.equal((await call('', { action: 'open', token: l.token })).s, 404);
+  await call('Z', { action: 'adminSetUser', uid: 'Q', status: 'ok' });
+  assert.ok((await call('Z', { action: 'adminLinks' })).items.some((x) => x.token === l.token));
+  await call('Z', { action: 'adminRevokeLink', token: l.token });
+  assert.equal((await call('', { action: 'open', token: l.token })).s, 404);
+  assert.equal((await call('Z', { action: 'adminDeleteFile', uid: 'Q', id: a.id })).n, 1);
+  assert.equal((await call('Z', { action: 'adminWipe', uid: 'Q' })).error, 'confirm_required');
+  await call('Z', { action: 'adminWipe', uid: 'Q', confirm: '삭제' });
+  assert.equal((await db.ref('paldrive/users/Q').get()).val(), null);
+  assert.ok((await call('Z', { action: 'adminStats' })).users >= 0);
+  for (const k of [...files.keys()]) files.delete(k);
 });
 await t('탈퇴하면 파일과 목록을 지워요', async () => {
   const r = await call('A', { action: 'upload', name: 'q', size: 1 }); put(r, 1);

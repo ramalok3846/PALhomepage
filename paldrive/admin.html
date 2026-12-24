@@ -8,25 +8,19 @@
 <meta name="referrer" content="same-origin">
 <link rel="icon" type="image/svg+xml" href="/brand/svc/paldrive.svg">
 <link rel="stylesheet" href="/css/pal-theme.css">
-<link rel="stylesheet" href="/paldrive/css/app.css?v=20261224e">
+<link rel="stylesheet" href="/paldrive/css/app.css?v=20261224f">
 <script type="module" src="/js/firebase-init.js?v=20261214b"></script>
 <script src="/js/pal-sso.js?v=20261224a"></script>
-<script src="/paldrive/js/admin.js?v=20261224e" defer></script>
+<script src="/paldrive/js/admin.js?v=20261224f" defer></script>
 </head>
 <body class="pal-body">
 <header class="top"><a class="brand" href="/paldrive/"><img src="/brand/svc/paldrive.svg" alt="" width="30" height="30"><b>PAL Drive 관리</b></a><span class="sp"></span><a href="/paldrive/">드라이브</a></header>
 <main class="admin">
-  <p id="msg" role="status">불러오는 중이에요…</p>
-  <form id="form" hidden>
-    <label>차단 확장자<small>올릴 수도 받을 수도 없어요. 공백이나 쉼표로 구분해요.</small><textarea id="block" rows="4" spellcheck="false"></textarea></label>
-    <label>경고 확장자<small>한 번 알린 뒤 무시하고 올리거나 받을 수 있어요.</small><textarea id="warn" rows="4" spellcheck="false"></textarea></label>
-    <label>큰 파일 경고 (MB)<input id="warnMB" type="number" step="1" required></label>
-    <label>파일 하나 최대 (MB)<input id="fileMB" type="number" step="1" required></label>
-    <label>1인당 저장 공간 (GB)<small>하루 업로드 한도는 이 값의 2배예요.</small><input id="totalGB" type="number" step="0.1" required></label>
-    <p id="vt"></p>
-    <button class="ds-btn ds-btn--primary" type="submit">저장</button>
-    <button class="ds-btn" type="button" id="reset">기본값 채우기</button>
-  </form>
+  <p id="who" class="who"></p>
+  <nav id="tabs" class="tabs" aria-label="관리 메뉴"></nav>
+  <p id="msg" role="status">권한을 확인하는 중이에요…</p>
+  <div id="view"></div>
 </main>
+<dialog id="dlg" class="dlg"></dialog>
 </body>
 </html>
