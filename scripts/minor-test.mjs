@@ -32,6 +32,14 @@ const edge = Date.UTC(2026, 10, 23, 15, 0, 0);
 ok(ageOf(2012, 11, 24, edge) === 14 && ageOn('2012-11-24', edge) === 14 && ageOf(2012, 11, 24, edge - 1) === 13, '한국 시간 자정에 만 14세가 됨');
 ok(ageOn('abc', now) === null, '잘못된 생년월일은 null');
 
+{ const v = /var VERSION = '([0-9-]+)'/.exec(fs.readFileSync(path.join(root, 'js/consent.js'), 'utf8'))[1];
+  const tm = require('../lib/terms.js');
+  ok(tm.VERSION === v, '약관 버전: 서버(lib/terms.js)와 화면(js/consent.js)이 같음');
+  const dbOf = (c) => ({ ref: () => ({ get: async () => ({ val: () => c }) }) });
+  const prev = { version: '2026-11-04', terms: true, privacy: true, age14: true };
+  ok(await tm.needsAgree(dbOf(prev), 'u') && !(await tm.needsAgree(dbOf({ ...prev, version: v }), 'u')) && !(await tm.needsAgree(dbOf(null), 'u')), '새 약관 대상 서비스: 이전 버전 동의 회원만 동의 전까지 제한');
+}
+
 // 2) 약관 개정안(js/legal-drafts.json): 필요한 내용이 들어 있는지
 const dr = JSON.parse(fs.readFileSync(path.join(root, 'js/legal-drafts.json'), 'utf8'));
 const t = dr.terms.body, p = dr.privacy.body, r = dr.refund.body;

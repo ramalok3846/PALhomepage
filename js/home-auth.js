@@ -247,7 +247,7 @@
     consentBusy = true;
     loadFb().then(function (fb) {
       return fb.m.get(fb.m.ref(fb.db, 'users/' + u.uid + '/consent')).then(function (snap) {
-        if (window.PalConsent.isCurrent(snap.val())) return;
+        if (window.PalConsent.isCurrent(snap.val()) || (window.PalConsent.status && window.PalConsent.status(snap.val()) === 'overdue')) return;
         openConsent(fb, u);
       });
     }).catch(function () { /* 읽지 못하면 다음 접속 때 다시 확인합니다 */ }).then(function () { consentBusy = false; });
