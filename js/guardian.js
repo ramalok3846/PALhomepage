@@ -57,6 +57,7 @@ async function loadConsent() {
     $('#gd-approve').disabled = true; msg('');
     try {
       await update(ref(db, `minors/${childUid}`), { status: 'approved', approvedAt: Date.now(), approvedName: $('#gd-name').value.trim(), method: 'email-link' });
+      if ($('#gd-mail').checked) { try { localStorage.removeItem(KEY); } catch (e) {} location.href = '/guardian-mail?c=' + encodeURIComponent(childUid); return; } // 로그인 상태로 넘어가요
       finish('동의가 완료됐어요', '아동이 로그인해서 서비스를 이용할 수 있어요. 동의는 언제든 고객지원으로 철회를 요청할 수 있어요.');
     } catch (e) { console.error(e); msg('동의를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'); sync(); }
   };

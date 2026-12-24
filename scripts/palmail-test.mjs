@@ -110,4 +110,27 @@ await pm.closeMailbox(db, 'N'); ok(!db.tree.palmail.boxes.N && db.tree.palmail.a
 ok((await call('B', 'send', { to: 'alice', text: 'x' })).error === 'unknown_recipient', '닫힌 주소로는 못 보냄');
 ok(typeof accounts.createHandler === 'function' && idCore.validate('ab') === 'format', '서로 불러오는 모듈(admin-accounts ↔ id ↔ palmail) 정상');
 r = await handleApi(new Request('https://x/api/palmail', { method: 'POST', body: '{}' }), {}, '/api/palmail'); ok(r.status === 500 && (await r.json()).error === 'server_misconfigured', 'Cloudflare 쪽 라우팅');
+// ---- 만 14세 미만: 보호자 허용 · 허용 주소 ----
+{
+  now += 864e5; await db.ref('minors/K').set({ status: 'approved', birth: '2015-01-01', guardian: { name: '부모', email: 'mom@x.kr' }, requestedAt: 1 });
+  const g = (email, extra) => pm.createHandler(() => ({ database: () => db, auth: () => ({ verifyIdToken: async () => ({ uid: 'G', email, email_verified: true, auth_time: Math.floor(now / 1000), ...extra }), getUser: async () => ({ email: 'kid@x.kr' }) }) }), () => env, () => now);
+  const gcall = async (d, email = 'mom@x.kr', extra) => { let out; await g(email, extra)({ method: 'POST', headers: { authorization: 'Bearer z' }, body: { child: 'K', ...d } }, { setHeader() {}, status(c) { this.c = c; return this; }, json(b) { out = { s: this.c, ...b }; } }); return out; };
+  ok((await gcall({ action: 'guardianGet' }, 'other@x.kr')).error === 'not_guardian', '다른 이메일은 관리 불가');
+  ok((await gcall({ action: 'guardianGet' }, 'mom@x.kr', { auth_time: 1 })).error === 'reauth_required', '오래된 확인은 다시');
+  const base = { action: 'guardianSet', external: true, version: '2026-12-25', name: '부모', allow: [{ address: 'Grandma@naver.com', label: '할머니' }] };
+  ok((await gcall(base)).error === 'agree_required', '동의 없이 허용 불가');
+  let x = await gcall({ ...base, agree: true }); ok(x.external && x.allow[0].address === 'grandma@naver.com', '보호자 허용', x);
+  ok((await call('K', 'send', { to: 'x@gmail.com', text: 'x' })).error === 'external_not_allowed', '허용 안 된 주소는 차단');
+  r = await call('K', 'send', { to: 'grandma@naver.com', text: 'x' }); ok(r.s === 200, '허용 주소에는 발송', r);
+  globalThis.fetch = async (u, o) => { const y = await raw({ method: 'POST', headers: o.headers, body: Buffer.from(o.body) }); const { s: st, ...body } = y; return new Response(JSON.stringify(body), { status: st }); };
+  ok((await recv({ to: 'kid_1@ramalok.kr', from: 'x@gmail.com' })).rej, '허용 안 된 주소의 메일은 반송');
+  ok((await recv({ to: 'kid_1@ramalok.kr', from: 'grandma@naver.com', auth: 'mx.cloudflare.net; dmarc=none' })).rej, '주소 확인 안 되면 반송');
+  ok(!(await recv({ to: 'kid_1@ramalok.kr', from: 'grandma@naver.com' })).rej, '허용 주소의 메일은 받음');
+  await gcall({ action: 'guardianSet', external: false, allow: [] });
+  ok((await gcall({ action: 'guardianSet', external: false, drive: { mode: 'allow' } })).error === 'agree_required', '드라이브 전체 허용도 동의 필요');
+  x = await gcall({ action: 'guardianSet', external: false, drive: { mode: 'block' } }); ok(x.drive.mode === 'block' && db.tree.paldrive.guardian.K.mode === 'block', '드라이브 차단 저장', x);
+  ok((await recv({ to: 'kid_1@ramalok.kr', from: 'grandma@naver.com' })).rej && (await call('K', 'send', { to: 'grandma@naver.com', text: 'x' })).error === 'external_minor', '거부하면 다시 차단');
+  globalThis.fetch = realFetch;
+}
+
 console.log(fail ? `\n${fail}건 실패` : '\nPAL Mail 테스트 모두 통과'); process.exit(fail ? 1 : 0);

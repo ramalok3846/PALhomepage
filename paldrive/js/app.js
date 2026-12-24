@@ -48,7 +48,13 @@
   }
 
   async function load() { const r = await api('list'); Object.assign(S, { items: r.items, used: r.used, limit: r.limit, fileLimit: r.fileLimit, trashDays: r.trashDays, block: r.block || [], warn: r.warn || [], features: r.features || {}, linkMaxDays: r.linkMaxDays || 30, notice: r.notice || '' }); $('adminLink').hidden = !r.admin;
-    $('notice').textContent = S.notice; $('notice').hidden = !S.notice; if (S.dir && !alive(byId(S.dir))) S.dir = ''; render(); }
+    $('btnGuard').hidden = !(r.child && r.child.guardianEmail);
+    $('btnGuard').onclick = async () => {
+      if (!confirm(`${r.child.guardianEmail} 로 자녀 보호 설정 링크를 보낼까요?`)) return;
+      try { await window.palAuth.sendEmailLink(r.child.guardianEmail, `https://${location.hostname.endsWith('ramalok.kr') ? 'www.ramalok.kr' : location.host}/guardian-mail?c=${encodeURIComponent(r.child.uid)}`); alert('보호자에게 메일을 보냈어요.'); }
+      catch (e) { alert('메일을 보내지 못했어요. 잠시 뒤 다시 해 주세요.'); }
+    };
+    $('notice').textContent = S.notice; document.body.classList.toggle('no-remove', S.features.remove === false); $('notice').hidden = !S.notice; if (S.dir && !alive(byId(S.dir))) S.dir = ''; render(); }
   const byId = (id) => S.items.find((i) => i.id === id);
   const chainOf = (i) => { const c = []; for (let p = i; p && c.length < 20; p = byId(p.parent)) c.unshift(p); return c; }; // 맨 위 폴더부터 자기까지
   const alive = (i) => !!i && !chainOf(i).some((x) => x.trashedAt);
@@ -139,7 +145,7 @@
     const where = (i) => (i.from ? ' · ' + i.from + ' 님이 공유' : q && !S.trash ? ' · ' + ['내 드라이브', ...chainOf(i).slice(0, -1).map((x) => x.name)].join(' › ') : '');
     const acts = (i) => (S.shared ? [[i.view && '미리보기', () => preview(i)], ['내려받기', () => download(i)], ['목록에서 빼기', () => leave(i, false)], ['보낸 사람 차단', () => leave(i, true), 'danger']]
       : S.trash ? [['복원', () => restore(i)], ['완전 삭제', () => remove(i), 'danger']]
-        : [[(i.dir || (i.view && S.features.preview !== false)) && (i.dir ? '열기' : '미리보기'), () => open(i)], !i.dir && ['내려받기', () => download(i)], !i.dir && (S.features.shareLink !== false || S.features.shareUser !== false) && ['공유', () => shareBox(i.id)], ['이름 바꾸기', () => rename(i)], ['휴지통으로', () => toTrash(i), 'danger']]).filter((a) => a && a[0]);
+        : [[(i.dir || (i.view && S.features.preview !== false)) && (i.dir ? '열기' : '미리보기'), () => open(i)], !i.dir && S.features.download !== false && ['내려받기', () => download(i)], !i.dir && (S.features.shareLink !== false || S.features.shareUser !== false) && ['공유', () => shareBox(i.id)], ['이름 바꾸기', () => rename(i)], ['휴지통으로', () => toTrash(i), 'danger']]).filter((a) => a && a[0]);
     const empty = () => el('li', { class: 'empty' }, el('span', { class: 'fi fi-dir' }, icon(S.trash ? FILE : FOLDER)),
       el('span', {}, S.shared ? '공유받은 파일이 없어요.' : S.trash ? '휴지통이 비어 있어요.' : q ? '찾는 파일이 없어요.' : '비어 있어요. 파일을 올리거나 여기로 끌어다 놓으세요.'),
       !S.shared && !S.trash && !q && el('button', { type: 'button', class: 'ds-btn ds-btn--primary', onclick: () => $('file').click() }, '파일 올리기'));

@@ -240,6 +240,7 @@ const SITE = {
       "/notice": "/site/notice.html",
       "/pal-ad-test": "/site/pal-ad-test.html",
       "/guardian": "/site/guardian.html",
+      "/guardian-mail": "/site/guardian-mail.html",
       "/console": "/pal-console/index.html"
     },
     "admin": {
@@ -389,6 +390,7 @@ const SITE = {
       "/verify-email",
       "/sso-bridge",
       "/guardian",
+      "/guardian-mail",
       "/console",
       "/account",
       "/billing"
