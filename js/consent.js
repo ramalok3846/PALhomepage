@@ -3,8 +3,10 @@
 (function (g) {
   'use strict';
   var VERSION = '2026-12-31'; // 개정 약관·처리방침 시행일(한국 시간 12월 31일 0시)과 같은 버전
-  var LEGACY = ['2026-11-04']; // 시행일 전까지는 예전 버전에 동의한 회원도 그대로 이용하고, 시행일부터는 다시 동의를 받아요
+  var LEGACY = ['2026-11-04']; // 이전 버전
   var EFFECTIVE_AT = Date.UTC(2026, 11, 30, 15, 0, 0);
+  // 개정 때 동의 마감: 시행일부터 30일. 그 전까지는 이전 버전에 동의한 회원도 이용하고(팝업 안내), 지나면 동의해야 이용할 수 있어요.
+  var DEADLINE = EFFECTIVE_AT + 30 * 24 * 3600000;
   var ITEMS = [
     { id: 'terms', required: true, label: '이용약관에 동의합니다', link: '/terms', linkLabel: '전문 보기' },
     {
@@ -26,6 +28,13 @@
     var minor = !!(age && age.minor);
     return { version: VERSION, terms: true, privacy: true, age14: !minor, minor: minor, marketing: !minor && state.marketing === true, at: Date.now(), via: via };
   }
-  function isCurrent(c) { return !!(c && (c.version === VERSION || (LEGACY.indexOf(c.version) > -1 && Date.now() < EFFECTIVE_AT)) && c.terms === true && c.privacy === true && (c.age14 === true || c.minor === true)); }
-  g.PalConsent = { VERSION: VERSION, EFFECTIVE_AT: EFFECTIVE_AT, LEGACY: LEGACY, ITEMS: ITEMS, requiredOk: requiredOk, record: record, isCurrent: isCurrent };
+  // 'current' 새 버전 동의 · 'grace' 이전 버전 동의(마감 전) · 'overdue' 이전 버전 동의(마감 지남) · 'none' 동의·연령 확인 기록 없음
+  function status(c) {
+    if (!(c && c.terms === true && c.privacy === true && (c.age14 === true || c.minor === true))) return 'none';
+    if (c.version === VERSION) return 'current';
+    return Date.now() < DEADLINE ? 'grace' : 'overdue';
+  }
+  // 로그인·가입 흐름을 막지 않아도 되는가 (마감 전 이전 동의 회원은 통과 — 재동의 팝업은 js/pal-terms.js)
+  function isCurrent(c) { var s = status(c); return s === 'current' || s === 'grace'; }
+  g.PalConsent = { VERSION: VERSION, EFFECTIVE_AT: EFFECTIVE_AT, DEADLINE: DEADLINE, status: status, LEGACY: LEGACY, ITEMS: ITEMS, requiredOk: requiredOk, record: record, isCurrent: isCurrent };
 })(window);
