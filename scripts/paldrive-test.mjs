@@ -74,12 +74,41 @@ await t('끝내지 못한 업로드는 1시간 뒤 정리', async () => {
 });
 await t('폴더 삭제는 안의 파일까지 · 링크가 살아 있을 때 다시 올린 파일도 정리', async () => {
   const r = await call('A', { action: 'upload', name: 'z', size: 5, parent: dir }); put(r, 5); await call('A', { action: 'done', id: r.id });
+  assert.equal((await call('A', { action: 'remove', id: dir })).error, 'not_trashed');
+  await call('A', { action: 'trash', id: dir });
   assert.equal((await call('A', { action: 'remove', id: dir })).n, 3);
   assert.equal(files.size, 0);
   put(r, 5);
   now += drive.LIMIT.putSec * 1000 + 1;
   await call('A', { action: 'list' });
   assert.equal(files.size, 0);
+});
+await t('휴지통 · 복원 · 비우기 · 30일 뒤 자동 삭제', async () => {
+  const d = (await call('D', { action: 'mkdir', name: 'd' })).id;
+  const r = await call('D', { action: 'upload', name: 'x.png', size: 3, parent: d }); put(r, 3); await call('D', { action: 'done', id: r.id });
+  await call('D', { action: 'trash', id: d });
+  assert.equal((await call('D', { action: 'download', id: r.id })).s, 400);
+  assert.equal((await call('D', { action: 'preview', id: r.id })).s, 400);
+  assert.equal((await call('D', { action: 'mkdir', name: 'y', parent: d })).s, 404);
+  assert.equal((await call('D', { action: 'list' })).used, 3, '휴지통도 용량에 들어가요');
+  await call('D', { action: 'restore', id: d });
+  assert.equal((await call('D', { action: 'download', id: r.id })).s, 200);
+  await call('D', { action: 'trash', id: r.id }); await call('D', { action: 'trash', id: d });
+  assert.equal((await call('D', { action: 'restore', id: r.id })).moved, true, '폴더가 휴지통이면 내 드라이브로');
+  assert.equal((await call('D', { action: 'empty' })).n, 1);
+  assert.equal(files.size, 1);
+  await call('D', { action: 'trash', id: r.id });
+  now += drive.LIMIT.trashDays * 864e5 + 1;
+  assert.equal((await call('D', { action: 'list' })).items.length, 0);
+  assert.equal(files.size, 0);
+});
+await t('미리보기는 사진 · PDF 만', async () => {
+  const up = async (name, type) => { const r = await call('E', { action: 'upload', name, size: 1, type }); put(r, 1); await call('E', { action: 'done', id: r.id }); return r.id; };
+  const img = await call('E', { action: 'preview', id: await up('a.JPG', '') });
+  assert.equal(img.type, 'image/jpeg'); assert.ok(verify(img.url, 'GET', {}));
+  assert.equal(new URL(img.url).searchParams.get('response-content-type'), 'image/jpeg');
+  for (const [n, ty] of [['a.svg', 'image/svg+xml'], ['a.html', 'text/html']]) assert.equal((await call('E', { action: 'preview', id: await up(n, ty) })).error, 'no_preview');
+  for (const k of [...files.keys()]) files.delete(k);
 });
 await t('탈퇴하면 파일과 목록을 지워요', async () => {
   const r = await call('A', { action: 'upload', name: 'q', size: 1 }); put(r, 1);

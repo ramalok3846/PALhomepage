@@ -34,4 +34,17 @@ main { max-width: var(--pal-container); margin: 0 auto; padding: var(--pal-s4) v
 .dlg h2 { margin: 0 0 var(--pal-s3); font-size: var(--pal-fs-lg); }
 .dlg input { width: 100%; height: 44px; padding: 0 var(--pal-s3); border: 1px solid var(--pal-line); border-radius: var(--pal-r-sm); background: var(--pal-bg); color: var(--pal-ink); font: inherit; }
 .dlg div { display: flex; justify-content: flex-end; gap: var(--pal-s2); margin-top: var(--pal-s4); }
+.search { flex: 1 1 180px; min-width: 0; height: 44px; padding: 0 var(--pal-s4); border: 1px solid var(--pal-line); border-radius: var(--pal-r); background: var(--pal-surface); color: var(--pal-ink); font: inherit; }
+#btnTrash[aria-pressed=true] { background: var(--pal-tint); color: var(--pal-brand-deep); }
+.path small { margin-left: var(--pal-s2); color: var(--pal-muted); }
+.path b { color: var(--pal-ink); }
+body.dropping main { outline: 2px dashed var(--pal-brand); outline-offset: -4px; background: var(--pal-tint); }
+.view { width: min(960px, calc(100% - 24px)); height: min(90dvh, 900px); padding: 0; border: 1px solid var(--pal-line); border-radius: var(--pal-r); background: var(--pal-surface); color: var(--pal-ink); }
+.view[open] { display: flex; flex-direction: column; }
+.view::backdrop { background: var(--pal-overlay); }
+.view-h { display: flex; align-items: center; gap: var(--pal-s1); padding: var(--pal-s1) var(--pal-s3); border-bottom: 1px solid var(--pal-line); }
+.view-h b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.view-h a { display: inline-flex; align-items: center; text-decoration: none; }
+.view img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.view iframe { flex: 1; width: 100%; border: 0; }
 .toast { position: fixed; left: 50%; bottom: var(--pal-s4); transform: translateX(-50%); max-width: calc(100% - 32px); padding: var(--pal-s2) var(--pal-s4); border-radius: var(--pal-r-sm); background: var(--pal-ink); color: var(--pal-bg); font-size: var(--pal-fs-sm); z-index: var(--pal-z-toast); } .toast:empty { display: none; }
