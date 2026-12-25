@@ -107,6 +107,12 @@ export function init(ctx) {
         await drive(j.jobId, j.total);
       }));
     root.appendChild(h('section', { class: 'bl-card' }, h('h3', { text: '메일 쓰기' }),
+      h('p', { class: 'ac-note', text: '중요 안내 빠른 채우기 — 누르면 종류·제목·본문이 한 번에 채워져요. 【 】 칸은 채워야 보낼 수 있어요.' }),
+      h('div', { class: 'ai-row', style: 'flex-wrap:wrap' }, ...M.QUICK.map((t) => btn(t.label, 'btn-ghost', async () => {
+        const clean = JSON.stringify(M.normMsg(msg)) === JSON.stringify(M.normMsg(base(cur)));
+        if (!clean && !(await askConfirm({ title: '이 템플릿으로 바꿀까요?', message: '지금 쓰고 있는 내용이 바뀌어요.', okText: '바꾸기' }))) return;
+        cur = t.msg.cat; msg = Object.assign({}, t.msg); render();
+      }))),
       h('div', { class: 'bl-form' },
         h('label', { class: 'fld' }, h('span', { text: '메일 종류' }), catSel),
         fld('관리용 제목 ({title} 자리에 들어가요)', () => msg.title, (v) => (msg.title = v), { max: 80, help: '예: 12월 점검 안내' }),
