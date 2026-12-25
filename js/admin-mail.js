@@ -82,7 +82,7 @@ export function init(ctx) {
     catSel.value = cur;
     catSel.addEventListener('change', () => { cur = catSel.value; msg = base(cur); render(); });
     const who = h('p', { class: 'ac-note', text: '' });
-    const hints = { notice: '"서비스 공지 · 업데이트 알림"을 켜 둔 회원 모두(기본값 켜짐)에게 가요.', event: '소식 메일 수신에 동의하고 "이벤트 · 혜택" 알림을 켠 회원에게만 가요. 만 14세 미만은 제외돼요.', tips: '소식 메일 수신에 동의하고 "새 기능 · 사용 팁" 알림을 켠 회원에게만 가요. 만 14세 미만은 제외돼요.' };
+    const hints = { must: '약관·보안 안내 전용이에요. 알림을 끈 회원·이메일 미인증·만 14세 미만을 포함해 모든 회원의 가입 이메일로 가요. 홍보·이벤트에는 쓰지 마세요.', notice: '"서비스 공지 · 업데이트 알림"을 켜 둔 회원 모두(기본값 켜짐)에게 가요.', event: '소식 메일 수신에 동의하고 "이벤트 · 혜택" 알림을 켠 회원에게만 가요. 만 14세 미만은 제외돼요.', tips: '소식 메일 수신에 동의하고 "새 기능 · 사용 팁" 알림을 켠 회원에게만 가요. 만 14세 미만은 제외돼요.' };
     who.textContent = hints[cur];
     const btn = (text, cls, fn) => { const b = h('button', { type: 'button', class: 'btn ' + cls + ' btn-sm', text }); b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { toast(err(e), 'err'); } finally { b.disabled = false; } }); return b; };
     const countOut = h('p', { class: 'ac-note' });

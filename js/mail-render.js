@@ -9,12 +9,14 @@
 
   // 메일 종류 — pref: 회원이 계정에서 끄고 켜는 알림 항목, needConsent: 소식 메일 수신 동의(마케팅) 필요
   var CATS = {
+    must: { label: '필수 안내 (약관 · 보안) · 모든 회원', required: true, pref: 'nSvc', def: true, needConsent: false, minorOk: true, why: '약관·보안처럼 꼭 알려야 하는 안내라 알림 설정과 상관없이 모든 회원에게 보냈어요.' },
     notice: { label: '서비스 공지 · 업데이트', pref: 'nSvc', def: true, needConsent: false, minorOk: true, why: '서비스 공지·업데이트 알림을 켜 두셔서 보내 드렸어요.' },
     event: { label: '이벤트 · 혜택', pref: 'nEvent', def: false, needConsent: true, minorOk: false, why: '이벤트·혜택 알림(선택)에 동의하셔서 보내 드렸어요.' },
     tips: { label: '새 기능 · 사용 팁', pref: 'nTips', def: false, needConsent: true, minorOk: false, why: '새 기능·사용 팁 알림(선택)에 동의하셔서 보내 드렸어요.' }
   };
   var DEFAULT_LAYOUT = { brand: 'PAL', color: '#6C5BD0', logo: '', headerText: '', footer: '이 메일은 PAL 계정으로 가입하신 분께 보내는 안내예요.', signature: 'PAL 팀 드림', replyTo: '' };
   var DEFAULT_TEMPLATES = {
+    must: { name: '필수 안내 (약관 · 보안)', subject: '[PAL] 이용약관·개인정보처리방침 변경 안내 (2026년 12월 31일 적용)', heading: '이용약관과 개인정보처리방침이 바뀌어요', body: '안녕하세요, {name}님.\n\n**2026년 12월 31일 0시(한국 시간)**부터 바뀐 이용약관과 개인정보처리방침이 적용돼요.\n\n· PAL이 LAGO AI를 흡수 통합해요. LAGO AI는 PAL의 서비스가 되고, LAGO 회원 정보는 PAL로 이전돼요.\n· PAL Mail(외부 메일) · PAL Drive 이용과 국외 이전 안내가 추가됐어요.\n· 만 14세 미만 자녀 보호(보호자 설정) 내용이 추가됐어요.\n\n**2027년 1월 29일까지** 로그인해서 동의해 주세요. 그때까지 동의하지 않으면 서비스 이용이 제한되고, 미리 알린 뒤 탈퇴 처리될 수 있어요. PAL Mail · PAL Drive · LAGO AI는 동의하기 전까지 이용할 수 없어요. 동의하지 않는 경우 언제든 탈퇴할 수 있어요.\n\n[이용약관 보기](/terms) · [개인정보처리방침 보기](/privacy)', button: '로그인하고 동의하기', url: '/account' },
     notice: { name: '서비스 공지 · 업데이트', subject: '[PAL] {title}', heading: '{title}', body: '안녕하세요, {name}님.\n\nPAL의 새로운 소식을 알려 드려요.\n\n**여기에 내용을 적어 주세요.**', button: '자세히 보기', url: '/notice' },
     event: { name: '이벤트 · 혜택', subject: '[PAL] {title}', heading: '{title}', body: '안녕하세요, {name}님.\n\n이번에 진행하는 혜택을 알려 드려요.\n\n**여기에 내용을 적어 주세요.**', button: '혜택 보러 가기', url: '/services' },
     tips: { name: '새 기능 · 사용 팁', subject: '[PAL] {title}', heading: '{title}', body: '안녕하세요, {name}님.\n\n새로 나온 기능과 쓰는 방법을 알려 드려요.\n\n**여기에 내용을 적어 주세요.**', button: '써 보기', url: '/services' }

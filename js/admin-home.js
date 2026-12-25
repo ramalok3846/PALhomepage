@@ -2022,7 +2022,7 @@ function setSection(sec) {
     noticeMod.then((api) => api.show()).catch((err) => { console.error(err); toast('통합 공지 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'mail') {
-    if (!mailMod) mailMod = import('./admin-mail.js?v=20261224b').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set, query, limitToLast } }));
+    if (!mailMod) mailMod = import('./admin-mail.js?v=20261225a').then((m) => m.init({ h, $, toast, askConfirm, P, audit, rtdb: { db, ref, get, set, query, limitToLast } }));
     mailMod.then((api) => api.show()).catch((err) => { console.error(err); toast('메일 화면을 불러오지 못했어요.', 'err'); });
   }
   if (sec === 'academy') {
