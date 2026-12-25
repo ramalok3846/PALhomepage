@@ -55,7 +55,7 @@ export function init(ctx) {
     root.appendChild(h('section', { class: 'bl-card' }, h('h3', { text: '메일 서비스 연결' }),
       status && status.configured
         ? h('p', { class: 'ac-note', text: '연결됨 · 보내는 주소 ' + (status.from || '') })
-        : h('p', { class: 'ac-note', text: '아직 연결되지 않았어요. ' + (status && status.error ? '(' + status.error + ') ' : '') + 'SendGrid(sendgrid.com) 또는 Resend 에서 보내는 주소(또는 도메인)를 인증하고 API 키를 만든 뒤, Vercel 과 Cloudflare 의 환경변수에 SENDGRID_API_KEY(또는 RESEND_API_KEY)와 MAIL_FROM(예: PAL <noreply@ramalok.kr>)을 넣어 주세요. 그 전에도 아래에서 모양을 편집하고 미리볼 수 있어요.' })));
+        : h('p', { class: 'ac-note', text: '아직 연결되지 않았어요. ' + (status && status.error ? '(' + status.error + ') ' : '') + 'SendGrid(sendgrid.com) 또는 Resend 에서 보내는 주소(또는 도메인)를 인증하고 API 키를 만든 뒤, Vercel 과 Cloudflare 의 환경변수에 SENDGRID_API_KEY(또는 RESEND_API_KEY)를 넣어 주세요. 보내는 주소는 따로 정하지 않으면 PAL <noreply@ramalok.kr> 이에요(MAIL_FROM 으로 바꿀 수 있어요). 그 전에도 아래에서 모양을 편집하고 미리볼 수 있어요.' })));
 
     // 2. 공통 모양
     const L = layout;
