@@ -22,6 +22,19 @@
     tips: { name: '새 기능 · 사용 팁', subject: '[PAL] {title}', heading: '{title}', body: '안녕하세요, {name}님.\n\n새로 나온 기능과 쓰는 방법을 알려 드려요.\n\n**여기에 내용을 적어 주세요.**', button: '써 보기', url: '/services' }
   };
 
+  // 자주 쓰는 중요 안내 — 관리자 > 메일에서 버튼 한 번으로 채워요. 【 】 칸은 채운 뒤에만 보낼 수 있어요.
+  var HI = '안녕하세요, {name}님.\n\n';
+  function q(label, cat, subject, heading, body, button, url) { return { label: label, msg: { cat: cat, mode: 'text', title: '', subject: '[PAL] ' + subject, heading: heading, body: HI + body, button: button, url: url } }; }
+  var QUICK = [
+    { label: '약관 개정 · 재동의 (12/31)', msg: { cat: 'must', mode: 'text', title: '', subject: DEFAULT_TEMPLATES.must.subject, heading: DEFAULT_TEMPLATES.must.heading, body: DEFAULT_TEMPLATES.must.body, button: DEFAULT_TEMPLATES.must.button, url: DEFAULT_TEMPLATES.must.url } },
+    q('재동의 마감 임박', 'must', '약관 동의 마감이 다가와요 (2027년 1월 29일)', '바뀐 약관에 아직 동의하지 않으셨다면', '**2027년 1월 29일까지** 바뀐 이용약관과 개인정보처리방침에 동의해 주세요.\n\n그때까지 동의하지 않으면 서비스 이용이 제한되고, 미리 알린 뒤 탈퇴 처리될 수 있어요. 이미 동의하셨다면 이 메일은 지나치셔도 돼요.\n\n[이용약관 보기](/terms) · [개인정보처리방침 보기](/privacy)', '로그인하고 동의하기', '/account'),
+    q('약관 · 처리방침 변경 (일반)', 'must', '이용약관·개인정보처리방침 변경 안내', '약관이 바뀌어요', '**【적용일】**부터 바뀐 이용약관·개인정보처리방침이 적용돼요.\n\n바뀌는 내용: 【바뀌는 내용】\n\n동의하지 않으시면 적용일 전에 탈퇴할 수 있어요.\n\n[이용약관 보기](/terms) · [개인정보처리방침 보기](/privacy)', '내용 확인하기', '/terms'),
+    q('보안 안내', 'must', '계정 보안을 위해 확인해 주세요', '계정 보안 안내', '【무슨 일이 있었는지】\n\n안전을 위해 비밀번호를 바꿔 주세요. 다른 사이트에서 같은 비밀번호를 쓰셨다면 그곳도 함께 바꾸시길 권해요.\n\nPAL은 메일로 비밀번호를 묻지 않아요.', '계정 확인하기', '/account'),
+    q('서비스 점검', 'notice', '서비스 점검 안내', '서비스 점검이 있어요', '**【점검 일시】**에 【서비스 이름】 점검을 진행해요.\n\n점검하는 동안에는 이용할 수 없어요. 불편을 드려 죄송해요.', '공지 보기', '/notice'),
+    q('장애 · 복구 안내', 'notice', '서비스 장애와 복구 안내', '이용에 불편을 드려 죄송해요', '**【발생 시간】**에 【서비스 이름】에 장애가 있었어요.\n\n원인: 【원인】\n현재 상태: 【현재 상태】', '공지 보기', '/notice'),
+    q('서비스 변경 · 종료', 'must', '서비스 변경 안내', '서비스가 바뀌어요', '**【적용일】**부터 【서비스 이름】이 다음과 같이 바뀌어요.\n\n【바뀌는 내용】\n\n필요한 자료는 그 전에 내려받아 주세요.', '자세히 보기', '/notice')
+  ];
+
   // 기본 HTML 모음 — 어드민 > 메일 > "기본 HTML 불러오기"에서 골라 고쳐 써요. {color} 는 메일 모양의 대표 색이에요.
   var HTML_PRESETS = {
     notice: { name: '공지 (제목 + 본문 + 버튼)', html: '<h1 style="margin:0 0 16px;font-size:22px;line-height:1.4;font-weight:800;color:#1b2030">{title}</h1>\n<p style="margin:0 0 14px;font-size:15px;line-height:1.8;color:#2c3347">안녕하세요, {name}님.</p>\n<p style="margin:0 0 14px;font-size:15px;line-height:1.8;color:#2c3347">여기에 공지 내용을 적어 주세요. 필요한 만큼 문단을 더하면 돼요.</p>\n<p style="margin:22px 0 6px"><a href="/notice" style="display:inline-block;background:{color};color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:13px 26px;border-radius:999px">자세히 보기</a></p>' },
@@ -108,5 +121,5 @@
     return { subject: subject, html: html, text: text };
   }
 
-  return { HTML_PRESETS: HTML_PRESETS, CATS: CATS, DEFAULT_LAYOUT: DEFAULT_LAYOUT, DEFAULT_TEMPLATES: DEFAULT_TEMPLATES, normLayout: normLayout, normMsg: normMsg, render: render, esc: esc, abs: abs };
+  return { QUICK: QUICK, HTML_PRESETS: HTML_PRESETS, CATS: CATS, DEFAULT_LAYOUT: DEFAULT_LAYOUT, DEFAULT_TEMPLATES: DEFAULT_TEMPLATES, normLayout: normLayout, normMsg: normMsg, render: render, esc: esc, abs: abs };
 });
