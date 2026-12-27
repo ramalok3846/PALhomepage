@@ -115,7 +115,8 @@ const SITE = {
       "/pal-ad-test": "/site/pal-ad-test.html",
       "/guardian": "/site/guardian.html",
       "/guardian-mail": "/site/guardian-mail.html",
-      "/console": "/pal-console/index.html"
+      "/console": "/pal-console/index.html",
+      "/ClawdWidget": "/ClawdWidget/README.md"
     },
     "admin": {
       "/admin": "/admin/index.html"
