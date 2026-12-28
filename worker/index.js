@@ -241,7 +241,10 @@ const SITE = {
       "/pal-ad-test": "/site/pal-ad-test.html",
       "/guardian": "/site/guardian.html",
       "/guardian-mail": "/site/guardian-mail.html",
-      "/console": "/pal-console/index.html"
+      "/console": "/pal-console/index.html",
+      "/clawdWidget": "/ClawdWidget/download/page.html",
+      "/ClawdWidget": "/ClawdWidget/download/page.html",
+      "/clawdwidget": "/ClawdWidget/download/page.html"
     },
     "admin": {
       "/admin": "/admin/index.html"
@@ -307,7 +310,8 @@ const SITE = {
     "/paldrive/",
     "/korail-lcd/",
     "/dronegame/",
-    "/3dpill/"
+    "/3dpill/",
+    "/ClawdWidget/download/"
   ],
   "rootFiles": [
     "/favicon.png",

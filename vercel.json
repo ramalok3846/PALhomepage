@@ -174,6 +174,18 @@
       "destination": "/pal-console/"
     },
     {
+      "source": "/clawdWidget",
+      "destination": "/ClawdWidget/download/page"
+    },
+    {
+      "source": "/ClawdWidget",
+      "destination": "/ClawdWidget/download/page"
+    },
+    {
+      "source": "/clawdwidget",
+      "destination": "/ClawdWidget/download/page"
+    },
+    {
       "source": "/putreceipt",
       "destination": "https://putreceipt.lagem1535.workers.dev/"
     },
@@ -541,6 +553,21 @@
     {
       "source": "/console.html",
       "destination": "/console",
+      "permanent": true
+    },
+    {
+      "source": "/clawdWidget.html",
+      "destination": "/clawdWidget",
+      "permanent": true
+    },
+    {
+      "source": "/ClawdWidget.html",
+      "destination": "/ClawdWidget",
+      "permanent": true
+    },
+    {
+      "source": "/clawdwidget.html",
+      "destination": "/clawdwidget",
       "permanent": true
     }
   ],
