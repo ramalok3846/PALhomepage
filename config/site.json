@@ -7,6 +7,10 @@
       "palhomepage.vercel.app"
     ],
     "_services": "서비스 전용 서브도메인. 기존 주소에서 넘어오는 설정은 PAL Drive 관리 → 주소 이동 (docs/SUBDOMAINS.md)",
+    "_proxyHosts": "호스트 전체를 외부 서비스로 넘기는 주소. path 는 일반 도메인에서 그 주소로 보내는 짧은 주소",
+    "proxyHosts": {
+      "lagoai.ramalok.kr": { "origin": "https://lago-ai-home.lagem1535.workers.dev", "path": "/lagoai" }
+    },
     "services": {
       "drive.ramalok.kr": { "base": "/paldrive", "main": "www.ramalok.kr", "pages": { "/": "/paldrive/index.html", "/admin": "/paldrive/admin.html", "/share": "/paldrive/share.html" } },
       "mail.ramalok.kr": { "base": "/palmail", "main": "www.ramalok.kr", "pages": { "/": "/palmail/index.html" } }

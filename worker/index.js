@@ -142,6 +142,13 @@ const SITE = {
       "palhomepage.vercel.app"
     ],
     "_services": "서비스 전용 서브도메인. 기존 주소에서 넘어오는 설정은 PAL Drive 관리 → 주소 이동 (docs/SUBDOMAINS.md)",
+    "_proxyHosts": "호스트 전체를 외부 서비스로 넘기는 주소. path 는 일반 도메인에서 그 주소로 보내는 짧은 주소",
+    "proxyHosts": {
+      "lagoai.ramalok.kr": {
+        "origin": "https://lago-ai-home.lagem1535.workers.dev",
+        "path": "/lagoai"
+      }
+    },
     "services": {
       "drive.ramalok.kr": {
         "base": "/paldrive",
@@ -409,6 +416,7 @@ const SITE = {
 //       { kind: 'rewrite', path, force }               — 주소는 그대로 두고 그 파일을 보여줌 (force: Vercel 미들웨어가 직접 처리해야 하는 경우)
 //       { kind: 'redirect', to, status, vary? }        — 다른 주소로 이동 (vary: 기기마다 달라지는 이동이라 캐시하지 않음)
 //       { kind: 'proxy', name, path }                  — 외부 서비스(putreceipt, bbald_ai)로 프록시
+//       { kind: 'hostproxy', origin, path }          — 그 호스트 전체를 외부 서비스로 (lagoai.ramalok.kr)
 //       { kind: 'notfound' }                           — 허용되지 않은 경로 → /404
 function palRoute(input) {
   var S = SITE;
@@ -421,6 +429,10 @@ function palRoute(input) {
   function startsWithAny(list, v) { for (var i = 0; i < list.length; i++) if (v.indexOf(list[i]) === 0) return true; return false; }
   function redirect(path, status, origin) { return { kind: 'redirect', to: (origin || url.origin) + path + search, status: status || 308 }; }
   function lastSeg(x) { return x.slice(x.lastIndexOf('/') + 1); }
+
+  // ---- 호스트 전체 프록시 (lagoai.) : 경로를 그대로 외부 서비스로 ----
+  var proxyHosts = S.hosts.proxyHosts || {};
+  if (proxyHosts[host]) return { kind: 'hostproxy', origin: proxyHosts[host].origin, path: p };
 
   var isAdminHost = has(S.hosts.admin, host) || startsWithAny(S.hosts.adminPrefixes, host);
   var adminFile = S.pages.admin['/admin'];
@@ -473,6 +485,12 @@ function palRoute(input) {
   }
 
   // ---- 일반 도메인 ----
+  // 0) 짧은 주소(/lagoai) → 그 서비스의 전용 주소
+  for (var ph in proxyHosts) {
+    var short = proxyHosts[ph].path;
+    if (short && (p === short || p.indexOf(short + '/') === 0)) return { kind: 'redirect', to: 'https://' + ph + (p.slice(short.length) || '/') + search, status: 302 };
+  }
+
   // 1) 외부 서비스 프록시 (/putreceipt, /bbald_ai)
   var names = Object.keys(S.proxies);
   for (var i = 0; i < names.length; i++) {
@@ -624,6 +642,7 @@ export default {
     const r = palRoute({ url, host: request.headers.get("host") || url.hostname, method: request.method, ua: request.headers.get("user-agent") || "", chMobile: request.headers.get("sec-ch-ua-mobile") || "", env: { preview: true } });
 
     if (r.kind === "redirect") return redirectResponse(r);
+    if (r.kind === "hostproxy") return fetch(new Request(new URL(r.path + url.search, r.origin), request), { redirect: "manual" });
     if (r.kind === "notfound") { const ur = await userRedirect(url); if (ur) return ur; return Response.redirect(new URL("/404", url).toString(), 302); }
     if (r.kind === "proxy") {
       if (r.name === "putreceipt") return proxyToPutreceipt(request, r.path);
