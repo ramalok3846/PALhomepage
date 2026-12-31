@@ -166,6 +166,10 @@
       "destination": "/site/guardian"
     },
     {
+      "source": "/family",
+      "destination": "/site/guardian-mail"
+    },
+    {
       "source": "/guardian-mail",
       "destination": "/site/guardian-mail"
     },
@@ -909,6 +913,17 @@
     {
       "source": "/guardian.html",
       "destination": "/guardian",
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
+    },
+    {
+      "source": "/family.html",
+      "destination": "/family",
       "permanent": true,
       "missing": [
         {

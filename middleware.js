@@ -121,6 +121,7 @@ const SITE = {
       "/notice": "/site/notice.html",
       "/pal-ad-test": "/site/pal-ad-test.html",
       "/guardian": "/site/guardian.html",
+      "/family": "/site/guardian-mail.html",
       "/guardian-mail": "/site/guardian-mail.html",
       "/console": "/pal-console/index.html",
       "/clawdWidget": "/ClawdWidget/download/page.html",
@@ -266,6 +267,7 @@ const SITE = {
     "enabled": true,
     "uaRegex": "iPhone|iPod|Android.+Mobile|Windows Phone|IEMobile|BlackBerry|Opera Mini|Opera Mobi|webOS",
     "skipPaths": [
+      "/family",
       "/login",
       "/login-g",
       "/logout",
