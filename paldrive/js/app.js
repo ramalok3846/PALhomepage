@@ -195,7 +195,7 @@
   function showLogin() {
     gate(el('h1', {}, 'PAL Drive'), el('p', {}, '내 파일을 어디서나. 로그인하면 바로 이 화면으로 돌아와요.'),
       el('ul', {}, el('li', {}, '올린 파일은 PAL 서버(Firebase)에 저장돼요. 종단 간 암호화는 아니에요.'), el('li', {}, '삭제한 파일은 휴지통에 30일 있다가 지워지고, 탈퇴하면 모든 파일이 지워져요.')),
-      el('a', { class: 'ds-btn ds-btn--primary', href: '/login?redirect=' + encodeURIComponent(here()) + '&service=paldrive' }, 'Google · 이메일로 로그인'),
+      el('a', { class: 'ds-btn ds-btn--primary', href: '/login?redirect=' + encodeURIComponent(here()) + '&service=paldrive', onclick: (e) => { if (!window.PalSSO) return; e.preventDefault(); window.PalSSO.login({ redirect: here(), service: 'paldrive' }); } }, 'Google · 이메일로 로그인'),
       el('a', { class: 'ds-btn', href: '/signup?redirect=' + encodeURIComponent(here()) }, '가입하기'));
   }
 
@@ -203,8 +203,9 @@
     const ok = window.palAuth || await new Promise((res) => { window.addEventListener('pal-firebase-ready', () => res(true), { once: true }); setTimeout(() => res(!!window.palAuth), 8000); });
     if (!ok) return gate(el('h1', {}, '연결하지 못했어요'), el('p', {}, '인터넷 연결을 확인한 뒤 다시 열어 주세요.'), btn('다시 열기', () => location.reload()));
     let user = await new Promise((res) => { let d = false; window.palAuth.onAuthStateChanged((u) => { if (!d) { d = true; res(u); } }); setTimeout(() => { if (!d) { d = true; res(null); } }, 6000); });
-    if (!user) user = await new Promise((res) => { window.addEventListener('pal-sso-signed-in', () => res(window.palAuth.currentUser()), { once: true }); setTimeout(() => res(null), 1800); });
-    if (!user) return showLogin();
+    // drive. 같은 전용 주소는 허브(www)의 로그인을 이어받는 데 몇 초 걸려요
+    if (!user) user = await new Promise((res) => { window.addEventListener('pal-sso-signed-in', () => res(window.palAuth.currentUser()), { once: true }); setTimeout(() => res(window.palAuth.currentUser()), location.hostname === 'drive.ramalok.kr' ? 8000 : 1800); });
+    if (!user) { window.addEventListener('pal-sso-signed-in', () => location.reload(), { once: true }); return showLogin(); }
     const uid = user.uid; window.palAuth.onAuthStateChanged((u) => { if (!u || u.uid !== uid) location.reload(); });
     try { await load(); } catch (e) { return gate(el('h1', {}, '드라이브를 열지 못했어요'), el('p', {}, e.message), btn('다시 시도', () => location.reload()), el('a', { class: 'ds-btn', href: '/' }, 'PAL 홈으로')); }
     $('gate').hidden = true; $('app').hidden = false;

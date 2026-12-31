@@ -17,6 +17,7 @@
   var NO_POPUP = /^\/(login|login-g|signup|logout|sso-bridge|reset-password|verify-email|guardian|terms|privacy|refund|palmail\/terms|devtools-blocked)(\/|$)/;
   var BANNER_ON = /^\/($|account|services|billing|support|home-classic|mobile|m$|terms|privacy|refund)/;
   var GATED = /^\/(pal-login|palmail|paldrive)(\/(?!(terms|share)(\/|$))|$)/.test(path); // 새 약관 대상 서비스: 유예 중에도 동의 전에는 못 써요
+  if (/^(drive|mail)\.ramalok\.kr$/.test(location.hostname) && !/\/(terms|share)(\/|\.|$)/.test(path)) GATED = true; // 전용 주소(drive.·mail.)
   var user = null, bannerEl = null, modal = null;
 
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; }
