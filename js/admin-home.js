@@ -1476,6 +1476,8 @@ function applyPerms() {
   if (bkb) bkb.hidden = !p.roles;
   const smb = $('#navtabs [data-section="sitemgr"]');
   if (smb) smb.hidden = !p.roles;
+  const svb = $('#navtabs [data-section="services"]');
+  if (svb) svb.hidden = !p.roles;
   const ed = $('#editor');
   ed.inert = !p.edit;
   ed.classList.toggle('is-readonly', !p.edit);
@@ -1483,7 +1485,7 @@ function applyPerms() {
   g.hidden = false; g.textContent = '내 등급: ' + me.label + (p.edit ? '' : ' (보기 전용)');
   const canAccount = $('#navtabs [data-section="accounts"]');
   const sec = $('#view-app').dataset.section;
-  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden) || (sec === 'security' && scb && scb.hidden) || (sec === 'ads' && adb && adb.hidden) || (sec === 'legal' && lgb && lgb.hidden) || (sec === 'notice' && ntb && ntb.hidden) || (sec === 'academy' && acb && acb.hidden) || (sec === 'books' && bkb && bkb.hidden) || (sec === 'sitemgr' && smb && smb.hidden) || (sec === 'consult' && cst && cst.hidden) || (sec === 'audit' && aut && aut.hidden)) setSection('site');
+  if ((sec === 'accounts' && canAccount && canAccount.hidden) || (sec === 'billing' && bil && bil.hidden) || (sec === 'security' && scb && scb.hidden) || (sec === 'ads' && adb && adb.hidden) || (sec === 'legal' && lgb && lgb.hidden) || (sec === 'notice' && ntb && ntb.hidden) || (sec === 'academy' && acb && acb.hidden) || (sec === 'books' && bkb && bkb.hidden) || (sec === 'sitemgr' && smb && smb.hidden) || (sec === 'services' && svb && svb.hidden) || (sec === 'consult' && cst && cst.hidden) || (sec === 'audit' && aut && aut.hidden)) setSection('site');
 }
 
 // ---------- 임시저장본 안내 ----------
@@ -1982,6 +1984,7 @@ let legalMod = null;
 let noticeMod = null;
 let academyMod = null;
 let mailMod = null;
+let servicesMod = null;
 let booksMod = null;
 let siteMod = null;
 let billingMod = null;
@@ -1999,6 +2002,11 @@ function setSection(sec) {
   $('#academy-view').hidden = sec !== 'academy';
   $('#books-view').hidden = sec !== 'books';
   $('#sitemgr-view').hidden = sec !== 'sitemgr';
+  $('#services-view').hidden = sec !== 'services';
+  if (sec === 'services') {
+    if (!servicesMod) servicesMod = import('./admin-services.js?v=20261231c').then((m) => m.init({ h, $, toast, audit, rtdb: { db, ref, get, set } }));
+    servicesMod.then((api) => api.show()).catch((err) => { console.error(err); toast('서비스 관리 화면을 불러오지 못했어요.', 'err'); });
+  }
   ['overview', 'consult', 'audit'].forEach((n) => { $('#' + n + '-view').hidden = sec !== n; });
   $$('#navtabs button').forEach((b) => {
     const on = b.dataset.section === sec;

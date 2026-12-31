@@ -561,21 +561,21 @@ function hostProxy(request, url, r, host) {
   return new Response(null, { headers: out });
 }
 
-// lagoai. 는 PAL 통합 로그인을 써요: 로그인·가입은 /pal-login, 약관·계정은 www, LAGO 화면에는 js/pal-lago.js 를 끼워 넣어요.
+// lagoai. 는 PAL 통합 로그인을 써요: 로그인 화면의 PAL 버튼이 /pal-login 으로, 약관·계정은 www, LAGO 화면에는 js/pal-lago.js 를 끼워 넣어요.
 async function lagoHost(request, url, conf, host) {
   const p = url.pathname;
   const to = (loc) => new Response(null, { status: 302, headers: { Location: loc, 'Cache-Control': 'no-store' } });
   // 이 사이트(PAL)의 파일을 그대로 쓰는 주소
   if (/^\/(js|css|brand)\//.test(p) || p === '/api/sso-exchange' || p === '/site/lago-login') return undefined;
   if (p === '/pal-login') return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/site/lago-login', url).toString() } });
-  if (/^\/(login|signup)\/?$/.test(p)) return to(new URL('/pal-login', url).toString());
+  if (/^\/signup\/?$/.test(p)) return to(new URL('/login', url).toString()); // LAGO 로그인 화면(PAL 버튼)
   if (/^\/(terms|privacy|account)\/?$/.test(p)) return to('https://www.ramalok.kr' + p.replace(/\/$/, ''));
   if (request.method === 'GET' && !p.startsWith('/api/') && (request.headers.get('accept') || '').includes('text/html')) {
     try {
       const target = new URL(p, conf.origin); target.search = url.search;
       const res = await fetch(target, { headers: { accept: 'text/html' }, redirect: 'manual' });
       if (res.status === 200 && (res.headers.get('content-type') || '').includes('text/html')) {
-        const html = (await res.text()).replace(/<head[^>]*>/i, (h) => h + '<script src="/js/pal-lago.js?v=20261231a"></script>');
+        const html = (await res.text()).replace(/<head[^>]*>/i, (h) => h + '<script src="/js/pal-lago.js?v=20261231d"></script>');
         const out = new Headers(res.headers);
         out.delete('content-length'); out.delete('content-encoding'); out.delete('etag');
         out.set('Cache-Control', 'no-cache');
