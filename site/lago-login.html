@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>LAGO AI · PAL 로그인</title>
+<style>
+  body { margin:0; min-height:100vh; display:grid; place-items:center; font-family:system-ui,'Malgun Gothic',sans-serif; background:var(--bg,#f7f7fb); color:var(--ink,#1b1b2f); text-align:center; padding:24px; box-sizing:border-box; }
+  a { display:inline-block; margin-top:16px; padding:12px 24px; border-radius:999px; background:var(--pal,#7B6CDA); color:#fff; text-decoration:none; font-weight:700; }
+</style>
+</head>
+<body>
+<main>
+  <p id="msg">PAL 계정으로 로그인하는 중이에요…</p>
+  <a id="go" href="?" hidden>PAL 계정으로 로그인</a>
+</main>
+<script>window.__lagoToken = /[#&]pal_sso=(?!none)/.test(location.hash);</script>
+<script type="module" src="/js/firebase-init.js?v=20261231a"></script>
+<script src="/js/pal-sso.js?v=20261231a"></script>
+<script src="/js/consent.js?v=20261225a"></script>
+<script>
+(function () {
+  var here = location.origin + '/pal-login';
+  var out = new URLSearchParams(location.search).get('out');
+  function fail() {
+    document.getElementById('msg').textContent = '로그인을 이어받지 못했어요. 다시 시도해 주세요.';
+    document.getElementById('go').hidden = false;
+  }
+  function forget() { try { localStorage.removeItem('lago_fbhint'); } catch (e) {} }
+  function enter() {
+    // LAGO 가 로그인 복원을 기다렸다가 화면을 그리게 표시해 둬요
+    try { localStorage.setItem('lago_fbhint', '1'); } catch (e) {}
+    location.replace('/');
+  }
+  // 바뀐 약관에 아직 동의하지 않았으면 여기서 동의 창을 띄워요 (LAGO AI 는 동의 전까지 이용 제한)
+  function checkTerms(P, user) {
+    P.getIdToken(false).then(function (t) {
+      return fetch('https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/users/' + user.uid + '/consent.json?auth=' + encodeURIComponent(t), { cache: 'no-store' });
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+      var s = window.PalConsent.status(c);
+      if (s === 'current' || s === 'none') return enter();
+      document.getElementById('msg').textContent = 'LAGO AI를 쓰려면 바뀐 약관에 동의해 주세요.';
+      var el = document.createElement('script'); el.src = '/js/pal-terms.js?v=20261231a'; document.body.appendChild(el);
+    }).catch(enter);
+  }
+  window.PalSSO.settled().then(function (P) {
+    if (out === '1') { forget(); return window.PalSSO.logout({ page: true, redirect: location.origin + '/' }); }
+    if (out === 'sync') forget();
+    var waited = 0;
+    (function step() {
+      var u = out === 'sync' ? null : P.currentUser();
+      if (u) return checkTerms(P, u);
+      if (window.__lagoToken) { // 허브가 준 토큰으로 로그인하는 중
+        if ((waited += 300) > 8000) return fail();
+        return setTimeout(step, 300);
+      }
+      var go = function () { window.PalSSO.login({ redirect: here }); };
+      if (out === 'sync') return P.signOut().catch(function () {}).then(go);
+      go();
+    })();
+  }).catch(fail);
+})();
+</script>
+</body>
+</html>
