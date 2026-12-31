@@ -577,7 +577,7 @@ async function lagoHost(request, url, conf, host) {
       const target = new URL(p, conf.origin); target.search = url.search;
       const res = await fetch(target, { headers: { accept: 'text/html' }, redirect: 'manual' });
       if (res.status === 200 && (res.headers.get('content-type') || '').includes('text/html')) {
-        const html = (await res.text()).replace(/<head[^>]*>/i, (h) => h + '<script src="/js/pal-lago.js?v=20261231d"></script>');
+        const html = (await res.text()).replace(/<head[^>]*>/i, (h) => h + '<script src="/js/pal-lago.js?v=20270101"></script>');
         const out = new Headers(res.headers);
         out.delete('content-length'); out.delete('content-encoding'); out.delete('etag');
         out.set('Cache-Control', 'no-cache');

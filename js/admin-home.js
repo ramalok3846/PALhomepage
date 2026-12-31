@@ -2004,7 +2004,7 @@ function setSection(sec) {
   $('#sitemgr-view').hidden = sec !== 'sitemgr';
   $('#services-view').hidden = sec !== 'services';
   if (sec === 'services') {
-    if (!servicesMod) servicesMod = import('./admin-services.js?v=20261231c').then((m) => m.init({ h, $, toast, audit, rtdb: { db, ref, get, set } }));
+    if (!servicesMod) servicesMod = import('./admin-services.js?v=20270101').then((m) => m.init({ h, $, toast, audit, rtdb: { db, ref, get, set } }));
     servicesMod.then((api) => api.show()).catch((err) => { console.error(err); toast('서비스 관리 화면을 불러오지 못했어요.', 'err'); });
   }
   ['overview', 'consult', 'audit'].forEach((n) => { $('#' + n + '-view').hidden = sec !== n; });

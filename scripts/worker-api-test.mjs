@@ -313,7 +313,7 @@ setAt('users/M2/consent', null);
   e = await api('/api/billing', mintIdToken('EV1'), { action: 'claimBenefit', kind: 'event', id: 'only' });
   ok(e.status === 409 && e.body.error === 'already_claimed' && getAt('billing/EV1').credits === 70, '이벤트: 한 번만 받음');
   e = await api('/api/billing', mintIdToken('EV1'), { action: 'claimBenefit', kind: 'event', id: 'yr' }); e = await api('/api/billing', mintIdToken('EV1'), { action: 'claimBenefit', kind: 'event', id: 'yr' });
-  ok(e.status === 409 && getAt('benefits/EV1/events/yr/' + new Date().getFullYear()), '이벤트: 해마다 반복 이벤트는 그해 한 번만');
+  ok(e.status === 409 && getAt('benefits/EV1/events/yr/' + new Date(Date.now() + 9 * 3600e3).getUTCFullYear() /* 서버는 한국 시간 연도를 써요 */), '이벤트: 해마다 반복 이벤트는 그해 한 번만');
   setAt('minors/EVK', { status: 'approved', birth: '2016-01-01', guardian: { email: 'g@x.com' } });
   e = await api('/api/billing', mintIdToken('EVK'), { action: 'claimBenefit', kind: 'event', id: 'open' });
   ok(e.status === 403 && e.body.error === 'minor_benefit_blocked', '이벤트: 만 14세 미만 제외(옵션)');

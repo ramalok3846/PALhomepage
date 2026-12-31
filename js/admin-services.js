@@ -36,8 +36,17 @@ export function init(ctx) {
       catch (e) { toast('저장하지 못했어요. 최고관리자만 저장할 수 있어요.', 'err'); }
       save.disabled = false;
     });
+    let ny = null;
+    try { ny = (await get(ref(db, 'settings/newyear'))).val(); } catch (e) {}
+    const nySel = h('select', null, [['auto', '자동 (2027-01-01 ~ 02-10)'], ['on', '항상 켜기'], ['off', '끄기']].map(([v, t]) => h('option', { value: v, text: t }))); nySel.value = (ny && ny.mode) || 'auto';
+    const nySave = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: '새해 꾸미기 저장' });
+    nySave.addEventListener('click', async () => {
+      try { await set(ref(db, 'settings/newyear'), { mode: nySel.value, updatedAt: Date.now() }); if (audit) audit('site.newyear', 'settings/newyear', nySel.value); toast('새해 꾸미기 설정을 저장했어요.'); }
+      catch (e) { toast('저장하지 못했어요. 최고관리자만 저장할 수 있어요.', 'err'); }
+    });
     root.textContent = '';
     root.append(
+      h('section', { class: 'bl-card' }, h('h3', { text: '새해 꾸미기' }), h('p', { class: 'ac-note', text: '아이콘·로고·홈 인사 띠·불꽃놀이를 한 번에 켜고 꺼요.' }), h('div', { class: 'bl-form' }, field('적용', nySel)), h('div', { class: 'ai-row' }, nySave)),
       h('section', { class: 'bl-card' }, h('h3', { text: 'LAGO AI · 통합 안내 팝업' }),
         h('p', { class: 'ac-note', text: 'lagoai.ramalok.kr 에 뜨는 팝업이에요. 저장하면 새로 여는 화면부터 적용돼요.' }),
         h('div', { class: 'bl-form' }, field('팝업 사용', on), field('제목', title), field('내용 (한 줄이 한 항목)', body), field('버튼 글자 (비우면 버튼 없음)', btnText), field('버튼 주소', url), field('보여 주는 주기', freq)),

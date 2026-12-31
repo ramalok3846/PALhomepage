@@ -1,0 +1,16 @@
+/* 새해 꾸미기 (js/pal-brand.js 가 기간·관리자 설정에 맞춰 켜요: <html data-newyear>) */
+html[data-newyear] .pal-newmark.pal-newmark { background: url("/brand/newyear/icon.svg?v=20270101") center / 100% 100% no-repeat !important; border-color: transparent !important; box-shadow: none !important; }
+html[data-newyear] .pal-newmark::before, html[data-newyear] .pal-newmark::after { display: none !important; }
+
+/* 인사 띠 */
+.pal-ny-ribbon { position: relative; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 12px 52px; color: #fff; text-align: center; font-size: 14px; line-height: 1.5; background: linear-gradient(100deg, #A91D38 0%, #8F327F 50%, var(--pal, #7B6CDA) 100%); }
+.pal-ny-ribbon b { font-size: 16px; color: #FFE08A; letter-spacing: .01em; }
+.pal-ny-ribbon svg { width: 34px; height: 30px; flex: 0 0 auto; }
+.pal-ny-ribbon button { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+
+/* 불꽃놀이 */
+.pal-ny-sky { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 800; }
+.pal-ny-sky i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); opacity: 0; animation: pal-ny-pop 1.5s cubic-bezier(.12, .7, .3, 1) var(--w, 0s) forwards; }
+@keyframes pal-ny-pop { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 8% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 40px)) scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .pal-ny-sky { display: none; } }
+@media print { .pal-ny-sky, .pal-ny-ribbon { display: none; } }
