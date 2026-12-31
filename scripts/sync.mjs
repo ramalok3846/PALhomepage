@@ -48,10 +48,12 @@ const redirects = [];
 for (const [from, to] of Object.entries(SITE.legacyRedirects)) redirects.push({ source: from, destination: to, permanent: true });
 for (const from of Object.keys(pages)) if (from !== '/' && from !== '/404') redirects.push({ source: `${from}.html`, destination: from, permanent: true });
 const seen = new Set(); const uniq = (arr) => arr.filter((r) => (seen.has(r.source) ? false : (seen.add(r.source), true)));
+const H0 = cfg.hosts.proxyHosts || {};
 const vercel = {
   cleanUrls: true,
   rewrites,
-  redirects: uniq(redirects),
+  // 호스트 전체 프록시(lagoai.)에는 이 사이트의 옛 주소 이동을 적용하지 않아요
+  redirects: uniq(redirects).map((r) => (Object.keys(H0).length ? { ...r, missing: Object.keys(H0).map((value) => ({ type: 'host', value })) } : r)),
   ...(cfg.vercelFunctions ? { functions: cfg.vercelFunctions } : {}),
   headers: [...(cfg.vercelHeaders || []), { source: '/(css|js)/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }, { key: 'Cloudflare-CDN-Cache-Control', value: 'max-age=0' }] }],
 };

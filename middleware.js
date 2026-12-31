@@ -4,7 +4,7 @@
 //   - 관리자 도메인(admin.ramalok.kr · adminpalhomepage.vercel.app): 관리자 화면만
 //   - 일반 도메인(ramalok.kr · palhomepage.vercel.app): 홈페이지와 서비스, /admin 은 닫힘
 export const config = {
-  matcher: ['/((?!_next|api).*)'],
+  matcher: ['/((?!_next).*)'], // /api 도 거쳐요: lagoai. 호스트의 API 를 넘겨야 해서 (다른 호스트의 /api 는 바로 통과)
 };
 
 // <sync:router>  (scripts/sync.mjs 가 config/site.json 으로 자동 생성 — 직접 고치지 마세요)
@@ -16,6 +16,13 @@ const SITE = {
       "palhomepage.vercel.app"
     ],
     "_services": "서비스 전용 서브도메인. 기존 주소에서 넘어오는 설정은 PAL Drive 관리 → 주소 이동 (docs/SUBDOMAINS.md)",
+    "_proxyHosts": "호스트 전체를 외부 서비스로 넘기는 주소. path 는 일반 도메인에서 그 주소로 보내는 짧은 주소",
+    "proxyHosts": {
+      "lagoai.ramalok.kr": {
+        "origin": "https://lago-ai-home.lagem1535.workers.dev",
+        "path": "/lagoai"
+      }
+    },
     "services": {
       "drive.ramalok.kr": {
         "base": "/paldrive",
@@ -283,6 +290,7 @@ const SITE = {
 //       { kind: 'rewrite', path, force }               — 주소는 그대로 두고 그 파일을 보여줌 (force: Vercel 미들웨어가 직접 처리해야 하는 경우)
 //       { kind: 'redirect', to, status, vary? }        — 다른 주소로 이동 (vary: 기기마다 달라지는 이동이라 캐시하지 않음)
 //       { kind: 'proxy', name, path }                  — 외부 서비스(putreceipt, bbald_ai)로 프록시
+//       { kind: 'hostproxy', origin, path }          — 그 호스트 전체를 외부 서비스로 (lagoai.ramalok.kr)
 //       { kind: 'notfound' }                           — 허용되지 않은 경로 → /404
 function palRoute(input) {
   var S = SITE;
@@ -295,6 +303,10 @@ function palRoute(input) {
   function startsWithAny(list, v) { for (var i = 0; i < list.length; i++) if (v.indexOf(list[i]) === 0) return true; return false; }
   function redirect(path, status, origin) { return { kind: 'redirect', to: (origin || url.origin) + path + search, status: status || 308 }; }
   function lastSeg(x) { return x.slice(x.lastIndexOf('/') + 1); }
+
+  // ---- 호스트 전체 프록시 (lagoai.) : 경로를 그대로 외부 서비스로 ----
+  var proxyHosts = S.hosts.proxyHosts || {};
+  if (proxyHosts[host]) return { kind: 'hostproxy', origin: proxyHosts[host].origin, path: p };
 
   var isAdminHost = has(S.hosts.admin, host) || startsWithAny(S.hosts.adminPrefixes, host);
   var adminFile = S.pages.admin['/admin'];
@@ -347,6 +359,12 @@ function palRoute(input) {
   }
 
   // ---- 일반 도메인 ----
+  // 0) 짧은 주소(/lagoai) → 그 서비스의 전용 주소
+  for (var ph in proxyHosts) {
+    var short = proxyHosts[ph].path;
+    if (short && (p === short || p.indexOf(short + '/') === 0)) return { kind: 'redirect', to: 'https://' + ph + (p.slice(short.length) || '/') + search, status: 302 };
+  }
+
   // 1) 외부 서비스 프록시 (/putreceipt, /bbald_ai)
   var names = Object.keys(S.proxies);
   for (var i = 0; i < names.length; i++) {
@@ -527,8 +545,28 @@ async function routeCheck(url) {
   } catch (e) { clearTimeout(timer); return json({ ok: false, status: 0, error: '연결하지 못했어요.' }); }
 }
 
+// 호스트 전체 프록시(lagoai.): 주소는 그대로 두고 외부 서비스의 같은 경로를 보여줘요.
+function hostProxy(request, url, r, host) {
+  const target = new URL(r.path, r.origin);
+  target.search = url.search;
+  const out = new Headers({ 'x-middleware-rewrite': target.toString() });
+  const keys = [];
+  request.headers.forEach(function (v, k) {
+    if (k === 'host') return;
+    // 이 주소에서 보낸 요청만 원본 주소로 바꿔요(원본의 같은 출처 검사 통과). 다른 사이트의 Origin 은 그대로 둬요.
+    if ((k === 'origin' || k === 'referer') && (v === 'https://' + host || v.indexOf('https://' + host + '/') === 0)) v = r.origin + v.slice(8 + host.length);
+    out.set('x-middleware-request-' + k, v); keys.push(k);
+  });
+  out.set('x-middleware-override-headers', keys.join(','));
+  return new Response(null, { headers: out });
+}
+
 export default async function middleware(request) {
   const url = new URL(request.url);
+  const reqHost = String(request.headers.get('host') || url.hostname).toLowerCase().replace(/:\d+$/, '');
+  const proxied = (SITE.hosts.proxyHosts || {})[reqHost];
+  if (proxied) return hostProxy(request, url, { origin: proxied.origin, path: url.pathname }, reqHost);
+  if (url.pathname.startsWith('/api')) return undefined; // 서버 함수·API 프록시는 vercel.json 이 처리해요
   if (url.pathname === '/_pal/route-check' && request.method === 'GET') return routeCheck(url);
   const blocked = korailFileBlock(request, url);
   if (blocked) return blocked;

@@ -238,337 +238,739 @@
     {
       "source": "/download",
       "destination": "/pal_monitor",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/download.html",
       "destination": "/pal_monitor",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_monitor.html",
       "destination": "/pal_monitor",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_monitor_terms",
       "destination": "/pal_monitor/terms",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_monitor_terms.html",
       "destination": "/pal_monitor/terms",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/guide",
       "destination": "/pal_monitor/guide",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/guide.html",
       "destination": "/pal_monitor/guide",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/guide.pdf",
       "destination": "/pal_monitor/guide.pdf",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/changelog",
       "destination": "/pal_monitor/changelog",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/changelog.html",
       "destination": "/pal_monitor/changelog",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/unify",
       "destination": "/integration",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/unify.html",
       "destination": "/integration",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/notice/",
       "destination": "/notice",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/integration/",
       "destination": "/integration",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/palenglish",
       "destination": "/edu-palbank/english/",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/palenglish/",
       "destination": "/edu-palbank/english/",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/ktx",
       "destination": "/korail-lcd/",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/ktx/",
       "destination": "/korail-lcd/",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/ktx/index.html",
       "destination": "/korail-lcd/",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/ktx/settings",
       "destination": "/korail-lcd/settings",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/ktx/timetable",
       "destination": "/korail-lcd/timetable",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/ktx/settings.html",
       "destination": "/korail-lcd/settings.html",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/ktx/timetable.html",
       "destination": "/korail-lcd/timetable.html",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/login.html",
       "destination": "/login",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/login-g.html",
       "destination": "/login-g",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/logout.html",
       "destination": "/logout",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/devtools-blocked.html",
       "destination": "/devtools-blocked",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/signup.html",
       "destination": "/signup",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/reset-password.html",
       "destination": "/reset-password",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/verify-email.html",
       "destination": "/verify-email",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/terms.html",
       "destination": "/terms",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/privacy.html",
       "destination": "/privacy",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/app-terms.html",
       "destination": "/app-terms",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/refund.html",
       "destination": "/refund",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/support.html",
       "destination": "/support",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/services.html",
       "destination": "/services",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/home-classic.html",
       "destination": "/home-classic",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/palcss1.html",
       "destination": "/palcss1",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/test.html",
       "destination": "/test",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/2026.html",
       "destination": "/2026",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/yearend.html",
       "destination": "/yearend",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/account.html",
       "destination": "/account",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/billing.html",
       "destination": "/billing",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/license.html",
       "destination": "/license",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_monitor/guide.html",
       "destination": "/pal_monitor/guide",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_monitor/changelog.html",
       "destination": "/pal_monitor/changelog",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_monitor/terms.html",
       "destination": "/pal_monitor/terms",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_browser.html",
       "destination": "/pal_browser",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_browser/download.html",
       "destination": "/pal_browser/download",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_browser/terms.html",
       "destination": "/pal_browser/terms",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_browser/app-auth.html",
       "destination": "/pal_browser/app-auth",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_browser/changelog.html",
       "destination": "/pal_browser/changelog",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_browser/update.html",
       "destination": "/pal_browser/update",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_browser/link.html",
       "destination": "/pal_browser/link",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal_browser/admin.html",
       "destination": "/pal_browser/admin",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/sso-bridge.html",
       "destination": "/sso-bridge",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/paldrive/admin.html",
       "destination": "/paldrive/admin",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/paldrive/share.html",
       "destination": "/paldrive/share",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/integration.html",
       "destination": "/integration",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/notice.html",
       "destination": "/notice",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/pal-ad-test.html",
       "destination": "/pal-ad-test",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/guardian.html",
       "destination": "/guardian",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/guardian-mail.html",
       "destination": "/guardian-mail",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/console.html",
       "destination": "/console",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/clawdWidget.html",
       "destination": "/clawdWidget",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/ClawdWidget.html",
       "destination": "/ClawdWidget",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     },
     {
       "source": "/clawdwidget.html",
       "destination": "/clawdwidget",
-      "permanent": true
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
     }
   ],
   "functions": {
