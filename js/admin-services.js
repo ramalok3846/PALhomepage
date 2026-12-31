@@ -40,7 +40,7 @@ export function init(ctx) {
     root.append(
       h('section', { class: 'bl-card' }, h('h3', { text: 'LAGO AI · 통합 안내 팝업' }),
         h('p', { class: 'ac-note', text: 'lagoai.ramalok.kr 에 뜨는 팝업이에요. 저장하면 새로 여는 화면부터 적용돼요.' }),
-        h('div', { class: 'bl-form' }, field('팝업 사용', on), field('제목', title), field('내용', body), field('버튼 글자 (비우면 버튼 없음)', btnText), field('버튼 주소', url), field('보여 주는 주기', freq)),
+        h('div', { class: 'bl-form' }, field('팝업 사용', on), field('제목', title), field('내용 (한 줄이 한 항목)', body), field('버튼 글자 (비우면 버튼 없음)', btnText), field('버튼 주소', url), field('보여 주는 주기', freq)),
         h('div', { class: 'ai-row' }, save)),
       h('section', { class: 'bl-card' }, h('h3', { text: '서비스별 관리자 화면' }),
         h('div', { class: 'ai-row', style: 'flex-wrap:wrap' }, LINKS.map(([name, href]) => h('a', { class: 'btn btn-ghost btn-sm', href, target: '_blank', rel: 'noopener', text: name })))));

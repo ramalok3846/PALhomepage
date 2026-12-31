@@ -17,12 +17,24 @@
       add(f, 'a', 'btn pri', FORMS[id][2]).href = '/pal-login';
     });
   }
-  // ---- PAL 공통 색 · "PAL / LAGO" 표기 (PAL 이 항상 앞) ----
+  // ---- PAL 공통 색 · "PAL · LAGO" 표기 (PAL 이 항상 앞) ----
   var css = document.createElement('style');
   css.textContent = '.brand{background:linear-gradient(155deg,#071640 0%,#0B1F55 42%,#2F3189 70%,var(--pal,#7B6CDA) 100%)!important}' +
-    '.pal-co{display:inline-flex;align-items:center;gap:.35em;vertical-align:middle;margin-right:.35em}.pal-co img{display:block;width:auto}.pal-co i{font-style:normal;font-weight:300;opacity:.55}.pal-wm{display:inline-flex;align-items:center}' +
-    '.pal-pop{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:rgba(10,14,40,.55)}.pal-pop>div{width:100%;max-width:420px;max-height:86vh;overflow:auto;background:#fff;color:#1b1b2f;border-radius:18px;border-top:5px solid var(--pal,#7B6CDA);padding:24px}' +
-    '.pal-pop h2{margin:0 0 10px;font-size:20px}.pal-pop p{margin:0 0 16px;font-size:14px;line-height:1.7;white-space:pre-line}.pal-pop .row{display:flex;gap:8px;flex-wrap:wrap}.pal-pop button,.pal-pop a{font:inherit;font-size:14px;font-weight:700;border-radius:999px;padding:10px 18px;border:1px solid #d9d9e8;background:#fff;color:#1b1b2f;text-decoration:none;cursor:pointer}.pal-pop a{background:var(--pal,#7B6CDA);border-color:var(--pal,#7B6CDA);color:#fff}';
+    '.pal-co{display:inline-flex;align-items:center;gap:.35em;vertical-align:middle;margin-right:.35em}.pal-co img{display:block;width:auto}.pal-co i{font-style:normal;font-weight:800;opacity:.7}.pal-wm{display:inline-flex;align-items:center}' +
+    '.pal-pop{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:rgba(7,12,36,.62);backdrop-filter:blur(3px);animation:palfade .2s ease}' +
+    '.pal-pop .win{position:relative;width:100%;max-width:440px;max-height:88vh;overflow:auto;background:#fff;color:#1b1b2f;border-radius:22px;box-shadow:0 30px 80px rgba(5,8,30,.45);animation:palup .28s ease}' +
+    '.pal-pop .hd{position:relative;padding:26px 26px 24px;color:#fff;background:linear-gradient(135deg,#071640 0%,#0B1F55 45%,#3B3796 75%,var(--pal,#7B6CDA) 100%)}' +
+    '.pal-pop .hd .lg{display:flex;align-items:center;gap:9px;margin-bottom:18px}.pal-pop .hd .lg img{display:block;height:28px;width:auto}.pal-pop .hd .lg i{font-style:normal;font-weight:800;font-size:22px;opacity:.7}.pal-pop .hd .lg svg{color:#fff}' +
+    '.pal-pop .kick{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.16);margin-bottom:10px}' +
+    '.pal-pop h2{margin:0;font-size:23px;line-height:1.35;color:#fff}' +
+    '.pal-pop .x{position:absolute;top:14px;right:14px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:20px;line-height:1;cursor:pointer}' +
+    '.pal-pop .bd{padding:20px 26px 6px}.pal-pop ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}' +
+    '.pal-pop li{position:relative;padding:12px 14px 12px 34px;border-radius:12px;background:#f5f4fc;font-size:14px;line-height:1.6}' +
+    '.pal-pop li:before{content:"";position:absolute;left:15px;top:20px;width:8px;height:8px;border-radius:50%;background:var(--pal,#7B6CDA)}' +
+    '.pal-pop .ft{display:flex;gap:10px;padding:16px 26px 12px}.pal-pop .ft>*{flex:1;text-align:center;font:inherit;font-size:14.5px;font-weight:700;border-radius:13px;padding:13px 16px;border:1px solid #dcdaef;background:#fff;color:#1b1b2f;text-decoration:none;cursor:pointer}' +
+    '.pal-pop .ft a{background:var(--pal,#7B6CDA);border-color:var(--pal,#7B6CDA);color:#fff}' +
+    '.pal-pop .today{display:block;margin:0 auto 14px;border:0;background:none;color:#7a7a92;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}' +
+    '@keyframes palfade{from{opacity:0}}@keyframes palup{from{opacity:0;transform:translateY(16px)}}@media (prefers-reduced-motion:reduce){.pal-pop,.pal-pop .win{animation:none}}';
   (document.head || document.documentElement).appendChild(css);
   function brand() {
     var marks = document.querySelectorAll('svg.wm:not([data-pal])');
@@ -32,13 +44,13 @@
       var wrap = document.createElement('span'); wrap.className = 'pal-wm';
       var co = document.createElement('span'); co.className = 'pal-co';
       var img = document.createElement('img'); img.alt = 'PAL'; img.src = svg.closest('.brand') ? '/brand/pal-logo-white.svg' : '/brand/pal-logo.svg'; img.style.height = Math.round(h * 1.25) + 'px';
-      co.appendChild(img); add(co, 'i', '', '/').style.fontSize = h + 'px';
+      co.appendChild(img); add(co, 'i', '', '·').style.fontSize = h + 'px';
       svg.parentNode.insertBefore(wrap, svg); wrap.appendChild(co); wrap.appendChild(svg);
     });
     Array.prototype.forEach.call(document.querySelectorAll('small'), function (s) {
-      if (s.childElementCount === 0 && /©\s*(\d{4}\s*)?LAGO/.test(s.textContent)) s.textContent = s.textContent.replace(/LAGO/, 'PAL / LAGO');
+      if (s.childElementCount === 0 && /©\s*(\d{4}\s*)?LAGO/.test(s.textContent)) s.textContent = s.textContent.replace(/LAGO/, 'PAL · LAGO');
     });
-    if (document.title.indexOf('LAGO') >= 0 && document.title.indexOf('PAL') < 0) document.title = document.title.replace('LAGO', 'PAL / LAGO');
+    if (document.title.indexOf('LAGO') >= 0 && document.title.indexOf('PAL') < 0) document.title = document.title.replace('LAGO', 'PAL · LAGO');
   }
 
   // ---- 통합 안내 팝업: 관리자 > 서비스 관리 > LAGO AI (settings/lago) ----
@@ -46,21 +58,44 @@
   function popup(cfg) {
     var c = Object.assign({}, POPUP, cfg || {});
     if (c.enabled === false) return;
-    var key = 'pal_lago_pop', mark = c.version + ':' + (c.frequency === 'daily' ? new Date().toDateString() : '');
-    try { if (c.frequency !== 'always' && localStorage.getItem(key) === mark) return; } catch (e) {}
+    var key = 'pal_lago_pop', today = c.version + ':' + new Date().toDateString(), once = c.version + ':once';
+    try {
+      var saved = localStorage.getItem(key);
+      if (c.frequency === 'once' && saved === once) return;
+      if (saved === today || (c.frequency === 'daily' && sessionStorage.getItem(key) === today)) return;
+    } catch (e) {}
     var back = document.createElement('div'); back.className = 'pal-pop';
-    var box = add(back, 'div', '', ''); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-    add(box, 'h2', '', String(c.title || ''));
-    add(box, 'p', '', String(c.body || ''));
-    var row = add(box, 'div', 'row', '');
-    function close() { try { localStorage.setItem(key, mark); } catch (e) {} back.remove(); }
-    if (c.button && /^(https:\/\/|\/(?!\/))/.test(c.url || '')) { var a = add(row, 'a', '', c.button); a.href = c.url; a.addEventListener('click', close); }
-    add(row, 'button', '', '확인').addEventListener('click', close);
+    var win = add(back, 'div', 'win', ''); win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-label', String(c.title || ''));
+    var hd = add(win, 'div', 'hd', '');
+    var lg = add(hd, 'div', 'lg', '');
+    var img = add(lg, 'img', '', ''); img.src = '/brand/pal-logo-white.svg'; img.alt = 'PAL';
+    add(lg, 'i', '', '·');
+    var word = document.querySelector('svg.wm');
+    if (word) { var w = word.cloneNode(true); w.setAttribute('data-pal', '1'); w.setAttribute('height', '22'); w.setAttribute('width', '71'); w.style.color = '#fff'; lg.appendChild(w); }
+    else add(lg, 'b', '', 'LAGO');
+    add(hd, 'span', 'kick', '통합 안내'); add(hd, 'h2', '', String(c.title || ''));
+    var list = add(add(win, 'div', 'bd', ''), 'ul', '', '');
+    String(c.body || '').split('\n').forEach(function (line) { line = line.replace(/^\s*[-·•]\s*/, '').trim(); if (line) add(list, 'li', '', line); });
+    var ft = add(win, 'div', 'ft', '');
+    function close(mark) {
+      try {
+        if (c.frequency === 'once') localStorage.setItem(key, once);
+        else if (mark) localStorage.setItem(key, today);
+        else sessionStorage.setItem(key, today);
+      } catch (e) {}
+      document.removeEventListener('keydown', onKey); back.remove();
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    var ok = add(ft, 'button', '', '확인'); ok.type = 'button'; ok.addEventListener('click', function () { close(); });
+    if (c.button && /^(https:\/\/|\/(?!\/))/.test(c.url || '')) { var a = add(ft, 'a', '', c.button); a.href = c.url; a.addEventListener('click', function () { close(); }); }
+    var t = add(win, 'button', 'today', '오늘 하루 보지 않기'); t.type = 'button'; t.addEventListener('click', function () { close(true); });
+    var x = add(hd, 'button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', function () { close(); });
+    document.addEventListener('keydown', onKey);
     document.body.appendChild(back);
   }
   function loadPopup() {
     fetch('https://pal-inte-db-default-rtdb.asia-southeast1.firebasedatabase.app/settings/lago/popup.json', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; }).then(popup, function () { popup(null); });
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { setTimeout(function () { popup(c); }, 900); }, function () { popup(null); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadPopup); else loadPopup();
   new MutationObserver(function () { swap(); brand(); }).observe(document.documentElement, { childList: true, subtree: true });
