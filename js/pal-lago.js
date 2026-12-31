@@ -2,6 +2,11 @@
  * LAGO 의 로그인·가입 화면은 그대로 두되 입력 칸을 "PAL 계정으로 로그인" 버튼(/pal-login)으로 바꿔요. 로그아웃도 PAL 로그아웃으로 보내요. */
 (function () {
   'use strict';
+  // 새해 기간에는 탭 아이콘도 새해 아이콘으로 (~2027-02-10)
+  if (Date.now() >= Date.UTC(2026, 11, 31, 15) && Date.now() <= Date.UTC(2027, 1, 10, 14, 59, 59)) document.addEventListener('DOMContentLoaded', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('link[rel~="icon"]'), function (l) { l.rel = 'alternate icon'; });
+    var l = document.createElement('link'); l.rel = 'icon'; l.type = 'image/svg+xml'; l.href = '/brand/newyear/icon.svg?v=20270101'; document.head.appendChild(l);
+  });
   function hint() { try { return !!localStorage.getItem('lago_fbhint'); } catch (e) { return false; } }
   var FORMS = { loginForm: ['LAGO에 오신 걸 환영해요', 'PAL 계정으로 로그인하고 대화를 이어가세요', 'PAL 계정으로 로그인'], joinForm: ['LAGO 시작하기', 'LAGO는 PAL 계정으로 써요. 계정이 없으면 다음 화면에서 가입할 수 있어요', 'PAL 계정으로 시작하기'] };
   function add(parent, tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; n.textContent = text; parent.appendChild(n); return n; }
