@@ -48,7 +48,7 @@
   function showLogin() {
     gate(el('h1', {}, 'PAL Mail'), el('p', {}, 'PAL 아이디가 그대로 메일 주소가 돼요. PAL 계정으로 로그인해 주세요.'),
       btn('PAL 계정으로 로그인', async () => {
-        try { if (!window.PalSSO) throw 0; const r = await window.PalSSO.login({ popup: true, redirect: here(), service: 'palmail' }); if (r && r.user) location.reload(); } catch (e) { location.href = '/login?redirect=' + encodeURIComponent(here()) + '&service=palmail'; }
+        try { if (!window.PalSSO) throw 0; const r = await window.PalSSO.login({ popup: true, redirect: here(), service: 'palmail' }); if (r && r.user) location.reload(); } catch (e) { if (window.PalSSO) window.PalSSO.login({ redirect: here(), service: 'palmail' }); else location.href = '/login?redirect=' + encodeURIComponent(here()) + '&service=palmail'; }
       }, 'ds-btn ds-btn--primary'),
       el('a', { class: 'ds-btn', href: '/signup?redirect=' + encodeURIComponent(here()) }, '가입하기'));
   }
@@ -458,8 +458,8 @@
     const ok = window.palAuth || await new Promise((res) => { window.addEventListener('pal-firebase-ready', () => res(true), { once: true }); setTimeout(() => res(!!window.palAuth), 8000); });
     if (!ok) return gate(el('h1', {}, '연결하지 못했어요'), el('p', {}, '인터넷 연결을 확인한 뒤 다시 열어 주세요.'), btn('다시 열기', () => location.reload(), 'ds-btn ds-btn--primary'));
     let user = await new Promise((res) => { let d = false; window.palAuth.onAuthStateChanged((u) => { if (!d) { d = true; res(u); } }); setTimeout(() => { if (!d) { d = true; res(null); } }, 6000); });
-    if (!user) user = await new Promise((res) => { window.addEventListener('pal-sso-signed-in', () => res(window.palAuth.currentUser()), { once: true }); setTimeout(() => res(null), 1800); });
-    if (!user) return showLogin();
+    if (!user) user = await new Promise((res) => { window.addEventListener('pal-sso-signed-in', () => res(window.palAuth.currentUser()), { once: true }); setTimeout(() => res(window.palAuth.currentUser()), location.hostname === 'mail.ramalok.kr' ? 8000 : 1800); });
+    if (!user) { window.addEventListener('pal-sso-signed-in', () => location.reload(), { once: true }); return showLogin(); }
     const uid = user.uid; window.palAuth.onAuthStateChanged((u) => { if (!u || u.uid !== uid) location.reload(); });
     try { const me = await api('status'); if (me.active) { await enter(me); fromDrive(); } else showStart(me); }
     catch (e) { gate(el('h1', {}, '메일함을 열지 못했어요'), el('p', {}, e.message), btn('다시 시도', () => location.reload(), 'ds-btn ds-btn--primary'), el('a', { class: 'ds-btn', href: '/' }, 'PAL 홈으로')); }
