@@ -55,9 +55,8 @@
         if ((waited += 300) > 8000) return fail();
         return setTimeout(step, 300);
       }
-      var go = function () { window.PalSSO.login({ redirect: here }); };
-      if (out === 'sync') return P.signOut().catch(function () {}).then(go);
-      go();
+      if (out === 'sync') return P.signOut().catch(function () {}).then(function () { location.replace('/login'); });
+      window.PalSSO.login({ redirect: here });
     })();
   }).catch(fail);
 })();
