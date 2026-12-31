@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>아이 관리 — PAL</title>
+<title>보호자 · 자녀 관리 — PAL</title>
 <meta name="description" content="법정대리인이 아이의 PAL Mail 외부 메일을 관리하는 페이지입니다.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#7B6CDA">
@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/css/widgets.css?v=20261129c">
 <link rel="stylesheet" href="/css/auth.css?v=20261217a">
 <link rel="stylesheet" href="/css/landing.css?v=20261221f">
-<style>#gm-list .au-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#gm-list input{flex:1 1 100%;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--line, #ccc);border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:16px;box-sizing:border-box}#gm-list button{flex:0 0 auto}#gm-manage select,#gm-manage input[type=text],#gm-manage input[type=number]{width:100%;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;padding:0 12px;border:1px solid #ccc;border-radius:10px;background:transparent;color:inherit}.ax,.ax-main,.ax-card{min-width:0;max-width:100%;box-sizing:border-box}</style>
+<style>#gm-list .au-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#gm-list input{flex:1 1 100%;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--line, #ccc);border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:16px;box-sizing:border-box}#gm-list button{flex:0 0 auto}.gm-kid{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;margin-bottom:8px;border:1px solid var(--line,#ccc);border-radius:12px}.gm-kid.on{border-color:var(--pal,#7B6CDA)}.gm-kid span{flex:1;font-size:13px;opacity:.75}#gm-manage select,#gm-manage input[type=text],#gm-manage input[type=number]{width:100%;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;padding:0 12px;border:1px solid #ccc;border-radius:10px;background:transparent;color:inherit}.ax,.ax-main,.ax-card{min-width:0;max-width:100%;box-sizing:border-box}</style>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 <script src="/js/pal-shield.js?v=20261218d"></script>
 <script src="/js/pal-brand.js?v=20261228b" defer></script>
@@ -46,14 +46,17 @@
   </aside>
   <main class="ax-main">
     <div class="ax-card su-card" id="gd-card">
-      <h1 id="gd-h1">아이 관리</h1>
+      <h1 id="gd-h1">보호자 · 자녀 관리</h1>
       <p class="au-sub" id="gd-sub">만 14세 미만 아이의 PAL Mail 외부 메일과 PAL Drive 사용을 보호자가 정해요.</p>
       <div class="au-msg" id="gd-msg" role="alert"></div>
+      <div id="gm-kids" hidden></div>
+      <div id="gm-none" hidden><p class="au-sub">설정할 아이를 위 목록에서 골라 주세요. 만 14세가 되면 이용 제한은 자동으로 풀리고, <b>자녀 독립</b>으로 보호자 연결을 끝낼 수 있어요.</p></div>
       <div id="gd-loading"><p class="au-sub">확인하는 중이에요…</p></div>
       <form id="gd-email-form" hidden novalidate>
         <p class="au-sub">가입 동의 때 쓴 <b>보호자 이메일</b>을 적어 주세요. 그 주소로 확인 링크를 보내요.</p>
         <label class="au-fld fic fic-mail"><span>보호자 이메일</span><input id="gd-email" type="email" autocomplete="email" inputmode="email" required></label>
         <button class="au-btn pri go" type="submit">확인 메일 받기</button>
+        <p class="au-sub">보호자 이메일과 같은 PAL 계정이 있으면 <a href="/login?redirect=%2Ffamily">PAL 계정으로 로그인</a>해도 돼요.</p>
       </form>
       <div id="gm-manage" hidden>
         <dl class="au-kv" id="gm-summary"></dl>
@@ -116,6 +119,6 @@
 <script src="/js/landing.js?v=20261227b"></script>
 
 <script>window.PAL_ALLOW_MINOR = true;</script>
-<script type="module" src="/js/guardian-mail.js?v=20261225c"></script>
+<script type="module" src="/js/guardian-mail.js?v=20261231f"></script>
 </body>
 </html>

@@ -1,13 +1,15 @@
-// 아이 관리(/guardian-mail?c=아이UID) — 가입 동의와 같은 이메일 링크 로그인으로 보호자를 확인하고, 외부 메일 허용을 관리해요.
+// 통합 보호자 · 자녀 관리(/family, ?c=아이UID. 예전 주소 /guardian-mail 도 같아요) — 가입 동의와 같은 이메일 링크 로그인으로 보호자를 확인하고, 외부 메일 허용을 관리해요.
 // 권한 확인은 서버(lib/palmail-guardian.js)가 해요.
+import '/js/firebase-init.js?v=20261214b';
 const P = window.palAuth;
 const $ = (s) => document.querySelector(s);
 const childUid = (new URLSearchParams(location.search).get('c') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 128);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const KEY = 'pal_guardian_email';
-const HERE = location.origin + '/guardian-mail?c=' + encodeURIComponent(childUid);
+const HERE = location.origin + '/family' + (childUid ? '?c=' + encodeURIComponent(childUid) : '');
+const pick = (uid) => location.origin + '/family?c=' + encodeURIComponent(uid);
 const msg = (t, ok) => { const m = $('#gd-msg'); m.textContent = t || ''; m.className = 'au-msg' + (ok === 'info' ? ' info' : ok ? ' ok' : ''); };
-const only = (id) => ['#gd-loading', '#gd-email-form', '#gm-manage', '#gd-done'].forEach((s) => { $(s).hidden = s !== id; });
+const only = (id) => ['#gd-loading', '#gd-email-form', '#gm-manage', '#gm-none', '#gd-done'].forEach((s) => { $(s).hidden = s !== id; });
 const done = (title, text) => { only('#gd-done'); msg(''); $('#gd-done-title').textContent = title; $('#gd-done-text').textContent = text; };
 let version = '', max = 20;
 const SWITCHES = ['upload', 'preview', 'download', 'remove', 'shareIn', 'shareOut', 'link'];
@@ -17,7 +19,7 @@ const needsAgree = () => { const d = driveData(); return $('#gm-on').checked || 
 const sync = () => { $('#dr-detail').hidden = $('#dr-mode').value !== 'partial'; $('#gm-agree').hidden = !needsAgree(); };
 
 async function api(data) {
-  const r = await fetch('/api/palmail', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (await P.getIdToken(true)) }, body: JSON.stringify({ ...data, child: childUid }) });
+  const r = await fetch('/api/palmail', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (await P.getIdToken(true)) }, body: JSON.stringify({ child: childUid, ...data }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.message || '처리하지 못했어요. 잠시 후 다시 해 주세요.'), { code: j.error });
   return j;
@@ -46,10 +48,41 @@ function show(r) {
   $('#gm-manage').onchange = sync; sync();
 }
 
+function children(list) {
+  const box = $('#gm-kids'); box.textContent = ''; box.hidden = false;
+  const h = document.createElement('h3'); h.textContent = '연결된 아이'; box.append(h);
+  if (!list.length) { const p = document.createElement('p'); p.className = 'au-sub'; p.textContent = '이 이메일에 연결된 아이가 없어요. 가입 동의 메일을 받은 보호자 이메일로 로그인해 주세요.'; box.append(p); return; }
+  const STATUS = { approved: '동의 완료', pending: '동의 대기', rejected: '동의 안 함' };
+  list.forEach((c) => {
+    const row = document.createElement('div'); row.className = 'gm-kid' + (c.uid === childUid ? ' on' : '');
+    const name = document.createElement('b'); name.textContent = c.id || '(아이디 없음)';
+    const info = document.createElement('span'); info.textContent = (c.age != null ? '만 ' + c.age + '세 · ' : '') + STATUS[c.status] + (c.canRelease ? ' · 독립 가능' : '');
+    row.append(name, info);
+    const link = (text, href) => { const a = document.createElement('a'); a.className = 'au-btn'; a.href = href; a.textContent = text; row.append(a); };
+    if (c.status === 'approved') link('설정 관리', pick(c.uid));
+    if (c.status === 'pending') link('동의하러 가기', '/guardian?c=' + encodeURIComponent(c.uid));
+    if (c.canRelease) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'au-btn danger'; b.textContent = '자녀 독립';
+      b.onclick = async () => {
+        if (!confirm('이 아이를 독립 처리할까요?\n보호자 연결, 보호 설정, 보호자 정보가 지워지고 되돌릴 수 없어요.')) return;
+        b.disabled = true;
+        try { await api({ action: 'guardianRelease', child: c.uid, confirm: true }); alert('독립 처리했어요.'); location.href = '/family'; }
+        catch (e) { msg(e.message); b.disabled = false; }
+      };
+      row.append(b);
+    }
+    box.append(row);
+  });
+}
+
 async function load() {
   only('#gd-loading');
-  try { show(await api({ action: 'guardianGet' })); }
-  catch (e) {
+  try {
+    const r = await api({ action: 'guardianList' });
+    children(r.children);
+    if (childUid && r.children.some((c) => c.uid === childUid && c.status === 'approved')) show(await api({ action: 'guardianGet' }));
+    else only('#gm-none');
+  } catch (e) {
     if (e.code === 'not_guardian' || e.code === 'reauth_required') { await P.signOut().catch(() => {}); only('#gd-email-form'); return msg(e.message); }
     done('관리할 수 없어요', e.message);
   }
@@ -65,7 +98,7 @@ $('#gm-save').onclick = async () => {
   catch (e) { msg(e.message); }
   $('#gm-save').disabled = false;
 };
-$('#gm-out').onclick = async () => { await P.signOut().catch(() => {}); done('끝났어요', '다시 관리하려면 이 주소에서 이메일 확인을 한 번 더 해 주세요.'); };
+$('#gm-out').onclick = async () => { await P.signOut().catch(() => {}); $('#gm-kids').hidden = true; done('끝났어요', '다시 관리하려면 이 주소에서 이메일 확인을 한 번 더 해 주세요.'); };
 
 async function signInWithLink(email) {
   only('#gd-loading'); msg('');
@@ -77,7 +110,6 @@ async function signInWithLink(email) {
 }
 
 (function start() {
-  if (!childUid) return done('잘못된 링크예요', '아이의 PAL Mail 설정에서 보낸 링크를 열어 주세요.');
   $('#gd-email-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = $('#gd-email').value.trim().toLowerCase();
