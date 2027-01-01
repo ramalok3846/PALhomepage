@@ -156,7 +156,9 @@ const SITE = {
         "pages": {
           "/": "/paldrive/index.html",
           "/admin": "/paldrive/admin.html",
-          "/share": "/paldrive/share.html"
+          "/share": "/paldrive/share.html",
+          "/desktop": "/paldrive/desktop.html",
+          "/link": "/paldrive/link.html"
         }
       },
       "mail.ramalok.kr": {
@@ -243,6 +245,8 @@ const SITE = {
       "/sso-bridge": "/site/sso-bridge.html",
       "/paldrive/admin": "/paldrive/admin.html",
       "/paldrive/share": "/paldrive/share.html",
+      "/paldrive/desktop": "/paldrive/desktop.html",
+      "/paldrive/link": "/paldrive/link.html",
       "/integration": "/site/integration.html",
       "/notice": "/site/notice.html",
       "/pal-ad-test": "/site/pal-ad-test.html",

@@ -150,6 +150,14 @@
       "destination": "/paldrive/share"
     },
     {
+      "source": "/paldrive/desktop",
+      "destination": "/paldrive/desktop"
+    },
+    {
+      "source": "/paldrive/link",
+      "destination": "/paldrive/link"
+    },
+    {
       "source": "/integration",
       "destination": "/site/integration"
     },
@@ -869,6 +877,28 @@
     {
       "source": "/paldrive/share.html",
       "destination": "/paldrive/share",
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
+    },
+    {
+      "source": "/paldrive/desktop.html",
+      "destination": "/paldrive/desktop",
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "lagoai.ramalok.kr"
+        }
+      ]
+    },
+    {
+      "source": "/paldrive/link.html",
+      "destination": "/paldrive/link",
       "permanent": true,
       "missing": [
         {

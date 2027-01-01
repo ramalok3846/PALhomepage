@@ -1,9 +1,11 @@
 # PAL Drive (`/paldrive/`)
 
-PAL 계정으로 파일을 올리고 내려받는 저장소예요. 지금은 3단계: 올리기(끌어다 놓기) · 내려받기 · 폴더 · 이름 바꾸기 · 휴지통 · 검색(이름) · 미리보기 · 공유(링크 · PAL 아이디 · PAL Mail) · 사용량.
+PAL 계정으로 파일을 올리고 내려받는 저장소예요. 올리기(끌어다 놓기 · 폴더째) · 내려받기 · 폴더 · 이름 바꾸기 · 옮기기(끌어서 폴더에 놓기) · 휴지통 · 검색(이름) · 미리보기 · 공유(링크 · PAL 아이디 · PAL Mail) · 사용량.
 
 ## 한도 (`lib/paldrive-core.js` 의 `LIMIT`)
-1인당 1GB · 파일 하나 100MB · 하루 업로드 2GB · 파일과 폴더 합쳐 1000개 · 폴더 10단계. 삭제하면 휴지통으로 가고 30일 뒤(그 사용자가 다시 들어올 때) 완전히 지워져요. 휴지통도 용량에 들어가요. 
+1인당 1GB · 파일 하나 100MB · 하루 업로드 2GB · 파일과 폴더 합쳐 1000개 · 폴더 10단계. 삭제하면 휴지통으로 가고 30일 뒤(그 사용자가 다시 들어올 때) 완전히 지워져요. 휴지통도 용량에 들어가요.
+
+**관리자 계정**(`admins` 에 있는 계정, 등급 무관)은 파일 크기 · 저장 공간 · 하루 양 · 개수 제한이 없어요. 차단 확장자와 악성 파일 검사는 그대로예요. 저장소 요금은 쓴 만큼 나와요.
 
 ## 미리보기
 | 종류 | 형식 | 비고 |
@@ -11,7 +13,25 @@ PAL 계정으로 파일을 올리고 내려받는 저장소예요. 지금은 3�
 | 사진 | png jpg jpeg webp gif bmp svg | SVG 는 `<img>` 로만 (스크립트가 돌지 않게) |
 | PDF | pdf | 휴대폰에서 안 보이면 "새 탭" |
 | 동영상 · 오디오 | mp4 webm mkv · m4a aac mp3 | 브라우저가 못 푸는 코덱(특히 mkv)은 내려받기 |
-| 글 · 문서 | txt md csv json 등 · doc docx pptx xlsx odt odp ods hwp hwpx | 글만 보여요(모양·그림 없음). 20MB 까지. `/js/pal-filetext.js` 를 같이 써요. **CORS 에 GET 이 필요해요** |
+| 한글 | hwp hwpx | 쪽 모양 그대로 (rhwp). 못 그리면 글만 |
+| 워드 | docx | 모양 그대로 (docx-preview). 못 그리면 글만 |
+| 표 | xlsx ods csv tsv | 시트별 표 |
+| MCP | mcp.json .mcp · mcpb dxt | 서버 설정 · 묶음 정보를 카드로 |
+| 압축 | zip | 안에 든 파일 목록만 |
+| 글 · 코드 | txt md json yaml bat sh py js 등 | md 는 꾸며서, json 은 정리해서. 원문도 볼 수 있어요 |
+| 그 밖의 문서 | doc pptx odt odp | 글만 (모양 · 그림 없음) |
+
+문서는 50MB 까지, 스크립트가 돌지 않는 칸(sandbox iframe) 안에서 그려요. 쓰는 프로그램과 사용 조건: `paldrive/vendor/README.md`. **CORS 에 GET 이 필요해요.**
+
+## 데스크톱 앱 (`apps/pal-drive-desktop/`, Rust · Windows)
+받는 곳 `/paldrive/desktop`, 로그인 연결 `/paldrive/link` (PALbrowser 와 같은 기기 연결 방식).
+- **창**: Windows 파일 탐색기 화면(IExplorerBrowser)을 그대로 넣었어요. 더블클릭 실행(exe · bat) · 드래그 · 오른쪽 클릭이 탐색기와 같아요.
+- **탐색기**: 왼쪽 목록에 PAL Drive 가 나오고, `%USERPROFILE%\PAL Drive` 를 `P:` 로 이어요(쓰는 중이면 다음 글자). 관리자 권한 터미널에서는 `P:` 가 안 보여요.
+- **터미널**: `paldrive run · install · sync · status · path · terminal · login · logout · help`. `install linux` 는 WSL, 나머지는 winget 이고 **PC 에** 설치돼요.
+- **동기화**(`src/sync.rs`): 서버의 `rev` 가 바뀌었을 때만 목록을 받아요. 지운 것은 드라이브 휴지통 / PC 의 `.paldrive\removed` 에 30일. 양쪽에서 고치면 둘 다 남겨요. `*.tmp` · `~$*` 등은 안 올려요.
+- **시험**: `cargo build --features dev && node tests/sync.mjs` (진짜 서버 코드 + 가짜 저장소). 화면은 `node scripts/paldrive-dev.mjs`.
+- **배포**: main 에 올리면 `pal-drive-desktop` 워크플로가 만들어 Storage `releases/apps/PALDriveSetup.exe` 에 넣어요(GitHub Secrets 4개 필요). 새 버전은 `Cargo.toml` 과 `paldrive/desktop.json` 의 버전을 같이 올려요.
+- 게시자 서명이 없어서 처음 열 때 SmartScreen 경고가 나올 수 있어요.
 
 ## 공유
 - **링크**: 파일만, 1·7·30일. 로그인 없이 열려요(`paldrive/share.html#토큰`). 링크 하나는 하루 50번까지. 이메일 인증한 회원만.

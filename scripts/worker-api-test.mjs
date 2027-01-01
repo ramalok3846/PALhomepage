@@ -873,7 +873,8 @@ setAt('users/M2/consent', null);
 {
   ['PB1', 'PB2', 'PB3', 'PBE'].forEach((u) => addUser(u, {})); setAt('admins/PBE', true); setAt('adminRoles/PBE', { grade: 'editor' }); // 앞 테스트에서 일부 계정을 지웠으니 이 구역 전용 회원을 새로 만들어요
   const pb = (body, token) => api('/api/download', token, body);
-  let r = await pb({ action: 'link-start' });
+  let r = await pb({ action: 'link-start', app: 'paldrive' }); ok(new URL(r.body.verifyUrl).pathname === '/paldrive/link', '앱 연결: PAL Drive 앱은 드라이브 연결 화면으로');
+  r = await pb({ action: 'link-start' });
   ok(r.status === 200 && /^[A-Z2-9]{8}$/.test(r.body.code) && r.body.secret.length >= 30 && r.body.verifyUrl.endsWith('/pal_browser/link?code=' + r.body.code), '앱 연결: 코드(8자)와 비밀값을 만들어 줌');
   const code = r.body.code, secret = r.body.secret;
   ok(tree.palBrowser.links[code].h && !JSON.stringify(tree.palBrowser.links[code]).includes(secret), '앱 연결: 비밀값은 해시로만 저장');

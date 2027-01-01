@@ -1,0 +1,67 @@
+# PAL Drive 데스크톱(EXE, Rust) — 시험하고 만들어요. main 이면 사이트(/paldrive/desktop)에서 받는 파일을 바꿔요.
+name: pal-drive-desktop
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'apps/pal-drive-desktop/**'
+      - '.github/workflows/pal-drive-desktop.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pal-drive-desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  exe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/pal-drive-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 준비 (Rust · MinGW)
+        run: |
+          rustup target add x86_64-pc-windows-gnu
+          sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
+      - name: 시험 (동기화는 진짜 서버 코드 + 가짜 저장소로)
+        run: |
+          cargo test --locked
+          cargo build --locked --features dev
+          node tests/sync.mjs
+      - name: EXE 만들기
+        run: |
+          cargo build --locked --release --target x86_64-pc-windows-gnu
+          mkdir -p out && cp target/x86_64-pc-windows-gnu/release/pal-drive.exe out/PALDriveSetup.exe
+          ls -l out && sha256sum out/PALDriveSetup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PALDriveSetup
+          path: apps/pal-drive-desktop/out/PALDriveSetup.exe
+          if-no-files-found: error
+      - name: 사이트에 올릴 준비 (main 이고 GitHub Secrets 4개가 모두 있을 때만)
+        id: up
+        env:
+          CE: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          PK: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+          PID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+        run: |
+          if [ "${GITHUB_REF}" = "refs/heads/main" ] && [ -n "$CE" ] && [ -n "$PK" ] && [ -n "$PID" ] && [ -n "$BUCKET" ]; then
+            node -e 'const fs=require("fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/sa.json",JSON.stringify({type:"service_account",project_id:process.env.PID,client_email:process.env.CE,private_key:process.env.PK.replace(/\\n/g,"\n")}))'
+            echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "main 이 아니거나 Secrets 가 없어 사이트에는 올리지 않아요 (Actions 산출물로만 받을 수 있어요)."
+          fi
+      - name: 사이트(Firebase Storage releases/apps)에 올리기
+        if: steps.up.outputs.ok == 'true'
+        uses: google-github-actions/upload-cloud-storage@v2
+        with:
+          path: apps/pal-drive-desktop/out/PALDriveSetup.exe
+          destination: ${{ secrets.FIREBASE_STORAGE_BUCKET }}/releases/apps
+          process_gcloudignore: false

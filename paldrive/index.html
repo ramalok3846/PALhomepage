@@ -9,46 +9,50 @@
 <meta name="referrer" content="same-origin">
 <link rel="icon" type="image/svg+xml" href="/brand/svc/paldrive.svg">
 <link rel="stylesheet" href="/css/pal-theme.css">
-<link rel="stylesheet" href="/paldrive/css/app.css?v=20261225b">
-<script src="/js/pal-move.js?v=20261225b"></script>
+<link rel="stylesheet" href="/paldrive/css/app.css?v=20270101b">
 <script type="module" src="/js/firebase-init.js?v=20261214b"></script>
 <script src="/js/pal-sso.js?v=20261224a"></script>
 <script src="/js/pal-analytics.js" defer></script>
 <script src="/js/view-guard.js?v=20261129d" defer></script>
 <script src="/js/pal-shield.js?v=20261218d"></script>
 <script src="/js/pal-filetext.js" defer></script>
-<script src="/paldrive/js/view.js?v=20261225b" defer></script>
-<script src="/paldrive/js/app.js?v=20261231e" defer></script>
+<script src="/paldrive/js/view.js?v=20270101b" defer></script>
+<script src="/paldrive/js/app.js?v=20270101b" defer></script>
 <noscript><meta http-equiv="refresh" content="0;url=/devtools-blocked?js=off"></noscript>
 </head>
 <body class="pal-body">
 <div id="gate" class="gate"><p role="status">드라이브를 여는 중이에요…</p></div>
 <div id="app" class="app" hidden>
   <header class="top">
-    <a class="brand" href="/paldrive/"><img src="/brand/svc/paldrive.svg" alt="" width="30" height="30"><b>PAL Drive</b></a>
-    <input id="q" class="search" type="search" placeholder="파일 이름 검색" aria-label="파일 이름 검색" autocomplete="off">
+    <a class="brand" href="/paldrive/"><img src="/brand/svc/paldrive.svg" alt="" width="32" height="32"><b>PAL Drive</b></a>
+    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="드라이브에서 검색" aria-label="파일 이름 검색" autocomplete="off"></label>
     <nav class="top-links"><a id="adminLink" href="/paldrive/admin" hidden>관리</a><button class="link" id="btnGuard" type="button" hidden>보호자 설정</button><a href="/palmail/">PAL Mail</a><a href="/">PAL 홈</a><button class="link" id="btnOut" type="button">로그아웃</button></nav>
   </header>
   <aside class="side">
-    <div class="create">
-      <button class="ds-btn ds-btn--primary" id="btnUp" type="button">＋ 파일 올리기</button>
-      <button class="ds-btn" id="btnDir" type="button">새 폴더</button>
-    </div>
+    <button class="new" id="btnNew" type="button" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>새로 만들기</span></button>
     <nav class="places" aria-label="위치">
-      <button type="button" id="btnHome">내 드라이브</button>
-      <button type="button" id="btnShared">공유받음</button>
-      <button type="button" id="btnTrash">휴지통</button>
+      <button type="button" id="btnHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 3h10v10H3z"/></svg><span>내 드라이브</span></button>
+      <button type="button" id="btnRecent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8v4l3 2"/></svg><span>최근</span></button>
+      <button type="button" id="btnShared"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM3 19c0-3.3 2.7-5 6-5s6 1.7 6 5M16 5.5a3 3 0 0 1 0 5M18 14.5c2 .8 3 2.3 3 4.5"/></svg><span>공유받음</span></button>
+      <button type="button" id="btnTrash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg><span>휴지통</span></button>
     </nav>
-    <div class="use"><div class="bar" aria-hidden="true"><i id="useBar"></i></div><small id="useTxt"></small></div>
+    <div class="use"><b>저장 공간</b><div class="bar" aria-hidden="true"><i id="useBar"></i></div><small id="useTxt"></small></div>
+    <a class="desk" href="/paldrive/desktop"><b>PC 앱 받기</b><small>P: 드라이브로 폴더처럼 쓰기</small></a>
     <input id="file" type="file" multiple hidden>
+    <input id="folder" type="file" webkitdirectory hidden>
   </aside>
   <main>
     <div class="head">
       <nav id="path" class="path" aria-label="현재 폴더"></nav>
       <select id="sort" aria-label="정렬"><option value="name">이름순</option><option value="new">최신순</option><option value="size">큰 파일순</option></select>
+      <div class="mode" role="group" aria-label="보기 방식">
+        <button type="button" id="modeList" aria-label="목록으로 보기" title="목록"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <button type="button" id="modeGrid" aria-label="바둑판으로 보기" title="바둑판"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button>
+      </div>
     </div>
     <p id="notice" class="warn" role="status" hidden></p>
     <ul id="ups" class="ups" aria-live="polite"></ul>
+    <div id="cols" class="cols" aria-hidden="true"><span>이름</span><span>날짜</span><span>크기</span></div>
     <ul id="rows" class="rows"></ul>
   </main>
   <div class="drop-hint" aria-hidden="true">여기에 놓으면 올려요</div>
