@@ -295,6 +295,32 @@ await t('자녀 보호: 기본 · 차단 · 부분 허용', async () => {
   await drive.closeDrive(db, env, 'K', doFetch, () => now); await drive.closeDrive(db, env, 'Q', doFetch, () => now);
   for (const k of [...files.keys()]) files.delete(k);
 });
+await t('옮기기: 폴더 안으로 · 자기 안으로는 안 됨 · 남의 폴더 안 됨', async () => {
+  const d1 = (await call('M', { action: 'mkdir', name: '하나' })).id, d2 = (await call('M', { action: 'mkdir', name: '둘', parent: d1 })).id, other = (await call('O', { action: 'mkdir', name: 'x' })).id;
+  const r = await call('M', { action: 'upload', name: 'a.txt', size: 1 }); put(r, 1); await call('M', { action: 'done', id: r.id });
+  assert.equal((await call('M', { action: 'move', id: r.id, parent: d2 })).s, 200);
+  assert.equal((await call('M', { action: 'list' })).items.find((i) => i.id === r.id).parent, d2);
+  assert.equal((await call('M', { action: 'move', id: d1, parent: d2 })).error, 'bad_parent');
+  assert.equal((await call('M', { action: 'move', id: r.id, parent: other })).s, 404);
+  assert.equal((await call('O', { action: 'move', id: r.id, parent: '' })).s, 404);
+});
+await t('데스크톱: 바뀐 표시(rev) · 고친 파일로 바꾸면 공유 링크가 이어지고 예전 것은 휴지통', async () => {
+  const rev = async () => (await call('M', { action: 'rev' })).rev; const r0 = await rev(); assert.ok(r0); assert.equal(await rev(), r0);
+  const old = (await call('M', { action: 'list' })).items.find((i) => i.name === 'a.txt').id, k = await call('M', { action: 'link', id: old }); assert.equal(k.s, 200);
+  const r = await call('M', { action: 'upload', name: 'a.txt', size: 2, replace: old }); put(r, 2); assert.equal((await call('M', { action: 'done', id: r.id })).s, 200);
+  assert.notEqual(await rev(), r0); const l = (await call('M', { action: 'list' })).items;
+  assert.ok(l.find((i) => i.id === old).trashedAt); assert.ok(!l.find((i) => i.id === r.id).trashedAt); assert.ok(l.find((i) => i.id === r.id).link && !l.find((i) => i.id === old).link);
+  assert.equal(Object.values((await db.ref('paldrive/links').get()).val()).filter((x) => x.uid === 'M')[0].id, r.id);
+  assert.equal((await call('O', { action: 'upload', name: 'a.txt', size: 2, replace: old })).s, 404);
+});
+await t('관리자는 크기 · 용량 제한이 없고, 차단 확장자는 그대로', async () => {
+  await db.ref('admins/Big').set(true); const l = await call('Big', { action: 'list' }); assert.equal(l.limit, null); assert.equal(l.fileLimit, null); assert.equal(l.unlimited, true);
+  for (let i = 0; i < 12; i++) assert.equal((await call('Big', { action: 'upload', name: 'f.iso', size: 50 * 2 ** 30 })).s, 200);
+  assert.equal((await call('Big', { action: 'upload', name: 'x.scr', size: 1 })).s, 403); await db.ref('admins/Big').remove();
+  assert.equal((await call('Big', { action: 'upload', name: 'f', size: 1 })).ok, undefined, '관리자에서 빠지면 다시 제한');
+});
+await t('미리보기 종류', () => { for (const [n, k] of [['a.hwp', 'doc'], ['a.docx', 'doc'], ['mcp.json', 'text'], ['a.mcpb', 'zip'], ['a.zip', 'zip'], ['a.bat', 'text'], ['a.exe', undefined]]) assert.equal((drive.viewOf({ name: n }) || {}).kind, k, n); });
+await drive.closeDrive(db, env, 'M', doFetch, () => now); await drive.closeDrive(db, env, 'O', doFetch, () => now); await drive.closeDrive(db, env, 'Big', doFetch, () => now); files.clear();
 await t('탈퇴하면 파일과 목록을 지워요', async () => {
   const r = await call('A', { action: 'upload', name: 'q', size: 1 }); put(r, 1);
   await drive.closeDrive(db, env, 'A', doFetch, () => now);

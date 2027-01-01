@@ -12,7 +12,7 @@
       "lagoai.ramalok.kr": { "origin": "https://lago-ai-home.lagem1535.workers.dev", "path": "/lagoai" }
     },
     "services": {
-      "drive.ramalok.kr": { "base": "/paldrive", "main": "www.ramalok.kr", "pages": { "/": "/paldrive/index.html", "/admin": "/paldrive/admin.html", "/share": "/paldrive/share.html" } },
+      "drive.ramalok.kr": { "base": "/paldrive", "main": "www.ramalok.kr", "pages": { "/": "/paldrive/index.html", "/admin": "/paldrive/admin.html", "/share": "/paldrive/share.html", "/desktop": "/paldrive/desktop.html", "/link": "/paldrive/link.html" } },
       "mail.ramalok.kr": { "base": "/palmail", "main": "www.ramalok.kr", "pages": { "/": "/palmail/index.html" } }
     },
     "admin": [
@@ -91,6 +91,8 @@
       "/sso-bridge": "/site/sso-bridge.html",
       "/paldrive/admin": "/paldrive/admin.html",
       "/paldrive/share": "/paldrive/share.html",
+      "/paldrive/desktop": "/paldrive/desktop.html",
+      "/paldrive/link": "/paldrive/link.html",
       "/integration": "/site/integration.html",
       "/notice": "/site/notice.html",
       "/pal-ad-test": "/site/pal-ad-test.html",

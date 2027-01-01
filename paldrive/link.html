@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>기기 연결 — PAL Drive</title>
+<script src="/js/pal-move.js?v=20261225b"></script>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/svg+xml" href="/brand/svc/paldrive.svg">
+<link rel="stylesheet" href="/css/pal-theme.css">
+<link rel="stylesheet" href="/paldrive/css/app.css?v=20270101b">
+<script type="module" src="/js/firebase-init.js?v=20261214b"></script>
+<script src="/js/pal-sso.js?v=20261224a"></script>
+<script src="/js/pal-analytics.js" defer></script>
+<script src="/paldrive/js/link.js?v=20270101b" defer></script>
+</head>
+<body class="pal-body share-page">
+<header class="top"><a class="brand" href="/paldrive/"><img src="/brand/svc/paldrive.svg" alt="" width="30" height="30"><b>PAL Drive</b></a><span class="sp"></span><a href="/support">문의</a></header>
+<main class="narrow">
+  <h1 id="title">확인하는 중이에요…</h1>
+  <p id="text"></p>
+  <div id="codeBox" class="code-box" hidden><small>앱 화면에 보이는 코드</small><b id="code"></b><p>앱의 코드와 <b>같을 때만</b> 연결하세요. 내가 시작하지 않았거나 다른 사람이 보낸 링크라면 취소하세요.</p></div>
+  <form id="manual" class="row" hidden><input id="codeInput" class="ds-input" maxlength="9" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH" aria-label="연결 코드 8자리"><button class="ds-btn ds-btn--primary" type="submit">확인</button></form>
+  <p class="row"><button id="login" class="ds-btn ds-btn--primary" type="button" hidden>PAL 계정으로 로그인</button><button id="approve" class="ds-btn ds-btn--primary" type="button" hidden>이 기기 연결</button><button id="cancel" class="ds-btn" type="button" hidden>취소</button><a id="openApp" class="ds-btn ds-btn--primary" href="paldrive://signed-in" hidden>PAL Drive 열기</a></p>
+  <p class="fine">연결하면 그 PC 에서 내 드라이브 파일을 보고 고칠 수 있어요. 비밀번호는 앱에 전달되지 않아요. 앱의 [더 보기 › 로그아웃]으로 언제든 끊을 수 있어요.</p>
+</main>
+</body>
+</html>
