@@ -32,6 +32,16 @@ jobs:
       - name: 열 때만 받기 방식
         if: always()
         run: UV_THREADPOOL_SIZE=64 PALDRIVE_CLOUD=1 PALDRIVE_EXE=target/x86_64-pc-windows-gnu/debug/pal-drive.exe node tests/sync.mjs
+      - name: 앱 전체 (설치 · 로그인 · P · 삭제)
+        if: always()
+        timeout-minutes: 5
+        run: UV_THREADPOOL_SIZE=64 PALDRIVE_EXE=target/x86_64-pc-windows-gnu/debug/pal-drive.exe node tests/app.mjs shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-shots
+          path: apps/pal-drive-desktop/shots
+          if-no-files-found: ignore
   exe:
     needs: windows
     runs-on: ubuntu-latest

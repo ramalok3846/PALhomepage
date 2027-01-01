@@ -36,7 +36,7 @@ pub fn usage(i: &Info) -> String { match i.limit { Some(l) => format!("{} 중 {}
 /// 로그인: 브라우저에서 승인할 때까지 기다려요 (10분). 멈추면 false
 pub fn login(open: bool, show: impl Fn(&str, &str), stop: impl Fn() -> bool) -> Result<bool, Fail> {
     let l = api::link_start()?; let code = format!("{}-{}", &l.code[..l.code.len() / 2], &l.code[l.code.len() / 2..]);
-    show(&code, &l.url); if open { sys::open(&l.url, "", None, false); }
+    show(&code, &l.url); if open && !(cfg!(feature = "dev") && std::env::var_os("PALDRIVE_YES").is_some()) { sys::open(&l.url, "", None, false); }
     let t = Instant::now(); let mut bad = 0;
     while t.elapsed() < Duration::from_secs(600) {
         std::thread::sleep(Duration::from_millis(2500)); if stop() { return Ok(false); }

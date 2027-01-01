@@ -26,6 +26,8 @@ PAL 계정으로 파일을 올리고 내려받는 저장소예요. 올리기(끌
 ## 데스크톱 앱 (`apps/pal-drive-desktop/`, Rust · Windows)
 받는 곳 `/paldrive/desktop`, 로그인 연결 `/paldrive/link` (PALbrowser 와 같은 기기 연결 방식).
 - **창**: Windows 파일 탐색기 화면(IExplorerBrowser)을 그대로 넣었어요. 더블클릭 실행(exe · bat) · 드래그 · 오른쪽 클릭이 탐색기와 같아요.
+- **열 때만 받기**(2.0.0~, `src/cloud.rs`): OneDrive 와 같은 Windows Cloud Files API 를 써요. 목록만 PC 에 두고 내용은 열 때 받아요. 남은 공간이 5GB 아래면 하루 넘게 안 연 파일부터 비워요([항상 이 장치에 유지]는 빼고). 이 기능이 없는 Windows 에서는 예전처럼 모두 받아요. 앱을 지우면 안 받은 파일은 PC 목록에서만 빠지고 드라이브에는 남아요.
+- **시험**: `pal-drive-desktop` 워크플로의 `windows` 작업이 진짜 Windows 에서 `tests/sync.mjs` 를 두 방식으로 돌려요.
 - **탐색기**: 왼쪽 목록에 PAL Drive 가 나오고, `%USERPROFILE%\PAL Drive` 를 `P:` 로 이어요(쓰는 중이면 다음 글자). 관리자 권한 터미널에서는 `P:` 가 안 보여요.
 - **cmd**: `P:` 로 들어가 원래 명령(dir · copy · 파일이름.bat)을 그대로 써요. 앱의 [cmd] 버튼은 드라이브에서 cmd 를 열어요.
 - **추가 명령**(안 써도 돼요): `paldrive run · install · sync · status · path · terminal · login · logout · help`. `install linux` 는 WSL, 나머지는 winget 이고 **PC 에** 설치돼요.

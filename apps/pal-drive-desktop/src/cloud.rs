@@ -83,7 +83,13 @@ unsafe extern "system" fn fetch(i: *const CF_CALLBACK_INFO, p: *const CF_CALLBAC
 
 struct File(&'static Lib, HANDLE);
 impl Drop for File { fn drop(&mut self) { unsafe { (self.0.close)(self.1); } } }
+struct Plain(HANDLE);
+impl Drop for Plain { fn drop(&mut self) { unsafe { CloseHandle(self.0); } } }
 impl Mount {
+    /// 표시만 바꾸는 손잡이 (읽기 전용 파일 · 폴더도 되고, 내용을 받게 하지 않아요)
+    fn plain(&self, p: &Path) -> Result<Plain, String> {
+        unsafe { let h = CreateFileW(w(p).as_ptr(), WRITE_DAC | FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, null(), OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, null_mut()); if h == INVALID_HANDLE_VALUE { Err(format!("open {}", GetLastError())) } else { Ok(Plain(h)) } }
+    }
     fn open(&self, p: &Path, flags: i32) -> Result<File, String> { let mut h = null_mut(); ok("open", unsafe { (self.l.open)(w(p).as_ptr(), flags, &mut h) })?; Ok(File(self.l, h)) }
 }
 impl Cloud for Mount {
@@ -97,8 +103,8 @@ impl Cloud for Mount {
     }
     fn adopt(&self, p: &Path, id: &str) -> Result<(), String> {
         let known = self.id(p).is_some(); // 먼저 봐요: 열어 둔 채 또 열면 앞의 것이 풀려요
-        let f = self.open(p, CF_OPEN_FILE_FLAG_WRITE_ACCESS)?; let (b, n) = (id.as_ptr() as *const c_void, id.len() as u32);
-        unsafe { if known { ok("update", (self.l.update)(f.1, null(), b, n, null(), 0, CF_UPDATE_FLAG_MARK_IN_SYNC, null_mut(), null_mut())) } else { ok("convert", (self.l.convert)(f.1, b, n, CF_CONVERT_FLAG_MARK_IN_SYNC, null_mut(), null_mut())) } }
+        let f = self.plain(p)?; let (b, n) = (id.as_ptr() as *const c_void, id.len() as u32);
+        unsafe { if known { ok("update", (self.l.update)(f.0, null(), b, n, null(), 0, CF_UPDATE_FLAG_MARK_IN_SYNC, null_mut(), null_mut())) } else { ok("convert", (self.l.convert)(f.0, b, n, CF_CONVERT_FLAG_MARK_IN_SYNC, null_mut(), null_mut())) } }
     }
     fn id(&self, p: &Path) -> Option<String> {
         let f = self.open(p, CF_OPEN_FILE_FLAG_NONE).ok()?; let mut b = [0u64; 64]; let mut n = 0; // u64: 정렬
@@ -106,8 +112,9 @@ impl Cloud for Mount {
             Some(String::from_utf8_lossy(std::slice::from_raw_parts(at, ((*i).FileIdentityLength as usize).min(400))).into_owned()) }
     }
     fn hydrate(&self, p: &Path) -> Result<(), String> { let f = self.open(p, CF_OPEN_FILE_FLAG_NONE)?; ok("hydrate", unsafe { (self.l.hydrate)(f.1, 0, -1, 0, null_mut()) }) }
-    fn free(&self, p: &Path) -> Result<(), String> { // 누가 쓰고 있으면 열리지 않아서 비우지 않아요. 드라이브와 다르면 Windows 가 거절해요
+    fn free(&self, p: &Path, same: &dyn Fn() -> bool) -> Result<(), String> { // 누가 쓰고 있으면 열리지 않아서 비우지 않아요. 드라이브와 다르면 Windows 가 거절해요
         let f = self.open(p, CF_OPEN_FILE_FLAG_EXCLUSIVE | CF_OPEN_FILE_FLAG_WRITE_ACCESS)?;
+        if !same() { return Err("방금 바뀐 파일".into()); }
         unsafe { ok("dehydrate", (self.l.dehydrate)(f.1, 0, -1, 0, null_mut()))?; (self.l.pin)(f.1, 0, 0, null_mut()); } Ok(()) // "공간 확보" 표시를 지워야 다음에 열었을 때 바로 비우지 않아요
     }
     fn release(&self, p: &Path) -> Result<(), String> { let f = self.open(p, CF_OPEN_FILE_FLAG_EXCLUSIVE | CF_OPEN_FILE_FLAG_WRITE_ACCESS)?; ok("revert", unsafe { (self.l.revert)(f.1, 0, null_mut()) }) }

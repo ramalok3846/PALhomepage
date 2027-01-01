@@ -125,7 +125,7 @@ pub fn open(target: &str, args: &str, dir: Option<&Path>, admin: bool) -> bool {
 }
 /// 원래 명령 프롬프트(cmd)를 드라이브 안에서 열어요. dir · copy · 파일이름.bat 을 평소처럼 써요
 pub fn terminal(dir: &Path) -> bool { open("cmd.exe", "", Some(dir), false) }
-pub fn ask(text: &str, yesno: bool) -> bool { unsafe { MessageBoxW(null_mut(), w(text).as_ptr(), w("PAL Drive").as_ptr(), MB_SETFOREGROUND | if yesno { MB_YESNO | MB_ICONQUESTION } else { MB_OK | MB_ICONINFORMATION }) == IDYES } }
+pub fn ask(text: &str, yesno: bool) -> bool { if cfg!(feature = "dev") && std::env::var_os("PALDRIVE_YES").is_some() { println!("{text}"); return true; } unsafe { MessageBoxW(null_mut(), w(text).as_ptr(), w("PAL Drive").as_ptr(), MB_SETFOREGROUND | if yesno { MB_YESNO | MB_ICONQUESTION } else { MB_OK | MB_ICONINFORMATION }) == IDYES } }
 
 // ---------- 설치 · 제거 (관리자 권한 없이 이 사용자에게만) ----------
 const RUN: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";

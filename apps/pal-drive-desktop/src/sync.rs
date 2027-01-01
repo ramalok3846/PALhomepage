@@ -25,7 +25,7 @@ pub trait Cloud: Send {
     fn adopt(&self, p: &Path, id: &str) -> Result<(), String>; // 이 파일 = 드라이브의 id, 지금 같음
     fn id(&self, p: &Path) -> Option<String>;
     fn hydrate(&self, p: &Path) -> Result<(), String>; // 내용 받기
-    fn free(&self, p: &Path) -> Result<(), String>; // 내용 비우기 (목록에는 남아요)
+    fn free(&self, p: &Path, same: &dyn Fn() -> bool) -> Result<(), String>; // 내용 비우기 (목록에는 남아요). 혼자 연 뒤에 same 으로 한 번 더 확인해요
     fn release(&self, p: &Path) -> Result<(), String>; // 보통 파일로
 }
 #[cfg(windows)] fn attrs(m: &fs::Metadata) -> u32 { use std::os::windows::fs::MetadataExt; m.file_attributes() }
@@ -174,7 +174,7 @@ impl Engine {
         (1..).map(|k| join(parent_of(p), &format!("{a} ({tag}{}){b}", if k > 1 { format!(" {k}") } else { String::new() }))).find(|x| !self.abs(x).exists() && !self.state.contains_key(x)).unwrap()
     }
     /// 이 PC 에서 치우기: 바로 지우지 않고 .paldrive/removed 에 30일 둬요
-    fn quarantine(&self, p: &str) -> std::io::Result<()> { if online(&self.abs(p)) { return fs::remove_file(self.abs(p)); } if let Some(c) = &self.cloud { let _ = c.release(&self.abs(p)); } let d = self.root.join(META).join("removed").join(now().to_string()); fs::create_dir_all(&d)?; let mut to = d.join(name_of(p)); let mut k = 2; while to.exists() { to = d.join(numbered(name_of(p), k)); k += 1; } fs::rename(self.abs(p), to) }
+    fn quarantine(&self, p: &str) -> std::io::Result<()> { if online(&self.abs(p)) { return fs::remove_file(self.abs(p)); } if let Some(c) = &self.cloud { let _r = c.release(&self.abs(p)); #[cfg(feature = "dev")] if let Err(x) = _r { println!("RELEASE {p}: {x}"); } } let d = self.root.join(META).join("removed").join(now().to_string()); fs::create_dir_all(&d)?; let mut to = d.join(name_of(p)); let mut k = 2; while to.exists() { to = d.join(numbered(name_of(p), k)); k += 1; } fs::rename(self.abs(p), to) }
     fn purge(&self) { if let Ok(l) = fs::read_dir(self.root.join(META).join("removed")) { for d in l.flatten() { if d.file_name().to_str().and_then(|n| n.parse::<u64>().ok()).map(|t| t + 30 * 86400 < now()).unwrap_or(false) { let _ = fs::remove_dir_all(d.path()); } } } }
     fn same(&self, p: &str, e: &Entry) -> bool { fs::metadata(self.abs(p)).map(|m| m.is_file() && m.len() == e.size && (mtime(&m) == e.mtime || attrs(&m) & ONLINE != 0 || hash(&self.abs(p)).map(|h| h == e.hash).unwrap_or(false))).unwrap_or(false) }
     /// 파일 하나의 문제는 적어 두고 계속, 연결 · 로그인 문제는 멈춰요
@@ -195,7 +195,7 @@ impl Engine {
             if f & ONLINE != 0 { if f & PINNED != 0 { let _ = c.hydrate(&a); } continue; }
             let old = || idle.map(|d| m.accessed().ok().into_iter().chain(m.modified().ok()).chain(m.created().ok()).max().and_then(|t| t.elapsed().ok()).map(|t| t > d).unwrap_or(false)).unwrap_or(false);
             if f & PINNED != 0 || !(all || f & UNPINNED != 0 || old()) || m.len() != e.size || mtime(&m) != e.mtime { continue; }
-            if c.id(&a).as_deref() == Some(&e.id) { let _r = c.free(&a); #[cfg(feature = "dev")] if let Err(x) = _r { println!("FREE {p}: {x}"); } } // 드라이브의 어느 파일인지 확실할 때만 비워요
+            if c.id(&a).as_deref() == Some(&e.id) { let _r = c.free(&a, &|| fs::metadata(&a).map(|m| m.len() == e.size && mtime(&m) == e.mtime).unwrap_or(false)); #[cfg(feature = "dev")] if let Err(x) = _r { println!("FREE {p}: {x}"); } } // 드라이브의 어느 파일인지 확실할 때만 비워요
         }
     }
     /// 이미 받아 둔 파일에 모두 표시하기 (예전 버전에서 올라온 뒤 처음 한 번)
