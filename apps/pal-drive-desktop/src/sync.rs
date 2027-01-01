@@ -71,10 +71,17 @@ fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs
 fn mtime(m: &fs::Metadata) -> i64 { m.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_nanos() as i64).unwrap_or(0) }
 /// 내용이 같은지 보는 지문 (보안용이 아니에요)
 fn hash(p: &Path) -> std::io::Result<String> {
-    let (mut a, mut b, mut buf) = (0xcbf29ce484222325u64, 0x9e3779b97f4a7c15u64, vec![0u8; 1 << 18]); let mut f = fs::File::open(p)?;
-    loop { let n = f.read(&mut buf)?; if n == 0 { break; } for x in &buf[..n] { a = (a ^ *x as u64).wrapping_mul(0x100000001b3); b = (b.rotate_left(5) ^ *x as u64).wrapping_mul(0x517cc1b727220a95); } }
-    Ok(format!("{a:016x}{b:016x}"))
+    let (mut h, mut buf) = (Hash::default(), vec![0u8; 1 << 18]); let mut f = fs::File::open(p)?;
+    loop { let n = f.read(&mut buf)?; if n == 0 { break; } h.add(&buf[..n]); } Ok(h.text())
 }
+pub struct Hash(u64, u64);
+impl Default for Hash { fn default() -> Self { Hash(0xcbf29ce484222325, 0x9e3779b97f4a7c15) } }
+impl Hash {
+    pub fn add(&mut self, b: &[u8]) { for x in b { self.0 = (self.0 ^ *x as u64).wrapping_mul(0x100000001b3); self.1 = (self.1.rotate_left(5) ^ *x as u64).wrapping_mul(0x517cc1b727220a95); } }
+    pub fn text(&self) -> String { format!("{:016x}{:016x}", self.0, self.1) }
+}
+/// 열 때 받은 파일의 지문 (드라이브의 id → 지문). 올릴 때마다 id 가 새로 생겨서 같은 id 면 내용도 같아요
+pub static SEEN: std::sync::Mutex<BTreeMap<String, String>> = std::sync::Mutex::new(BTreeMap::new());
 fn io(what: &str) -> impl Fn(std::io::Error) -> Fail + '_ { move |e| Fail::Net(format!("{what}: {e}")) }
 
 impl Engine {
@@ -177,7 +184,7 @@ impl Engine {
             Err(e) => Err(e) }
     }
     /// Windows 에 "드라이브와 같음" 표시. 쓰는 중이라 안 되면 다음에 다시 해요
-    fn mark(&mut self, p: &str) { let Some(c) = &self.cloud else { return }; let Some(e) = self.state.get(p) else { self.unmarked.remove(p); return }; if c.adopt(&self.abs(p), &e.id).is_ok() { self.unmarked.remove(p); } else { self.unmarked.insert(p.into()); } }
+    fn mark(&mut self, p: &str) { let Some(c) = &self.cloud else { return }; let Some(e) = self.state.get(p) else { self.unmarked.remove(p); return }; match c.adopt(&self.abs(p), &e.id) { Ok(()) => { self.unmarked.remove(p); } Err(_x) => { #[cfg(feature = "dev")] println!("MARK {p}: {_x}"); self.unmarked.insert(p.into()); } } }
     /// 탐색기의 "항상 이 장치에 유지" · "공간 확보" 를 들어줘요. all = 모두 비우기, idle = 이 시간 넘게 안 연 것만 비우기
     #[allow(dead_code)]
     pub fn tidy(&mut self, all: bool, idle: Option<Duration>) {
@@ -188,7 +195,7 @@ impl Engine {
             if f & ONLINE != 0 { if f & PINNED != 0 { let _ = c.hydrate(&a); } continue; }
             let old = || idle.map(|d| m.accessed().ok().into_iter().chain(m.modified().ok()).chain(m.created().ok()).max().and_then(|t| t.elapsed().ok()).map(|t| t > d).unwrap_or(false)).unwrap_or(false);
             if f & PINNED != 0 || !(all || f & UNPINNED != 0 || old()) || m.len() != e.size || mtime(&m) != e.mtime { continue; }
-            if c.id(&a).as_deref() == Some(&e.id) { let _ = c.free(&a); } // 드라이브의 어느 파일인지 확실할 때만 비워요
+            if c.id(&a).as_deref() == Some(&e.id) { let _r = c.free(&a); #[cfg(feature = "dev")] if let Err(x) = _r { println!("FREE {p}: {x}"); } } // 드라이브의 어느 파일인지 확실할 때만 비워요
         }
     }
     /// 이미 받아 둔 파일에 모두 표시하기 (예전 버전에서 올라온 뒤 처음 한 번)
@@ -243,6 +250,7 @@ impl Engine {
     /// 한 번 맞추기
     pub fn cycle(&mut self) -> Result<(), Fail> {
         self.soon = false; self.guard()?;
+        { let mut s = SEEN.lock().unwrap(); if !s.is_empty() { for e in self.state.values_mut().filter(|e| e.hash.is_empty() && !e.dir) { if let Some(h) = s.remove(&e.id) { e.hash = h; } } s.clear(); } }
         let r = self.run(); let s = self.save();
         if r.is_ok() && !(self.paused)() { self.last_full = Some(Instant::now()); } else { self.last_full = None; }
         r.and(s)

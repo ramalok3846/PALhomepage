@@ -31,7 +31,7 @@ jobs:
         run: PALDRIVE_EXE=target/x86_64-pc-windows-gnu/debug/pal-drive.exe node tests/sync.mjs
       - name: 열 때만 받기 방식
         if: always()
-        run: PALDRIVE_CLOUD=1 PALDRIVE_EXE=target/x86_64-pc-windows-gnu/debug/pal-drive.exe node tests/sync.mjs
+        run: UV_THREADPOOL_SIZE=64 PALDRIVE_CLOUD=1 PALDRIVE_EXE=target/x86_64-pc-windows-gnu/debug/pal-drive.exe node tests/sync.mjs
   exe:
     needs: windows
     runs-on: ubuntu-latest

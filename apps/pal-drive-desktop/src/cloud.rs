@@ -6,7 +6,7 @@ use windows_sys::{core::GUID, Win32::{Foundation::*, Storage::{CloudFilters::*, 
 
 type Hr = i32;
 const PROVIDER: GUID = GUID::from_u128(0x5b1f0a63_2c0e_4f57_8f2b_50414c445256);
-const PAGE: usize = 1 << 20; // 한 번에 넘겨주는 크기 (4KB 의 배수)
+const PAGE: usize = 1 << 18; // 한 번에 넘겨주는 크기 (4KB 의 배수)
 struct Lib {
     register: unsafe extern "system" fn(*const u16, *const CF_SYNC_REGISTRATION, *const CF_SYNC_POLICIES, i32) -> Hr, unregister: unsafe extern "system" fn(*const u16) -> Hr,
     connect: unsafe extern "system" fn(*const u16, *const CF_CALLBACK_REGISTRATION, *const c_void, i32, *mut i64) -> Hr, disconnect: unsafe extern "system" fn(i64) -> Hr,
@@ -50,7 +50,7 @@ pub fn attach(root: &Path, uid: &str, api: Arc<Api>) -> Result<Mount, String> {
 pub fn unregister(root: &Path) { if let Some(l) = lib() { unsafe { (l.unregister)(w(root).as_ptr()); } } }
 
 /// 받는 대로 Windows 에 넘겨주는 통로
-struct Feed { l: &'static Lib, op: CF_OPERATION_INFO, pos: i64, start: i64, end: i64, buf: Vec<u8> }
+struct Feed { l: &'static Lib, op: CF_OPERATION_INFO, pos: i64, start: i64, end: i64, buf: Vec<u8>, hash: crate::sync::Hash, got: i64 }
 impl Feed {
     fn give(&mut self, n: usize) -> io::Result<()> {
         let n = n.min((self.end - self.pos).max(0) as usize); if n == 0 { return Ok(()); }
@@ -64,6 +64,7 @@ impl Feed {
 }
 impl Write for Feed {
     fn write(&mut self, b: &[u8]) -> io::Result<usize> {
+        self.hash.add(b); self.got += b.len() as i64;
         let mut at = b; if self.start > self.pos { let k = (self.start - self.pos).min(b.len() as i64); self.pos += k; at = &b[k as usize..]; } // 앞부분은 이미 있어요
         self.buf.extend_from_slice(at); while self.buf.len() >= PAGE && self.pos < self.end { self.give(PAGE)?; } if self.pos >= self.end { self.buf.clear(); }
         Ok(b.len())
@@ -74,8 +75,9 @@ unsafe extern "system" fn fetch(i: *const CF_CALLBACK_INFO, p: *const CF_CALLBAC
     let (i, r) = (&*i, (*p).Anonymous.FetchData); let Some(l) = lib() else { return };
     let id = String::from_utf8_lossy(std::slice::from_raw_parts(i.FileIdentity as *const u8, i.FileIdentityLength as usize)).into_owned(); let api = &*(i.CallbackContext as *const Api);
     let op = CF_OPERATION_INFO { StructSize: size_of::<CF_OPERATION_INFO>() as u32, Type: CF_OPERATION_TYPE_TRANSFER_DATA, ConnectionKey: i.ConnectionKey, TransferKey: i.TransferKey, CorrelationVector: i.CorrelationVector, SyncStatus: null(), RequestKey: i.RequestKey };
-    let (start, end) = (r.RequiredFileOffset, r.RequiredFileOffset + r.RequiredLength); let mut f = Feed { l, op, pos: 0, start, end, buf: Vec::with_capacity(PAGE * 2) };
+    let (start, end) = (r.RequiredFileOffset, r.RequiredFileOffset + r.RequiredLength); let mut f = Feed { l, op, pos: 0, start, end, buf: Vec::with_capacity(PAGE * 2), hash: Default::default(), got: 0 };
     let got = api.download(&id, &mut f).is_ok() && { let n = f.buf.len(); f.give(n).is_ok() } && f.pos >= end;
+    if got && f.got == i.FileSize { crate::sync::SEEN.lock().unwrap().insert(id, f.hash.text()); }
     if !got { f.pos = f.pos.max(start); let _ = f.put(STATUS_CLOUD_FILE_NETWORK_UNAVAILABLE, null(), end - f.pos); }
 }
 
@@ -94,8 +96,9 @@ impl Cloud for Mount {
         }
     }
     fn adopt(&self, p: &Path, id: &str) -> Result<(), String> {
+        let known = self.id(p).is_some(); // 먼저 봐요: 열어 둔 채 또 열면 앞의 것이 풀려요
         let f = self.open(p, CF_OPEN_FILE_FLAG_WRITE_ACCESS)?; let (b, n) = (id.as_ptr() as *const c_void, id.len() as u32);
-        unsafe { if self.id(p).is_some() { ok("update", (self.l.update)(f.1, null(), b, n, null(), 0, CF_UPDATE_FLAG_MARK_IN_SYNC, null_mut(), null_mut())) } else { ok("convert", (self.l.convert)(f.1, b, n, CF_CONVERT_FLAG_MARK_IN_SYNC, null_mut(), null_mut())) } }
+        unsafe { if known { ok("update", (self.l.update)(f.1, null(), b, n, null(), 0, CF_UPDATE_FLAG_MARK_IN_SYNC, null_mut(), null_mut())) } else { ok("convert", (self.l.convert)(f.1, b, n, CF_CONVERT_FLAG_MARK_IN_SYNC, null_mut(), null_mut())) } }
     }
     fn id(&self, p: &Path) -> Option<String> {
         let f = self.open(p, CF_OPEN_FILE_FLAG_NONE).ok()?; let mut b = [0u64; 64]; let mut n = 0; // u64: 정렬

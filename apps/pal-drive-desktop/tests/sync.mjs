@@ -79,8 +79,9 @@ if (CLOUD) {
   await t('온라인: 열어 봐도 다시 올리지 않음', async () => { const p = s.stat.puts; await go(); assert.equal(s.stat.puts, p); });
   await t('온라인: 공간 확보 → 다시 열기', async () => { await run(Y, 'alice', 'free'); assert.equal(used(f('big.bin')), 0); await go(); assert.equal(hex(await fs.promises.readFile(f('big.bin'))), hex(big)); });
   await t('온라인: 고치면 올라가고, 비웠다 열어도 고친 내용', async () => {
-    put(Y, 'hi.bat', '@echo edited\r\n'); await go(); await run(Y, 'alice', 'free'); assert.equal(used(f('hi.bat')) > 1, false); assert.match((await sh('hi.bat', Y)).out, /edited/); await run(X, 'alice'); assert.match(await fs.promises.readFile(path.join(X, 'hi.bat'), 'utf8'), /edited/);
+    put(Y, 'hi.bat', '@echo edited\r\n'); await go(); const o = await run(Y, 'alice', 'free'); assert.equal(used(f('hi.bat')), 0, o); assert.match((await sh('hi.bat', Y)).out, /edited/); await run(X, 'alice'); assert.match(await fs.promises.readFile(path.join(X, 'hi.bat'), 'utf8'), /edited/);
   });
+  await t('온라인: 이 PC 에서 올린 파일도 비울 수 있음', async () => { await run(X, 'alice', 'free'); assert.equal(used(path.join(X, 'big.bin')), 0); assert.equal(used(path.join(X, '폴더/한글 이름.txt')), 0); assert.equal(hex(await fs.promises.readFile(path.join(X, 'big.bin'))), hex(big)); });
   await t('온라인: 탐색기의 공간 확보 · 항상 유지 표시', async () => {
     await fs.promises.readFile(f('big.bin')); await sh('attrib +U -P big.bin', Y); await go(); assert.equal(used(f('big.bin')), 0); await sh('attrib -U +P big.bin', Y); await go(); assert.ok(used(f('big.bin')) > 0); await run(Y, 'alice', 'free'); assert.ok(used(f('big.bin')) > 0, '항상 유지는 비우지 않아요'); await sh('attrib -P big.bin', Y);
   });
