@@ -7,7 +7,7 @@ fn main() {
     let v = env::var("CARGO_PKG_VERSION").unwrap();
     let rc = std::fs::read_to_string("res/app.rc").unwrap().replace("@VER@", &v).replace("@VERC@", &v.replace('.', ","));
     std::fs::write(out.join("app.rc"), rc).unwrap();
-    let ok = Command::new("x86_64-w64-mingw32-windres").args(["-I", "res", "-c", "65001", "-O", "coff"]).arg(out.join("app.rc")).arg(out.join("app.o")).status().expect("windres 가 필요해요 (gcc-mingw-w64-x86-64)").success();
+    let ok = Command::new(if cfg!(windows) { "windres" } else { "x86_64-w64-mingw32-windres" }).args(["-I", "res", "-c", "65001", "-O", "coff"]).arg(out.join("app.rc")).arg(out.join("app.o")).status().expect("windres 가 필요해요 (gcc-mingw-w64-x86-64)").success();
     assert!(ok, "windres 실패");
     println!("cargo:rustc-link-arg={}", out.join("app.o").display());
 }
