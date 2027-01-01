@@ -15,6 +15,14 @@ concurrency:
 jobs:
   windows: # 진짜 Windows 에서 시험 ("열 때만 받기"는 여기서만 시험할 수 있어요)
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 모두 받기, run: node tests/sync.mjs }
+          - { name: 열 때만 받기, run: PALDRIVE_CLOUD=1 node tests/sync.mjs }
+          - { name: 앱 전체, run: node tests/app.mjs }
+    name: windows (${{ matrix.name }})
     timeout-minutes: 20
     defaults:
       run:
@@ -27,21 +35,11 @@ jobs:
           node-version: 22
       - run: rustup target add x86_64-pc-windows-gnu
       - run: cargo build --locked --features dev --target x86_64-pc-windows-gnu
-      - name: 모두 받기 방식
-        run: PALDRIVE_EXE=target/x86_64-pc-windows-gnu/debug/pal-drive.exe node tests/sync.mjs
-      - name: 열 때만 받기 방식
-        if: always()
-        run: UV_THREADPOOL_SIZE=64 PALDRIVE_CLOUD=1 PALDRIVE_EXE=target/x86_64-pc-windows-gnu/debug/pal-drive.exe node tests/sync.mjs
-      - name: 앱 전체 (설치 · 로그인 · P · 삭제)
-        if: always()
-        timeout-minutes: 5
-        run: UV_THREADPOOL_SIZE=64 PALDRIVE_EXE=target/x86_64-pc-windows-gnu/debug/pal-drive.exe node tests/app.mjs shots
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: windows-shots
-          path: apps/pal-drive-desktop/shots
-          if-no-files-found: ignore
+      - run: ${{ matrix.run }}
+        timeout-minutes: 6
+        env:
+          PALDRIVE_EXE: target/x86_64-pc-windows-gnu/debug/pal-drive.exe
+          UV_THREADPOOL_SIZE: 64
   exe:
     needs: windows
     runs-on: ubuntu-latest

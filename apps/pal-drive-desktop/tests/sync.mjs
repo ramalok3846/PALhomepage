@@ -16,7 +16,8 @@ const exe = process.env.PALDRIVE_EXE || path.join(here, '../target/debug/pal-dri
 const s = await start(8791), site = 'http://localhost:8791', tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-'));
 const A = path.join(tmp, 'A'), B = path.join(tmp, 'B');
 const procs = new Map(); // 폴더마다 앱 하나를 계속 켜 둬요 (열 때 내용을 받아 주려면 켜져 있어야 해요)
-const open = (dir, uid) => { const c = spawn(exe, ['serve', 'refresh-' + uid, uid, dir], { env: { ...process.env, PALDRIVE_SITE: site } }); const p = { c, o: '', wait: null, uid }; const on = (d) => { p.o += d; if (p.wait && /^END\r?$/m.test(p.o)) { const w = p.wait; p.wait = null; w.ok(p.o.replace(/END\r?\n/, '')); } }; c.stdout.on('data', on); c.stderr.on('data', on); c.on('close', (k) => { procs.delete(dir); if (p.wait) p.wait.no(new Error(`exit ${k}\n${p.o}`)); }); procs.set(dir, p); return p; };
+const old = new Set(); // 이 폴더는 예전 버전(모두 받기)처럼
+const open = (dir, uid) => { const c = spawn(exe, ['serve', 'refresh-' + uid, uid, dir], { env: { ...process.env, PALDRIVE_SITE: site, ...(old.has(dir) ? { PALDRIVE_CLOUD: undefined } : {}) } }); const p = { c, o: '', wait: null, uid }; const on = (d) => { p.o += d; if (p.wait && /^END\r?$/m.test(p.o)) { const w = p.wait; p.wait = null; w.ok(p.o.replace(/END\r?\n/, '')); } }; c.stdout.on('data', on); c.stderr.on('data', on); c.on('close', (k) => { procs.delete(dir); if (p.wait) p.wait.no(new Error(`exit ${k}\n${p.o}`)); }); procs.set(dir, p); return p; };
 const stop = (dir) => new Promise((ok) => { const p = procs.get(dir); if (!p) return ok(); p.c.on('close', ok); p.c.stdin.end('quit\n'); });
 const run = async (dir, uid = 'me', cmd = 'go') => { if (procs.has(dir) && procs.get(dir).uid !== uid) await stop(dir); const p = procs.get(dir) || open(dir, uid); p.o = ''; const o = await new Promise((ok, no) => { p.wait = { ok, no }; p.c.stdin.write(cmd + '\n'); }); if (/^ERR/m.test(o)) throw new Error(o); return o; };
 const both = async () => { const a = await run(A); const b = await run(B); return a + '---\n' + b; };
@@ -92,6 +93,14 @@ if (CLOUD) {
   await t('온라인: 안 받은 파일을 지우면 휴지통, 앱을 껐다 켜도 그대로', async () => {
     await run(Y, 'alice', 'free'); await stop(Y); const k = (await live('alice')).length; await go(); assert.equal((await live('alice')).length, k); assert.equal(hex(await fs.promises.readFile(f('폴더/big2.dat'))), hex(big));
     await run(Y, 'alice', 'free'); fs.rmSync(f('hi.bat')); await go(); assert.equal((await live('alice')).length, k - 1);
+  });
+  await t('온라인: 예전 버전(모두 받기)에서 올라오기', async () => {
+    const Z = path.join(tmp, 'Z'); old.add(Z); await run(Z, 'alice'); put(Z, '아직 안 올린 것.txt', 'not yet'); const b = await tree(Z), n = s.stat.puts; assert.ok(used(path.join(Z, '폴더/big2.dat')) > 0); await stop(Z); old.delete(Z);
+    await run(Z, 'alice'); await run(Z, 'alice', 'free'); assert.equal(s.stat.puts, n + 1); assert.equal(used(path.join(Z, '폴더/big2.dat')), 0); assert.deepEqual(await tree(Z), b); assert.equal(hex(await fs.promises.readFile(path.join(Z, '폴더/big2.dat'))), hex(big));
+  });
+  await t('온라인: 내용을 못 받으면 오류만 나고 파일은 그대로', async () => {
+    await run(Y, 'alice', 'free'); const k = (await live('alice')).length, keep = [...s.files]; s.files.clear(); const t0 = Date.now(); await assert.rejects(fs.promises.readFile(f('폴더/big2.dat'))); assert.ok(Date.now() - t0 < 20000, '너무 오래 멈춤'); await go(); assert.equal((await live('alice')).length, k);
+    for (const [a, b] of keep) s.files.set(a, b); assert.equal(hex(await fs.promises.readFile(f('폴더/big2.dat'))), hex(big));
   });
 }
 for (const d of [...procs.keys()]) await stop(d);
