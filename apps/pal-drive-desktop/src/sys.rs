@@ -103,10 +103,8 @@ pub fn hide_from_explorer() {
 pub fn open(target: &str, args: &str, dir: Option<&Path>, admin: bool) -> bool {
     let d = dir.map(w); unsafe { ShellExecuteW(null_mut(), if admin { w("runas") } else { w("open") }.as_ptr(), w(target).as_ptr(), w(args).as_ptr(), d.as_ref().map(|x| x.as_ptr()).unwrap_or(null()), SW_SHOWNORMAL) as isize > 32 }
 }
-pub fn terminal(dir: &Path) -> bool { // Windows 터미널이 있으면 그걸로, 없으면 PowerShell
-    let d = dir.to_string_lossy(); let d = d.trim_end_matches('\\');
-    open("wt.exe", &format!("-d \"{d}\\.\""), None, false) || open("powershell.exe", "-NoLogo", Some(dir), false) || open("cmd.exe", "", Some(dir), false)
-}
+/// 원래 명령 프롬프트(cmd)를 드라이브 안에서 열어요. dir · copy · 파일이름.bat 을 평소처럼 써요
+pub fn terminal(dir: &Path) -> bool { open("cmd.exe", "", Some(dir), false) }
 pub fn ask(text: &str, yesno: bool) -> bool { unsafe { MessageBoxW(null_mut(), w(text).as_ptr(), w("PAL Drive").as_ptr(), MB_SETFOREGROUND | if yesno { MB_YESNO | MB_ICONQUESTION } else { MB_OK | MB_ICONINFORMATION }) == IDYES } }
 
 // ---------- 설치 · 제거 (관리자 권한 없이 이 사용자에게만) ----------

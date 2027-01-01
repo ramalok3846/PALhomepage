@@ -27,7 +27,8 @@ PAL 계정으로 파일을 올리고 내려받는 저장소예요. 올리기(끌
 받는 곳 `/paldrive/desktop`, 로그인 연결 `/paldrive/link` (PALbrowser 와 같은 기기 연결 방식).
 - **창**: Windows 파일 탐색기 화면(IExplorerBrowser)을 그대로 넣었어요. 더블클릭 실행(exe · bat) · 드래그 · 오른쪽 클릭이 탐색기와 같아요.
 - **탐색기**: 왼쪽 목록에 PAL Drive 가 나오고, `%USERPROFILE%\PAL Drive` 를 `P:` 로 이어요(쓰는 중이면 다음 글자). 관리자 권한 터미널에서는 `P:` 가 안 보여요.
-- **터미널**: `paldrive run · install · sync · status · path · terminal · login · logout · help`. `install linux` 는 WSL, 나머지는 winget 이고 **PC 에** 설치돼요.
+- **cmd**: `P:` 로 들어가 원래 명령(dir · copy · 파일이름.bat)을 그대로 써요. 앱의 [cmd] 버튼은 드라이브에서 cmd 를 열어요.
+- **추가 명령**(안 써도 돼요): `paldrive run · install · sync · status · path · terminal · login · logout · help`. `install linux` 는 WSL, 나머지는 winget 이고 **PC 에** 설치돼요.
 - **동기화**(`src/sync.rs`): 서버의 `rev` 가 바뀌었을 때만 목록을 받아요. 지운 것은 드라이브 휴지통 / PC 의 `.paldrive\removed` 에 30일. 양쪽에서 고치면 둘 다 남겨요. `*.tmp` · `~$*` 등은 안 올려요.
 - **시험**: `cargo build --features dev && node tests/sync.mjs` (진짜 서버 코드 + 가짜 저장소). 화면은 `node scripts/paldrive-dev.mjs`.
 - **배포**: main 에 올리면 `pal-drive-desktop` 워크플로가 만들어 Storage `releases/apps/PALDriveSetup.exe` 에 넣어요(GitHub Secrets 4개 필요). 새 버전은 `Cargo.toml` 과 `paldrive/desktop.json` 의 버전을 같이 올려요.

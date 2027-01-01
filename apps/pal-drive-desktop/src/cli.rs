@@ -3,7 +3,8 @@ use crate::{app, gui, sys};
 use std::{path::{Path, PathBuf}, process::Command};
 use windows_sys::Win32::{Foundation::*, Storage::FileSystem::*, System::Console::*};
 
-const HELP: &str = "PAL Drive - 터미널 명령
+const HELP: &str = "드라이브 안에서는 원래 명령을 그대로 쓰면 돼요 (dir · copy · 파일이름.bat …).
+아래는 꼭 쓰지 않아도 되는 추가 명령이에요.
 
   cd P:\\                     드라이브로 가기 (PowerShell). cmd 에서는  P:  또는  paldrive cd
   paldrive                   앱 창(파일 탐색기) 열기

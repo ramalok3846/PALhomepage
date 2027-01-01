@@ -1,6 +1,6 @@
 [package]
 name = "pal-drive"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "PAL Drive for Windows"
 publish = false

@@ -68,7 +68,7 @@ unsafe fn act(h: HWND, c: Cmd) {
 fn pause() -> (Cmd, &'static str) { (Cmd::Pause, if app::PAUSED.load(SeqCst) { "동기화 다시 시작" } else { "동기화 잠시 멈춤" }) }
 unsafe fn tray_menu(h: HWND) {
     let out = VIEW.lock().unwrap().root.is_none();
-    if out { menu(h, &[(Cmd::Show, "로그인"), (Cmd::Quit, "끝내기")]) } else { menu(h, &[(Cmd::Show, "PAL Drive 열기"), (Cmd::Terminal, "터미널 열기"), (Cmd::Web, "웹에서 열기"), (Cmd::Sync, "지금 동기화"), pause(), (Cmd::Quit, "끝내기")]) }
+    if out { menu(h, &[(Cmd::Show, "로그인"), (Cmd::Quit, "끝내기")]) } else { menu(h, &[(Cmd::Show, "PAL Drive 열기"), (Cmd::Terminal, "cmd 열기"), (Cmd::Web, "웹에서 열기"), (Cmd::Sync, "지금 동기화"), pause(), (Cmd::Quit, "끝내기")]) }
 }
 unsafe fn menu(h: HWND, list: &[(Cmd, &str)]) {
     let m = CreatePopupMenu(); for (i, (_, t)) in list.iter().enumerate() { AppendMenuW(m, MF_STRING, i + 1, w(t).as_ptr()); }
@@ -172,7 +172,7 @@ unsafe fn paint(dc: HDC, pw: i32, ph: i32, k: f32) {
         }
     } else {
         for (i, (s, c)) in [("\u{2190}", Cmd::Back), ("\u{2192}", Cmd::Forward), ("\u{2191}", Cmd::Up)].into_iter().enumerate() { p.flat(s, 12.0 + 36.0 * i as f32, 34.0, 17.0, c, &t); }
-        let right = [("+ 새 폴더", 96.0, Cmd::NewFolder, true), ("터미널", 76.0, Cmd::Terminal, false), ("더 보기", 76.0, Cmd::More, false)]; let mut x = ww - 12.0 - right.iter().map(|r| r.1 + 8.0).sum::<f32>() + 8.0; let end = x - 12.0;
+        let right = [("+ 새 폴더", 96.0, Cmd::NewFolder, true), ("cmd", 76.0, Cmd::Terminal, false), ("더 보기", 76.0, Cmd::More, false)]; let mut x = ww - 12.0 - right.iter().map(|r| r.1 + 8.0).sum::<f32>() + 8.0; let end = x - 12.0;
         for (s, w, c, main) in right { p.button(s, x, 10.0, w, c, main, &t); x += w + 8.0; }
         // 지금 위치. 길면 앞쪽을 줄여요
         let wide: Vec<f32> = path.iter().map(|c| (p.width(&c.0, 14.0) + 14.0).min(220.0)).collect(); let mut from = 0; while from + 1 < path.len() && 126.0 + wide[from..].iter().map(|w| w + 14.0).sum::<f32>() > end { from += 1; }
