@@ -14,8 +14,8 @@ fn split(url: &str) -> Result<(bool, String, u16, String), String> {
 }
 
 #[cfg(windows)]
-pub fn request(method: &str, url: &str, headers: &[(String, String)], body: Body, mut out: Option<&mut File>) -> Result<(u16, Vec<u8>), String> {
-    use std::{ffi::c_void, io::{Read, Write}, ptr::{null, null_mut}};
+pub fn request(method: &str, url: &str, headers: &[(String, String)], body: Body, mut out: Option<&mut dyn std::io::Write>) -> Result<(u16, Vec<u8>), String> {
+    use std::{ffi::c_void, io::Read, ptr::{null, null_mut}};
     use windows_sys::Win32::{Foundation::GetLastError, Networking::WinHttp::*};
     struct H(*mut c_void);
     impl Drop for H { fn drop(&mut self) { if !self.0.is_null() { unsafe { WinHttpCloseHandle(self.0); } } } }
@@ -56,7 +56,7 @@ pub fn request(method: &str, url: &str, headers: &[(String, String)], body: Body
 }
 
 #[cfg(not(windows))]
-pub fn request(method: &str, url: &str, headers: &[(String, String)], body: Body, mut out: Option<&mut File>) -> Result<(u16, Vec<u8>), String> {
+pub fn request(method: &str, url: &str, headers: &[(String, String)], body: Body, mut out: Option<&mut dyn std::io::Write>) -> Result<(u16, Vec<u8>), String> {
     use std::{io::{Read, Write}, net::TcpStream};
     let (_, host, port, path) = split(url)?;
     let e = |x: std::io::Error| x.to_string();

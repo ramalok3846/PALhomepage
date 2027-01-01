@@ -4,7 +4,7 @@
 //!  · 폴더를 읽지 못하거나 표식(.paldrive/uid)이 없으면 "지웠다"고 보지 않아요
 use crate::api::{Api, Fail};
 use serde_json::{json, Value};
-use std::{cmp::Ordering, collections::{BTreeMap, HashMap, HashSet}, fs, io::Read, path::{Path, PathBuf}, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
+use std::{sync::Arc, cmp::Ordering, collections::{BTreeMap, HashMap, HashSet}, fs, io::Read, path::{Path, PathBuf}, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 
 pub const META: &str = ".paldrive";
 #[derive(Clone, Debug, PartialEq)]
@@ -18,8 +18,32 @@ pub struct Info { pub used: u64, pub limit: Option<u64> }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Act { Up, Down, Del, Move, Skip }
 
+/// 파일 내용을 열 때만 받는 Windows 기능 (cloud.rs). 없으면 모두 받아 둬요
+#[allow(dead_code)]
+pub trait Cloud: Send {
+    fn create(&self, p: &Path, id: &str, size: u64, at: u64) -> Result<(), String>; // 내용 없이 자리만
+    fn adopt(&self, p: &Path, id: &str) -> Result<(), String>; // 이 파일 = 드라이브의 id, 지금 같음
+    fn id(&self, p: &Path) -> Option<String>;
+    fn hydrate(&self, p: &Path) -> Result<(), String>; // 내용 받기
+    fn free(&self, p: &Path) -> Result<(), String>; // 내용 비우기 (목록에는 남아요)
+    fn release(&self, p: &Path) -> Result<(), String>; // 보통 파일로
+}
+#[cfg(windows)] fn attrs(m: &fs::Metadata) -> u32 { use std::os::windows::fs::MetadataExt; m.file_attributes() }
+#[cfg(not(windows))] fn attrs(_: &fs::Metadata) -> u32 { 0 }
+const ONLINE: u32 = 0x40_0000; const PINNED: u32 = 0x8_0000; const UNPINNED: u32 = 0x10_0000; // RECALL_ON_DATA_ACCESS · "항상 유지" · "공간 확보"
+/// 아직 내용을 받지 않은 파일
+fn online(p: &Path) -> bool { fs::symlink_metadata(p).map(|m| m.is_file() && attrs(&m) & ONLINE != 0).unwrap_or(false) }
+/// 앱을 지우기 전에: 내용이 드라이브에만 있는 파일을 목록에서 빼요 (드라이브의 파일은 그대로)
+#[allow(dead_code)]
+pub fn forget_online(root: &Path) {
+    let _ = fs::remove_file(root.join(META).join("state.json")); if root.join(META).join("state.json").exists() { return; } // 기억이 남으면 "지웠다"고 볼 수 있어서 먼저 없애요
+    let mut todo = vec![root.to_path_buf()];
+    while let Some(d) = todo.pop() { for f in fs::read_dir(&d).into_iter().flatten().flatten() { let p = f.path(); if f.file_type().map(|t| t.is_dir()).unwrap_or(false) { todo.push(p); } else if online(&p) { let _ = fs::remove_file(&p); } } }
+}
+
 pub struct Engine {
-    pub api: Api, pub root: PathBuf, uid: String, state: BTreeMap<String, Entry>, pub rev: String, last_full: Option<Instant>,
+    pub cloud: Option<Box<dyn Cloud>>, unmarked: HashSet<String>,
+    pub api: Arc<Api>, pub root: PathBuf, uid: String, state: BTreeMap<String, Entry>, pub rev: String, last_full: Option<Instant>,
     failed: HashMap<String, (Local, Instant)>, pub problems: BTreeMap<String, String>, pub info: Option<Info>,
     pub on: Box<dyn FnMut(Act, &str, bool) + Send>, // (무엇을, 어느 파일, 끝났나)
     pub paused: Box<dyn Fn() -> bool + Send>, pub soon: bool,
@@ -67,7 +91,7 @@ impl Engine {
             }
         }
         fs::write(&marker, &uid).map_err(io("동기화 폴더에 쓰지 못했어요"))?;
-        Ok(Engine { api, root, uid, state, rev: String::new(), last_full: None, failed: HashMap::new(), problems: BTreeMap::new(), info: None, on: Box::new(|_, _, _| {}), paused: Box::new(|| false), soon: false })
+        Ok(Engine { cloud: None, unmarked: HashSet::new(), api: Arc::new(api), root, uid, state, rev: String::new(), last_full: None, failed: HashMap::new(), problems: BTreeMap::new(), info: None, on: Box::new(|_, _, _| {}), paused: Box::new(|| false), soon: false })
     }
     fn abs(&self, p: &str) -> PathBuf { let mut r = self.root.clone(); for x in p.split('/') { r.push(x); } r }
     fn save(&self) -> Result<(), Fail> {
@@ -143,22 +167,40 @@ impl Engine {
         (1..).map(|k| join(parent_of(p), &format!("{a} ({tag}{}){b}", if k > 1 { format!(" {k}") } else { String::new() }))).find(|x| !self.abs(x).exists() && !self.state.contains_key(x)).unwrap()
     }
     /// 이 PC 에서 치우기: 바로 지우지 않고 .paldrive/removed 에 30일 둬요
-    fn quarantine(&self, p: &str) -> std::io::Result<()> { let d = self.root.join(META).join("removed").join(now().to_string()); fs::create_dir_all(&d)?; let mut to = d.join(name_of(p)); let mut k = 2; while to.exists() { to = d.join(numbered(name_of(p), k)); k += 1; } fs::rename(self.abs(p), to) }
+    fn quarantine(&self, p: &str) -> std::io::Result<()> { if online(&self.abs(p)) { return fs::remove_file(self.abs(p)); } if let Some(c) = &self.cloud { let _ = c.release(&self.abs(p)); } let d = self.root.join(META).join("removed").join(now().to_string()); fs::create_dir_all(&d)?; let mut to = d.join(name_of(p)); let mut k = 2; while to.exists() { to = d.join(numbered(name_of(p), k)); k += 1; } fs::rename(self.abs(p), to) }
     fn purge(&self) { if let Ok(l) = fs::read_dir(self.root.join(META).join("removed")) { for d in l.flatten() { if d.file_name().to_str().and_then(|n| n.parse::<u64>().ok()).map(|t| t + 30 * 86400 < now()).unwrap_or(false) { let _ = fs::remove_dir_all(d.path()); } } } }
-    fn same(&self, p: &str, e: &Entry) -> bool { fs::metadata(self.abs(p)).map(|m| m.is_file() && m.len() == e.size && (mtime(&m) == e.mtime || hash(&self.abs(p)).map(|h| h == e.hash).unwrap_or(false))).unwrap_or(false) }
+    fn same(&self, p: &str, e: &Entry) -> bool { fs::metadata(self.abs(p)).map(|m| m.is_file() && m.len() == e.size && (mtime(&m) == e.mtime || attrs(&m) & ONLINE != 0 || hash(&self.abs(p)).map(|h| h == e.hash).unwrap_or(false))).unwrap_or(false) }
     /// 파일 하나의 문제는 적어 두고 계속, 연결 · 로그인 문제는 멈춰요
     fn item(&mut self, p: &str, r: Result<(), Fail>) -> Result<(), Fail> {
         match r { Ok(()) => { self.problems.remove(p); Ok(()) }
             Err(Fail::Server(c, code, m)) if c != 503 && !matches!(code.as_str(), "suspended" | "readonly" | "guardian_blocked" | "terms_required" | "guardian_consent_required") => { self.problems.insert(p.into(), m); (self.on)(Act::Skip, p, true); Ok(()) }
             Err(e) => Err(e) }
     }
+    /// Windows 에 "드라이브와 같음" 표시. 쓰는 중이라 안 되면 다음에 다시 해요
+    fn mark(&mut self, p: &str) { let Some(c) = &self.cloud else { return }; let Some(e) = self.state.get(p) else { self.unmarked.remove(p); return }; if c.adopt(&self.abs(p), &e.id).is_ok() { self.unmarked.remove(p); } else { self.unmarked.insert(p.into()); } }
+    /// 탐색기의 "항상 이 장치에 유지" · "공간 확보" 를 들어줘요. all = 모두 비우기, idle = 이 시간 넘게 안 연 것만 비우기
+    #[allow(dead_code)]
+    pub fn tidy(&mut self, all: bool, idle: Option<Duration>) {
+        if self.cloud.is_none() { return; }
+        for p in self.unmarked.clone() { let a = self.abs(&p); let same = match (self.state.get(&p), fs::metadata(&a)) { (Some(e), Ok(m)) => e.dir || (m.len() == e.size && mtime(&m) == e.mtime), _ => false }; if same { self.mark(&p); } else { self.unmarked.remove(&p); } }
+        for (p, e) in self.state.iter().filter(|(_, e)| !e.dir && e.size > 0) {
+            let a = self.abs(p); let Ok(m) = fs::metadata(&a) else { continue }; let (f, c) = (attrs(&m), self.cloud.as_ref().unwrap());
+            if f & ONLINE != 0 { if f & PINNED != 0 { let _ = c.hydrate(&a); } continue; }
+            let old = || idle.map(|d| m.accessed().ok().into_iter().chain(m.modified().ok()).chain(m.created().ok()).max().and_then(|t| t.elapsed().ok()).map(|t| t > d).unwrap_or(false)).unwrap_or(false);
+            if f & PINNED != 0 || !(all || f & UNPINNED != 0 || old()) || m.len() != e.size || mtime(&m) != e.mtime { continue; }
+            if c.id(&a).as_deref() == Some(&e.id) { let _ = c.free(&a); } // 드라이브의 어느 파일인지 확실할 때만 비워요
+        }
+    }
+    /// 이미 받아 둔 파일에 모두 표시하기 (예전 버전에서 올라온 뒤 처음 한 번)
+    #[allow(dead_code)]
+    pub fn mark_all(&mut self) { let l: Vec<String> = self.state.iter().filter(|(p, e)| fs::metadata(self.abs(p)).map(|m| e.dir || (m.len() == e.size && mtime(&m) == e.mtime)).unwrap_or(false)).map(|(p, _)| p.clone()).collect(); for p in l { self.mark(&p); } }
     fn remote_dir(&mut self, p: &str) -> Result<String, Fail> {
         if p.is_empty() { return Ok(String::new()); }
         if let Some(e) = self.state.get(p) { return Ok(e.id.clone()); }
         let parent = self.remote_dir(parent_of(p))?;
         let id = self.api.call("mkdir", json!({ "name": name_of(p), "parent": parent }))?["id"].as_str().unwrap_or("").to_string();
         self.state.insert(p.into(), Entry { id: id.clone(), dir: true, size: 0, mtime: 0, hash: String::new(), rname: name_of(p).into() });
-        Ok(id)
+        self.mark(p); Ok(id)
     }
     fn send(&mut self, p: &str, l: &Local, replace: &str) -> Result<(), Fail> {
         if let Some((x, at)) = self.failed.get(p) { if x == l && at.elapsed() < Duration::from_secs(600) { return Ok(()); } } // 안 되는 파일을 계속 올려 보지 않아요
@@ -169,11 +211,20 @@ impl Engine {
         let (Ok(h), Ok(mut file)) = (hash(&f), fs::File::open(&f)) else { self.soon = true; self.problems.insert(p.into(), "다른 프로그램이 쓰고 있어요. 닫으면 올려요".into()); return Ok(()); };
         (self.on)(Act::Up, p, false);
         match self.api.upload(name_of(p), &parent, replace, &mut file, l.size) {
-            Ok(id) => { self.failed.remove(p); self.problems.remove(p); self.state.insert(p.into(), Entry { id, dir: false, size: l.size, mtime: l.mtime, hash: h, rname: name_of(p).into() }); (self.on)(Act::Up, p, true); Ok(()) }
+            Ok(id) => { self.failed.remove(p); self.problems.remove(p); self.state.insert(p.into(), Entry { id, dir: false, size: l.size, mtime: l.mtime, hash: h, rname: name_of(p).into() }); self.mark(p); (self.on)(Act::Up, p, true); Ok(()) }
             Err(e) => { if matches!(e, Fail::Server(..)) { self.failed.insert(p.into(), (l.clone(), Instant::now())); } Err(e) }
         }
     }
     fn fetch(&mut self, p: &str, r: &Remote) -> Result<(), Fail> {
+        if let Some(c) = &self.cloud { // 내용은 열 때 받아요
+            let to = self.abs(p); if online(&to) { let _ = fs::remove_file(&to); } // 내용이 없는 예전 자리
+            if !to.exists() {
+                if let Some(d) = to.parent() { fs::create_dir_all(d).map_err(io("폴더를 만들지 못했어요"))?; }
+                c.create(&to, &r.id, r.size, r.at).map_err(|e| Fail::Net(format!("파일 자리를 만들지 못했어요 ({e})")))?;
+                let m = fs::metadata(&to).map_err(io("파일을 읽지 못했어요"))?;
+                self.state.insert(p.into(), Entry { id: r.id.clone(), dir: false, size: m.len(), mtime: mtime(&m), hash: String::new(), rname: r.name.clone() }); (self.on)(Act::Down, p, true); return Ok(());
+            }
+        }
         (self.on)(Act::Down, p, false);
         let (tmp, to) = (self.root.join(META).join("tmp").join(&r.id), self.abs(p)); let w = "디스크에 쓰지 못했어요";
         let got = (|| { let mut f = fs::File::create(&tmp).map_err(io(w))?; self.api.download(&r.id, &mut f)?; let _ = f.set_modified(UNIX_EPOCH + Duration::from_millis(r.at)); f.sync_all().map_err(io(w))?;
@@ -185,7 +236,7 @@ impl Engine {
             else { let c = self.free(p, "이 PC 사본"); if fs::rename(&to, self.abs(&c)).is_err() { let _ = fs::remove_file(&tmp); self.soon = true; return Ok(()); } fs::rename(&tmp, &to).map_err(io(w))?; }
         } else { if let Some(d) = to.parent() { fs::create_dir_all(d).map_err(io(w))?; } fs::rename(&tmp, &to).map_err(io(w))?; }
         let m = fs::metadata(&to).map_err(io(w))?;
-        self.state.insert(p.into(), Entry { id: r.id.clone(), dir: false, size: m.len(), mtime: mtime(&m), hash: h, rname: r.name.clone() });
+        self.state.insert(p.into(), Entry { id: r.id.clone(), dir: false, size: m.len(), mtime: mtime(&m), hash: h, rname: r.name.clone() }); self.mark(p);
         (self.on)(Act::Down, p, true); Ok(())
     }
 
@@ -230,6 +281,13 @@ impl Engine {
 
         // 2) 이 PC 에서 옮기거나 이름을 바꾼 것 → 드라이브에서도 (다시 올리지 않아요)
         let mut local = self.scan()?;
+        if let Some(c) = &self.cloud { // 내용을 안 받은 채 확장자를 바꾼 파일 등: 드라이브에서 지우기 전에 내용부터 받아요
+            for (p, l) in &local {
+                let a = self.abs(p); if l.dir || self.state.contains_key(p) || remote.contains_key(p) || !online(&a) { continue; }
+                if self.state.values().any(|e| e.size == l.size && e.mtime == l.mtime && c.id(&a).as_deref() == Some(&e.id) && ext(&e.rname) == ext(p)) { continue; } // 이름만 바꿨거나 옮긴 것
+                if c.hydrate(&a).is_err() { if c.id(&a).map(|i| live.contains(&i)).unwrap_or(false) { return Err(Fail::Net("파일 내용을 받지 못했어요. 잠시 뒤 다시 할게요".into())); } self.problems.insert(p.clone(), "드라이브에 없는 파일이라 열 수 없어요".into()); }
+            }
+        }
         let mut changed = self.push_moves(&local, &live)?;
 
         // 3) 지운 것
@@ -263,7 +321,7 @@ impl Engine {
             if r.dir {
                 if f.is_file() { let c = self.free(p, "이 PC 사본"); fs::rename(&f, self.abs(&c)).map_err(io("파일을 옮기지 못했어요"))?; }
                 fs::create_dir_all(&f).map_err(io("폴더를 만들지 못했어요"))?;
-                self.state.insert(p.clone(), Entry { id: r.id.clone(), dir: true, size: 0, mtime: 0, hash: String::new(), rname: r.name.clone() });
+                self.state.insert(p.clone(), Entry { id: r.id.clone(), dir: true, size: 0, mtime: 0, hash: String::new(), rname: r.name.clone() }); self.mark(p);
             } else { let x = self.fetch(p, r); self.item(p, x)?; }
         }
 
@@ -274,9 +332,10 @@ impl Engine {
             let l = &local[p];
             let old = match self.state.get(p) {
                 Some(e) if e.dir || (e.size == l.size && e.mtime == l.mtime) => continue,
-                Some(e) => { if e.size == l.size && hash(&self.abs(p)).map(|h| h == e.hash).unwrap_or(false) { self.state.get_mut(p).unwrap().mtime = l.mtime; continue; } e.id.clone() }
+                Some(e) => { let a = self.abs(p); if e.size == l.size && (online(&a) || hash(&a).map(|h| h == e.hash).unwrap_or(false)) { self.state.get_mut(p).unwrap().mtime = l.mtime; self.mark(p); continue; } e.id.clone() }
                 None => String::new(),
             };
+            if old.is_empty() && !l.dir && online(&self.abs(p)) { continue; } // 내용을 받을 수 없는 파일
             if remote.contains_key(p) && old.is_empty() { continue; } // 방금 받지 못한 파일 자리
             if l.dir { let r = self.remote_dir(p).map(|_| ()); self.item(p, r)?; continue; }
             if blocked.contains(&ext(p)) { self.problems.insert(p.clone(), format!(".{} 파일은 보안상 올릴 수 없어요", ext(p))); continue; }

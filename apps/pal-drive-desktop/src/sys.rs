@@ -93,6 +93,26 @@ pub fn show_in_explorer(root: &Path) {
     reg_set(&n, "", "PAL Drive"); reg_num("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\NewStartPanel", SIDE, 1); // 바탕 화면에는 안 보이게
     unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED as _, SHCNF_IDLIST, null(), null()); }
 }
+const MANAGER: &str = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SyncRootManager";
+fn sid() -> Option<String> {
+    use windows_sys::Win32::{Security::{Authorization::ConvertSidToStringSidW, *}, System::Threading::*};
+    unsafe { let mut t = null_mut(); if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut t) == 0 { return None; } let (mut b, mut n) = ([0u64; 32], 0); let r = GetTokenInformation(t, TokenUser, b.as_mut_ptr() as _, 256, &mut n); CloseHandle(t); if r == 0 { return None; }
+        let mut s: *mut u16 = null_mut(); if ConvertSidToStringSidW((*(b.as_ptr() as *const TOKEN_USER)).User.Sid, &mut s) == 0 { return None; } let n = (0..).take_while(|i| *s.add(*i) != 0).count(); let o = String::from_utf16_lossy(std::slice::from_raw_parts(s, n)); LocalFree(s as _); Some(o) }
+}
+/// 탐색기의 구름 · 체크 표시와 "공간 확보" 메뉴. Windows 가 일반 사용자도 쓸 수 있게 열어 둔 자리예요. 안 되면 표시만 안 나와요
+pub fn register_root(root: &Path, uid: &str) -> bool {
+    let Some(s) = sid() else { return false }; let k = format!("{MANAGER}\\PALDrive!{s}!{uid}"); let put = |key: &str, n: &str, v: &str, t: u32| { let b = w(v); unsafe { RegSetKeyValueW(HKEY_LOCAL_MACHINE, w(key).as_ptr(), w(n).as_ptr(), t, b.as_ptr() as _, (b.len() * 2) as u32) == 0 } };
+    let f = 34u32; if unsafe { RegSetKeyValueW(HKEY_LOCAL_MACHINE, w(&k).as_ptr(), w("Flags").as_ptr(), REG_DWORD, &f as *const _ as _, 4) } != 0 { return false; }
+    put(&k, "DisplayNameResource", "PAL Drive", REG_EXPAND_SZ) && put(&k, "IconResource", &format!("{},0", installed_exe().display()), REG_EXPAND_SZ) && put(&k, "NamespaceCLSID", SIDE, REG_SZ) && put(&format!("{k}\\UserSyncRoots"), &s, &root.to_string_lossy(), REG_SZ)
+}
+fn unregister_root() {
+    let Some(s) = sid() else { return }; let pre = format!("PALDrive!{s}!");
+    unsafe { let mut h = null_mut(); if RegOpenKeyExW(HKEY_LOCAL_MACHINE, w(MANAGER).as_ptr(), 0, KEY_READ, &mut h) != 0 { return; }
+        let mut l = vec![]; for i in 0.. { let (mut b, mut n) = ([0u16; 256], 256u32); if RegEnumKeyExW(h, i, b.as_mut_ptr(), &mut n, null(), null_mut(), null_mut(), null_mut()) != 0 { break; } l.push(from_w(&b)); } RegCloseKey(h);
+        for k in l.iter().filter(|k| k.starts_with(&pre)) { RegDeleteTreeW(HKEY_LOCAL_MACHINE, w(format!("{MANAGER}\\{k}")).as_ptr()); } }
+}
+/// 이 디스크에 남은 공간이 5GB 아래인가
+pub fn low_disk(p: &Path) -> bool { let mut n = 0u64; unsafe { GetDiskFreeSpaceExW(w(p).as_ptr(), &mut n, null_mut(), null_mut()) != 0 && n < 5 << 30 } }
 pub fn hide_from_explorer() {
     for k in side_keys() { reg_tree(&k); } reg_del("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\NewStartPanel", SIDE);
     unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED as _, SHCNF_IDLIST, null(), null()); }
@@ -141,7 +161,7 @@ pub fn install() -> Result<(), String> {
 pub fn same_path(a: &Path, b: &Path) -> bool { match (a.canonicalize(), b.canonicalize()) { (Ok(a), Ok(b)) => a == b, _ => false } }
 /// 앱만 지워요. 동기화 폴더의 파일과 드라이브의 파일은 그대로예요
 pub fn uninstall() {
-    if let Some(a) = load_login() { unmount(&sync_root(&a.uid)); }
+    if let Some(r) = reg_get(&format!("{}\\Instance\\InitPropertyBag", side_keys()[0]), "TargetFolderPath").map(PathBuf::from).or(load_login().map(|a| sync_root(&a.uid))) { unmount(&r); crate::sync::forget_online(&r); crate::cloud::unregister(&r); unregister_root(); }
     hide_from_explorer(); clear_login(); set_autostart(false); edit_path(false); reg_tree("Software\\Classes\\paldrive"); reg_tree(UNINST); reg_tree(APP);
     let _ = std::fs::remove_file(start_menu()); let _ = std::fs::remove_dir_all(data_dir()); let _ = std::fs::remove_file(install_dir().join("paldrive.cmd"));
     use std::os::windows::process::CommandExt; // 실행 중인 자기 자신은 못 지워서, 끝난 뒤에 지워요

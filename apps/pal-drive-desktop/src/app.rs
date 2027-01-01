@@ -8,6 +8,7 @@ pub enum Phase { Out, Linking(String, String), Starting, Working(String), Idle, 
 pub struct View { pub phase: Phase, pub note: String, pub root: Option<PathBuf>, pub drive: Option<char>, pub info: Option<Info>, pub problems: Vec<(String, String)>, pub checked: Option<Instant>, pub newer: bool }
 pub static VIEW: Mutex<View> = Mutex::new(View { phase: Phase::Out, note: String::new(), root: None, drive: None, info: None, problems: Vec::new(), checked: None, newer: false });
 pub static WINDOW: AtomicIsize = AtomicIsize::new(0);
+pub static FREE: AtomicBool = AtomicBool::new(false); // "PC 공간 확보"를 눌렀어요
 pub static PAUSED: AtomicBool = AtomicBool::new(false);
 static RUN: AtomicU32 = AtomicU32::new(0); // 로그인할 때마다 커져요. 예전 스레드는 이걸 보고 그만둬요
 pub const WM_REDRAW: u32 = 0x8001;
@@ -65,9 +66,12 @@ pub fn logout(why: &str) {
 }
 pub fn prepare(uid: &str) -> Result<(PathBuf, Option<char>), Fail> {
     let root = sys::sync_root(uid); std::fs::create_dir_all(&root).map_err(|e| Fail::Net(format!("동기화 폴더를 만들지 못했어요: {e}")))?;
-    let d = sys::mount(&root); sys::show_in_explorer(&root); Ok((root, d))
+    let d = sys::mount(&root); sys::show_in_explorer(&root); sys::register_root(&root, uid); Ok((root, d))
 }
-pub fn engine(a: &sys::Account) -> Result<Engine, Fail> { Engine::new(Api::new(a.refresh.clone()), sys::sync_root(&a.uid), a.uid.clone()) }
+pub fn engine(a: &sys::Account) -> Result<Engine, Fail> {
+    let root = sys::sync_root(&a.uid); let mut e = Engine::new(Api::new(a.refresh.clone()), root.clone(), a.uid.clone())?;
+    match crate::cloud::attach(&root, &a.uid, e.api.clone()) { Ok(c) => e.cloud = Some(Box::new(c)), Err(x) => sys::set_setting("cloudError", &x) } Ok(e)
+}
 
 /// 저장된 로그인으로 동기화 시작. 로그인이 없으면 false
 pub fn start_sync() -> bool {
@@ -81,14 +85,18 @@ pub fn start_sync() -> bool {
         e.on = Box::new(|act, p, done| if !done { let f = p.rsplit('/').next().unwrap_or(p); update(|v| v.phase = Phase::Working(format!("{} 중: {f}", if act == Act::Up { "올리는" } else { "받는" }))); });
         unsafe {
             let bell = wake_event();
-            let watch = FindFirstChangeNotificationW(sys::w(&root).as_ptr(), 1, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_SIZE | FILE_NOTIFY_CHANGE_LAST_WRITE);
+            let watch = FindFirstChangeNotificationW(sys::w(&root).as_ptr(), 1, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_ATTRIBUTES | FILE_NOTIFY_CHANGE_SIZE | FILE_NOTIFY_CHANGE_LAST_WRITE);
             let hs = [bell, watch]; let cnt = if watch == INVALID_HANDLE_VALUE { 1 } else { 2 };
             let (mut go, mut wait) = (true, 30_000u32);
             while RUN.load(SeqCst) == n {
                 if PAUSED.load(SeqCst) { update(|v| v.phase = Phase::Paused); }
                 else if go {
                     match e.cycle() {
-                        Ok(()) => { let (i, p) = (e.info.clone(), e.problems.clone()); wait = if e.soon { 3000 } else { 30_000 }; update(|v| { v.phase = Phase::Idle; v.info = i; v.problems = p.into_iter().collect(); v.checked = Some(Instant::now()); }); }
+                        Ok(()) => {
+                            let first = e.cloud.is_some() && sys::setting("online").as_deref() != Some(&a.uid); // 모두 받아 두던 예전 버전에서 올라온 뒤 한 번
+                            if first { e.mark_all(); sys::set_setting("online", &a.uid); }
+                            e.tidy(first || FREE.swap(false, SeqCst), sys::low_disk(&root).then_some(Duration::from_secs(86400))); // PC 공간이 모자라면 하루 넘게 안 연 것부터 비워요
+                            let (i, p) = (e.info.clone(), e.problems.clone()); wait = if e.soon { 3000 } else { 30_000 }; update(|v| { v.phase = Phase::Idle; v.info = i; v.problems = p.into_iter().collect(); v.checked = Some(Instant::now()); }); }
                         Err(Fail::Login(m)) => { if RUN.load(SeqCst) == n { logout(&m); } break; }
                         Err(x) => { wait = 30_000; update(|v| v.phase = Phase::Offline(x.to_string())); }
                     }
@@ -96,7 +104,7 @@ pub fn start_sync() -> bool {
                 if RUN.load(SeqCst) != n { break; }
                 let r = WaitForMultipleObjects(cnt, hs.as_ptr(), 0, wait);
                 if r == WAIT_OBJECT_0 + 1 { // 이 PC 에서 바뀜: 저장이 끝나길 잠깐 기다려 모아서 봐요
-                    std::thread::sleep(Duration::from_millis(1600)); FindNextChangeNotification(watch); go = e.soon || e.local_dirty();
+                    std::thread::sleep(Duration::from_millis(1600)); FindNextChangeNotification(watch); e.tidy(false, None); go = e.soon || e.local_dirty();
                 } else if r == WAIT_OBJECT_0 { go = true; } else {
                     go = e.soon || e.local_dirty() || match e.remote_dirty() { Ok(x) => x, Err(Fail::Login(m)) => { if RUN.load(SeqCst) == n { logout(&m); } break; } Err(_) => true };
                     if !go { update(|v| v.checked = Some(Instant::now())); }

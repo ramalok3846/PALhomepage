@@ -93,7 +93,7 @@ impl Api {
         if out.is_err() { let _ = self.call("remove", json!({ "id": id })); }
         out
     }
-    pub fn download(&self, id: &str, to: &mut File) -> Result<(), Fail> {
+    pub fn download(&self, id: &str, to: &mut dyn std::io::Write) -> Result<(), Fail> {
         let r = self.call("download", json!({ "id": id, "ack": true }))?;
         match request("GET", &s(&r, "url"), &[], Body::None, Some(to)) { Ok((c, _)) if c < 300 => Ok(()), Ok((c, _)) => Err(Fail::Net(format!("내려받지 못했어요 ({c})"))), Err(e) => Err(Fail::Net(e)) }
     }

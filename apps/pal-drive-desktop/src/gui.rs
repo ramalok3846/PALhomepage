@@ -8,7 +8,7 @@ const WM_TRAY: u32 = 0x8002; const WM_SHOW: u32 = 0x8003; pub const WM_LOGOUT: u
 const WIDTH: i32 = 960; const HEIGHT: i32 = 640; const TOP: f32 = 60.0; const BOTTOM: f32 = 36.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Cmd { Login, Cancel, Folder, Terminal, Web, Sync, Pause, Auto, Logout, Update, Show, Quit, Back, Forward, Up, Goto(usize), NewFolder, More, Problems }
+enum Cmd { Login, Cancel, Folder, Terminal, Web, Sync, Pause, Auto, Logout, Update, Show, Quit, Back, Forward, Up, Goto(usize), NewFolder, More, Free, Problems }
 thread_local! { static HITS: RefCell<(Vec<(RECT, Cmd)>, Option<Cmd>)> = const { RefCell::new((Vec::new(), None)) }; }
 
 fn find() -> HWND { unsafe { FindWindowW(w(CLASS).as_ptr(), null()) } }
@@ -55,12 +55,13 @@ unsafe fn act(h: HWND, c: Cmd) {
         Cmd::Sync => { app::PAUSED.store(false, SeqCst); app::update(|v| v.phase = Phase::Starting); app::wake(); }
         Cmd::Pause => { let on = !app::PAUSED.load(SeqCst); app::PAUSED.store(on, SeqCst); app::update(|v| v.phase = if on { Phase::Paused } else { Phase::Starting }); app::wake(); }
         Cmd::Auto => { sys::set_autostart(!sys::autostart()); InvalidateRect(h, null(), 0); }
-        Cmd::Logout => if MessageBoxW(h, w("로그아웃할까요?\n\n이 PC 의 파일은 남아 있고, 다시 로그인하면 이어서 동기화해요.").as_ptr(), w("PAL Drive").as_ptr(), MB_YESNO | MB_ICONQUESTION) == IDYES { app::logout(""); },
+        Cmd::Logout => if MessageBoxW(h, w("로그아웃할까요?\n\n로그아웃해 있는 동안에는 아직 받지 않은 파일(구름 표시)을 열 수 없어요. 다시 로그인하면 그대로 이어져요.").as_ptr(), w("PAL Drive").as_ptr(), MB_YESNO | MB_ICONQUESTION) == IDYES { app::logout(""); },
         Cmd::Show => { ShowWindow(h, if IsIconic(h) != 0 { SW_RESTORE } else { SW_SHOW }); SetForegroundWindow(h); }
         Cmd::Back => explorer::back(), Cmd::Forward => explorer::forward(), Cmd::NewFolder => explorer::new_folder(),
         Cmd::Up => { let c = crumbs(); if c.len() > 1 { explorer::go(&c[c.len() - 2].1); } }
         Cmd::Goto(i) => { if let Some(x) = crumbs().get(i) { explorer::go(&x.1); } }
-        Cmd::More => menu(h, &[(Cmd::Sync, "지금 동기화"), pause(), (Cmd::Folder, "Windows 탐색기로 열기"), (Cmd::Web, "웹에서 열기"), (Cmd::Auto, if sys::autostart() { "Windows 켤 때 자동 실행 끄기" } else { "Windows 켤 때 자동 실행 켜기" }), (Cmd::Logout, "로그아웃"), (Cmd::Quit, "끝내기")]),
+        Cmd::More => menu(h, &[(Cmd::Sync, "지금 동기화"), pause(), (Cmd::Free, "PC 공간 확보 (내용은 열 때 다시 받기)"), (Cmd::Folder, "Windows 탐색기로 열기"), (Cmd::Web, "웹에서 열기"), (Cmd::Auto, if sys::autostart() { "Windows 켤 때 자동 실행 끄기" } else { "Windows 켤 때 자동 실행 켜기" }), (Cmd::Logout, "로그아웃"), (Cmd::Quit, "끝내기")]),
+        Cmd::Free => { app::FREE.store(true, SeqCst); app::PAUSED.store(false, SeqCst); app::wake(); }
         Cmd::Problems => { let t: String = VIEW.lock().unwrap().problems.iter().take(15).map(|(f, m)| format!("{f}\n    {m}\n\n")).collect(); if !t.is_empty() { MessageBoxW(h, w(t).as_ptr(), w("동기화하지 못한 파일").as_ptr(), MB_ICONINFORMATION); } }
         Cmd::Quit => { DestroyWindow(h); }
     }

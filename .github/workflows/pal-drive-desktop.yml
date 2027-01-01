@@ -13,7 +13,27 @@ concurrency:
   group: pal-drive-desktop-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  windows: # 진짜 Windows 에서 시험 ("열 때만 받기"는 여기서만 시험할 수 있어요)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/pal-drive-desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: rustup target add x86_64-pc-windows-gnu
+      - run: cargo build --locked --features dev --target x86_64-pc-windows-gnu
+      - name: 모두 받기 방식
+        run: PALDRIVE_EXE=target/x86_64-pc-windows-gnu/debug/pal-drive.exe node tests/sync.mjs
+      - name: 열 때만 받기 방식
+        if: always()
+        run: PALDRIVE_CLOUD=1 PALDRIVE_EXE=target/x86_64-pc-windows-gnu/debug/pal-drive.exe node tests/sync.mjs
   exe:
+    needs: windows
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:

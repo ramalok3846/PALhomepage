@@ -37,7 +37,7 @@ pub fn main() -> i32 {
     let a: Vec<String> = std::env::args_os().skip(1).map(|x| x.to_string_lossy().into_owned()).collect();
     match a.first().map(String::as_str) {
         Some("cli") => { console(); cli(&a[1..]) }
-        Some("uninstall") => { if sys::ask("PAL Drive 앱을 지울까요?\n\n동기화 폴더와 드라이브의 파일은 그대로 남아요.", true) { gui::close_running(); sys::uninstall(); } 0 }
+        Some("uninstall") => { if sys::ask("PAL Drive 앱을 지울까요?\n\n드라이브의 파일은 그대로 남아요.\n이 PC 에는 내용을 받아 둔 파일만 남아요.", true) { gui::close_running(); if gui::running() { sys::ask("PAL Drive 를 먼저 끝낸 뒤 다시 해 주세요.", false); return 1; } sys::uninstall(); } 0 }
         x => {
             let me = std::env::current_exe().unwrap_or_default(); let quiet = x == Some("--background");
             if !sys::same_path(&me, &sys::installed_exe()) && x != Some("--portable") { // 내려받은 파일을 연 경우 = 설치 · 업데이트
@@ -81,7 +81,7 @@ fn cli(a: &[String]) -> i32 {
         Some("path") => { let Some((r, d)) = need() else { return 1 }; say!("{}", d.map(|c| format!("{c}:\\")).unwrap_or(r.display().to_string())); 0 }
         Some("explorer" | "open") => { let Some((r, _)) = need() else { return 1 }; sys::open(&r.to_string_lossy(), "", None, false); 0 }
         Some("terminal") => { let Some((r, d)) = need() else { return 1 }; sys::terminal(&d.map(|c| PathBuf::from(format!("{c}:\\"))).unwrap_or(r)); 0 }
-        Some("run") => { let Some((r, d)) = need() else { return 1 }; let Some(f) = a.get(1) else { say!("실행할 파일을 적어 주세요:  paldrive run 게임.exe"); return 1 }; match find(f, &r, d) { Some(p) => exec(&p, &a[2..]), None => { say!("파일이 없어요: {f}"); 1 } } }
+        Some("run") => { let Some((r, d)) = need() else { return 1 }; start_app("--background"); let Some(f) = a.get(1) else { say!("실행할 파일을 적어 주세요:  paldrive run 게임.exe"); return 1 }; match find(f, &r, d) { Some(p) => exec(&p, &a[2..]), None => { say!("파일이 없어요: {f}"); 1 } } }
         Some("install") => {
             let Some(n) = a.get(1) else { say!("예) paldrive install virtualbox"); return 1 };
             if let Some(p) = root().and_then(|(r, d)| find(n, &r, d)) { return exec(&p, &a[2..]); }
